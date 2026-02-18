@@ -10,8 +10,14 @@ from pathlib import Path
 
 # Third-party imports
 from dotenv import load_dotenv
-from astrapy import DataAPIClient
-from astrapy.database import Database
+try:
+    from astrapy import DataAPIClient
+    from astrapy.database import Database
+    HAS_ASTRAPY = True
+except ImportError:
+    DataAPIClient = None
+    Database = None
+    HAS_ASTRAPY = False
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -71,11 +77,14 @@ class DatabaseConnections:
 
     # === AstraDB Vector Database Methods ===
     
-    def init_vector_db(self) -> Optional[Database]:
+    def init_vector_db(self):
         """
         Initializes connection to AstraDB vector database using credentials
         from environment variables.
         """
+        if not HAS_ASTRAPY:
+            logger.warning("⚠️ astrapy not installed — AstraDB vector features disabled")
+            return None
         if self.vector_db_connection:
             return self.vector_db_connection
 
