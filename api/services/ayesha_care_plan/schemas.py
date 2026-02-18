@@ -18,6 +18,42 @@ except Exception:  # pragma: no cover
         return _validator(*fields, pre=(mode == "before"))
 
 
+class MechanismChip(BaseModel):
+    """
+    CIC v1: Single mechanism chip (aligned with mechanism_map_service).
+    """
+    pathway: str
+    burden: float = Field(..., description="Pathway burden (0.0 - 1.0)")
+    color: str = Field(..., description="UI color: success | warning | default | error")
+    label: str = Field(..., description="Display label (e.g., '82%' or 'Awaiting NGS')")
+    tooltip: str = Field(..., description="Clinical interpretation")
+    status: str = Field(..., description="computed | awaiting_ngs")
+
+class MechanismMap(BaseModel):
+    """
+    CIC v1: Full mechanism vector map.
+    """
+    contract_version: str = Field("cic.v1", description="Contract version")
+    status: str = Field(..., description="Global status: computed | awaiting_ngs | error")
+    chips: List[MechanismChip] = Field(..., description="List of mechanism chips")
+    message: str = Field(..., description="User-facing status message")
+    provenance: Dict[str, Any] = Field(..., description="Audit trail")
+
+class ResistanceSignal(BaseModel):
+    """CIC v1: Single resistance signal"""
+    name: str
+    met: Optional[bool] = Field(None, description="Signal met? None if data missing")
+    missing_inputs: List[str] = Field(default_factory=list)
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+class ResistanceAlertCIC(BaseModel):
+    """CIC v1: Resistance alert contract"""
+    status: str = Field(..., description="awaiting_baseline | active | clear")
+    rule: str = Field("2_of_3", description="Rule used (e.g., '2_of_3')")
+    signals: List[ResistanceSignal] = Field(default_factory=list)
+    provenance: Dict[str, Any]
+
+
 class CompleteCareV2Request(BaseModel):
     """Request schema for complete care plan v2"""
     
@@ -98,11 +134,11 @@ class CompleteCareV2Response(BaseModel):
     # Phase 1 SAE Services (Manager-approved)
     next_test_recommender: Optional[Dict[str, Any]] = Field(None, description="Prioritized next-test recommendations (HRD→ctDNA→SLFN11→ABCB1)")
     hint_tiles: Optional[Dict[str, Any]] = Field(None, description="Clinician action hints (max 4 tiles)")
-    mechanism_map: Optional[Dict[str, Any]] = Field(None, description="Pathway burden visualization (6 chips)")
+    mechanism_map: Optional[MechanismMap] = Field(None, description="Pathway burden visualization (CIC v1)")
     
     # Phase 2 SAE Services (Manager-approved, integrated Jan 13, 2025)
     sae_features: Optional[Dict[str, Any]] = Field(None, description="SAE feature bundle (post-NGS): DNA repair capacity, mechanism vector, resistance signals")
-    resistance_alert: Optional[Dict[str, Any]] = Field(None, description="Resistance detection (2-of-3 triggers, HR restoration, immediate alerts)")
+    resistance_alert: Optional[Union[Dict[str, Any], ResistanceAlertCIC]] = Field(None, description="Resistance detection (CIC v1)")
     
     # Resistance Prophet (Manager-approved, integrated Jan 14, 2025)
     resistance_prediction: Optional[Dict[str, Any]] = Field(None, description="Resistance Prophet early warning (predicts treatment failure 3-6 months early)")

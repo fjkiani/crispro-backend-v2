@@ -8,23 +8,35 @@ from fastapi import APIRouter, HTTPException
 from typing import Dict, Any, List, Optional
 import logging
 
-"""
-Ayesha Complete Care Router (Legacy Adapter)
-
-Adapts V1 requests to the V2 Ayesha Care Plan Orchestrator.
-Maintains backward compatibility for /api/ayesha/complete_care_plan 
-while routing all logic through the modular V2 system.
-"""
-
-from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List, Optional
-import logging
-
 from api.services.ayesha_care_plan.orchestrator import get_ayesha_care_plan_orchestrator
 from api.services.ayesha_care_plan.schemas import CompleteCareV2Request
 
+# Targeted Therapy Engine Imports (Zeta)
+from api.services.therapy_fit.service import targeted_therapy_service
+from api.schemas.ayesha_target import CandidateQuery, TargetedBriefV1
+
+
 router = APIRouter(prefix="/api/ayesha", tags=["ayesha"])
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Canonical endpoint map (backend source of truth)
+# ---------------------------------------------------------------------------
+# Ayesha complete care:
+# - Compatibility endpoint (kept stable): POST /api/ayesha/complete_care_plan
+# - Also exists elsewhere in the codebase: POST /api/ayesha/complete_care_v2, POST /api/complete_care/v2
+#
+# Note: CoPilot and the Tests page should treat /complete_care_plan as the compat alias.
+
+
+@router.post("/targeted-brief", response_model=TargetedBriefV1, tags=["Ayesha"])
+async def generate_targeted_brief(query: CandidateQuery):
+    """
+    ZETA ENGINE V1 (HARDENED): 
+    Generates a ranked list of targeted therapies based on patient context.
+    Returns provenance-rich V1 briefing.
+    """
+    return targeted_therapy_service.generate_brief(query)
 
 
 @router.post("/complete_care_plan")
@@ -43,6 +55,34 @@ async def complete_care_plan(request: Dict[str, Any]):
         mutations = request.get("mutations", [])
         
         # 1. Map V1 Request -> V2 Request
+        # 1. Map V1 Request -> V2 Request
+        
+        # Map mutations to tumor_context
+        tumor_context = {
+            "somatic_mutations": mutations,
+            "biomarkers": patient_context.get("biomarkers", {})
+        }
+        
+        # 1b. Apply Preview Scenario (if requested)
+        scenario_id = request.get("scenario_id")
+        scenario_ca125 = None
+        if scenario_id:
+            try:
+                from api.services.ayesha_fit.builder import build_ayesha_profile
+                from api.services.ayesha_fit.scenarios import SCENARIOS, DEFAULT_SCENARIO_ID, get_scenario_metadata
+                from api.services.therapy_fit.service import targeted_therapy_service
+                from api.schemas.ayesha_target import CandidateQuery, TargetedBrief
+                from api.services.resistance_prophet.scenarios import apply_scenario_to_context, get_scenario
+                tumor_context = apply_scenario_to_context(tumor_context, scenario_id)
+                scn_def = get_scenario(scenario_id)
+                if scn_def and "ca125_value" in scn_def:
+                    scenario_ca125 = scn_def["ca125_value"]
+                logger.info(f"Applied preview scenario: {scenario_id}")
+            except ImportError:
+                logger.warning("Scenarios module not found, skipping preview injection")
+            except Exception as e:
+                logger.error(f"Failed to apply scenario {scenario_id}: {e}")
+
         v2_request_data = {
             # Default to IVB for Ayesha if not specified
             "stage": patient_context.get("stage", "IVB"),
@@ -50,49 +90,20 @@ async def complete_care_plan(request: Dict[str, Any]):
             "germline_status": patient_context.get("germline_status", "unknown"),
             "treatment_history": patient_context.get("treatment_history", []),
             
-            # Map mutations to tumor_context
-            tumor_context = {
-                "somatic_mutations": mutations,
-                "biomarkers": patient_context.get("biomarkers", {})
-            }
+            "tumor_context": tumor_context,
             
-            # 1b. Apply Preview Scenario (if requested)
-            scenario_id = request.get("scenario_id")
-            scenario_ca125 = None
-            if scenario_id:
-                try:
-                    from api.services.resistance_prophet.scenarios import apply_scenario_to_context, get_scenario
-                    tumor_context = apply_scenario_to_context(tumor_context, scenario_id)
-                    scn_def = get_scenario(scenario_id)
-                    if scn_def and "ca125_value" in scn_def:
-                        scenario_ca125 = scn_def["ca125_value"]
-                    logger.info(f"Applied preview scenario: {scenario_id}")
-                except ImportError:
-                    logger.warning("Scenarios module not found, skipping preview injection")
-                except Exception as e:
-                    logger.error(f"Failed to apply scenario {scenario_id}: {e}")
-
-            v2_request_data = {
-                # Default to IVB for Ayesha if not specified
-                "stage": patient_context.get("stage", "IVB"),
-                "treatment_line": "either", # Default
-                "germline_status": patient_context.get("germline_status", "unknown"),
-                "treatment_history": patient_context.get("treatment_history", []),
-                
-                "tumor_context": tumor_context,
-                
-                # Injected Scalar (if present in scenario)
-                "ca125_value": scenario_ca125 if scenario_ca125 is not None else patient_context.get("ca125_value"),
-                
-                # Flags - Enable all for complete plan
-                "include_trials": True,
-                "include_soc": True,
-                "include_ca125": True,
-                "include_wiwfm": True,
-                "include_food": True, # Now supports derived foods
-                "include_resistance": True,
-                "include_resistance_prediction": True, # Enable Prophet by default for demo
-            }
+            # Injected Scalar (if present in scenario)
+            "ca125_value": scenario_ca125 if scenario_ca125 is not None else patient_context.get("ca125_value"),
+            
+            # Flags - Enable all for complete plan
+            "include_trials": True,
+            "include_soc": True,
+            "include_ca125": True,
+            "include_wiwfm": True,
+            "include_food": True, # Now supports derived foods
+            "include_resistance": True,
+            "include_resistance_prediction": True, # Enable Prophet by default for demo
+        }
         
         # Use Pydantic validation
         v2_req = CompleteCareV2Request(**v2_request_data)
@@ -118,6 +129,124 @@ async def complete_care_plan(request: Dict[str, Any]):
             status_code=500,
             detail=f"Internal server error: {str(e)}"
         )
+
+
+@router.post("/resistance/simulate")
+async def simulate_resistance(request: Dict[str, Any]):
+    """
+    Resistance Lab Simulation Endpoint (Glass Box)
+    
+    Orchestrates a hypothetical resistance prediction based on user-tweaked parameters.
+    Used by the 'Resistance Lab' frontend to show "What If" scenarios.
+    """
+    try:
+        from api.services.resistance_prophet_service import get_resistance_prophet_service
+        
+        # Extract simulation parameters
+        sim_germline = request.get("simulate_germline", "negative")
+        sim_hrd = request.get("simulate_hrd", 42)
+        sim_treatment = request.get("simulate_treatment", [])
+        sim_gene_toggles = request.get("gene_toggles", {}) # { "NF1": true, "BRCA1": false ... }
+        timing_context = request.get("timing_context") # Injected PatientRegimenFeatureTable
+        
+        # Construct synthetic/simulated features
+        # We start with a baseline (e.g. Ayesha's actual data) and override
+        # For the lab, we often just want to see the effect of the inputs alone
+        
+        current_sae_features = {
+            "hrd_score": sim_hrd,
+            "germline_status": sim_germline,
+        }
+        
+        # ARSENAL INJECTION: Read Diamond SAE features + MFAP4 expression from request
+        # See: .cursor/ayesha/THE_ARSENAL.mdc Section 11, Mission 2
+        sae_payload = request.get("sae_features", {})
+        if sae_payload:
+            # Diamond features: { "27607": 0.45, "26220": 0.82, ... }
+            diamond_features = sae_payload.get("features", {})
+            if diamond_features:
+                current_sae_features["features"] = diamond_features
+            
+            # MFAP4 / Transcriptomic expression: { "MFAP4": 2.3, ... }
+            expression_data = sae_payload.get("expression", {})
+            if expression_data:
+                current_sae_features["expression"] = expression_data
+        
+        # Prepare treatment history format
+        treatment_history = [{"drug": t} for t in sim_treatment]
+        
+        # Helper to convert gene toggles to simulated somatic mutations
+        simulated_mutations = []
+        for gene, is_mutated in sim_gene_toggles.items():
+            if is_mutated:
+                simulated_mutations.append({
+                    "gene": gene,
+                    "variant": "Loss", # Default to LoF for simulation simplicity
+                    "classification": "Pathogenic",
+                    "source": "simulation_toggle"
+                })
+        
+        service = get_resistance_prophet_service()
+        
+        # Run prediction
+        # We use a dummy patient_id "SIMULATION" to indicate this is not a permanent record request
+        prediction_result = await service.predict_resistance(
+            patient_id="SIMULATION",
+            disease_type="ovarian_cancer", # Default for Ayesha context
+            current_sae_features=current_sae_features,
+            baseline_sae_features={}, # Assume no baseline for pure simulation? Or we could fetch actual Ayesha baseline.
+            treatment_history=treatment_history,
+            current_drug_class="parp_inhibitor", # Target of interest usually
+            mutations=simulated_mutations, # Pass simulated mutations (from Toggles)
+            return_object=True,
+            mode="heuristic", # EXPLICIT TRUTH CONTRACT: Use Clinical Heuristic Engine
+            timing_context=timing_context # Bridge the Orphan Gap
+        )
+        
+        # Service returns a Pydantic object, dataclass, or Dict.
+        # We need to ensure we return what the frontend expects:
+        # { logic_steps: [], prediction: {}, recommended_tests: [] }
+
+        # If the service returns a Pydantic model, serialize it safely.
+        if hasattr(prediction_result, "model_dump"):
+            data = prediction_result.model_dump()
+        elif hasattr(prediction_result, "dict"):
+            data = prediction_result.dict()
+        else:
+            data = prediction_result
+
+        # Normalize to dict for downstream rendering (prevents .get() crashes)
+        if not isinstance(data, dict):
+            try:
+                from dataclasses import asdict, is_dataclass
+                if is_dataclass(data):
+                    data = asdict(data)
+                else:
+                    data = vars(data)
+            except Exception:
+                # Last-resort fallback: empty dict + stringified payload in error
+                data = {"error": f"Could not serialize prediction_result of type={type(prediction_result).__name__}"}
+
+        # Defensive extraction — protect against missing keys
+        rationale_list = data.get("rationale", []) or []
+        actions_list = data.get("recommended_actions", []) or []
+
+        # Wrap in expected frontend structure.
+        response_data = {
+            "prediction": data,
+            "logic_steps": [
+                {"step": f"Step {i+1}", "description": r, "status": "complete"}
+                for i, r in enumerate(rationale_list)
+            ],
+            "recommended_tests": actions_list,
+        }
+
+        return response_data
+
+    except Exception as e:
+        logger.error(f"Resistance simulation failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 
 

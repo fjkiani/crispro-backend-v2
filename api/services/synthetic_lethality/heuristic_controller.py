@@ -1,0 +1,184 @@
+"""
+Heuristic Controller (HC) / Consistency Gate for Synthetic Lethality outputs.
+
+This module runs as the LAST step before returning SyntheticLethalityResult.
+
+Goals:
+1) Make the contract explicit (e.g., detection_method="rules_lof_hotspot")
+2) Prevent mixed-source fields from being misread as Evo2-derived
+3) Enforce cross-field sanity caps and invariants
+
+RUO: research support tooling; not clinical decision-making.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, is_dataclass
+from typing import Any, Dict, List, Optional
+
+from .constants import HOTSPOT_MUTATIONS
+from .models import GeneEssentialityScore, PathwayAnalysis, PathwayStatus, DrugRecommendation, SyntheticLethalityResult
+
+
+class HeuristicController:
+    VERSION = "hc_v1"
+
+    def apply(
+        self,
+        *,
+        result: SyntheticLethalityResult,
+        essentiality_scores: List[GeneEssentialityScore],
+        broken_pathways: List[PathwayAnalysis],
+        essential_pathways: List[PathwayAnalysis],
+        recommended_drugs: List[DrugRecommendation],
+    ) -> SyntheticLethalityResult:
+        hc: Dict[str, Any] = {
+            "version": self.VERSION,
+            "flags": [],
+            "actions_applied": [],
+            "inferred_detection_method": "mixed",
+        }
+
+        # -------------------------
+        # H2: Evo2 usage integrity
+        # -------------------------
+        # Derive evo2_used from an explicit boolean (flags.evo2_called),
+        # rather than inferring from numeric fields.
+        evo2_used = any(bool((s.flags or {}).get("evo2_called")) for s in essentiality_scores)
+
+        # Force a single, centrally-controlled evo2_used truth.
+        if getattr(result, "evo2_used", None) != evo2_used:
+            hc["actions_applied"].append(
+                {"id": "SET_EVO2_USED", "effect": f"evo2_used={evo2_used} (from flags.evo2_called)"}
+            )
+        result.evo2_used = evo2_used
+
+        # ---------------------------------------------------
+        # H1: Detection-method declaration (contract guard)
+        # ---------------------------------------------------
+        has_lof = any(bool((s.flags or {}).get("truncation") or (s.flags or {}).get("frameshift")) for s in essentiality_scores)
+        has_hotspot = any(bool((s.flags or {}).get("hotspot")) for s in essentiality_scores)
+
+        pathway_nonfunctional = any(p.status == PathwayStatus.NON_FUNCTIONAL for p in broken_pathways)
+        pathway_compromised = any(p.status == PathwayStatus.COMPROMISED for p in broken_pathways)
+
+        if (pathway_nonfunctional and has_lof) or (pathway_compromised and has_hotspot):
+            hc["inferred_detection_method"] = "rules_lof_hotspot"
+            result.provenance = result.provenance or {}
+            result.provenance["detection_method"] = "rules_lof_hotspot"
+            result.provenance["signals_used"] = [
+                "truncation",
+                "frameshift",
+                "hotspot",
+                "pathway_mapper",
+                "SYNTHETIC_LETHALITY_MAP",
+            ]
+            # Ensure downstream consumers never misinterpret deltas as causal triggers here.
+            result.provenance["delta_role"] = "diagnostic_only_not_primary_sl_trigger"
+        else:
+            hc["inferred_detection_method"] = "model_delta" if evo2_used else "mixed"
+
+        # -------------------------------------------------------------------
+        # H3: Tiny delta / scale mismatch warning (interpretation guard)
+        # -------------------------------------------------------------------
+        # If deltas are present but tiny, warn downstream UI not to frame them
+        # as causal for pathway non-functionality.
+        deltas = [abs(float(getattr(s, "evo2_raw_delta", 0.0) or 0.0)) for s in essentiality_scores if bool((s.flags or {}).get("evo2_called"))]
+        if deltas:
+            max_delta = max(deltas)
+            # Conservative threshold: values << 0.05 are "tiny" and should be treated as diagnostic.
+            if max_delta < 0.05:
+                hc["flags"].append(
+                    {
+                        "id": "EVO2_DELTA_DIAGNOSTIC_ONLY",
+                        "severity": "info",
+                        "message": f"Evo2 delta magnitudes are tiny (max={max_delta:.6f}); treat as diagnostic only, not causal for SL triggers.",
+                    }
+                )
+
+        # ------------------------------------------------
+        # H4: Rule/score consistency (sanity invariants)
+        # ------------------------------------------------
+        # H4.a: If any gene in a pathway has truncation/frameshift, pathway must be NON_FUNCTIONAL.
+        gene_by_symbol: Dict[str, GeneEssentialityScore] = {s.gene.upper(): s for s in essentiality_scores if s.gene}
+        for p in broken_pathways:
+            p_genes = [g.upper() for g in (p.genes_affected or []) if g]
+            relevant = [gene_by_symbol[g] for g in p_genes if g in gene_by_symbol]
+            if any(bool((s.flags or {}).get("truncation") or (s.flags or {}).get("frameshift")) for s in relevant):
+                if p.status != PathwayStatus.NON_FUNCTIONAL:
+                    hc["flags"].append(
+                        {
+                            "id": "PATHWAY_STATUS_INCONSISTENT_WITH_LOF",
+                            "severity": "warning",
+                            "message": f"{p.pathway_id} had LoF gene(s) but status={p.status.value}; forcing NON_FUNCTIONAL.",
+                        }
+                    )
+                    p.status = PathwayStatus.NON_FUNCTIONAL
+                    p.disruption_score = max(float(p.disruption_score or 0.0), 0.8)
+                    p.description = f"{p.pathway_name} is NON-FUNCTIONAL due to {', '.join(p_genes)} mutations"
+                    hc["actions_applied"].append({"id": "FORCE_PATHWAY_NON_FUNCTIONAL", "effect": f"{p.pathway_id}→NON_FUNCTIONAL"})
+
+        # H4.b: Hotspot flag should not exist for genes without a hotspot catalog.
+        for s in essentiality_scores:
+            if bool((s.flags or {}).get("hotspot")) and s.gene.upper() not in HOTSPOT_MUTATIONS:
+                hc["flags"].append(
+                    {
+                        "id": "HOTSPOT_FLAG_WITHOUT_CATALOG",
+                        "severity": "warning",
+                        "message": f"{s.gene} hotspot flag set but gene not in hotspot catalog; clearing hotspot flag.",
+                    }
+                )
+                s.flags["hotspot"] = False
+                hc["actions_applied"].append({"id": "CLEAR_HOTSPOT_FLAG", "effect": f"{s.gene}.flags.hotspot=false"})
+
+        # ---------------------------------------------------------
+        # H2 continued: if evo2_used == false, enforce labels/caps
+        # ---------------------------------------------------------
+        if not evo2_used:
+            for rec in recommended_drugs:
+                original_conf = float(rec.confidence or 0.0)
+                if original_conf > 0.6:
+                    rec.confidence = 0.6
+                    hc["actions_applied"].append(
+                        {"id": "CAPPED_CONFIDENCE_TO_0P6", "effect": f"{rec.drug_name}: {original_conf:.3f}→0.600"}
+                    )
+                # Enforce computational-only tier
+                if (rec.evidence_tier or "").lower() not in ("computational",):
+                    rec.evidence_tier = "Computational"
+                    hc["actions_applied"].append(
+                        {"id": "FORCED_TIER_COMPUTATIONAL", "effect": f"{rec.drug_name}: evidence_tier→Computational"}
+                    )
+                # Ensure rationale carries computational-only warning
+                if rec.rationale is None:
+                    rec.rationale = []
+                if not any("computational only" in (r or "").lower() for r in rec.rationale):
+                    rec.rationale.append("⚠️ Computational only (Evo2 unavailable)")
+
+        # ---------------------------------------------------
+        # H5: Mixed-source firewall (functionality stub guard)
+        # ---------------------------------------------------
+        # If upstream ever injects stub/heuristic "functionality" values into an Evo2-branded namespace,
+        # block that by moving it under provenance.hc.heuristics and nulling the original.
+        #
+        # (This is a defensive hook; current SL output objects should not contain such fields.)
+        try:
+            prov = result.provenance or {}
+            maybe_insights = prov.get("insights")
+            if isinstance(maybe_insights, dict):
+                method = str(maybe_insights.get("method") or "").lower()
+                if "stub" in method or "heuristic" in method:
+                    hc.setdefault("heuristics", {})
+                    hc["heuristics"]["functionality_stub_score"] = maybe_insights.get("functionality")
+                    maybe_insights["functionality"] = None
+                    hc["actions_applied"].append(
+                        {"id": "MOVED_FUNCTIONALITY_STUB", "effect": "provenance.insights.functionality→null; moved to hc.heuristics.functionality_stub_score"}
+                    )
+        except Exception:
+            pass
+
+        # Attach HC block (machine-readable audit trail)
+        result.provenance = result.provenance or {}
+        result.provenance["hc"] = hc
+
+        return result
+

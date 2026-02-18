@@ -49,9 +49,10 @@ async def verify_token(
         HTTPException: If token is invalid, expired, or missing
     """
     if not SUPABASE_JWT_SECRET:
+        logger.warning("SUPABASE_JWT_SECRET not set - rejecting auth with 401")
         raise HTTPException(
-            status_code=500,
-            detail="Authentication service not configured (SUPABASE_JWT_SECRET missing)"
+            status_code=401,
+            detail="Authentication unavailable (configuration missing)"
         )
     
     token = credentials.credentials

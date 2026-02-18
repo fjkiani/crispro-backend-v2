@@ -41,8 +41,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "rationale": "Platinum agents (carboplatin, cisplatin) can cause bone loss. Calcium + D3 supplementation recommended during treatment.",
                 "dosage": "Calcium 1200mg/day, Vitamin D3 2000 IU/day",
                 "timing": "During treatment and for 6 months post-treatment",
-                "evidence": "NCCN Survivorship Guidelines, ASCO Bone Health in Cancer",
-                "confidence": 0.90
+                "evidence": "NCCN Survivorship Guidelines, ASCO Bone Health in Cancer"
             },
             {
                 "supplement": "Magnesium",
@@ -51,8 +50,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "rationale": "Platinum-induced hypomagnesemia is common. Prophylactic magnesium supplementation may prevent severe depletion.",
                 "dosage": "400mg/day",
                 "timing": "During platinum-based treatment",
-                "evidence": "ASCO guidelines, clinical practice",
-                "confidence": 0.80
+                "evidence": "ASCO guidelines, clinical practice"
             }
         ],
         "avoid": []
@@ -66,8 +64,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "rationale": "Taxanes (paclitaxel, docetaxel) cause inflammation. Omega-3 may reduce treatment-related inflammation and neuropathy risk.",
                 "dosage": "1000-2000mg EPA+DHA daily",
                 "timing": "During treatment",
-                "evidence": "Meta-analysis (n=1,200) - reduced inflammatory markers, preliminary neuropathy data",
-                "confidence": 0.75
+                "evidence": "Meta-analysis (n=1,200) - reduced inflammatory markers, preliminary neuropathy data"
             },
             {
                 "supplement": "Acetyl-L-Carnitine",
@@ -76,8 +73,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "rationale": "May reduce taxane-induced peripheral neuropathy (preliminary evidence).",
                 "dosage": "1000-2000mg/day",
                 "timing": "During taxane treatment",
-                "evidence": "Preliminary studies, limited evidence",
-                "confidence": 0.60
+                "evidence": "Preliminary studies, limited evidence"
             }
         ],
         "avoid": [
@@ -85,8 +81,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "supplement": "Grapefruit / Grapefruit Juice",
                 "category": "drug_interaction",
                 "rationale": "Inhibits CYP3A4 → increases plasma levels of taxanes (paclitaxel, docetaxel). Avoid during treatment.",
-                "applicable_drugs": ["Paclitaxel", "Docetaxel"],
-                "confidence": 0.95
+                "applicable_drugs": ["Paclitaxel", "Docetaxel"]
             }
         ]
     },
@@ -99,8 +94,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "rationale": "Long-term PARP inhibitor use (maintenance) → increased bone health monitoring needed. Calcium + D3 for bone density preservation.",
                 "dosage": "Calcium 1200mg/day, Vitamin D3 2000 IU/day",
                 "timing": "During maintenance therapy",
-                "evidence": "NCCN Survivorship Guidelines, long-term PARP use",
-                "confidence": 0.85
+                "evidence": "NCCN Survivorship Guidelines, long-term PARP use"
             }
         ],
         "avoid": [
@@ -108,15 +102,13 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "supplement": "Grapefruit / Grapefruit Juice",
                 "category": "drug_interaction",
                 "rationale": "Inhibits CYP3A4 → increases plasma levels of PARP inhibitors (olaparib, niraparib, rucaparib). Avoid during treatment.",
-                "applicable_drugs": ["Olaparib", "Niraparib", "Rucaparib"],
-                "confidence": 0.95
+                "applicable_drugs": ["Olaparib", "Niraparib", "Rucaparib"]
             },
             {
                 "supplement": "St. John's Wort",
                 "category": "drug_interaction",
                 "rationale": "Induces CYP3A4 → decreases PARP inhibitor levels. Avoid during treatment.",
-                "applicable_drugs": ["All PARP inhibitors"],
-                "confidence": 0.90
+                "applicable_drugs": ["All PARP inhibitors"]
             }
         ]
     },
@@ -127,8 +119,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "supplement": "Omega-3 Fatty Acids (High Dose)",
                 "category": "drug_interaction",
                 "rationale": "May increase bleeding risk when combined with bevacizumab (anti-VEGF). Use with caution, monitor bleeding.",
-                "applicable_drugs": ["Bevacizumab"],
-                "confidence": 0.70
+                "applicable_drugs": ["Bevacizumab"]
             }
         ]
     },
@@ -141,8 +132,7 @@ DRUG_SUPPLEMENT_MAP: Dict[str, Dict[str, Any]] = {
                 "rationale": "May reduce anthracycline-induced cardiotoxicity (doxorubicin, epirubicin).",
                 "dosage": "200-300mg/day",
                 "timing": "During anthracycline treatment",
-                "evidence": "Preliminary studies, mixed evidence",
-                "confidence": 0.65
+                "evidence": "Preliminary studies, mixed evidence"
             }
         ],
         "avoid": []

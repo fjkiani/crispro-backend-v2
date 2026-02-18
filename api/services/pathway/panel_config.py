@@ -20,10 +20,14 @@ DEFAULT_OVARIAN_PANEL: List[Dict[str, Any]] = [
     {"name": "niraparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "rucaparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "carboplatin", "moa": "platinum alkylating agent", "pathway_weights": {"ddr": 1.0}},
+    # Include taxane backbone so SOC validation can compute WIWFM overlay
+    # (carboplatin + paclitaxel is the SOC backbone for first-line HGSOC).
+    # Pathway weights are conservative proxies (taxanes are cytotoxic and not pathway-specific in our current P set).
+    {"name": "paclitaxel", "moa": "taxane chemotherapy", "pathway_weights": {"tp53": 0.6, "ddr": 0.4}},
 
     # Hard-set critical non-DDR mechanisms (so S/P/E can win beyond DDR→PARP)
     {"name": "adavosertib", "moa": "WEE1 inhibitor", "pathway_weights": {"tp53": 1.0}},
-    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 0.7, "tp53": 0.3}},
+    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "trametinib", "moa": "MEK inhibitor", "pathway_weights": {"ras_mapk": 1.0}},
 
     {"name": "bevacizumab", "moa": "anti-VEGF", "pathway_weights": {"vegf": 0.9}},
@@ -36,7 +40,7 @@ DEFAULT_OVARIAN_PANEL: List[Dict[str, Any]] = [
 DEFAULT_BREAST_PANEL: List[Dict[str, Any]] = [
     {"name": "olaparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "talazoparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
-    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 0.7, "tp53": 0.3}},
+    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "adavosertib", "moa": "WEE1 inhibitor", "pathway_weights": {"tp53": 1.0}},
     {"name": "trametinib", "moa": "MEK inhibitor", "pathway_weights": {"ras_mapk": 1.0}},
     {"name": "pembrolizumab", "moa": "anti-PD-1", "pathway_weights": {"io": 0.8}},
@@ -46,7 +50,7 @@ DEFAULT_BREAST_PANEL: List[Dict[str, Any]] = [
 DEFAULT_PROSTATE_PANEL: List[Dict[str, Any]] = [
     {"name": "olaparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "talazoparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
-    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 0.7, "tp53": 0.3}},
+    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "adavosertib", "moa": "WEE1 inhibitor", "pathway_weights": {"tp53": 1.0}},
 ]
 
@@ -60,12 +64,9 @@ DEFAULT_SL_PUBLICATION_PANEL: List[Dict[str, Any]] = [
     {"name": "rucaparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "talazoparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
 
-    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 0.7, "tp53": 0.3}},
+    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 1.0}},
     {"name": "adavosertib", "moa": "WEE1 inhibitor", "pathway_weights": {"tp53": 1.0}},
 
-    # Non-SL targeted therapy candidates (for SL-negative cases to avoid PARP FP)
-    {"name": "trametinib", "moa": "MEK inhibitor", "pathway_weights": {"ras_mapk": 1.0}},
-    {"name": "osimertinib", "moa": "EGFR inhibitor", "pathway_weights": {"ras_mapk": 1.0}},
 ]
 
 # Melanoma drug panel

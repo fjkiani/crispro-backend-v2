@@ -161,7 +161,7 @@ class MechanismMapService:
                     ))
                 ],
                 "status": "awaiting_ngs",
-                "message": "Mechanism map will be available once tumor NGS results are uploaded (7-10 days). Order HRD + ctDNA to unlock.",
+                "message": "Mechanism map will be available once tumor NGS results are uploaded. Order HRD + ctDNA to unlock.",
                 "provenance": {
                     "mode": "pre_ngs",
                     "policy": "All chips gray per Manager C9"

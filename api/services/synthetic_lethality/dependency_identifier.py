@@ -80,7 +80,12 @@ class DependencyIdentifier:
         return essential
 
     def _get_depmap_boost(self, drugs: List[str], lineage: str) -> float:
-        """Functional DepMap scoring: calculate boost/penalty based on dependency."""
+        """
+        Functional DepMap scoring: calculate boost/penalty based on dependency.
+        
+        FIX (Manager feedback): Make this measurable/observable.
+        Returns boost value; details logged for calibration.
+        """
         if not self.depmap_data:
             return 0.0
             
@@ -101,15 +106,27 @@ class DependencyIdentifier:
         global_scores = self.depmap_data.get("global", {})
         
         max_boost = 0.0
+        boost_details = []
+        
         for gene in target_genes:
             score_data = lineage_scores.get(gene) or global_scores.get(gene)
             if score_data:
                 # depmap_mean_effect: lower is more essential (e.g., -1.0 is highly essential)
                 effect = score_data.get("depmap_mean_effect", 0.0)
+                sample_n = score_data.get("n_cell_lines", "unknown")
+                
                 if effect < -0.5:
-                    max_boost = max(max_boost, 0.15)
+                    boost = 0.15
+                    max_boost = max(max_boost, boost)
+                    boost_details.append(f"{gene}: effect={effect:.2f}, n={sample_n}, boost=+{boost}")
                 elif effect > -0.1:
-                    max_boost = min(max_boost, -0.10) # Lineage-specific penalty
+                    penalty = -0.10
+                    max_boost = min(max_boost, penalty)
+                    boost_details.append(f"{gene}: effect={effect:.2f}, n={sample_n}, penalty={penalty}")
+        
+        # FIX: Log for observability/calibration (Manager feedback)
+        if boost_details:
+            logger.info(f"DepMap boost for {lineage}: {boost_details}")
                     
         return max_boost
 
@@ -124,4 +141,9 @@ class DependencyIdentifier:
             "pancreatic": "Pancreas",
             "adrenal": "Adrenal Gland"
         }
-        return mapping.get(disease.lower(), "Other")
+        d = (disease or "").lower()
+        # Accept underscored tokens like "ovarian_cancer" / "ovarian_cancer_hgs"
+        for key, lineage in mapping.items():
+            if key in d:
+                return lineage
+        return "Other"

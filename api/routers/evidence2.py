@@ -487,21 +487,25 @@ async def evidence_literature(request: Dict[str, Any]):
         }
 
         # Run enhanced search in a worker thread to avoid nested event loop conflicts
-        loop = asyncio.get_running_loop()
-        result = await loop.run_in_executor(
-            None,
-            lambda: run_enhanced_pubmed_search(
-                variant_info=variant_info,
-                max_results=max_results,
-                time_window=time_window,
-                disease_context=disease,
-                include_abstracts=include_abstracts,
-                llm_model=os.getenv("LIT_LLM_MODEL", "gemini-2.5-pro"),
-                pubmed_email=os.getenv("NCBI_EMAIL"),
-                pubmed_api_key=os.getenv("NCBI_API_KEY"),
-                llm_api_key=os.getenv("GEMINI_API_KEY"),
+        try:
+            loop = asyncio.get_running_loop()
+            result = await loop.run_in_executor(
+                None,
+                lambda: run_enhanced_pubmed_search(
+                    variant_info=variant_info,
+                    max_results=max_results,
+                    time_window=time_window,
+                    disease_context=disease,
+                    include_abstracts=include_abstracts,
+                    llm_model=os.getenv("LIT_LLM_MODEL", "gemini-2.5-pro"),
+                    pubmed_email=os.getenv("NCBI_EMAIL"),
+                    pubmed_api_key=os.getenv("NCBI_API_KEY"),
+                    llm_api_key=os.getenv("GEMINI_API_KEY"),
+                )
             )
-        )
+        except Exception as e:
+            print(f"WARNING: Enhanced agent failed ({e}), failing over to basic search.", file=sys.stderr, flush=True)
+            result = {}
 
         # Debug: Log the result structure and environment
         print(f"DEBUG: Environment NCBI_EMAIL: {os.getenv('NCBI_EMAIL')}", file=sys.stderr, flush=True)

@@ -63,7 +63,7 @@ class PGxScreeningService:
         drug_lower = drug_name.lower()
         
         for variant in germline_variants:
-            gene = variant.get("gene", "").upper()
+            gene = (variant.get("gene") or "").upper()
             gene_info = self.pgx_extraction.get_pharmacogene_info(gene)
             
             if gene_info:
@@ -89,7 +89,7 @@ class PGxScreeningService:
         min_adjustment_factor = 1.0
         
         for variant in relevant_variants:
-            gene = variant.get("gene", "").upper()
+            gene = (variant.get("gene") or "").upper()
             variant_hgvs = variant.get("variant") or variant.get("hgvs_c") or variant.get("hgvs_p") or ""
             
             try:

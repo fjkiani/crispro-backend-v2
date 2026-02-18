@@ -26,18 +26,33 @@ def compute_eligibility(
     breakdown = []
     score_components = []
     
-    # 1. Recruiting status (HARD GATE)
-    status = trial.get("overall_status", "").upper()
-    if "RECRUITING" in status or "ACTIVE" in status:
-        breakdown.append("✅ Recruiting/Active")
+    # 1. Recruiting status (HARD GATE when explicitly non-active)
+    #
+    # IMPORTANT: trial payloads vary by pipeline:
+    # - Some use `overall_status` (ClinicalTrials.gov shape)
+    # - Others use `status` (our SQLite + enrichment pipeline)
+    status_raw = trial.get("overall_status") or trial.get("status") or ""
+    status = str(status_raw).upper()
+    if "RECRUITING" in status:
+        breakdown.append("✅ Recruiting")
         score_components.append(1.0)
+    elif "ACTIVE" in status:
+        # Active but not explicitly recruiting -> do not hard-fail; treat as lower-confidence eligibility
+        breakdown.append("⚠️ Active (recruiting unclear)")
+        score_components.append(0.4)
     else:
         breakdown.append("❌ Not recruiting")
         score_components.append(0.0)  # Hard fail
     
     # 2. Disease match
     patient_disease = str(patient_profile.get("disease", "")).lower()
-    trial_conditions = [str(c).lower() for c in trial.get("conditions", [])]
+    conditions_raw = trial.get("conditions", [])
+    if isinstance(conditions_raw, str):
+        trial_conditions = [c.strip().lower() for c in conditions_raw.split(",") if c.strip()]
+    elif isinstance(conditions_raw, list):
+        trial_conditions = [str(c).lower() for c in conditions_raw]
+    else:
+        trial_conditions = []
     
     if any(patient_disease in c or c in patient_disease for c in trial_conditions):
         breakdown.append("✅ Disease match")

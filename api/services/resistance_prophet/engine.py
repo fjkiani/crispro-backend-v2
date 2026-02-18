@@ -22,7 +22,11 @@ from api.services.resistance_prophet.constants import (
 from api.services.resistance_prophet.aggregation import (
     compute_probability, stratify_risk
 )
+from api.services.resistance_prophet.aggregation import (
+    compute_probability, stratify_risk
+)
 from api.services.resistance_prophet.actions import determine_actions, build_rationale
+from api.services.resistance_prophet.prognosis import PrognosisEngine
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +92,9 @@ def calculate_resistance_prediction(
     baseline_source: str,
     baseline_penalty: bool,
     full_ca125_history_available: bool = False,
-    playbook_next_lines: List[Dict] = None
+    playbook_next_lines: List[Dict] = None,
+    molecular_context: Dict = None, # Context for Prognosis (Sig7)
+    is_post_treatment: bool = False # NEW: Gate for Prognosis
 ) -> ResistancePrediction:
     """
     Pure Function: Maps Signals + Context -> Final Prediction.
@@ -140,6 +146,13 @@ def calculate_resistance_prediction(
         }
     }
 
+    # 4. Prognosis Assessment (The Silent Sentinel)
+    prognosis_engine = PrognosisEngine()
+    prognosis_result = prognosis_engine.assess_risk(
+        molecular_context or {}, 
+        is_post_treatment=is_post_treatment
+    )
+
     pred = ResistancePrediction(
         risk_level=risk_level,
         probability=prob,
@@ -156,10 +169,13 @@ def calculate_resistance_prediction(
         baseline_penalty_applied=baseline_penalty,
         confidence_cap=None,
         driver_alerts=driver_alerts,
-        genomic_alert_context=alert_context
+        genomic_alert_context=alert_context,
+        prognosis=prognosis_result # NEW: Prognosis Result
     )
     
     # 5. Apply Safety Caps (Invariant 2: Modulate Clinical Risk)
     pred = _apply_safety_caps(pred, has_ca125_data=full_ca125_history_available)
     
     return pred
+
+

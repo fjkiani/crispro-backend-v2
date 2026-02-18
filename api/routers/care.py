@@ -133,8 +133,23 @@ async def create_resistance_playbook(request: ResistancePlaybookRequest):
     """
     try:
         tumor_context = request.tumor_context or {}
+        
+        # 1. Somatic Mutations
         mutations = tumor_context.get('somatic_mutations') or []
-        detected_genes = sorted({(m.get('gene') or '').upper() for m in mutations if m.get('gene')})
+        detected_genes = {(m.get('gene') or '').upper() for m in mutations if m.get('gene')}
+        
+        # 2. Germline Variants (Critical for MBD4)
+        germline = tumor_context.get('germline_variants') or []
+        for g in germline:
+            if g.get('gene'):
+                detected_genes.add(g.get('gene').upper())
+                
+        # 3. Biomarker Inference (Inference as Weapon)
+        biomarkers = tumor_context.get('biomarkers') or {}
+        if biomarkers.get('p53_status') == 'MUTANT_TYPE':
+            detected_genes.add('TP53')
+            
+        detected_genes = sorted(detected_genes)
 
         # Default disease routing for legacy endpoint: ovarian (caller should use v2 with explicit disease)
         svc = get_resistance_playbook_service()

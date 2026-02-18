@@ -15,6 +15,13 @@ class ResistanceRiskLevel(str, Enum):
     LOW = "LOW"        # <0.50 probability
     NOT_APPLICABLE = "NOT_APPLICABLE" # Treatment Naive
 
+class PrognosisState(str, Enum):
+    """Prognostic Risk State (Molecular Potential)"""
+    POOR = "POOR"           # High molecular risk (e.g. High Sig7)
+    FAVORABLE = "FAVORABLE" # Low molecular risk
+    UNCERTAIN = "UNCERTAIN" # Insufficient data
+
+
 @dataclass
 class DNARepairMetrics:
     """
@@ -47,6 +54,12 @@ class UrgencyLevel(str, Enum):
     CRITICAL = "CRITICAL"  # HIGH risk
     ELEVATED = "ELEVATED"  # MEDIUM risk
     ROUTINE = "ROUTINE"    # LOW risk
+
+class AlertLevel(str, Enum):
+    """Alert Mode Levels"""
+    ACTIONABLE = "ACTIONABLE" # Definitive action required (Precise/High Risk)
+    SOFT = "SOFT"             # Confirmatory/Monitoring (Sensitive/Medium Risk)
+    NONE = "NONE"             # No alert emitted
 
 @dataclass
 class MechanismBreakdown:
@@ -88,6 +101,11 @@ class ResistancePrediction:
     warnings: List[str]
     baseline_source: str
     baseline_penalty_applied: bool
+    
+    # Alert Mode Fields
+    alert_level: AlertLevel = AlertLevel.NONE
+    run_metadata: Dict = field(default_factory=dict)
+    
     confidence_cap: Optional[str] = None
     
     # NEW: HRD decomposition for Gap 3 (Phase 4)
@@ -96,6 +114,12 @@ class ResistancePrediction:
     # NEW: Driver Alerts (Split Output Strategy)
     driver_alerts: List['DriverAlert'] = field(default_factory=list)
     genomic_alert_context: Optional[Dict] = None
+
+    # NEW: Prognosis (The Silent Sentinel)
+    prognosis: Optional['PrognosisResult'] = None
+    
+    # NEW: Discordance Guidance (Phase 2)
+    integrated_guidance: Optional[str] = None
 
 
 @dataclass
@@ -151,3 +175,13 @@ class LogicStep:
     because: str
     provenance: Dict
 
+    because: str
+    provenance: Dict
+
+@dataclass
+class PrognosisResult:
+    """Distinct prognostic evaluation separated from immediate Alarm."""
+    state: PrognosisState
+    confidence: str # LOW/MEDIUM/HIGH (Capped manually)
+    rationale: List[str]
+    action_recommendation: str

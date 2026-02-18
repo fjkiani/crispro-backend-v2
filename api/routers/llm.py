@@ -18,40 +18,15 @@ if str(PROJECT_ROOT) not in sys.path:
 
 router = APIRouter(prefix="/api/llm", tags=["llm"])
 
-def _get_llm_function():
-    """Lazy import of query_llm to handle import errors gracefully"""
-    try:
-        # Import from the tools directory
-        sys.path.insert(0, str(PROJECT_ROOT / "src" / "tools"))
-        from llm_api import query_llm
-        return query_llm
-    except ImportError as e:
-        raise HTTPException(
-            status_code=503,
-            detail=f"LLM API not available: {str(e)}. Ensure src/tools/llm_api.py exists and dependencies are installed."
-        )
+from api.services.llm_service import generate_explanation
 
 @router.post("/explain")
 async def explain_results(request: Dict[str, Any]):
     """
     Generate LLM explanation for synthetic lethality analysis results.
-    
-    Request body:
-    {
-        "prompt": "Full prompt string",
-        "provider": "gemini" | "openai" | "anthropic" (default: "gemini"),
-        "context": "synthetic_lethality" (optional)
-    }
-    
-    Returns:
-    {
-        "explanation": "Generated explanation text",
-        "provider": "gemini"
-    }
+    Uses direct Gemini Async client (No subprocess).
     """
     try:
-        query_llm = _get_llm_function()
-        
         prompt = request.get("prompt", "")
         provider = request.get("provider", "gemini")
         context = request.get("context", "synthetic_lethality")
@@ -59,16 +34,14 @@ async def explain_results(request: Dict[str, Any]):
         if not prompt:
             raise HTTPException(status_code=400, detail="prompt required")
         
-        # Call LLM API
-        response = query_llm(prompt, provider=provider)
+        # Use new Async Service
+        response = await generate_explanation(prompt, provider=provider)
         
         return {
             "explanation": response,
             "provider": provider,
             "context": context
         }
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(
             status_code=500,

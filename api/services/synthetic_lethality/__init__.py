@@ -8,6 +8,7 @@ Status: ⏳ PENDING → Implementation in progress
 """
 
 from .sl_agent import SyntheticLethalityAgent
+from .heuristic_controller import HeuristicController
 from .models import (
     SyntheticLethalityRequest,
     SyntheticLethalityResult,
@@ -23,6 +24,7 @@ from .models import (
 
 __all__ = [
     'SyntheticLethalityAgent',
+    'HeuristicController',
     'SyntheticLethalityRequest',
     'SyntheticLethalityResult',
     'GeneEssentialityScore',

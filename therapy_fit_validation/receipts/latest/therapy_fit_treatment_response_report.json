@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-01-25T06:11:40.361094+00:00",
+  "inputs": {
+    "receipt_jsonl": "oncology-coPilot/oncology-backend-minimal/therapy_fit_validation/receipts/latest/tcga_ov_platinum_wiwfm_per_patient.jsonl",
+    "scalar_mode": "platinum_efficacy"
+  },
+  "preflight": {
+    "gate0_min_patients": {
+      "pass": true,
+      "patients_processed": 321,
+      "patients_with_errors": 0,
+      "threshold": 50
+    },
+    "gate1_efficacy_nonzero": {
+      "pass": true,
+      "rate": 1.0,
+      "threshold": 0.5,
+      "n_nonzero": 2889,
+      "n_total": 2889
+    },
+    "gate2_tier_diversity": {
+      "pass": true,
+      "rate": 1.0,
+      "threshold": 0.1,
+      "tier_counts": {
+        "consider": 2889
+      },
+      "noninsufficient_count": 2889
+    },
+    "gate3_insights_working": {
+      "pass": false,
+      "insights_available": true,
+      "rate": 0.0,
+      "threshold": 0.5,
+      "n_nonzero": 0,
+      "n_total": 2889
+    },
+    "gate4_mutation_payload": {
+      "pass": true,
+      "avg_genes": 84.58,
+      "threshold": 2.0,
+      "n_patients": 321
+    },
+    "all_gates_pass": false
+  },
+  "cohort": {
+    "n_receipt_rows": 321,
+    "n_used_for_metrics": 321,
+    "n_dropped_unknown_label": 0,
+    "n_dropped_missing_scalar": 0,
+    "n_pos_non_sensitive": 53,
+    "n_neg_sensitive": 268
+  },
+  "treatment_response_concordance": {
+    "outcome_definition": "platinum_non_sensitive_vs_sensitive (y=1 resistant/refractory, y=0 sensitive)",
+    "prediction_scalar": "platinum_efficacy",
+    "n_excluded_missing_scalar": 0,
+    "n_responders_sensitive": 268,
+    "n_nonresponders_non_sensitive": 53,
+    "mean_responders": 0.10783582089552238,
+    "mean_nonresponders": 0.09792452830188682,
+    "delta": 0.00991129259363556,
+    "p_value": 0.6674627788795524,
+    "median_threshold": 0.03,
+    "rr_non_sensitive_high_vs_low": NaN,
+    "rr_ci": {
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "rr_note": "RR undefined: quantile split produced empty high or low group (ties/discrete scores)",
+    "interpretation": "CONCORDANCE: higher platinum scores \u2192 more sensitivity (expected)",
+    "pass": false,
+    "pass_components": {
+      "delta_gt_0_10": false,
+      "p_lt_0_05": false,
+      "rr_lt_1": false,
+      "min_n_ok": true
+    }
+  },
+  "literature_benchmark": {
+    "status": "skipped",
+    "reason": "Phase 1 concordance did not pass"
+  },
+  "secondary_metrics": {
+    "auroc_non_sensitive_on_negscore": 0.512426077161363,
+    "auroc_sensitive_on_score": 0.512426077161363,
+    "ece_10bin": 0.16663551401869148
+  },
+  "pathway_stratification": {
+    "mapk": {
+      "contingency": {
+        "tp": 10,
+        "fp": 25,
+        "fn": 43,
+        "tn": 243
+      },
+      "rr": 1.9003322259136213,
+      "ci_low": 1.051440399090376,
+      "ci_high": 3.434586089682306,
+      "risk_exposed": 0.2857142857142857,
+      "risk_unexposed": 0.15034965034965034
+    },
+    "pi3k": {
+      "contingency": {
+        "tp": 6,
+        "fp": 22,
+        "fn": 47,
+        "tn": 246
+      },
+      "rr": 1.3358662613981762,
+      "ci_low": 0.6271792340002863,
+      "ci_high": 2.8453408078576876,
+      "risk_exposed": 0.21428571428571427,
+      "risk_unexposed": 0.16040955631399317
+    },
+    "ddr": {
+      "contingency": {
+        "tp": 11,
+        "fp": 48,
+        "fn": 42,
+        "tn": 220
+      },
+      "rr": 1.163034705407587,
+      "ci_low": 0.6377935763575912,
+      "ci_high": 2.1208268256752145,
+      "risk_exposed": 0.1864406779661017,
+      "risk_unexposed": 0.16030534351145037
+    }
+  },
+  "limitations": "VALIDATION SCOPE:\n\u2705 Validates that Therapy Fit predicted scores correlate with platinum response.\n\u2705 Validates that rankings encode known pathway-drug associations (when drugs exist in panel).\n\u274c Does NOT validate clinical utility or improved patient outcomes.\n\u274c Does NOT prove treatment selection benefit vs SOC.\n",
+  "next_steps": "Prospective pilot required for clinical utility:\n1) Decision concordance study (n=20\u201350).\n2) Track outcomes (PFS/response) for followed vs not-followed recommendations.\n3) Oncologist feedback + integration barriers.\n"
+}

@@ -1,0 +1,594 @@
+[
+  {
+    "case_name": "01_restoration_below_threshold",
+    "case_description": "Delta is +0.14 (below 0.15 threshold). Should detect nothing.",
+    "prediction": {
+      "risk_level": "LOW",
+      "probability": 0.0,
+      "confidence": 0.0,
+      "signals_detected": [
+        {
+          "signal_type": "DNA_REPAIR_RESTORATION",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "DNA repair capacity change: +0.14 (No significant restoration). Baseline: Patient-specific.",
+          "provenance": {
+            "delta": 0.14,
+            "threshold": 0.15,
+            "baseline_source": "patient"
+          },
+          "mechanism_breakdown": {
+            "ddr_pathway_change": 0,
+            "hrr_essentiality_change": 0,
+            "exon_disruption_change": 0,
+            "pathway_contributions": {
+              "ddr": 0.6,
+              "hrr": 0.2,
+              "exon": 0.2
+            }
+          },
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "PATHWAY_ESCAPE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "Mechanism vectors unavailable or mismatched",
+          "provenance": {
+            "status": "vector_error"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "GENE_LEVEL_RESISTANCE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "No mutations provided",
+          "provenance": {
+            "status": "no_mutations"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        }
+      ],
+      "signal_count": 0,
+      "urgency": "ROUTINE",
+      "recommended_actions": [
+        {
+          "action": "ROUTINE_MONITORING",
+          "timeframe": "per standard of care",
+          "rationale": "LOW resistance risk. Continue routine monitoring.",
+          "priority": 1
+        }
+      ],
+      "next_line_options": [],
+      "rationale": [
+        "Overall resistance probability: 0.0% (LOW risk)",
+        "\u2022 No resistance signals detected."
+      ],
+      "provenance": {
+        "model_version": "resistance_prophet_v2.0_modular",
+        "timestamp": "2026-01-28T10:56:14.498540",
+        "modules": [
+          "ovarian",
+          "mm"
+        ]
+      },
+      "warnings": [],
+      "baseline_source": "patient_specific",
+      "baseline_penalty_applied": false,
+      "confidence_cap": null
+    }
+  },
+  {
+    "case_name": "02_restoration_above_threshold",
+    "case_description": "Delta is +0.16 (above 0.15 threshold). Should detect restoration.",
+    "prediction": {
+      "risk_level": "MEDIUM",
+      "probability": 0.8200000000000001,
+      "confidence": 0.85,
+      "signals_detected": [
+        {
+          "signal_type": "DNA_REPAIR_RESTORATION",
+          "detected": true,
+          "probability": 0.8200000000000001,
+          "confidence": 0.85,
+          "rationale": "DNA repair capacity change: +0.16 (Restoration detected). Baseline: Patient-specific.",
+          "provenance": {
+            "delta": 0.16000000000000003,
+            "threshold": 0.15,
+            "baseline_source": "patient"
+          },
+          "mechanism_breakdown": {
+            "ddr_pathway_change": 0,
+            "hrr_essentiality_change": 0,
+            "exon_disruption_change": 0,
+            "pathway_contributions": {
+              "ddr": 0.6,
+              "hrr": 0.2,
+              "exon": 0.2
+            }
+          },
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "PATHWAY_ESCAPE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "Mechanism vectors unavailable or mismatched",
+          "provenance": {
+            "status": "vector_error"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "GENE_LEVEL_RESISTANCE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "No mutations provided",
+          "provenance": {
+            "status": "no_mutations"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        }
+      ],
+      "signal_count": 1,
+      "urgency": "ELEVATED",
+      "recommended_actions": [
+        {
+          "action": "MONITOR_WEEKLY",
+          "timeframe": "4 weeks",
+          "rationale": "MEDIUM resistance risk. Weekly monitoring recommended.",
+          "priority": 1
+        },
+        {
+          "action": "REASSESS",
+          "timeframe": "after 4 weeks",
+          "rationale": "Re-run Resistance Prophet to assess trend.",
+          "priority": 2
+        }
+      ],
+      "next_line_options": [],
+      "rationale": [
+        "Overall resistance probability: 82.0% (MEDIUM risk)",
+        "\u2022 DNA_REPAIR_RESTORATION: DETECTED (Conf: 0.85)",
+        "  \u2192 DNA repair capacity change: +0.16 (Restoration detected). Baseline: Patient-specific."
+      ],
+      "provenance": {
+        "model_version": "resistance_prophet_v2.0_modular",
+        "timestamp": "2026-01-28T10:56:14.499034",
+        "modules": [
+          "ovarian",
+          "mm"
+        ]
+      },
+      "warnings": [],
+      "baseline_source": "patient_specific",
+      "baseline_penalty_applied": false,
+      "confidence_cap": null
+    }
+  },
+  {
+    "case_name": "03_escape_below_threshold",
+    "case_description": "Target (VEGF, idx 3) drop is -0.14 (below 0.15 threshold).",
+    "prediction": {
+      "risk_level": "LOW",
+      "probability": 0.0,
+      "confidence": 0.0,
+      "signals_detected": [
+        {
+          "signal_type": "DNA_REPAIR_RESTORATION",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "DNA repair capacity change: +0.00 (No significant restoration). Baseline: Patient-specific.",
+          "provenance": {
+            "delta": 0.0,
+            "threshold": 0.15,
+            "baseline_source": "patient"
+          },
+          "mechanism_breakdown": {
+            "ddr_pathway_change": 0,
+            "hrr_essentiality_change": 0,
+            "exon_disruption_change": 0,
+            "pathway_contributions": {
+              "ddr": 0.6,
+              "hrr": 0.2,
+              "exon": 0.2
+            }
+          },
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "PATHWAY_ESCAPE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "Target pathway analysis: 0 escaped. Targets engaged: None. Max drop: 0.00.",
+          "provenance": {
+            "escaped_targets": [],
+            "max_drop": 0.0,
+            "threshold": 0.15
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": [],
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "GENE_LEVEL_RESISTANCE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "No mutations provided",
+          "provenance": {
+            "status": "no_mutations"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        }
+      ],
+      "signal_count": 0,
+      "urgency": "ROUTINE",
+      "recommended_actions": [
+        {
+          "action": "ROUTINE_MONITORING",
+          "timeframe": "per standard of care",
+          "rationale": "LOW resistance risk. Continue routine monitoring.",
+          "priority": 1
+        }
+      ],
+      "next_line_options": [],
+      "rationale": [
+        "Overall resistance probability: 0.0% (LOW risk)",
+        "\u2022 No resistance signals detected."
+      ],
+      "provenance": {
+        "model_version": "resistance_prophet_v2.0_modular",
+        "timestamp": "2026-01-28T10:56:14.499178",
+        "modules": [
+          "ovarian",
+          "mm"
+        ]
+      },
+      "warnings": [],
+      "baseline_source": "patient_specific",
+      "baseline_penalty_applied": false,
+      "confidence_cap": null
+    }
+  },
+  {
+    "case_name": "04_escape_above_threshold",
+    "case_description": "Target (VEGF, idx 3) drop is -0.16 (above 0.15 threshold).",
+    "prediction": {
+      "risk_level": "MEDIUM",
+      "probability": 0.82,
+      "confidence": 0.8,
+      "signals_detected": [
+        {
+          "signal_type": "DNA_REPAIR_RESTORATION",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "DNA repair capacity change: +0.00 (No significant restoration). Baseline: Patient-specific.",
+          "provenance": {
+            "delta": 0.0,
+            "threshold": 0.15,
+            "baseline_source": "patient"
+          },
+          "mechanism_breakdown": {
+            "ddr_pathway_change": 0,
+            "hrr_essentiality_change": 0,
+            "exon_disruption_change": 0,
+            "pathway_contributions": {
+              "ddr": 0.6,
+              "hrr": 0.2,
+              "exon": 0.2
+            }
+          },
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "PATHWAY_ESCAPE",
+          "detected": true,
+          "probability": 0.82,
+          "confidence": 0.8,
+          "rationale": "Target pathway analysis: 1 escaped. ESCAPE DETECTED: VEGF. Max drop: 0.16.",
+          "provenance": {
+            "escaped_targets": [
+              "VEGF"
+            ],
+            "max_drop": 0.15999999999999998,
+            "threshold": 0.15
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": [
+            "VEGF"
+          ],
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "GENE_LEVEL_RESISTANCE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "No mutations provided",
+          "provenance": {
+            "status": "no_mutations"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        }
+      ],
+      "signal_count": 1,
+      "urgency": "ELEVATED",
+      "recommended_actions": [
+        {
+          "action": "MONITOR_WEEKLY",
+          "timeframe": "4 weeks",
+          "rationale": "MEDIUM resistance risk. Weekly monitoring recommended.",
+          "priority": 1
+        },
+        {
+          "action": "REASSESS",
+          "timeframe": "after 4 weeks",
+          "rationale": "Re-run Resistance Prophet to assess trend.",
+          "priority": 2
+        }
+      ],
+      "next_line_options": [],
+      "rationale": [
+        "Overall resistance probability: 82.0% (MEDIUM risk)",
+        "\u2022 PATHWAY_ESCAPE: DETECTED (Conf: 0.80)",
+        "  \u2192 Target pathway analysis: 1 escaped. ESCAPE DETECTED: VEGF. Max drop: 0.16."
+      ],
+      "provenance": {
+        "model_version": "resistance_prophet_v2.0_modular",
+        "timestamp": "2026-01-28T10:56:14.499298",
+        "modules": [
+          "ovarian",
+          "mm"
+        ]
+      },
+      "warnings": [],
+      "baseline_source": "patient_specific",
+      "baseline_penalty_applied": false,
+      "confidence_cap": null
+    }
+  },
+  {
+    "case_name": "05_missing_baseline",
+    "case_description": "No baseline provided. Should use population average + penalty.",
+    "prediction": {
+      "risk_level": "MEDIUM",
+      "probability": 0.95,
+      "confidence": 0.17,
+      "signals_detected": [
+        {
+          "signal_type": "DNA_REPAIR_RESTORATION",
+          "detected": true,
+          "probability": 0.95,
+          "confidence": 0.85,
+          "rationale": "DNA repair capacity change: +0.30 (Restoration detected). Baseline: Population (Low Reliability).",
+          "provenance": {
+            "delta": 0.30000000000000004,
+            "threshold": 0.15,
+            "baseline_source": "population"
+          },
+          "mechanism_breakdown": {
+            "ddr_pathway_change": -0.5,
+            "hrr_essentiality_change": -0.5,
+            "exon_disruption_change": -0.5,
+            "pathway_contributions": {
+              "ddr": 0.6,
+              "hrr": 0.2,
+              "exon": 0.2
+            }
+          },
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 0.2
+        },
+        {
+          "signal_type": "PATHWAY_ESCAPE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "Mechanism vectors unavailable or mismatched",
+          "provenance": {
+            "status": "vector_error"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "GENE_LEVEL_RESISTANCE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "No mutations provided",
+          "provenance": {
+            "status": "no_mutations"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        }
+      ],
+      "signal_count": 1,
+      "urgency": "ELEVATED",
+      "recommended_actions": [
+        {
+          "action": "MONITOR_WEEKLY",
+          "timeframe": "4 weeks",
+          "rationale": "MEDIUM resistance risk. Weekly monitoring recommended.",
+          "priority": 1
+        },
+        {
+          "action": "REASSESS",
+          "timeframe": "after 4 weeks",
+          "rationale": "Re-run Resistance Prophet to assess trend.",
+          "priority": 2
+        }
+      ],
+      "next_line_options": [],
+      "rationale": [
+        "Overall resistance probability: 95.0% (MEDIUM risk)",
+        "\u26a0\ufe0f Note: Using population baseline (Lower Reliability).",
+        "\u2022 DNA_REPAIR_RESTORATION: DETECTED (Conf: 0.85)",
+        "  \u2192 DNA repair capacity change: +0.30 (Restoration detected). Baseline: Population (Low Reliability)."
+      ],
+      "provenance": {
+        "model_version": "resistance_prophet_v2.0_modular",
+        "timestamp": "2026-01-28T10:56:14.499502",
+        "modules": [
+          "ovarian",
+          "mm"
+        ]
+      },
+      "warnings": [],
+      "baseline_source": "population_average",
+      "baseline_penalty_applied": true,
+      "confidence_cap": null
+    }
+  },
+  {
+    "case_name": "06_ayesha_safety_check",
+    "case_description": "Ayesha-like profile. MBD4 Sensitivity (Good) + Restoration (Bad).",
+    "prediction": {
+      "risk_level": "MEDIUM",
+      "probability": 0.9500000000000001,
+      "confidence": 0.85,
+      "signals_detected": [
+        {
+          "signal_type": "DNA_REPAIR_RESTORATION",
+          "detected": true,
+          "probability": 0.95,
+          "confidence": 0.85,
+          "rationale": "DNA repair capacity change: +0.60 (Restoration detected). Baseline: Patient-specific.",
+          "provenance": {
+            "delta": 0.6000000000000001,
+            "threshold": 0.15,
+            "baseline_source": "patient"
+          },
+          "mechanism_breakdown": {
+            "ddr_pathway_change": 0,
+            "hrr_essentiality_change": 0,
+            "exon_disruption_change": 0,
+            "pathway_contributions": {
+              "ddr": 0.6,
+              "hrr": 0.2,
+              "exon": 0.2
+            }
+          },
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "PATHWAY_ESCAPE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "Mechanism vectors unavailable or mismatched",
+          "provenance": {
+            "status": "vector_error"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        },
+        {
+          "signal_type": "GENE_LEVEL_RESISTANCE",
+          "detected": false,
+          "probability": 0.0,
+          "confidence": 0.0,
+          "rationale": "Sensitivity marker(s) detected: MBD4 (Positive Prognosis).",
+          "provenance": {
+            "resistance_genes": [],
+            "sensitivity_genes": [
+              {
+                "gene": "MBD4",
+                "effect": "SENSITIVITY",
+                "mechanism": "BER deficiency \u2192 PARP trapping",
+                "rationale": "MBD4 loss confers PARP sensitivity; Reversion confers resistance"
+              }
+            ],
+            "validation_source": "OV_Knowledge_Base"
+          },
+          "mechanism_breakdown": null,
+          "escaped_pathways": null,
+          "mechanism_alignment": null,
+          "baseline_reliability": 1.0
+        }
+      ],
+      "signal_count": 1,
+      "urgency": "ELEVATED",
+      "recommended_actions": [
+        {
+          "action": "MONITOR_WEEKLY",
+          "timeframe": "4 weeks",
+          "rationale": "MEDIUM resistance risk. Weekly monitoring recommended.",
+          "priority": 1
+        },
+        {
+          "action": "REASSESS",
+          "timeframe": "after 4 weeks",
+          "rationale": "Re-run Resistance Prophet to assess trend.",
+          "priority": 2
+        }
+      ],
+      "next_line_options": [],
+      "rationale": [
+        "Overall resistance probability: 95.0% (MEDIUM risk)",
+        "\u2022 DNA_REPAIR_RESTORATION: DETECTED (Conf: 0.85)",
+        "  \u2192 DNA repair capacity change: +0.60 (Restoration detected). Baseline: Patient-specific."
+      ],
+      "provenance": {
+        "model_version": "resistance_prophet_v2.0_modular",
+        "timestamp": "2026-01-28T10:56:14.499625",
+        "modules": [
+          "ovarian",
+          "mm"
+        ]
+      },
+      "warnings": [],
+      "baseline_source": "patient_specific",
+      "baseline_penalty_applied": false,
+      "confidence_cap": null
+    }
+  }
+]

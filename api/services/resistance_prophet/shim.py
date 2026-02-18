@@ -97,9 +97,11 @@ def serialize_to_legacy(prediction: ResistancePrediction) -> Dict[str, Any]:
     # Top Level Mapping
     return {
         "risklevel": prediction.risk_level.value,
+        "risk_level": prediction.risk_level.value,  # V2 Support
         "probability": prediction.probability,
         "confidence": prediction.confidence,
         "signalsdetected": legacy_signals,
+        "signals_detected": legacy_signals,  # V2 Support
         "signalcount": len(legacy_signals), # Recalculate based on filtered list
         "urgency": prediction.urgency.value,
         "recommendedactions": prediction.recommended_actions, # List[Dict] (assume dicts are safe)
@@ -111,5 +113,7 @@ def serialize_to_legacy(prediction: ResistancePrediction) -> Dict[str, Any]:
         "baselinepenaltyapplied": prediction.baseline_penalty_applied,
         "confidencecap": prediction.confidence_cap,
         "driveralerts": [asdict(a) for a in prediction.driver_alerts],
-        "genomicalertcontext": prediction.genomic_alert_context
+        "driver_alerts": [asdict(a) for a in prediction.driver_alerts], # V2 Support
+        "genomicalertcontext": prediction.genomic_alert_context,
+        "prognosis": asdict(prediction.prognosis) if prediction.prognosis else None
     }

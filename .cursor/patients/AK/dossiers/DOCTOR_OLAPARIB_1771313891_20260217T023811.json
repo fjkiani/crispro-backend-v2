@@ -1,0 +1,13 @@
+{
+  "dossier_id": "DOCTOR_OLAPARIB_1771313891",
+  "nct_id": "DOCTOR_OLAPARIB_1771313891",
+  "patient_id": "AK",
+  "tier": "TOP_TIER",
+  "match_score": 0.92,
+  "file_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cursor/patients/AK/dossiers/DOCTOR_OLAPARIB_1771313891_20260217T023811.md",
+  "timestamp": "20260217T023811",
+  "created_at": "2026-02-17T02:38:11.475170",
+  "title": "Doctor Dossier: olaparib",
+  "has_llm_analysis": false,
+  "type": "doctor_initiated"
+}

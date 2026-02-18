@@ -48,6 +48,7 @@ from .routers import resistance as resistance_router
 from .routers import nccn as nccn_router
 from .routers import clinical_genomics as clinical_genomics_router
 from .routers import llm as llm_router
+from .routers import copilot as copilot_router  # NEW: CoPilot OCR & Analysis (Phase 7)
 # from .routers import offtarget as offtarget_router  # TODO: Not created yet
 from .routers import kg as kg_router
 from .routers import hypothesis_validator as hypothesis_validator_router
@@ -55,8 +56,27 @@ from .routers import ayesha_twin_demo as ayesha_twin_demo_router
 from .routers import ayesha as ayesha_router
 from .routers import tumor as tumor_router  # NEW: Sporadic Cancer Strategy (Day 1)
 from .routers import care as care_router  # NEW: Resistance Playbook (Section 17)
-from .routers import ayesha_trials as ayesha_trials_router  # NEW: Ayesha clinical trials (Jan 13, 2025)
+try:
+    from .routers import ayesha_trials as ayesha_trials_router  # NEW: Ayesha clinical trials (Jan 13, 2025)
+except ImportError:
+    ayesha_trials_router = None
+    logger.warning("⚠️ ayesha_trials router not available - skipping")
+try:
+    from .routers import ayesha_therapy_fit as ayesha_therapy_fit_router  # NEW: Ayesha Therapy Fit analysis (Jan 25, 2026)
+except ImportError:
+    ayesha_therapy_fit_router = None
+    logger.warning("⚠️ ayesha_therapy_fit router not available - skipping")
+try:
+    from .routers import ayesha_l1 as ayesha_l1_router  # NEW: Ayesha L1 simplified endpoint (Jan 27, 2026)
+except ImportError:
+    ayesha_l1_router = None
+    logger.warning("⚠️ ayesha_l1 router not available - skipping")
 from .routers import ayesha_orchestrator_v2 as ayesha_orchestrator_v2_router  # NEW: Complete care v2 orchestrator (Jan 13, 2025)
+try:
+    from .routers import ayesha_soc_spe as ayesha_soc_spe_router  # NEW: SOC L1 S/P/E analysis (Jan 26, 2025)
+except ImportError:
+    ayesha_soc_spe_router = None
+    logger.warning("⚠️ ayesha_soc_spe router not available - skipping")
 from .routers import complete_care_universal as complete_care_universal_router  # NEW: Universal complete care orchestrator (Jan 2025)
 from .routers import biomarker_intelligence as biomarker_intelligence_router  # NEW: Universal biomarker intelligence (Jan 2025)
 from .routers import dossiers as dossiers_router  # NEW: JR2 dossier generation pipeline (Jan 13, 2025)
@@ -172,11 +192,28 @@ app = FastAPI(
     version="2.0.0"
 )
 
-# CORS middleware - Security: Use specific origins instead of wildcard
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")
+# CORS middleware
+#
+# IMPORTANT:
+# - If `allow_credentials=True`, Starlette/FastAPI will NOT emit `Access-Control-Allow-Origin: *`.
+#   Using `*` here silently breaks CORS (browser sees "no ACAO header"), which is exactly what the
+#   Ayesha Digital Twin page was hitting when calling /api/insights/* from http://localhost:5173.
+#
+# We therefore require an explicit origin allow-list in dev/prod.
+from .config import ALLOWED_ORIGINS as _CFG_ALLOWED_ORIGINS
+
+_allowed_origins = [
+    o.strip()
+    for o in (_CFG_ALLOWED_ORIGINS or [])
+    if isinstance(o, str) and o.strip() and o.strip() != "*"
+]
+if not _allowed_origins:
+    # Safe fallback for local dev
+    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
@@ -240,6 +277,7 @@ app.include_router(resistance_router.router)
 app.include_router(nccn_router.router)
 app.include_router(clinical_genomics_router.router)
 app.include_router(llm_router.router)  # LLM endpoints for AI explanations
+app.include_router(copilot_router.router)  # NEW: CoPilot Analysis Endpoints
 # app.include_router(offtarget_router.router)  # TODO: Not created yet
 app.include_router(kg_router.router)
 app.include_router(hypothesis_validator_router.router)
@@ -247,11 +285,20 @@ app.include_router(ayesha_twin_demo_router.router)
 app.include_router(ayesha_router.router)
 app.include_router(tumor_router.router)  # NEW: Sporadic Cancer Strategy (Day 1-7)
 app.include_router(care_router.router)  # NEW: Resistance Playbook (Section 17)
-app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
+if ayesha_trials_router and hasattr(ayesha_trials_router, 'router'):
+    app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
+if ayesha_therapy_fit_router and hasattr(ayesha_therapy_fit_router, 'router'):
+    app.include_router(ayesha_therapy_fit_router.router)  # NEW: Ayesha Therapy Fit - Drug recommendations & completeness (Jan 25, 2026)
+if ayesha_l1_router and hasattr(ayesha_l1_router, 'router'):
+    app.include_router(ayesha_l1_router.router)  # NEW: Ayesha L1 simplified - Validated S/P/E scores (Jan 27, 2026)
 app.include_router(patient_router.router)  # NEW: Patient session & context management - FOR AYESHA (Jan 13, 2025)
 app.include_router(doctor_router.router)  # NEW: Doctor/Oncologist profile management (Jan 2025)
 app.include_router(dsr_router.router)  # NEW: Data Subject Requests (GDPR compliance) (Jan 2025)
 app.include_router(ayesha_orchestrator_v2_router.router)  # NEW: Complete care v2 orchestrator - UNIFIED FOR CO-PILOT (Jan 13, 2025)
+from .routers import workflow_router
+app.include_router(workflow_router.router) # NEW: Kanban Workflow Store (Jan 31, 2026)
+if ayesha_soc_spe_router and hasattr(ayesha_soc_spe_router, 'router'):
+    app.include_router(ayesha_soc_spe_router.router)  # NEW: SOC L1 S/P/E analysis - Show treatment benefits (Jan 26, 2025)
 app.include_router(complete_care_universal_router.router)  # NEW: Universal complete care orchestrator - ANY PATIENT (Jan 2025)
 app.include_router(biomarker_intelligence_router.router)  # NEW: Universal biomarker intelligence - ANY BIOMARKER (Jan 2025)
 app.include_router(ayesha_dossiers_router.router)  # NEW: Ayesha dossier browser API - DISPLAY ALL 60 TRIALS (Nov 17, 2025)
@@ -281,6 +328,22 @@ async def _on_startup():
     except Exception:
         # Do not block app startup on background init failures
         pass
+
+    # Validate Ayesha Therapy Fit demo scenarios (cheap; no orchestrator calls)
+    try:
+        if ayesha_therapy_fit_router is not None:
+            from .routers.ayesha_therapy_fit import validate_demo_scenarios
+            # Strict in development by default, overridable via ENVIRONMENT
+            report = validate_demo_scenarios()
+            logger.info(
+                f"✅ Ayesha therapy-fit demo scenarios validated: "
+                f"L2 ok={len(report.get('l2', {}).get('ok', []))}, "
+                f"L3 ok={len(report.get('l3', {}).get('ok', []))}"
+            )
+    except Exception as e:
+        # In strict/dev mode validate_demo_scenarios will raise (intentionally blocking)
+        logger.error(f"❌ Ayesha therapy-fit scenario validation failed: {e}")
+        raise
     
     # Start agent scheduler
     try:

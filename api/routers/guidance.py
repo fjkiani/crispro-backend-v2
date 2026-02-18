@@ -4,7 +4,10 @@ Guidance router: minimal facade over efficacy orchestrator with clinical gating.
 from fastapi import APIRouter, HTTPException
 import os
 from typing import Dict, Any, List
-import httpx
+from api.services.synthetic_lethality.models import (
+    SyntheticLethalityRequest, MutationInput, SLOptions
+)
+from api.services.synthetic_lethality.sl_agent import SyntheticLethalityAgent
 
 router = APIRouter(prefix="/api/guidance", tags=["guidance"])
 
@@ -396,156 +399,54 @@ async def guidance_radonc(request: Dict[str, Any]):
 @router.post("/synthetic_lethality")
 async def guidance_synthetic_lethality(request: Dict[str, Any]):
     """Suggest therapy based on damage + dependency (synthetic lethality heuristic).
-    Input: { disease, mutations:[{ gene, hgvs_p?, chrom?, pos?, ref?, alt?, build? }], api_base? }
-    Output: { suggested_therapy, damage_report[], essentiality_report[], guidance (chemo payload) }
+    Input: { disease, mutations:[{ gene, hgvs_p?, ... }], api_base? }
+    Output: SyntheticLethalityResult hierarchy (rich schema)
     """
     try:
         disease = (request or {}).get("disease") or ""
-        mutations = (request or {}).get("mutations") or []
+        mutations_data = (request or {}).get("mutations") or []
         api_base = (request or {}).get("api_base") or "http://127.0.0.1:8000"
-        if not (isinstance(mutations, list) and mutations):
-            raise HTTPException(status_code=400, detail="mutations[] required")
-
-        damage_report: List[Dict[str, Any]] = []
-        essentiality_report: List[Dict[str, Any]] = []
-
-        # Fast-path: if DDR genes present, short-circuit and suggest platinum without heavy upstream calls
-        # Enable via GUIDANCE_FAST (default on). This prevents large fan-out and timeouts for HRD benchmarks.
-        from collections import defaultdict
-        # DDR/HRR genes that suggest synthetic lethality with PARP/platinum
-        dna_repair_genes = {"BRCA1","BRCA2","ATM","ATR","CHEK2","MBD4","PALB2","RAD51C","RAD51D"}
-        # BER pathway genes specifically (MBD4 is BER - Base Excision Repair)
-        ber_genes = {"MBD4", "MUTYH", "OGG1", "NTHL1"}
-        # HRR genes
-        hrr_genes = {"BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D"}
+        options_data = (request or {}).get("options") or {}
         
-        fast_enabled = os.getenv("GUIDANCE_FAST", "1").strip() not in {"0", "false", "False"}
-        by_gene = defaultdict(list)
-        for v in mutations:
-            if v.get("gene"):
-                by_gene[v["gene"].strip().upper()].append(v)
+        if not (isinstance(mutations_data, list) and mutations_data):
+            # If no mutations, return minimal valid empty result or error
+            # Better to error for now as SL requires inputs
+             raise HTTPException(status_code=400, detail="mutations[] required")
         
-        genes_present = set(by_gene.keys())
+        # 1. Map inputs to models
+        mutations = [
+            MutationInput(
+                gene=m.get("gene", ""),
+                hgvs_p=m.get("hgvs_p"),
+                hgvs_c=m.get("hgvs_c"),
+                consequence=m.get("consequence"),
+                chrom=str(m.get("chrom", "")) if m.get("chrom") else None,
+                pos=int(m.get("pos", 0)) if m.get("pos") else None,
+                ref=m.get("ref"),
+                alt=m.get("alt")
+            )
+            for m in mutations_data
+            if m.get("gene")  # Filter empty genes
+        ]
         
-        if fast_enabled and (genes_present & dna_repair_genes):
-            # Determine if synthetic lethality detected
-            has_ber = bool(genes_present & ber_genes)  # MBD4 = BER deficiency
-            has_hrr = bool(genes_present & hrr_genes)  # BRCA1/2 = HRR deficiency
-            has_tp53 = "TP53" in genes_present
-            
-            # MBD4 homozygous + TP53 = synthetic lethality with PARP
-            if has_ber and has_tp53:
-                therapy = "PARP inhibitor (synthetic lethality: BER + checkpoint bypass)"
-            elif has_ber:
-                therapy = "PARP inhibitor (BER deficiency - synthetic lethality)"
-            elif has_hrr:
-                therapy = "PARP inhibitor (HRD - synthetic lethality)"
-            else:
-                therapy = "platinum (DDR deficiency)"
-            
-            return {
-                "suggested_therapy": therapy,
-                "synthetic_lethality_detected": has_ber or has_hrr,
-                "pathway_disruption": {
-                    "BER": 1.0 if has_ber else 0.0,
-                    "HRR": 1.0 if has_hrr else 0.0,
-                    "CHECKPOINT": 0.7 if has_tp53 else 0.0
-                },
-                "genes_detected": list(genes_present & dna_repair_genes),
-                "parp_eligible": has_ber or has_hrr,
-                "damage_report": damage_report,
-                "essentiality_report": essentiality_report,
-                "guidance": None,
-            }
-
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            # Damage: VEP/Exon + functionality proxy when possible
-            for v in mutations:
-                chrom = v.get("chrom"); pos = v.get("pos"); ref = v.get("ref"); alt = v.get("alt")
-                gene = v.get("gene"); hgvs_p = v.get("hgvs_p")
-                vep = None; func = None
-                if chrom and pos and ref:
-                    try:
-                        r = await client.post(f"{api_base}/api/safety/ensembl_context", json={
-                            "assembly": v.get("build") or "GRCh38", "chrom": str(chrom), "pos": int(pos), "ref": str(ref), "alt": alt or ""
-                        })
-                        if r.status_code < 400:
-                            vep = (r.json() or {}).get("vep")
-                    except Exception:
-                        vep = None
-                if gene and hgvs_p:
-                    try:
-                        r = await client.post(f"{api_base}/api/insights/predict_protein_functionality_change", json={
-                            "gene": gene, "hgvs_p": hgvs_p
-                        })
-                        if r.status_code < 400:
-                            func = r.json()
-                    except Exception:
-                        func = None
-                damage_report.append({"variant": v, "vep": vep, "functionality": func})
-
-            # Essentiality per gene (aggregate variants by gene)
-            from collections import defaultdict
-            by_gene = defaultdict(list)
-            for v in mutations:
-                if v.get("gene"):
-                    by_gene[v["gene"]].append(v)
-            for g, vars_ in by_gene.items():
-                try:
-                    r = await client.post(f"{api_base}/api/insights/predict_gene_essentiality", json={
-                        "gene": g, "variants": vars_
-                    })
-                    if r.status_code < 400:
-                        essentiality_report.append({"gene": g, "result": r.json()})
-                except Exception:
-                    pass
-
-            # Map damage+dependency to therapy class (heuristic)
-            # If any DNA repair gene appears (BRCA1/2, ATM, ATR), suggest platinum
-            dna_repair_genes = {"BRCA1","BRCA2","ATM","ATR","CHEK2","MBD4","PALB2","RAD51C","RAD51D"}
-            suggest = None
-            if any(g in dna_repair_genes for g in by_gene.keys()):
-                suggest = "platinum"
-
-            # Fallback: if none matched, pick highest-confidence drug via efficacy and wrap as guidance_chemo
-            if not suggest:
-                # Call efficacy, pick top by confidence name
-                eff_payload = {
-                    "model_id": (request or {}).get("model_id") or "evo2_7b",
-                    "mutations": mutations,
-                    "disease": disease or None,
-                    "options": (request or {}).get("options") or {"adaptive": True, "ensemble": True},
-                    "api_base": api_base,
-                }
-                er = await client.post(f"{api_base}/api/efficacy/predict", json=eff_payload)
-                er.raise_for_status()
-                drugs = (er.json() or {}).get("drugs") or []
-                if drugs:
-                    suggest = (max(drugs, key=lambda d: float(d.get("confidence") or 0.0)).get("name") or "").lower()
-
-            # Produce guidance via chemo route if we have a suggestion
-            guidance = None
-            if suggest:
-                try:
-                    gr = await client.post(f"{api_base}/api/guidance/chemo", json={
-                        "disease": disease,
-                        "drug_or_class": suggest,
-                        "mutations": mutations,
-                        "options": (request or {}).get("options") or {"adaptive": True, "ensemble": True},
-                        "api_base": api_base
-                    })
-                    if gr.status_code < 400:
-                        guidance = gr.json()
-                except Exception:
-                    guidance = None
-
-        return {
-            "suggested_therapy": suggest,
-            "damage_report": damage_report,
-            "essentiality_report": essentiality_report,
-            "guidance": guidance,
-        }
+        sl_request = SyntheticLethalityRequest(
+            mutations=mutations,
+            disease=disease,
+            options=SLOptions(
+                include_explanations=options_data.get("include_explanations", True),
+                explanation_audience=options_data.get("explanation_audience", "oncologist")
+            )
+        )
+        
+        # 2. Instantiate and run Agent
+        agent = SyntheticLethalityAgent(api_base=api_base)
+        result = await agent.analyze(sl_request)
+        
+        return result
+        
     except HTTPException:
         raise
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"guidance synthetic_lethality failed: {e}")

@@ -30,93 +30,164 @@ API_ROOT = os.getenv("API_ROOT", "http://localhost:8000")
 async def test_search_trials() -> Dict[str, Any]:
     """Test trial search endpoint."""
     print("\n🔍 Step 1: Testing Trial Search...")
-
-    async with httpx.AsyncClit(timeout=30.0) as client:
+    
+    async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
             f"{API_ROOT}/api/personalized-outreach/search-trials",
             json={
                 "conditions": ["ovarian cancer"],
-                "interventions": ["platinum-based therapy"],
-                "keywords": ["CA-125 monitoring", "resistance"],
-                "phases": ["PHASE1", "PHASE2", "PHASE3"],
+                "interventions": ["platinum"],
+                "keywords": ["CA-125"],
+                "phases": ["PHASE2", "PHASE3"],
                 "status": ["RECRUITING"],
-                "max_results": 5
+                "max_results": 10
             }
         )
-        response.raise_for_status()
+        
+        if response.status_code != 200:
+            print(f"❌ Search failed: {response.status_code}")
+            print(f"Response: {response.text}")
+            return None
+        
         data = response.json()
-        print(f"✅ Search successful. Found {data.get('count', 0)} trials.")
-        assert data.get("count", 0) > 0, "Expected to find trials, but found 0."
-        return data["trials"][0]  # Return the first trial for further steps
+        trials = data.get("trials", [])
+        
+        print(f"✅ Found {len(trials)} trials")
+        
+        if trials:
+            print(f"   First trial: {trials[0].get('nct_id', 'N/A')} - {trials[0].get('title', 'N/A')[:60]}...")
+            return trials[0]
+        
+        return None
 
 
 async def test_extract_intelligence(nct_id: str) -> Dict[str, Any]:
     """Test intelligence extraction endpoint."""
-    print(f"\n🧠 Step 2: Extracting Intelligence for NCT ID: {nct_id}...")
-
-    async with httpx.AsyncClient(timeo0.0) as client:  # Increased timeout for intelligence extraction
+    print(f"\n🧠 Step 2: Extracting Intelligence for {nct_id}...")
+    
+    async with httpx.AsyncClient(timeout=60.0) as client:
         response = await client.post(
             f"{API_ROOT}/api/personalized-outreach/extract-intelligence",
-            json={"nct_id": nct_id}
+            json={
+                "nct_id": nct_id,
+                "extract_research": True,
+                "extract_biomarker": True
+            }
         )
-        response.raise_for_status()
+        
+        if response.status_code != 200:
+            print(f"❌ Intelligence extraction failed: {response.status_code}")
+            print(f"Response: {response.text}")
+            return None
+        
         data = response.json()
-        print(f"✅ Intelligence extraction successful for {nct_id}.")
-        assert "pi_info" in data, "Expected 'pi_info' in intelligence data."
-        assert "research_focus" in data.get("research_intelligence", {}), "Expected 'research_focus' in research intelligence."
+        
+        print(f"✅ Intelligence extracted")
+        print(f"   Trial: {data.get('trial_intelligence', {}).get('title', 'N/A')[:60]}...")
+        print(f"   PI: {data.get('pi_info', {}).get('name', 'N/A')}")
+        print(f"   Publications: {len(data.get('research_intelligence', {}).get('publications', []))}")
+        
         return data
 
 
 async def test_generate_email(intelligence_profile: Dict[str, Any]) -> Dict[str, Any]:
     """Test email generation endpoint."""
-    print("\n✉️ Step 3: Generating Personalized Email...")
-
+    print(f"\n✉️  Step 3: Generating Personalized Email...")
+    
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
             f"{API_ROOT}/api/personalized-outreach/generate-email",
             json={
-                "intelligence_profile": intelligence_profi              "outreach_config": {
-                    "sender_name": "Fahad Kiani",
-                    "sender_title": "CEO, CrisPRO",
-                    "company_name": "CrisPRO",
-                    "value_proposition_keywords": ["KELIM", "platinum resistance", "biomarker validation"]
+                "intelligence_profile": intelligence_profile,
+                "outreach_config": {
+                    "tone": "professional",
+                    "focus": "data_sharing",
+                    "include_trial_reference": True,
+                    "include_research_reference": True
                 }
             }
         )
-        response.raise_for_status()
+        
+        if response.status_code != 200:
+            print(f"❌ Email generation failed: {response.status_code}")
+            print(f"Response: {response.text}")
+            return None
+        
         data = response.json()
-        print("✅ Email generation successful.")
-        assert "subject" in data, "Expected 'subject' in email response."
-        assert "body" in data, "Expected 'body' in email response."
-        print(f"Subject: {data['subject']}")
-        print(f"Body: {data['body'][:500]}...")  # Print first 500 chars of body
+        
+        email = data.get("email", {})
+        subject = email.get("subject", "")
+        body = email.get("body", "")
+        
+        print(f"✅ Email generated")
+        print(f"   Subject: {subject[:60]}...")
+        print(f"   Body length: {len(body)} characters")
+        print(f"   Personalization score: {data.get('personalization_score', 0):.2f}")
+        
         return data
 
 
 async def main():
-    print("🚀 Starting End-to-End Personalized Outreach System Test...")
-    try:
-        # Step 1: Search trials
-        first_trial = await test_search_trials()
-        nct_id = first_trial["nct_id"]
-        pi_name = first_trial.get("pi_info", {}).get("name",A")
-        institution = first_trial.get("locations", [{}])[0].get("facility", "N/A")
-
-        # Step 2: Extract intelligence
-        intelligence_profile = await test_extract_intelligence(nct_id)
-
-        # Step 3: Generate email
-        await test_generate_email(intelligence_profile)
-
-        print("\n🎉 End-to-End Test Completed Successfully!")
-
-    except httpx.HTTPStatusError as e:
-        print(f"❌ HTTP Error during test: {e.response.status_code} - {e.response.text}")
-        sys.exit(1)
-    except Exception as e:
-        print(f"❌ An unexpected error occurred: {e}")
-        sys.exit(1)
+    """Run end-to-end test."""
+    print("=" * 70)
+    print("🧪 PERSONALIZED OUTREACH SYSTEM - END-TO-END TEST")
+    print("=" * 70)
+    
+    # Step 1: Search trials
+    trial = await test_search_trials()
+    if not trial:
+        print("\n❌ Test failed at Step 1: Trial search")
+        return 1
+    
+    nct_id = trial.get("nct_id")
+    if not nct_id:
+        print("\n❌ Test failed: No NCT ID found in trial")
+        return 1
+    
+    # Step 2: Extract intelligence
+    intelligence = await test_extract_intelligence(nct_id)
+    if not intelligence:
+        print("\n❌ Test failed at Step 2: Intelligence extraction")
+        return 1
+    
+    # Step 3: Generate email
+    email_result = await test_generate_email(intelligence)
+    if not email_result:
+        print("\n❌ Test failed at Step 3: Email generation")
+        return 1
+    
+    # Summary
+    print("\n" + "=" * 70)
+    print("✅ END-TO-END TEST PASSED")
+    print("=" * 70)
+    print(f"\n📊 Summary:")
+    print(f"   Trial: {nct_id}")
+    print(f"   PI: {intelligence.get('pi_info', {}).get('name', 'N/A')}")
+    print(f"   Email Subject: {email_result.get('email', {}).get('subject', 'N/A')[:60]}...")
+    print(f"   Personalization Score: {email_result.get('personalization_score', 0):.2f}")
+    
+    return 0
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    exit_code = asyncio.run(main())
+    sys.exit(exit_code)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

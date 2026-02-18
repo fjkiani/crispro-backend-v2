@@ -20,50 +20,38 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class EvidenceLevel(str, Enum):
-    """Evidence level for recommendations"""
-    VALIDATED = "VALIDATED"              # Validated in our cohort (p<0.05)
-    TREND = "TREND"                      # Trend in our cohort (p<0.15)
-    CLINICAL_TRIAL = "CLINICAL_TRIAL"    # From clinical trials
-    STANDARD_OF_CARE = "STANDARD_OF_CARE"  # NCCN/guidelines
-    LITERATURE_BASED = "LITERATURE_BASED"  # Published literature
-    PRECLINICAL = "PRECLINICAL"          # Cell line/animal data
-    PENDING_REVALIDATION = "PENDING_REVALIDATION"  # Was hard-coded, awaiting revalidation
-    LOW_EVIDENCE = "LOW_EVIDENCE"        # Low power (n<5)
-    EXPERT_OPINION = "EXPERT_OPINION"    # Mechanism-based reasoning
+from api.services.resistance_prophet.schemas import ResistanceSignal
+from api.services.resistance_prophet.constants import EvidenceLevel
 
 
-class Disease(str, Enum):
-    """Supported diseases"""
-    MYELOMA = "myeloma"
-    OVARIAN = "ovarian"
-
+# ============================================================================
+# PLAYBOOK DATA MODELS (lightweight, local to this service)
+# ============================================================================
 
 @dataclass
 class DrugAlternative:
-    """A recommended alternative drug"""
     drug: str
     drug_class: str
     rationale: str
-    evidence_level: EvidenceLevel
-    priority: int  # Lower = higher priority
-    source_gene: str  # Which resistance gene this bypasses
-    requires: Optional[List[str]] = None  # Prerequisites (e.g., t_11_14)
+    evidence_level: EvidenceLevel = EvidenceLevel.EXPERT_OPINION
+    priority: int = 5
+    source_gene: str = ""
+    requires: Optional[List[str]] = None
     pubmed_ref: Optional[str] = None
+    adjusted_relative_risk: Optional[float] = None
+    cross_resistance: bool = False
 
 
 @dataclass
 class RegimenChange:
-    """A recommended regimen change"""
     from_regimen: str
     to_regimen: str
     rationale: str
-    evidence_level: EvidenceLevel
+    evidence_level: EvidenceLevel = EvidenceLevel.EXPERT_OPINION
 
 
 @dataclass
 class MonitoringChange:
-    """Updated monitoring recommendations"""
     mrd_frequency: Optional[str] = None
     ctdna_targets: Optional[List[str]] = None
     imaging_frequency: Optional[str] = None
@@ -73,8 +61,7 @@ class MonitoringChange:
 
 @dataclass
 class DownstreamHandoff:
-    """Structured handoff to downstream agent"""
-    agent: str  # "drug_efficacy", "care_plan", "monitoring"
+    agent: str
     action: str
     payload: Dict[str, Any]
     patient_id: Optional[str] = None
@@ -82,550 +69,104 @@ class DownstreamHandoff:
 
 @dataclass
 class PlaybookResult:
-    """Complete playbook result"""
-    alternatives: List[DrugAlternative]
-    regimen_changes: List[RegimenChange]
-    monitoring_changes: MonitoringChange
-    escalation_triggers: List[str]
-    downstream_handoffs: Dict[str, DownstreamHandoff]
-    provenance: Dict[str, Any]
-
+    alternatives: List[DrugAlternative] = field(default_factory=list)
+    regimen_changes: List[RegimenChange] = field(default_factory=list)
+    monitoring_changes: MonitoringChange = field(default_factory=MonitoringChange)
+    escalation_triggers: List[str] = field(default_factory=list)
+    downstream_handoffs: Dict[str, DownstreamHandoff] = field(default_factory=dict)
+    provenance: Dict[str, Any] = field(default_factory=dict)
 
 # ============================================================================
-# MULTIPLE MYELOMA PLAYBOOK
-# ============================================================================
-
-MM_RESISTANCE_PLAYBOOK = {
-    "DIS3": {
-        "relative_risk": 2.08,
-        "p_value": 0.0145,
-        "evidence_level": EvidenceLevel.VALIDATED,
-        "validation_source": "MMRF_CoMMpass_GDC",
-        "n_mutated": 38,
-        "resistance_to": ["proteasome_inhibitor"],
-        "mechanism": "RNA surveillance deficiency → reduced ER stress response",
-        "alternatives": [
-            {
-                "drug": "carfilzomib",
-                "drug_class": "proteasome_inhibitor_2nd_gen",
-                "rationale": "2nd gen PI with irreversible binding may bypass DIS3 resistance",
-                "evidence_level": EvidenceLevel.EXPERT_OPINION,
-                "priority": 1
-            },
-            {
-                "drug": "daratumumab",
-                "drug_class": "anti_cd38",
-                "rationale": "Different MoA - anti-CD38 ADCC/CDC not affected by DIS3",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 1
-            },
-            {
-                "drug": "lenalidomide",
-                "drug_class": "imid",
-                "rationale": "IMiD class targets CRBN pathway, independent of DIS3",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 2
-            },
-            {
-                "drug": "venetoclax",
-                "drug_class": "bcl2_inhibitor",
-                "rationale": "BCL2 inhibition for t(11;14) patients",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 3,
-                "requires": ["t_11_14"]
-            }
-        ],
-        "regimen_changes": [
-            {
-                "from": "VRd",
-                "to": "D-VRd",
-                "rationale": "Add daratumumab to triplet for DIS3+ patients"
-            },
-            {
-                "from": "VRd",
-                "to": "KRd",
-                "rationale": "Switch bortezomib to carfilzomib"
-            }
-        ],
-        "monitoring_changes": {
-            "mrd_frequency": "every 3 months (was 6 months)",
-            "ctdna_targets": ["DIS3", "TP53", "KRAS"],
-            "bone_marrow_frequency": "every 6 months (was yearly)",
-            "imaging_frequency": "as clinically indicated"
-        },
-        "escalation_triggers": [
-            "MRD persistence after 4 cycles",
-            "New clonal evolution (KRAS/NRAS acquisition)",
-            "Rising M-protein despite therapy"
-        ]
-    },
-    
-    "TP53": {
-        "relative_risk": 1.90,
-        "p_value": 0.11,
-        "evidence_level": EvidenceLevel.TREND,
-        "validation_source": "MMRF_CoMMpass_GDC",
-        "n_mutated": 16,
-        "resistance_to": ["proteasome_inhibitor", "imid", "alkylator"],
-        "mechanism": "Genomic instability, apoptosis resistance, multi-drug resistance",
-        "alternatives": [
-            {
-                "drug": "venetoclax",
-                "drug_class": "bcl2_inhibitor",
-                "rationale": "BCL2 inhibition may overcome TP53-mediated apoptosis resistance",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 1
-            },
-            {
-                "drug": "teclistamab",
-                "drug_class": "bispecific",
-                "rationale": "T-cell redirection bypasses TP53 pathway",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 1
-            },
-            {
-                "drug": "elranatamab",
-                "drug_class": "bispecific",
-                "rationale": "BCMA-targeting bispecific for relapsed/refractory",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 2
-            },
-            {
-                "drug": "ide-cel",
-                "drug_class": "car_t",
-                "rationale": "CAR-T may overcome TP53 resistance",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 2
-            }
-        ],
-        "regimen_changes": [
-            {
-                "from": "VRd",
-                "to": "VRd + venetoclax",
-                "rationale": "Add BCL2 inhibitor for del(17p)/TP53 mutant"
-            }
-        ],
-        "monitoring_changes": {
-            "mrd_frequency": "every 2 months",
-            "ctdna_targets": ["TP53", "subclonal_evolution"],
-            "bone_marrow_frequency": "every 4 months",
-            "imaging_frequency": "PET-CT every 6 months"
-        },
-        "escalation_triggers": [
-            "Any MRD positivity",
-            "M-protein rise >25%",
-            "New extramedullary disease"
-        ]
-    },
-    
-    "CRBN": {
-        "relative_risk": None,  # Low power, n=3
-        "p_value": None,
-        "evidence_level": EvidenceLevel.LOW_EVIDENCE,
-        "validation_source": "MMRF_CoMMpass_GDC",
-        "n_mutated": 3,
-        "resistance_to": ["imid"],
-        "mechanism": "Cereblon loss → IMiD cannot degrade IKZF1/3",
-        "alternatives": [
-            {
-                "drug": "bortezomib",
-                "drug_class": "proteasome_inhibitor",
-                "rationale": "Switch to PI class - independent of CRBN",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            },
-            {
-                "drug": "daratumumab",
-                "drug_class": "anti_cd38",
-                "rationale": "Anti-CD38 independent of CRBN",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [
-            {
-                "from": "Rd",
-                "to": "VCd",
-                "rationale": "Switch from lenalidomide-based to bortezomib-based"
-            }
-        ],
-        "monitoring_changes": {
-            "mrd_frequency": "every 3 months",
-            "ctdna_targets": ["CRBN", "IKZF1", "IKZF3"]
-        },
-        "escalation_triggers": [
-            "Progression on IMiD-free regimen"
-        ]
-    },
-    
-    "PSMB5": {
-        "relative_risk": None,  # Low power, n=2
-        "p_value": None,
-        "evidence_level": EvidenceLevel.LOW_EVIDENCE,
-        "validation_source": "MMRF_CoMMpass_GDC",
-        "n_mutated": 2,
-        "resistance_to": ["proteasome_inhibitor"],
-        "mechanism": "Proteasome subunit mutation → reduced PI binding",
-        "alternatives": [
-            {
-                "drug": "carfilzomib",
-                "drug_class": "proteasome_inhibitor_2nd_gen",
-                "rationale": "Irreversible binding may overcome PSMB5 mutations",
-                "evidence_level": EvidenceLevel.PRECLINICAL,
-                "priority": 1
-            },
-            {
-                "drug": "lenalidomide",
-                "drug_class": "imid",
-                "rationale": "Switch class to IMiD",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [
-            {
-                "from": "VRd",
-                "to": "KRd",
-                "rationale": "Switch to carfilzomib"
-            }
-        ],
-        "monitoring_changes": {
-            "mrd_frequency": "every 3 months"
-        },
-        "escalation_triggers": [
-            "Progression on 2nd gen PI"
-        ]
-    },
-    
-    # UPR/Antioxidant pathway genes (Literature-based)
-    "NFE2L2": {
-        "relative_risk": None,
-        "p_value": None,
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "PMC4636955",
-        "n_mutated": None,
-        "resistance_to": ["proteasome_inhibitor"],
-        "mechanism": "NRF2 activation → antioxidant response → PI resistance",
-        "alternatives": [
-            {
-                "drug": "lenalidomide",
-                "drug_class": "imid",
-                "rationale": "IMiD class may bypass NRF2-mediated PI resistance",
-                "evidence_level": EvidenceLevel.LITERATURE_BASED,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [],
-        "monitoring_changes": {
-            "mrd_frequency": "every 3 months"
-        },
-        "escalation_triggers": [
-            "Poor initial response to PI"
-        ]
-    },
-    
-    "XBP1": {
-        "relative_risk": None,
-        "p_value": None,
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "Literature",
-        "n_mutated": None,
-        "resistance_to": ["proteasome_inhibitor"],
-        "mechanism": "XBP1 is critical for UPR - alterations may affect PI response",
-        "alternatives": [
-            {
-                "drug": "daratumumab",
-                "drug_class": "anti_cd38",
-                "rationale": "Anti-CD38 independent of UPR pathway",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [],
-        "monitoring_changes": {},
-        "escalation_triggers": []
-    },
-    
-    "IRE1": {
-        "relative_risk": None,
-        "p_value": None,
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "Literature",
-        "n_mutated": None,
-        "resistance_to": ["proteasome_inhibitor"],
-        "mechanism": "IRE1/XBP1 pathway alterations affect UPR",
-        "aliases": ["ERN1"],
-        "alternatives": [
-            {
-                "drug": "daratumumab",
-                "drug_class": "anti_cd38",
-                "rationale": "Anti-CD38 independent of UPR pathway",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [],
-        "monitoring_changes": {},
-        "escalation_triggers": []
-    }
-}
-
-# MM High-risk cytogenetics (Literature-based - no MMRF validation available)
-MM_CYTOGENETICS = {
-    "del_17p": {
-        "genes": ["TP53"],
-        "hazard_ratio": 2.5,  # Literature value
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "IMWG_consensus",
-        "mechanism": "TP53 loss → genomic instability, multi-drug resistance",
-        "drug_classes_affected": ["all"],
-        "interpretation": "ULTRA_HIGH_RISK",
-        "alternatives": ["venetoclax", "bispecific", "car_t"],
-        "monitoring": "aggressive_mrd_tracking"
-    },
-    "t_4_14": {
-        "genes": ["FGFR3", "MMSET"],
-        "hazard_ratio": 1.8,
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "IMWG_consensus",
-        "mechanism": "FGFR3 activation → aggressive biology",
-        "drug_classes_affected": ["alkylator"],
-        "interpretation": "HIGH_RISK",
-        "alternatives": ["bortezomib_based"],  # PI may be more effective
-        "monitoring": "standard_mrd_tracking"
-    },
-    "1q_gain": {
-        "genes": ["CKS1B", "MCL1"],
-        "hazard_ratio": 1.5,
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "IMWG_consensus",
-        "mechanism": "MCL1 amplification → anti-apoptotic",
-        "drug_classes_affected": ["all"],
-        "interpretation": "HIGH_RISK",
-        "alternatives": ["mcl1_inhibitor_trial"],
-        "monitoring": "standard_mrd_tracking"
-    },
-    "t_11_14": {
-        "genes": ["CCND1"],
-        "hazard_ratio": 0.8,  # Actually favorable for venetoclax
-        "evidence_level": EvidenceLevel.LITERATURE_BASED,
-        "validation_source": "IMWG_consensus",
-        "mechanism": "Cyclin D1 overexpression → BCL2 dependent",
-        "drug_classes_affected": [],
-        "interpretation": "STANDARD_RISK_VENETOCLAX_SENSITIVE",
-        "alternatives": ["venetoclax"],
-        "monitoring": "standard"
-    }
-}
-
-
-# ============================================================================
-# OVARIAN CANCER PLAYBOOK
+# OVARIAN CANCER PLAYBOOK (Signal-Keyed)
 # ============================================================================
 
 OV_RESISTANCE_PLAYBOOK = {
-    "NF1": {
-        "relative_risk": 2.10,
-        "p_value": 0.05,
-        "evidence_level": EvidenceLevel.VALIDATED,
-        "validation_source": "TCGA_OV_469",
-        "n_mutated": 26,
-        "resistance_to": ["platinum"],
-        "mechanism": "MAPK pathway activation → bypass signaling",
-        "pathway": "MAPK",
+    # Signal 1: DNA Repair Restoration (Mechanism: Reversion)
+    # Action: Switch OFF PARP/Platinum (Synthetically Lethal drugs)
+    ResistanceSignal.DNA_REPAIR_RESTORATION.value: {
+        "mechanism": "HRD Restoration / Reversion",
+        "resistance_to": ["parp_inhibitor", "platinum"],
         "alternatives": [
             {
-                "drug": "olaparib",
-                "drug_class": "parp_inhibitor",
-                "rationale": "PARP maintenance may overcome MAPK-mediated resistance",
+                "drug": "mirvetuximab_soravtansine",
+                "drug_class": "adc",
+                "rationale": "Switch to FRα-ADC (non-synthetic lethal mechanism)",
                 "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 1
-            },
-            {
-                "drug": "trametinib",
-                "drug_class": "mek_inhibitor",
-                "rationale": "Direct MAPK pathway inhibition for NF1 loss",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 2
+                "priority": 1,
+                "requires": ["FR_alpha_POSITIVE"]
             },
             {
                 "drug": "bevacizumab",
                 "drug_class": "vegf_inhibitor",
-                "rationale": "Add anti-VEGF to platinum backbone",
+                "rationale": "Angiogenesis inhibition remains effective despite HRD restoration",
+                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
+                "priority": 1
+            },
+            {
+                "drug": "gemcitabine",
+                "drug_class": "antimetabolite",
+                "rationale": "Non-platinum chemotherapy",
                 "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
                 "priority": 2
             }
         ],
         "regimen_changes": [
             {
-                "from": "carboplatin/paclitaxel",
-                "to": "carboplatin/paclitaxel + bevacizumab",
-                "rationale": "Add bevacizumab for high-risk disease"
+                "from": "olaparib",
+                "to": "mirvetuximab soravtansine",
+                "rationale": "Discontinue PARP maintenance. Switch to ADC if FRα+ (Order IHC if status unknown)."
             }
         ],
         "monitoring_changes": {
-            "biomarker_frequency": "CA-125 every 2 weeks",
-            "imaging_frequency": "CT every 2-3 months"
-        },
-        "escalation_triggers": [
-            "CA-125 rise >50% from nadir",
-            "New lesions on imaging"
-        ]
+            "imaging_frequency": "CT every 2 months",
+            "biomarker_frequency": "CA-125 monthly"
+        }
     },
-    
-    "KRAS": {
-        "relative_risk": None,  # PENDING REVALIDATION - was hard-coded RR=1.97
-        "p_value": None,  # PENDING REVALIDATION - requires actual computation
-        "evidence_level": EvidenceLevel.PENDING_REVALIDATION,
-        "validation_source": "PENDING_REVALIDATION_MAPK_OV",
-        "resistance_to": ["platinum"],
-        "mechanism": "MAPK pathway activation → survival signaling",
-        "pathway": "MAPK",
+
+    # Signal 2: Pathway Escape (Mechanism: Target Loss / Bypass)
+    # Action: Switch Drug Class (Target is dead)
+    ResistanceSignal.PATHWAY_ESCAPE.value: {
+        "mechanism": "Target Pathway Downregulation",
+        "resistance_to": ["targeted_therapy"], # Dynamic based on current drug
         "alternatives": [
             {
-                "drug": "olaparib",
-                "drug_class": "parp_inhibitor",
-                "rationale": "PARP maintenance may overcome MAPK-mediated resistance",
+                "drug": "pembryolizumab",
+                "drug_class": "checkpoint_inhibitor",
+                "rationale": "Immune checkpoint inhibition (mechanism independent of kinase targets)",
                 "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 1
+                "priority": 1,
+                "requires": ["tmb_high"] 
             },
             {
-                "drug": "sotorasib",
-                "drug_class": "kras_g12c_inhibitor",
-                "rationale": "KRAS G12C inhibitor if applicable mutation",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 2,
-                "requires": ["KRAS_G12C"]
+                "drug": "letrozole",
+                "drug_class": "hormonal_therapy",
+                "rationale": "Hormonal maintenance (low toxicity alternative)",
+                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
+                "priority": 2
             }
         ],
         "regimen_changes": [],
         "monitoring_changes": {
-            "biomarker_frequency": "CA-125 every 2 weeks"
-        },
-        "escalation_triggers": [
-            "CA-125 rise >50% from nadir"
-        ]
+            "ctdna_targets": ["New_Driver_Mutations"]
+        }
     },
-    
-    "PIK3CA": {
-        "relative_risk": 1.57,
-        "p_value": 0.08,
-        "evidence_level": EvidenceLevel.TREND,
+
+    # Legacy Gene Keys (Still supported for hybrid mode)
+    "NF1": {
+        "relative_risk": 2.10,
+        "evidence_level": EvidenceLevel.VALIDATED,
         "validation_source": "TCGA_OV_469",
         "resistance_to": ["platinum"],
-        "mechanism": "PI3K pathway activation → survival signaling",
-        "pathway": "PI3K",
+        "mechanism": "MAPK pathway activation",
         "alternatives": [
             {
-                "drug": "alpelisib",
-                "drug_class": "pi3k_inhibitor",
-                "rationale": "PI3K inhibitor for PIK3CA-mutant tumors",
+                "drug": "trametinib", 
+                "drug_class": "mek_inhibitor",
+                "rationale": "Direct MAPK inhibition",
                 "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
                 "priority": 1
-            },
-            {
-                "drug": "olaparib",
-                "drug_class": "parp_inhibitor",
-                "rationale": "PARP maintenance",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 2
             }
-        ],
-        "regimen_changes": [],
-        "monitoring_changes": {
-            "biomarker_frequency": "CA-125 every 2 weeks"
-        },
-        "escalation_triggers": [
-            "CA-125 doubling"
         ]
-    },
-    
-    "PTEN": {
-        "relative_risk": 1.57,
-        "p_value": 0.08,
-        "evidence_level": EvidenceLevel.TREND,
-        "validation_source": "TCGA_OV_469",
-        "resistance_to": ["platinum"],
-        "mechanism": "PI3K pathway activation via PTEN loss",
-        "pathway": "PI3K",
-        "alternatives": [
-            {
-                "drug": "alpelisib",
-                "drug_class": "pi3k_inhibitor",
-                "rationale": "PI3K inhibitor for PTEN-loss tumors",
-                "evidence_level": EvidenceLevel.CLINICAL_TRIAL,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [],
-        "monitoring_changes": {},
-        "escalation_triggers": []
-    },
-    
-    # DDR/HRD - Literature-based (validation blocked by data)
-    "BRCA1": {
-        "relative_risk": None,
-        "p_value": None,
-        "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-        "validation_source": "NCCN_Guidelines",
-        "resistance_to": [],  # BRCA1 = PARP sensitive, not resistant
-        "mechanism": "HRD → PARP sensitivity",
-        "pathway": "DDR",
-        "alternatives": [
-            {
-                "drug": "olaparib",
-                "drug_class": "parp_inhibitor",
-                "rationale": "BRCA1/2 mutant tumors are PARP-sensitive",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            },
-            {
-                "drug": "rucaparib",
-                "drug_class": "parp_inhibitor",
-                "rationale": "Alternative PARP inhibitor",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 2
-            }
-        ],
-        "regimen_changes": [
-            {
-                "from": "carboplatin/paclitaxel",
-                "to": "carboplatin/paclitaxel → olaparib maintenance",
-                "rationale": "PARP maintenance for BRCA+ HGSOC"
-            }
-        ],
-        "monitoring_changes": {
-            "imaging_frequency": "CT every 3 months during maintenance"
-        },
-        "escalation_triggers": []
-    },
-    
-    "BRCA2": {
-        "relative_risk": None,
-        "p_value": None,
-        "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-        "validation_source": "NCCN_Guidelines",
-        "resistance_to": [],
-        "mechanism": "HRD → PARP sensitivity",
-        "pathway": "DDR",
-        "alternatives": [
-            {
-                "drug": "olaparib",
-                "drug_class": "parp_inhibitor",
-                "rationale": "BRCA1/2 mutant tumors are PARP-sensitive",
-                "evidence_level": EvidenceLevel.STANDARD_OF_CARE,
-                "priority": 1
-            }
-        ],
-        "regimen_changes": [
-            {
-                "from": "carboplatin/paclitaxel",
-                "to": "carboplatin/paclitaxel → olaparib maintenance",
-                "rationale": "PARP maintenance for BRCA+ HGSOC"
-            }
-        ],
-        "monitoring_changes": {},
-        "escalation_triggers": []
     }
 }
 

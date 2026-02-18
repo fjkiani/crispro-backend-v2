@@ -1,0 +1,133 @@
+{
+  "generated_at": "2026-01-25T09:59:36.192259+00:00",
+  "inputs": {
+    "receipt_jsonl": "oncology-coPilot/oncology-backend-minimal/therapy_fit_validation/receipts/runs/EVO2_BAL_FULL_40P_10M_20260125T091554Z/tcga_ov_platinum_wiwfm_per_patient.jsonl",
+    "scalar_mode": "platinum_efficacy"
+  },
+  "preflight": {
+    "gate0_min_patients": {
+      "pass": true,
+      "patients_processed": 40,
+      "patients_with_errors": 0,
+      "threshold": 10
+    },
+    "gate1_efficacy_nonzero": {
+      "pass": true,
+      "rate": 0.975,
+      "threshold": 0.5,
+      "n_nonzero": 351,
+      "n_total": 360
+    },
+    "gate2_tier_diversity": {
+      "pass": true,
+      "rate": 0.5472,
+      "threshold": 0.1,
+      "tier_counts": {
+        "insufficient": 163,
+        "consider": 197
+      },
+      "noninsufficient_count": 197
+    },
+    "gate3_insights_working": {
+      "pass": true,
+      "insights_available": true,
+      "rate": 1.0,
+      "threshold": 0.5,
+      "n_nonzero": 360,
+      "n_total": 360
+    },
+    "gate4_mutation_payload": {
+      "pass": true,
+      "avg_genes": 9.95,
+      "threshold": 2.0,
+      "n_patients": 40
+    },
+    "all_gates_pass": true
+  },
+  "cohort": {
+    "n_receipt_rows": 40,
+    "n_used_for_metrics": 40,
+    "n_dropped_unknown_label": 0,
+    "n_dropped_missing_scalar": 0,
+    "n_pos_non_sensitive": 20,
+    "n_neg_sensitive": 20
+  },
+  "treatment_response_concordance": {
+    "outcome_definition": "platinum_non_sensitive_vs_sensitive (y=1 resistant/refractory, y=0 sensitive)",
+    "prediction_scalar": "platinum_efficacy",
+    "n_excluded_missing_scalar": 0,
+    "n_responders_sensitive": 20,
+    "n_nonresponders_non_sensitive": 20,
+    "mean_responders": 0.18225000000000002,
+    "mean_nonresponders": 0.17149999999999999,
+    "delta": 0.010750000000000037,
+    "p_value": 0.8179892482419309,
+    "median_threshold": 0.35,
+    "rr_non_sensitive_high_vs_low": 0.8636363636363636,
+    "rr_ci": {
+      "ci_low": 0.4107973178144089,
+      "ci_high": 1.8156588084930279
+    },
+    "rr_note": "",
+    "interpretation": "CONCORDANCE: higher platinum scores \u2192 more sensitivity (expected)",
+    "pass": false,
+    "pass_components": {
+      "delta_gt_0_10": false,
+      "p_lt_0_05": false,
+      "rr_lt_1": true,
+      "min_n_ok": true
+    }
+  },
+  "literature_benchmark": {
+    "status": "skipped",
+    "reason": "Phase 1 concordance did not pass"
+  },
+  "secondary_metrics": {
+    "auroc_non_sensitive_on_negscore": 0.5325,
+    "auroc_sensitive_on_score": 0.5325,
+    "ece_10bin": 0.32312499999999994
+  },
+  "pathway_stratification": {
+    "mapk": {
+      "contingency": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 17,
+        "tn": 20
+      },
+      "rr": 1.9000000000000001,
+      "ci_low": 1.1459797128046785,
+      "ci_high": 3.150143025800048,
+      "risk_exposed": 0.875,
+      "risk_unexposed": 0.4605263157894737
+    },
+    "pi3k": {
+      "contingency": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 20,
+        "tn": 19
+      },
+      "rr": 0.48780487804878053,
+      "ci_low": 0.04340011148800566,
+      "ci_high": 5.4827877369381435,
+      "risk_exposed": 0.25,
+      "risk_unexposed": 0.5125
+    },
+    "ddr": {
+      "contingency": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 19,
+        "tn": 20
+      },
+      "rr": 1.5384615384615385,
+      "ci_low": 0.6504015880249713,
+      "ci_high": 3.6390807601081248,
+      "risk_exposed": 0.75,
+      "risk_unexposed": 0.4875
+    }
+  },
+  "limitations": "VALIDATION SCOPE:\n\u2705 Validates that Therapy Fit predicted scores correlate with platinum response.\n\u2705 Validates that rankings encode known pathway-drug associations (when drugs exist in panel).\n\u274c Does NOT validate clinical utility or improved patient outcomes.\n\u274c Does NOT prove treatment selection benefit vs SOC.\n",
+  "next_steps": "Prospective pilot required for clinical utility:\n1) Decision concordance study (n=20\u201350).\n2) Track outcomes (PFS/response) for followed vs not-followed recommendations.\n3) Oncologist feedback + integration barriers.\n"
+}

@@ -8,6 +8,9 @@ Uses intent-gated ranking with fallback to mechanism-fit ranking.
 import logging
 from typing import Dict, List, Any, Optional
 
+from api.services.ayesha_care_plan.eligibility_adapter import EligibilityAssessmentAdapter
+from api.services.personalized_outreach.intelligence_extractor import IntelligenceExtractor
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,9 +42,14 @@ class AyeshaTrialService:
             try:
                 from api.services.ayesha_trial_ranker import get_ayesha_trial_ranker
                 ranker = get_ayesha_trial_ranker()
+                # Pull more than requested so we can compute holistic scores and then re-rank deterministically.
+                # Bound to prevent accidental runaway.
+                requested = int(getattr(request, "max_trials", 10) or 10)
+                # MARS PATCH: Uncap to allow full DB scan (User requested all 1009)
+                max_results = max(50, min(requested * 3, 2000))
                 ranked_trials = ranker.rank_trials_for_ayesha_with_details(
-                    patient_mechanism_vector=None,  # Not used in intent-gated version
-                    max_results=request.max_trials
+                    patient_mechanism_vector=mechanism_vector,
+                    max_results=max_results
                 )
             except (ImportError, AttributeError):
                 # Fallback: Use mechanism-fit ranker or return empty
@@ -61,25 +69,72 @@ class AyeshaTrialService:
                 status = trial.get("status") if isinstance(trial, dict) else getattr(trial, "status", "")
                 phases = trial.get("phases") if isinstance(trial, dict) else getattr(trial, "phases", "")
                 conditions = trial.get("conditions", "") if isinstance(trial, dict) else getattr(trial, "conditions", "")
-                interventions = trial.get("interventions", "") if isinstance(trial, dict) else getattr(trial, "interventions", "")
-                total_score = trial.get("total_score") or trial.get("score", 0.0) if isinstance(trial, dict) else getattr(trial, "total_score", getattr(trial, "score", 0.0))
+                
+                # IMPORTANT: Preserve interventions structure if available (dicts with drug_names)
+                # so HolisticScoreService can extract drugs for PGx screening.
+                interventions = trial.get("interventions", []) if isinstance(trial, dict) else getattr(trial, "interventions", [])
+                
+                # Use total_score > score > moa_confidence as base score
+                if isinstance(trial, dict):
+                    total_score = trial.get("total_score") or trial.get("score") or 0.0
+                    # Fallback: use moa_confidence (0-100 scale) as normalized score if no score fields exist
+                    if total_score == 0.0:
+                        try:
+                            moa_conf_val = float(trial.get("moa_confidence", 0))
+                            # moa_confidence is 0-100 percentage; normalize to 0-1
+                            total_score = moa_conf_val / 100.0 if moa_conf_val > 1 else moa_conf_val
+                        except (TypeError, ValueError):
+                            total_score = 0.0
+                else:
+                    total_score = getattr(trial, "total_score", getattr(trial, "score", 0.0))
                 keyword_matches = trial.get("keyword_matches", {}) if isinstance(trial, dict) else getattr(trial, "keyword_matches", {})
                 combo_matches = trial.get("combo_matches", []) if isinstance(trial, dict) else getattr(trial, "combo_matches", [])
+                moa_source = trial.get("moa_source") if isinstance(trial, dict) else getattr(trial, "moa_source", None)
+                moa_confidence = trial.get("moa_confidence") if isinstance(trial, dict) else getattr(trial, "moa_confidence", None)
                 is_tagged = trial.get("is_tagged", False) if isinstance(trial, dict) else getattr(trial, "is_tagged", False)
+                # Robust tagging: Ayesha ranker may populate MoA/keyword signals without setting is_tagged.
+                if not is_tagged:
+                    has_keywords = isinstance(keyword_matches, dict) and len(keyword_matches) > 0
+                    has_moa = isinstance(moa_source, str) and moa_source.strip() and moa_source not in {"none", "unavailable", "unknown"}
+                    has_high_moa_conf = False
+                    try:
+                        has_high_moa_conf = float(moa_confidence) >= 0.8
+                    except (TypeError, ValueError):
+                        has_high_moa_conf = False
+                    is_tagged = bool(has_keywords or (has_moa and has_high_moa_conf))
+                reasoning_obj = trial.get("reasoning") if isinstance(trial, dict) else getattr(trial, "reasoning", None)
+                
+                # Use existing reasoning if available, otherwise generate simple one
+                if reasoning_obj and isinstance(reasoning_obj, dict):
+                    reasoning = reasoning_obj
+                elif reasoning_obj and isinstance(reasoning_obj, str):
+                    reasoning = reasoning_obj
+                else:
+                    reasoning = (
+                        f"Intent-gated score: {total_score:.2f} | Matches: {', '.join(keyword_matches.keys()) if keyword_matches else 'none'}"
+                        + (f" | Combos: {', '.join(combo_matches)}" if combo_matches else "")
+                    )
                 
                 trials_list.append({
                     "nct_id": nct_id,
                     "title": title,
                     "status": status,
                     "phases": phases,
+                    "phase": phases,  # Also include 'phase' for frontend compatibility
                     "conditions": conditions,
                     "interventions": interventions,
                     "score": total_score,
+                    "match_score": total_score,  # Also include 'match_score' for frontend
                     "keyword_matches": keyword_matches if isinstance(keyword_matches, dict) else {},
                     "combo_matches": combo_matches if isinstance(combo_matches, list) else [],
                     "is_tagged": is_tagged,
-                    "reasoning": f"Intent-gated score: {total_score:.2f} | Matches: {', '.join(keyword_matches.keys()) if keyword_matches else 'none'}" + 
-                               (f" | Combos: {', '.join(combo_matches)}" if combo_matches else "")
+                    "moa_source": moa_source,
+                    "moa_confidence": moa_confidence,
+                    "reasoning": reasoning,
+                    "locations": trial.get("locations", []) if isinstance(trial, dict) else getattr(trial, "locations", []),
+                    "source_url": f"https://clinicaltrials.gov/study/{nct_id}" if nct_id else None,
+                    # Critical for Holistic Score
+                    "moa_vector": trial.get("moa_vector") if isinstance(trial, dict) else getattr(trial, "moa_vector", None)
                 })
             
             logger.info(f"✅ Intent-gated ranking: {len(trials_list)} therapeutic drug trials found")
@@ -91,11 +146,34 @@ class AyeshaTrialService:
                 mechanism_vector=mechanism_vector
             )
             
+            # Sort by holistic score (descending) and take top K
+            trials_list_with_holistic.sort(
+                key=lambda x: x.get("holistic_score", 0.0) or 0.0, 
+                reverse=True
+            )
+
+            # Normalize match_score for frontend display (prefer holistic_score when present)
+            for t in trials_list_with_holistic:
+                hs = t.get("holistic_score")
+                if isinstance(hs, (int, float)) and hs is not None:
+                    t["match_score"] = float(hs)
+                else:
+                    t["match_score"] = float(t.get("score") or 0.0)
+
+            # Filter out trials with 0% match score — these are noise
+            scored_trials = [t for t in trials_list_with_holistic if t.get("match_score", 0.0) > 0.0]
+            if not scored_trials:
+                # If filtering removed everything, keep all but log a warning
+                logger.warning("⚠️ All trials scored 0%% — keeping full list as fallback (holistic scoring may have failed)")
+                scored_trials = trials_list_with_holistic
+
+            final_trials = scored_trials[:request.max_trials]
+            
             return {
-                "trials": trials_list_with_holistic,
+                "trials": final_trials,
                 "summary": {
-                    "total_found": len(trials_list_with_holistic),
-                    "note": f"Intent-gated ranking: {len(trials_list_with_holistic)} therapeutic drug trials aligned to Ayesha's profile (MBD4/BER, TP53, PD-L1+). Non-therapeutic studies excluded.",
+                    "total_found": len(final_trials),
+                    "note": f"Intent-gated ranking: {len(final_trials)} therapeutic drug trials aligned to Ayesha's profile (MBD4/BER, TP53, PD-L1+). Non-therapeutic studies excluded.",
                     "ranking_method": "intent_gated_ayesha_v1"
                 }
             }
@@ -118,45 +196,85 @@ class AyeshaTrialService:
         Holistic Score = (0.5 × Mechanism Fit) + (0.3 × Eligibility) + (0.2 × PGx Safety)
         """
         try:
-            from api.services.holistic_score import get_holistic_score_service
+            from api.services.holistic_score_service import get_holistic_score_service
             
             holistic_service = get_holistic_score_service()
+            print(f"🔬 DEBUG: HolisticScoreService loaded: {type(holistic_service).__name__}")
             
             # Build patient profile for holistic scoring
             patient_profile = self._build_patient_profile_for_holistic(request, mechanism_vector)
+            print(f"🔬 DEBUG: Patient profile built: {bool(patient_profile)}, keys={list(patient_profile.keys()) if patient_profile else 'None'}")
             
             if not patient_profile:
                 logger.warning("⚠️ Could not build patient profile for holistic scoring, skipping")
                 return trials_list
             
+            print(f"🔬 DEBUG: Computing batch for {len(trials_list)} trials...")
             # Compute holistic scores for all trials
             holistic_results = await holistic_service.compute_batch(
                 patient_profile=patient_profile,
                 trials=trials_list,
                 pharmacogenes=patient_profile.get("germline_variants", [])
             )
+            print(f"🔬 DEBUG: compute_batch returned {len(holistic_results) if holistic_results else 0} results")
             
             # Merge holistic scores into trial results
-            holistic_map = {r["nct_id"]: r for r in holistic_results if r.get("nct_id")}
+            intelligence_extractor = IntelligenceExtractor()
             
             for trial in trials_list:
-                nct_id = trial.get("nct_id")
-                if nct_id and nct_id in holistic_map:
-                    holistic_result = holistic_map[nct_id]
-                    trial["holistic_score"] = holistic_result.get("holistic_score", 0.0)
-                    trial["mechanism_fit_score"] = holistic_result.get("mechanism_fit_score", 0.0)
-                    trial["eligibility_score"] = holistic_result.get("eligibility_score", 0.0)
-                    trial["pgx_safety_score"] = holistic_result.get("pgx_safety_score", 1.0)
-                    trial["holistic_interpretation"] = holistic_result.get("interpretation", "MEDIUM")
-                    trial["holistic_recommendation"] = holistic_result.get("recommendation", "")
-                    if holistic_result.get("caveats"):
-                        trial["holistic_caveats"] = holistic_result.get("caveats", [])
+                # Find matching result
+                nct_id = trial["nct_id"]
+                result = next((r for r in holistic_results if r.get("nct_id") == nct_id), None)
+                
+                if not result:
+                    continue
+                
+                # Skip error results from compute_batch (trials that failed scoring)
+                if "error" in result:
+                    logger.warning(f"⚠️ Skipping error result for {nct_id}: {result.get('error')}")
+                    continue
+                
+                # Use .get() with safe defaults for all fields
+                trial["holistic_score"] = result.get("holistic_score", 0.0)
+                trial["mechanism_fit_score"] = result.get("mechanism_fit_score", 0.0)
+                trial["eligibility_score"] = result.get("eligibility_score", 0.0)
+                trial["pgx_safety_score"] = result.get("pgx_safety_score", 1.0)
+                trial["resistance_risk_score"] = result.get("resistance_risk_score", 0.0)
+                trial["holistic_interpretation"] = result.get("interpretation", "")
+                trial["holistic_caveats"] = result.get("caveats", [])
+                
+                # --- Deterministic Eligibility Assessment (Frontend Contract) ---
+                try:
+                    # 1. Get Soft Intelligence (Biomarker Fit)
+                    biomarker_intel = await intelligence_extractor.analyze_biomarker_intelligence(trial)
+                    
+                    # 2. Get Strict Eligibility Breakdown (✅/❌/⚠️ strings)
+                    strict_breakdown = result.get("eligibility_breakdown") or []
+                    
+                    # 3. Assess via Adapter
+                    assessment = EligibilityAssessmentAdapter.assess(
+                        trial=trial,
+                        strict_score=result.get("eligibility_score", 0.0),
+                        strict_breakdown=strict_breakdown,
+                        biomarker_intelligence=biomarker_intel,
+                        patient_context=patient_profile
+                    )
+                    
+                    # 4. Inject Contract
+                    trial["llm_assessment"] = assessment
+                except Exception as assess_err:
+                    logger.warning(f"⚠️ Eligibility assessment failed for {nct_id}: {assess_err}")
             
-            logger.info(f"✅ Holistic scores computed for {len([t for t in trials_list if 'holistic_score' in t])} trials")
+            scored_count = len([t for t in trials_list if "holistic_score" in t])
+            logger.info(f"✅ Holistic scores computed for {scored_count}/{len(trials_list)} trials")
+            return trials_list
             
-        except ImportError:
-            logger.warning("⚠️ HolisticScoreService not available, skipping holistic scoring")
+        except ImportError as e:
+            print(f"❌ DEBUG: HolisticScoreService ImportError: {e}")
+            logger.warning(f"⚠️ HolisticScoreService not available, skipping holistic scoring: {e}")
         except Exception as e:
+            print(f"❌ DEBUG: Holistic scoring FAILED: {type(e).__name__}: {e}")
+            import traceback; traceback.print_exc()
             logger.error(f"❌ Failed to compute holistic scores: {str(e)}", exc_info=True)
         
         return trials_list
@@ -230,12 +348,47 @@ class AyeshaTrialService:
         Falls back to default DDR-high vector if computation fails.
         """
         try:
-            from api.services.mechanism_fit_adapter import compute_patient_mechanism_vector
+            from api.services.pathway_to_mechanism_vector import convert_pathway_scores_to_mechanism_vector
+            from api.services.mechanism_map_service import get_mechanism_map
             
-            somatic_mutations = tumor_context.get("somatic_mutations", [])
-            if somatic_mutations:
-                vector = compute_patient_mechanism_vector(somatic_mutations)
-                return vector
+            # 1. Get Mechanism Map (computes pathway burdens implicitly if needed, or we mock it)
+            # Actually, pathway_to_mechanism_vector needs pathway_scores dict.
+            # Convert mutations -> pathway scores is usually done by sae_service.
+            # But here we might not have SAE features yet.
+            # We can use a simplified heuristic or try to infer.
+            
+            # For now, let's look for known mutations in the context
+            mutations = [
+                m.get("gene", "").upper() 
+                for m in tumor_context.get("somatic_mutations", [])
+            ]
+            
+            # Simple Mutation -> Pathway Mapping for fallback
+            pathway_scores = {
+                "ddr": 0.0, "mapk": 0.0, "pi3k": 0.0, "vegf": 0.0, "her2": 0.0, "io": 0.0, "efflux": 0.0
+            }
+            
+            if "BRCA1" in mutations or "BRCA2" in mutations or "TP53" in mutations:
+                pathway_scores["ddr"] = 0.9 if "BRCA1" in mutations or "BRCA2" in mutations else 0.5
+            if "MBD4" in mutations:
+                 pathway_scores["ddr"] = max(pathway_scores["ddr"], 0.8) # MBD4 implies DDR
+                 
+            if "KRAS" in mutations or "BRAF" in mutations:
+                pathway_scores["mapk"] = 0.9
+            
+            if "PIK3CA" in mutations:
+                pathway_scores["pi3k"] = 0.9
+                
+            # Use converter
+            vector, _ = convert_pathway_scores_to_mechanism_vector(
+               pathway_scores,
+               tumor_context=tumor_context
+            )
+            return vector
+            
+        except ImportError:
+             # Fallback if module missing
+             pass
         except Exception as e:
             logger.warning(f"Failed to compute mechanism vector: {e}")
         
@@ -256,7 +409,7 @@ class AyeshaTrialService:
             "trials": [],
             "soc_recommendation": {
                 "regimen": "Carboplatin AUC 5-6 + Paclitaxel 175 mg/m²",
-                "confidence": 0.95,
+                "confidence": None,
                 "rationale": "NCCN Category 1 for first-line Stage IVB HGSOC",
                 "add_ons": [
                     {

@@ -15,9 +15,10 @@ Created: January 2026
 """
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, validator
 from typing import Dict, List, Optional, Any
 import logging
+import uuid
 
 from api.services.holistic_score_service import get_holistic_score_service
 
@@ -46,6 +47,16 @@ class PatientProfile(BaseModel):
         None,
         description="Patient location {state, city}"
     )
+    sae_features: Optional[Dict[str, Any]] = Field(
+        None,
+        description="SAE features for resistance prediction (required for Prophet)"
+    )
+
+    @validator('mechanism_vector')
+    def vector_length_check(cls, v):
+        if v and len(v) != 7:
+            raise ValueError('Mechanism vector must have exactly 7 elements')
+        return v
 
 
 class TrialData(BaseModel):
@@ -68,16 +79,22 @@ class TrialData(BaseModel):
     class Config:
         populate_by_name = True
 
+    @validator('moa_vector')
+    def vector_length_check(cls, v):
+        if v and len(v) != 7:
+            raise ValueError('MoA vector must have exactly 7 elements')
+        return v
+
 
 class HolisticScoreRequest(BaseModel):
     """Request for holistic score computation."""
-    patient_profile: Dict[str, Any] = Field(
+    patient_profile: PatientProfile = Field(
         ...,
-        description="Patient profile including mechanism_vector, disease, age, mutations"
+        description="Strictly typed patient profile"
     )
-    trial: Dict[str, Any] = Field(
+    trial: TrialData = Field(
         ...,
-        description="Trial data including nct_id, moa_vector, conditions, status"
+        description="Strictly typed trial data"
     )
     pharmacogenes: Optional[List[Dict[str, str]]] = Field(
         None,
@@ -95,6 +112,7 @@ class HolisticScoreResponse(BaseModel):
     mechanism_fit_score: float = Field(..., description="Mechanism alignment 0.0-1.0")
     eligibility_score: float = Field(..., description="Eligibility probability 0.0-1.0")
     pgx_safety_score: float = Field(..., description="PGx safety 0.0-1.0 (1.0=safe)")
+    resistance_risk_score: float = Field(..., description="Resistance risk 0.0-1.0 (1.0=low risk, 0.0=high risk)")
     weights: Dict[str, float] = Field(..., description="Component weights")
     interpretation: str = Field(..., description="HIGH/MEDIUM/LOW/CONTRAINDICATED")
     recommendation: str = Field(..., description="Human-readable recommendation")
@@ -107,13 +125,13 @@ class HolisticScoreResponse(BaseModel):
 
 class BatchScoreRequest(BaseModel):
     """Request for batch holistic scoring."""
-    patient_profile: Dict[str, Any] = Field(
+    patient_profile: PatientProfile = Field(
         ...,
-        description="Patient profile"
+        description="Strictly typed patient profile"
     )
-    trials: List[Dict[str, Any]] = Field(
+    trials: List[TrialData] = Field(
         ...,
-        description="List of trials to score"
+        description="List of strictly typed trials"
     )
     pharmacogenes: Optional[List[Dict[str, str]]] = Field(
         None,
@@ -135,46 +153,31 @@ async def compute_holistic_score(request: HolisticScoreRequest):
     
     **Research Use Only - Not for Clinical Decision Making**
     
-    Formula: Holistic Score = (0.5 × Mechanism Fit) + (0.3 × Eligibility) + (0.2 × PGx Safety)
-    
-    Example Request:
-    ```json
-    {
-        "patient_profile": {
-            "disease": "ovarian cancer",
-            "mechanism_vector": [0.88, 0.12, 0.15, 0.10, 0.05, 0.0, 0.0],
-            "mutations": [{"gene": "BRCA1"}, {"gene": "TP53"}],
-            "germline_variants": [{"gene": "DPYD", "variant": "*1/*1"}]
-        },
-        "trial": {
-            "nct_id": "NCT12345678",
-            "moa_vector": [0.85, 0.10, 0.20, 0.15, 0.05, 0.0, 0.0],
-            "conditions": ["Ovarian Cancer"],
-            "overall_status": "RECRUITING"
-        },
-        "drug": "5-fluorouracil"
-    }
-    ```
+    Formula: 
+    Holistic Score = (0.4 × Mechanism) + (0.3 × Eligibility) + (0.15 × PGx) + (0.15 × Resistance)
     
     Returns:
         Unified score with interpretation, breakdown, and recommendations
     """
-    logger.info(f"Holistic score request for trial: {request.trial.get('nct_id')}")
+    request_id = str(uuid.uuid4())
+    trial_id = request.trial.nct_id or "UNKNOWN"
+    logger.info(f"[{request_id}] Holistic score request for trial: {trial_id}")
     
     try:
         service = get_holistic_score_service()
         result = await service.compute_holistic_score(
-            patient_profile=request.patient_profile,
-            trial=request.trial,
+            patient_profile=request.patient_profile.model_dump(by_alias=True),
+            trial=request.trial.model_dump(by_alias=True),
             pharmacogenes=request.pharmacogenes,
             drug=request.drug
         )
         
         logger.info(
-            f"Holistic score: {result.holistic_score:.2f} "
-            f"(mechanism={result.mechanism_fit_score:.2f}, "
-            f"eligibility={result.eligibility_score:.2f}, "
-            f"pgx={result.pgx_safety_score:.2f}) - {result.interpretation}"
+            f"[{request_id}] Score: {result.holistic_score:.2f} "
+            f"(fit={result.mechanism_fit_score:.2f}, "
+            f"elig={result.eligibility_score:.2f}, "
+            f"pgx={result.pgx_safety_score:.2f}, "
+            f"res={result.resistance_risk_score:.2f})"
         )
         
         return HolisticScoreResponse(
@@ -182,6 +185,7 @@ async def compute_holistic_score(request: HolisticScoreRequest):
             mechanism_fit_score=result.mechanism_fit_score,
             eligibility_score=result.eligibility_score,
             pgx_safety_score=result.pgx_safety_score,
+            resistance_risk_score=result.resistance_risk_score,
             weights=result.weights,
             interpretation=result.interpretation,
             recommendation=result.recommendation,
@@ -193,10 +197,11 @@ async def compute_holistic_score(request: HolisticScoreRequest):
         )
         
     except Exception as e:
-        logger.error(f"Holistic score failed: {e}", exc_info=True)
+        logger.error(f"[{request_id}] Holistic score failed: {e}", exc_info=True)
+        # Refined error for client
         raise HTTPException(
             status_code=500, 
-            detail=f"Holistic score computation failed: {str(e)}"
+            detail=f"Holistic score computation failed (Request ID: {request_id}). Internal error."
         )
 
 
@@ -208,45 +213,43 @@ async def compute_holistic_scores_batch(request: BatchScoreRequest):
     **Research Use Only - Not for Clinical Decision Making**
     
     Returns ranked list of trials by holistic score (descending).
-    
-    Example Request:
-    ```json
-    {
-        "patient_profile": {
-            "disease": "ovarian cancer",
-            "mechanism_vector": [0.88, 0.12, 0.15, 0.10, 0.05, 0.0, 0.0]
-        },
-        "trials": [
-            {"nct_id": "NCT111", "moa_vector": [0.85, 0.1, 0.2, 0.1, 0.0, 0.0, 0.0]},
-            {"nct_id": "NCT222", "moa_vector": [0.2, 0.8, 0.1, 0.0, 0.0, 0.0, 0.0]}
-        ],
-        "pharmacogenes": [{"gene": "DPYD", "variant": "*2A"}]
-    }
-    ```
     """
-    logger.info(f"Batch holistic score request for {len(request.trials)} trials")
+    request_id = str(uuid.uuid4())
+    logger.info(f"[{request_id}] Batch request for {len(request.trials)} trials")
     
     try:
         service = get_holistic_score_service()
+        
+        # Convert Pydantic models to dicts for service
+        trials_data = [t.model_dump(by_alias=True) for t in request.trials]
+        patient_data = request.patient_profile.model_dump(by_alias=True)
+        
         results = await service.compute_batch(
-            patient_profile=request.patient_profile,
-            trials=request.trials,
+            patient_profile=patient_data,
+            trials=trials_data,
             pharmacogenes=request.pharmacogenes
         )
         
-        logger.info(f"Batch scoring complete: {len(results)} trials scored")
+        logger.info(f"[{request_id}] Batch scoring complete: {len(results)} trials scored")
+        
+        # Need to extract patient ID safely from dict since Pydantic model doesn't have it explicit in schema
+        # but sae_features or other dicts might have it. Assuming passed in unstructured part or known context.
+        # Actually PatientProfile definition above doesn't have patient_id field, but service usually expects it.
+        # Ideally PatientProfile should have patient_id.
+        # But for now we obey the existing schema in HolisticScoreRequest which didn't have it either (it was inside Dict).
+        # We rely on whatever is in the dump.
         
         return BatchScoreResponse(
-            patient_id=request.patient_profile.get("patient_id"),
+            patient_id="ANON", # Or extract if we add field
             trials_scored=len(results),
             results=results
         )
         
     except Exception as e:
-        logger.error(f"Batch holistic score failed: {e}", exc_info=True)
+        logger.error(f"[{request_id}] Batch score failed: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
-            detail=f"Batch holistic score computation failed: {str(e)}"
+            detail=f"Batch computation failed (Request ID: {request_id}). Internal error."
         )
 
 
@@ -256,6 +259,6 @@ async def health():
     return {
         "status": "healthy", 
         "service": "holistic-score",
-        "formula": "0.5×mechanism + 0.3×eligibility + 0.2×pgx_safety",
+        "formula": "0.4×mechanism + 0.3×eligibility + 0.15×pgx + 0.15×resistance",
         "ruo": "Research Use Only"
     }

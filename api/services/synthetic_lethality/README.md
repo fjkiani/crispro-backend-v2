@@ -10,6 +10,16 @@
 
 The Synthetic Lethality & Essentiality Agent identifies double-hit vulnerabilities and scores gene essentiality for precision drug targeting. When cancer cells lose one pathway (e.g., HR), they become dependent on backup pathways (e.g., PARP) - we identify these dependencies and target them with precision drugs.
 
+## Contract Clarification (RUO) — How SL is detected
+
+**Synthetic lethality detection is rule-based:**
+- Pathway status is determined using deterministic mutation flags (frameshift/truncation/hotspot) plus an aggregate disruption score.
+- Dependency discovery uses `SYNTHETIC_LETHALITY_MAP` (curated mapping of “broken pathway → essential backup pathway”).
+
+**Evo2 deltas are diagnostic:**
+- Evo2 `min_delta` / `exon_delta` may be computed and used for *diagnostic context* and some scoring components.
+- **Evo2 deltas are NOT the primary SL trigger** when a LoF gate is present (e.g., frameshift/truncation).
+
 **Validated:**
 - ✅ 7D Pathway Mapping: 62.2% accuracy (n=500), 7.4% PARP FPR (safety-compliant)
 - ✅ Beats SPD-ML approach: 52.0% vs 40.0% accuracy (n=100 comparison)

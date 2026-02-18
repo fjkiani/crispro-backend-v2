@@ -207,3 +207,21 @@ if __name__ == '__main__':
     print(f"   PPV: {result['ppv']:.3f}")
     print(f"   NPV: {result['npv']:.3f}")
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

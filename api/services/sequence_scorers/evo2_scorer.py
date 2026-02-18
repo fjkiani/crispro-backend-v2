@@ -60,12 +60,32 @@ class Evo2Scorer:
         # Check cache for all mutations first
         cached_results = []
         uncached_mutations = []
+        # NOTE: Cache payloads may contain extra keys from older versions.
+        # We must be tolerant here to avoid hard failures when deserializing SeqScore.
+        _SEQ_SCORE_KEYS = {
+            "variant",
+            "sequence_disruption",
+            "min_delta",
+            "exon_delta",
+            "calibrated_seq_percentile",
+            "impact_level",
+            "scoring_mode",
+            "best_model",
+            "best_window_bp",
+            "scoring_strategy",
+            "forward_reverse_meta",
+        }
         
         for m in mutations:
             cache_key = self._get_cache_key(m, model_id, window_flanks, ensemble)
             cached_result = await get_cache(cache_key)
             if cached_result:
-                cached_results.append(SeqScore(**cached_result))
+                if isinstance(cached_result, dict):
+                    filtered = {k: v for k, v in cached_result.items() if k in _SEQ_SCORE_KEYS}
+                    cached_results.append(SeqScore(**filtered))
+                else:
+                    # Unexpected cache shape; ignore and recompute.
+                    uncached_mutations.append(m)
             else:
                 uncached_mutations.append(m)
         
@@ -181,6 +201,9 @@ class Evo2Scorer:
                         return None
 
                 # If alleles are missing/unknown, use curated fallback priors instead of attempting Evo2 calls.
+                # NOTE: indels (including deletions) must be represented in a validated, standard allele form
+                # (VCF-style left-padding) before being sent to Evo2 routers. Do not accept ad-hoc encodings
+                # like alt=="" here.
                 valid_base = {"A", "C", "G", "T"}
                 if (ref not in valid_base) or (alt not in valid_base) or (not chrom) or (not pos):
                     fallback = _curated_disruption_prior(m)
@@ -260,19 +283,30 @@ class Evo2Scorer:
                         gene_sym = (m.get("gene") or "").upper()
                         hgvs_p = (m.get("hgvs_p") or "").upper()
                         HOTSPOT_FLOOR = 1e-4  # maps to path_pct≈1.0 in DrugScorer
-                        if gene_sym == "BRAF" and "V600" in hgvs_p:
+                        if os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym == "BRAF" and "V600" in hgvs_p:
                             sequence_disruption = max(sequence_disruption, HOTSPOT_FLOOR)
-                        if gene_sym in {"KRAS", "NRAS", "HRAS"} and any(k in hgvs_p for k in ("G12", "G13", "Q61")):
+                        if os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym in {"KRAS", "NRAS", "HRAS"} and any(k in hgvs_p for k in ("G12", "G13", "Q61")):
                             sequence_disruption = max(sequence_disruption, HOTSPOT_FLOOR)
                         # TP53 hotspots: support both 1-letter (R175) and 3-letter (Arg175) codes
                         if gene_sym == "TP53" and any(k in hgvs_p for k in ("R175", "ARG175", "R248", "ARG248", "R273", "ARG273")):
                             sequence_disruption = max(sequence_disruption, HOTSPOT_FLOOR)
                     except Exception:
                         pass
-                    # Heuristic truncation/frameshift lift: if hgvs_p indicates stop (*) or fs, enforce high disruption
+                    # Heuristic truncation/frameshift lift: check BOTH hgvs_p format AND consequence type
                     try:
-                        hgvs_p = str(m.get("hgvs_p") or "").upper()
-                        if ("*" in hgvs_p) or ("FS" in hgvs_p):
+                        hgvs_p_str = str(m.get("hgvs_p") or "").upper()
+                        consequence_str = str(m.get("consequence") or "").lower()
+                        
+                        # Check hgvs_p string format (stop codon, frameshift indicators)
+                        hgvs_truncating = ("*" in hgvs_p_str) or ("FS" in hgvs_p_str) or ("Ter" in hgvs_p_str)
+                        
+                        # Check consequence type (stop_gained, frameshift, nonsense, splice)
+                        consequence_truncating = any(t in consequence_str for t in [
+                            "stop_gained", "frameshift", "nonsense", 
+                            "splice_acceptor", "splice_donor"
+                        ])
+                        
+                        if hgvs_truncating or consequence_truncating:
                             sequence_disruption = max(sequence_disruption, 1.0)
                     except Exception:
                         pass
@@ -282,13 +316,44 @@ class Evo2Scorer:
                         gene_sym = (m.get("gene") or "").upper()
                         hgvs_p = (m.get("hgvs_p") or "").upper()
                         # Ensure well-known hotspots do not collapse to bottom percentile in publication/demo mode
-                        if gene_sym == "BRAF" and "V600" in hgvs_p:
+                        if os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym == "BRAF" and "V600" in hgvs_p:
                             pct = max(pct, 0.90)
-                        elif gene_sym in {"KRAS", "NRAS", "HRAS"} and any(k in hgvs_p for k in ("G12", "G13", "Q61")):
+                        elif os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym in {"KRAS", "NRAS", "HRAS"} and any(k in hgvs_p for k in ("G12", "G13", "Q61")):
                             pct = max(pct, 0.80)
                         # TP53 hotspots: support both 1-letter (R175) and 3-letter (Arg175) codes
                         elif gene_sym == "TP53" and any(k in hgvs_p for k in ("R175", "ARG175", "R248", "ARG248", "R273", "ARG273")):
                             pct = max(pct, 0.80)
+                        # BRCA1/BRCA2 truncating variants: apply similar treatment to TP53 hotspots
+                        # For pathogenic BRCA variants (truncating or known pathogenic), ensure minimum 80th percentile
+                        elif gene_sym in {"BRCA1", "BRCA2"}:
+                            consequence_str = str(m.get("consequence") or "").lower()
+                            # Check for truncating variants (stop_gained, frameshift, nonsense, splice)
+                            is_truncating = any(t in consequence_str for t in [
+                                "stop_gained", "frameshift", "nonsense",
+                                "splice_acceptor", "splice_donor"
+                            ]) or ("*" in hgvs_p) or ("FS" in hgvs_p) or ("Ter" in hgvs_p)
+                            # Known pathogenic missense hotspots (clinically validated)
+                            is_known_pathogenic = False
+                            if gene_sym == "BRCA1" and any(k in hgvs_p for k in ("C61", "C61G")):
+                                is_known_pathogenic = True
+                            # Apply 0.80 floor for truncating OR known pathogenic variants
+                            if is_truncating or is_known_pathogenic:
+                                pct = max(pct, 0.80)  # Same floor as TP53 hotspots
+                        # RAD51D: Known pathogenic missense variants (e.g., p.Ser207Leu) should receive hotspot treatment
+                        elif gene_sym == "RAD51D":
+                            consequence_str = str(m.get("consequence") or "").lower()
+                            # Check for truncating variants
+                            is_truncating = any(t in consequence_str for t in [
+                                "stop_gained", "frameshift", "nonsense",
+                                "splice_acceptor", "splice_donor"
+                            ]) or ("*" in hgvs_p) or ("FS" in hgvs_p) or ("Ter" in hgvs_p)
+                            # Known pathogenic missense: p.Ser207Leu (clinically validated)
+                            is_known_pathogenic = any(k in hgvs_p for k in ("S207", "SER207", "S207L", "SER207LEU"))
+                            # Apply 0.80 floor for truncating OR known pathogenic variants
+                            if is_truncating or is_known_pathogenic:
+                                pct = max(pct, 0.80)  # Same floor as BRCA/TP53 hotspots
+                        # BRCA1/BRCA2 truncating variants: apply similar treatment to TP53 hotspots
+                        # For pathogenic BRCA variants (truncating or known pathogenic), ensure minimum 80th percentile
                     except Exception:
                         pass
 

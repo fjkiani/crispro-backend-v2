@@ -25,8 +25,13 @@ class EvidenceLevel(str, Enum):
 # THRESHOLDS & CONFIG
 # ============================================================================
 DNA_REPAIR_THRESHOLD = 0.15      # Restoration detected if capacity increases >15%
-PATHWAY_ESCAPE_THRESHOLD = 0.15  # Escape detected if target burden drops >15%
+PATHWAY_ESCAPE_THRESHOLD = 0.15  # 15% drop in pathway burden (e.g. 0.85 -> 0.70)
+SIG7_RISK_THRESHOLD = 0.25 # BriTROC Midpoint (Res=0.333, Sens=0.166). Draft Heuristic.
+PROGNOSIS_CONFIDENCE_CAP = "MEDIUM" # Safety cap for prognostic signals awaiting multi-cohort validation
 
+# -----------------------------------------------------------------------------
+# GENOMIC KNOWLEDGE BASES
+# -----------------------------------------------------------------------------
 HIGH_RISK_PROBABILITY = 0.70
 MEDIUM_RISK_PROBABILITY = 0.50
 MIN_SIGNALS_FOR_HIGH = 2
@@ -300,3 +305,88 @@ TREATMENT_LINE_MULTIPLIERS = {
     3: 1.4,
 }
 CROSS_RESISTANCE_MULTIPLIER = 1.3
+
+# ============================================================================
+# KNOWLEDGE BASE: TRUE SAE ("DIAMOND") FEATURES
+# ============================================================================
+# Source: SAE_FAILURE_POSTMORTEM.mdc (Section 7)
+# Validated on Tier-3 Cohort (n=149)
+DIAMOND_SAE_FEATURES = {
+    "27607": {
+        "effect_size": 0.635,
+        "p_value": 0.0145,
+        "significance": "HIGH",
+        "mechanism": "DDR Compromise (NF1-linked)",
+        "rationale": "Feature 27607 correlates with NF1 loss and platinum resistance (Large Effect)."
+    },
+    "26220": {
+        "effect_size": 0.609,
+        "p_value": 0.0215,
+        "significance": "HIGH",
+        "mechanism": "Checkpoint Bypass (TP53-linked)",
+        "rationale": "Feature 26220 indicates p53-dependent checkpoint bypass."
+    },
+    "16337": {
+        "effect_size": 0.634,
+        "p_value": 0.0247,
+        "significance": "HIGH",
+        "mechanism": "Replication Stress A",
+        "rationale": "Marker of severe replication stress favoring resistance."
+    },
+    "12893": {
+        "effect_size": 0.597,
+        "p_value": 0.0246,
+        "significance": "HIGH",
+        "mechanism": "Replication Stress B",
+        "rationale": "Complementary replication stress signal."
+    },
+    "6020": {
+        "effect_size": 0.573,
+        "p_value": 0.0324,
+        "significance": "MEDIUM",
+        "mechanism": "Homologous Recombination Defect",
+        "rationale": "HRD-like feature appearing in resistant clones."
+    },
+    "22868": {
+        "effect_size": 0.544,
+        "p_value": 0.0355,
+        "significance": "MEDIUM",
+        "mechanism": "Cell Cycle Dysregulation",
+        "rationale": "Indicates unsynchronized cell cycle progression."
+    },
+    "1407": {
+        "effect_size": 0.537,
+        "p_value": 0.0414,
+        "significance": "MEDIUM",
+        "mechanism": "DNA Repair Deficiency Signal A",
+        "rationale": "General DNA repair deficiency signal."
+    },
+    "31362": {
+        "effect_size": 0.517,
+        "p_value": 0.0466,
+        "significance": "MEDIUM",
+        "mechanism": "Apoptosis Evasion",
+        "rationale": "Signal associated with lowered apoptotic potential."
+    },
+    "9738": {
+        "effect_size": 0.530,
+        "p_value": 0.0495,
+        "significance": "MEDIUM",
+        "mechanism": "Genomic Instability",
+        "rationale": "Broad genomic instability marker."
+    }
+}
+
+# ============================================================================
+# KNOWLEDGE BASE: TRANSCRIPTOMIC MARKERS (LAYER 1)
+# ============================================================================
+# Source: VALIDATION_SUMMARY_FINAL.md (GSE63885 External Validation)
+OV_TRANSCRIPTOMIC_MARKERS = {
+    "MFAP4": {
+        "effect": "RESISTANCE",
+        "threshold": 1.5, # Z-score or Log2FC proxy
+        "auroc": 0.763,
+        "mechanism": "Intrinsic Resistance (Mesenchymal Phenotype)",
+        "rationale": "High MFAP4 indicates baseline mesenchymal phenotype (intrinsic resistance). Validated AUROC 0.763."
+    }
+}

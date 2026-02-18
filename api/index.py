@@ -168,10 +168,22 @@ app = FastAPI(
 )
 
 # Add CORS middleware
+# NOTE: `api/index.py` is a legacy entrypoint; keep its CORS sane so browser calls don't fail
+# if this file is used in a local/dev deployment.
+from .config import ALLOWED_ORIGINS as _CFG_ALLOWED_ORIGINS
+
+_allowed_origins = [
+    o.strip()
+    for o in (_CFG_ALLOWED_ORIGINS or [])
+    if isinstance(o, str) and o.strip() and o.strip() != "*"
+]
+if not _allowed_origins:
+    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=_allowed_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )

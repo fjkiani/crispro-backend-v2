@@ -1,9 +1,58 @@
+# ===== ENVIRONMENT & SECRETS =====
 .vercel
+.env
+.env.*
 .env*.local
 
-# Large data files that exceed GitHub limits
+# ===== LARGE DATA DIRECTORIES (1.3GB+) =====
+# These contain research datasets, clinical trial DBs, and source repos
+# that far exceed GitHub's 100MB file limit
+data/
+!data/calibration_cache/
+!data/calibration_cache/**
+
+# ===== LARGE SCRIPTS DATA (189MB) =====
+# Raw data acquisition outputs, benchmark data
+scripts/data_acquisition/mm/
 scripts/benchmark_sl/depmap_raw.csv
 variant_summary.txt.gz
+
+# ===== EMBEDDED GIT REPOS =====
+# These cause "embedded git repository" warnings
+# and contain their own .git packs (100MB+)
+scripts/data_acquisition/mcp_servers/BioMed-MCP/
+
+# ===== THERAPY FIT VALIDATION DATA (29MB) =====
+therapy_fit_validation/data/
+
+# ===== TEST RESULT ARTIFACTS =====
+tests/research_intelligence_e2e_results_*.json
+
+# ===== BINARY / COMPILED =====
 *.db
-data/clinical_trials.db
-data/external/GSE63885/GSE63885_series_matrix.txt
+*.pyc
+*.pyo
+*.o
+*.so
+__pycache__/
+**/__pycache__/
+
+# ===== VIRTUAL ENVIRONMENTS =====
+venv/
+.venv/
+
+# ===== LOGS =====
+*.log
+
+# ===== OS FILES =====
+.DS_Store
+
+# ===== BUILD ARTIFACTS =====
+submission_package.zip
+complete_care_response.json
+
+# ===== PUBLICATION FIGURES =====
+# Large PNGs/PDFs generated during publication
+publication/figures/
+figures/
+sae_validation_roc_curve.png

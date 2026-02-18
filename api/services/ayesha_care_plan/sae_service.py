@@ -31,7 +31,8 @@ class AyeshaSAEService:
         tumor_context: Optional[Dict[str, Any]],
         treatment_history: List[Dict[str, Any]],
         disease: str,
-        sae_features: Optional[Dict[str, Any]] = None
+        sae_features: Optional[Dict[str, Any]] = None,
+        resistance_prediction: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Get next-test recommendations (Phase 1 SAE).
@@ -44,17 +45,29 @@ class AyeshaSAEService:
             treatment_history: Treatment history
             disease: Disease type
             sae_features: SAE features (optional, for dynamic prioritization)
+            resistance_prediction: Resistance Prophet output (optional)
         
         Returns:
             Next-test recommendations dict
         """
         try:
+            # Flatten treatment history to list of strings for recommender
+            history_strings = []
+            for t in treatment_history:
+                if isinstance(t, dict):
+                    # Try common keys
+                    name = t.get("drug") or t.get("name") or t.get("agent") or "unknown"
+                    history_strings.append(name)
+                elif isinstance(t, str):
+                    history_strings.append(t)
+            
             return get_next_test_recommendations(
                 germline_status=germline_status,
                 tumor_context=tumor_context,
-                treatment_history=treatment_history,
+                treatment_history=history_strings,
                 disease=disease,
-                sae_features=sae_features
+                sae_features=sae_features,
+                resistance_prediction=resistance_prediction
             )
         except Exception as e:
             logger.error(f"Next-test recommender failed: {e}")

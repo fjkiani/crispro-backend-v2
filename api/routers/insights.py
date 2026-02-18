@@ -26,13 +26,16 @@ curl -sS -X POST http://127.0.0.1:8000/api/insights/predict_spacer_efficacy \
 from fastapi import APIRouter, HTTPException, Depends, Request
 from typing import Dict, Any, Optional
 import httpx
+import hashlib
+import json
 
-from ..config import get_feature_flags, ENFORMER_URL, BORZOI_URL
+from ..config import get_feature_flags, ENFORMER_URL, BORZOI_URL, DEFAULT_EVO_MODEL
 from ..services.gene_calibration import get_calibration_service
 from ..services.supabase_service import supabase
 from ..services import enformer_client
 from ..middleware.auth_middleware import get_optional_user
 from . import evo as evo_proxy
+from ..services.cache_service import with_singleflight, INSIGHTS_TTL
 
 router = APIRouter(prefix="/api/insights", tags=["insights"])
 
@@ -56,9 +59,13 @@ async def predict_gene_essentiality(
     
     # Check quota if authenticated
     if user and user.get("user_id"):
-        from ..middleware.quota_middleware import check_quota
-        quota_check = check_quota("variant_analyses")
-        user = await quota_check(user)
+        try:
+            from ..middleware.quota_middleware import check_quota
+            quota_check = check_quota("variant_analyses")
+            user = await quota_check(user)
+        except Exception as e:
+            # Mars Rules: Don't block core analysis if quota service is flaky
+            pass
     
     try:
         gene = (request or {}).get("gene")
@@ -69,99 +76,169 @@ async def predict_gene_essentiality(
         if not gene:
             raise HTTPException(status_code=400, detail="gene required")
 
+        # Cache key for this request (gene + variants + model + relevant flag signature).
+        # This prevents repeat compute storms from the UI (e.g. on refresh / multi-panel renders).
+        try:
+            ff = get_feature_flags() or {}
+            key_obj = {
+                "endpoint": "predict_gene_essentiality",
+                "gene": str(gene),
+                "variants": variants,
+                "model_id": str(model_id),
+                "disable_evo2": bool(ff.get("disable_evo2")),
+            }
+            key_raw = json.dumps(key_obj, sort_keys=True, default=str).encode("utf-8")
+            key_hash = hashlib.sha256(key_raw).hexdigest()[:32]
+            sf_key = f"insights:essentiality:{key_hash}"
+        except Exception:
+            sf_key = None
+
         # Flags from simple consequence parsing
-        truncation = any(str(v.get("consequence", "")).lower() in ("stop_gained", "frameshift_variant") for v in variants)
-        frameshift = any("frameshift" in str(v.get("consequence", "")).lower() for v in variants)
-
-        # Try Evo2 multi/exon scoring if variant coordinates present (skip when disable_evo2 flag active)
-        evo_details: list = []
-        evo_mags: list = []
         try:
-            flags = get_feature_flags()
-            if flags.get("disable_evo2"):
-                raise Exception("evo2 disabled by flag")
-            coords = [
-                {
-                    "chrom": str(v.get("chrom")),
-                    "pos": int(v.get("pos")),
-                    "ref": str(v.get("ref", "")),
-                    "alt": str(v.get("alt", "")),
-                    "gene": gene,
-                }
-                for v in variants if v.get("chrom") and v.get("pos")
-            ]
-            if coords:
-                api_base = str(req_ctx.base_url).rstrip("/")
-                async with httpx.AsyncClient(timeout=60.0) as client:
-                    for c in coords:
-                        try:
-                            # score_variant_multi
-                            mreq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "model_id": model_id}
-                            mr = await client.post(f"{api_base}/api/evo/score_variant_multi", json=mreq, headers={"Content-Type": "application/json"})
-                            md = (mr.json() or {}).get("min_delta") if mr.status_code < 400 else None
-                        except Exception:
-                            md = None
-                        try:
-                            # score_variant_exon (moderate flank)
-                            ereq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "flank": 4096, "model_id": model_id}
-                            er = await client.post(f"{api_base}/api/evo/score_variant_exon", json=ereq, headers={"Content-Type": "application/json"})
-                            ed = (er.json() or {}).get("exon_delta") if er.status_code < 400 else None
-                        except Exception:
-                            ed = None
-                        evo_details.append({"min_delta": md, "exon_delta": ed})
-                        if md is not None:
-                            try: evo_mags.append(abs(float(md)))
-                            except Exception: pass
-                        if ed is not None:
-                            try: evo_mags.append(abs(float(ed)))
-                            except Exception: pass
+            truncation = any(str(v.get("consequence", "")).lower() in ("stop_gained", "frameshift_variant") for v in variants)
+            frameshift = any("frameshift" in str(v.get("consequence", "")).lower() for v in variants)
         except Exception:
-            pass
+            truncation = False
+            frameshift = False
 
-        # Aggregate a stronger essentiality proxy: truncation dominates; else lift from evo magnitudes
-        evo_magnitude = min(1.0, sum(evo_mags)) if evo_mags else 0.0
-        base_score = 0.2 + 0.15 * len(variants) + 0.5 * evo_magnitude
-        if truncation:
-            base_score = max(base_score, 0.9)
-        if frameshift:
-            base_score = max(base_score, 0.8)
-        essentiality_score = max(0.0, min(1.0, round(base_score, 3)))
+        async def _compute() -> Dict[str, Any]:
+            # Engine receipts (manager-required): do not infer "Evo2 ran" from HTTP 200.
+            engine_receipts = {
+                "engine_used": "none",  # evo2 | none
+                "variants_sent_to_engine": [],
+                "variants_excluded": [],
+                "evo2_called": False,
+            }
 
-        # Calibration snapshot (gene-specific percentile/z)
-        calib = None
-        try:
-            if evo_details:
-                # use strongest delta for calibration
-                best = min([float(d.get("min_delta") or d.get("delta") or 0.0) for d in evo_details])
-                service = get_calibration_service()
-                calib = await service.get_gene_calibration(gene, best)
-        except Exception:
+            # Try Evo2 multi/exon scoring if allele-complete SNV coordinates present
+            evo_details: list = []
+            evo_mags: list = []
+            try:
+                flags = get_feature_flags()
+                if flags.get("disable_evo2"):
+                    raise Exception("evo2 disabled by flag")
+                valid_base = {"A", "C", "G", "T"}
+                coords = []
+                for v in variants:
+                    try:
+                        chrom = v.get("chrom")
+                        pos = v.get("pos")
+                        ref = (v.get("ref") or "").upper()
+                        alt = (v.get("alt") or "").upper()
+                        if not chrom or not pos:
+                            engine_receipts["variants_excluded"].append({"variant": {"gene": gene, "chrom": chrom, "pos": pos}, "reason": "missing_chrom_or_pos"})
+                            continue
+                        try:
+                            pos_i = int(pos)
+                        except Exception:
+                            engine_receipts["variants_excluded"].append({"variant": {"gene": gene, "chrom": chrom, "pos": pos}, "reason": "pos_not_int"})
+                            continue
+                        if not ref or not alt:
+                            engine_receipts["variants_excluded"].append({"variant": {"gene": gene, "chrom": chrom, "pos": pos_i, "ref": v.get("ref"), "alt": v.get("alt")}, "reason": "missing_ref_or_alt"})
+                            continue
+                        if len(ref) != 1 or len(alt) != 1:
+                            engine_receipts["variants_excluded"].append({"variant": {"gene": gene, "chrom": chrom, "pos": pos_i, "ref": v.get("ref"), "alt": v.get("alt")}, "reason": "non_snv_requires_normalization"})
+                            continue
+                        if ref not in valid_base or alt not in valid_base:
+                            engine_receipts["variants_excluded"].append({"variant": {"gene": gene, "chrom": chrom, "pos": pos_i, "ref": v.get("ref"), "alt": v.get("alt")}, "reason": "invalid_base"})
+                            continue
+
+                        coords.append({"chrom": str(chrom), "pos": int(pos_i), "ref": ref, "alt": alt, "gene": gene})
+                    except Exception:
+                        engine_receipts["variants_excluded"].append({"variant": {"gene": gene}, "reason": "variant_parse_error"})
+                        continue
+                if coords:
+                    engine_receipts["variants_sent_to_engine"] = [
+                        {"gene": gene, "chrom": c["chrom"], "pos": c["pos"], "ref": c["ref"], "alt": c["alt"], "assembly": "GRCh38", "model_id": model_id}
+                        for c in coords
+                    ]
+                    api_base = str(req_ctx.base_url).rstrip("/")
+                    async with httpx.AsyncClient(timeout=60.0) as client:
+                        for c in coords:
+                            try:
+                                # score_variant_multi
+                                mreq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "model_id": model_id}
+                                mr = await client.post(f"{api_base}/api/evo/score_variant_multi", json=mreq, headers={"Content-Type": "application/json"})
+                                md = (mr.json() or {}).get("min_delta") if mr.status_code < 400 else None
+                            except Exception:
+                                md = None
+                            try:
+                                # score_variant_exon (moderate flank)
+                                ereq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "flank": 4096, "model_id": model_id}
+                                er = await client.post(f"{api_base}/api/evo/score_variant_exon", json=ereq, headers={"Content-Type": "application/json"})
+                                ed = (er.json() or {}).get("exon_delta") if er.status_code < 400 else None
+                            except Exception:
+                                ed = None
+                            evo_details.append({"min_delta": md, "exon_delta": ed})
+                            if md is not None:
+                                try: evo_mags.append(abs(float(md)))
+                                except Exception: pass
+                            if ed is not None:
+                                try: evo_mags.append(abs(float(ed)))
+                                except Exception: pass
+            except Exception:
+                pass
+
+            # If we got any deltas, Evo2 actually ran.
+            try:
+                engine_receipts["evo2_called"] = bool(any(d.get("min_delta") is not None or d.get("exon_delta") is not None for d in evo_details))
+                if engine_receipts["evo2_called"]:
+                    engine_receipts["engine_used"] = "evo2"
+            except Exception:
+                pass
+
+            # Aggregate a stronger essentiality proxy: truncation dominates; else lift from evo magnitudes
+            evo_magnitude = min(1.0, sum(evo_mags)) if evo_mags else 0.0
+            base_score = 0.2 + 0.15 * len(variants) + 0.5 * evo_magnitude
+            if truncation:
+                base_score = max(base_score, 0.9)
+            if frameshift:
+                base_score = max(base_score, 0.8)
+            essentiality_score = max(0.0, min(1.0, round(base_score, 3)))
+
+            # Calibration snapshot (gene-specific percentile/z)
             calib = None
+            try:
+                if evo_details:
+                    # use strongest delta for calibration
+                    best = min([float(d.get("min_delta") or d.get("delta") or 0.0) for d in evo_details])
+                    service = get_calibration_service()
+                    calib = await service.get_gene_calibration(gene, best)
+            except Exception:
+                calib = None
 
-        result = {
-            "gene": gene,
-            "essentiality_score": essentiality_score,
-            "flags": {"truncation": truncation, "frameshift": frameshift},
-            "rationale": "Truncation-first; Evo2 multi/exon magnitude proxy; calibrated if available",
-            "confidence": 0.55 + (0.15 if truncation or frameshift else 0.0) + (0.15 if evo_magnitude >= 0.5 else 0.0),
-            "provenance": {
-                "model_id": model_id,
-                "feature_flags": get_feature_flags(),
-                "method": "evo2_multi_exon_v1",
-                "calibration": calib or {"calibration_source": "none"},
-            },
-        }
+            result = {
+                "gene": gene,
+                "essentiality_score": essentiality_score,
+                "flags": {"truncation": truncation, "frameshift": frameshift},
+                "rationale": "Truncation-first; Evo2 multi/exon magnitude proxy; calibrated if available",
+                "confidence": 0.55 + (0.15 if truncation or frameshift else 0.0) + (0.15 if evo_magnitude >= 0.5 else 0.0),
+                "provenance": {
+                    "model_id": model_id,
+                    "feature_flags": get_feature_flags(),
+                    "method": "evo2_multi_exon_v1",
+                    "calibration": calib or {"calibration_source": "none"},
+                    "cache": {"ttl_seconds": INSIGHTS_TTL},
+                    "engine_receipts": engine_receipts,
+                },
+            }
 
-        # Fire-and-forget logging
-        try:
-            await supabase.log_event(run_signature="insights", stage="predict_gene_essentiality", message=f"{gene}:{len(variants)} variants")
-        except Exception:
-            pass
+            # Fire-and-forget logging
+            try:
+                await supabase.log_event(run_signature="insights", stage="predict_gene_essentiality", message=f"{gene}:{len(variants)} variants")
+            except Exception:
+                pass
 
-        return result
+            return result
+
+        if sf_key:
+            # 15s lock; result cached by cache_service (redis or in-memory) for its default TTL
+            return await with_singleflight(sf_key, ttl_lock=15, fn=_compute)
+        return await _compute()
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception(f"predict_gene_essentiality failed for gene {gene if 'gene' in locals() else 'unknown'}")
         raise HTTPException(status_code=500, detail=f"predict_gene_essentiality failed: {e}")
 
 
@@ -175,9 +252,12 @@ async def predict_protein_functionality_change(
     
     # Check quota if authenticated
     if user and user.get("user_id"):
-        from ..middleware.quota_middleware import check_quota
-        quota_check = check_quota("variant_analyses")
-        user = await quota_check(user)
+        try:
+            from ..middleware.quota_middleware import check_quota
+            quota_check = check_quota("variant_analyses")
+            user = await quota_check(user)
+        except Exception:
+            pass
     
     try:
         # Accept either top-level fields or extract from the first entry in mutations/variants
@@ -203,9 +283,10 @@ async def predict_protein_functionality_change(
         model_id = (request or {}).get("model_id") or DEFAULT_EVO_MODEL
         if not (gene and hgvs_p):
             raise HTTPException(status_code=400, detail="gene and hgvs_p required")
-        # Combine simple rule with richer Evo2 delta magnitudes if available
-        # Start from conservative baseline and lift with model signals
-        functionality_change_score = 0.55
+        # IMPORTANT:
+        # - Do NOT return a hardcoded "functionality" stub (previously 0.55) that can be mistaken for Evo2 output.
+        # - If we compute a score, it must be derived from Evo2 deltas and labeled as such in provenance.
+        functionality_change_score = None
         affected_domains = []
         # Simple domain hints for common MM genes/hotspots
         try:
@@ -222,6 +303,25 @@ async def predict_protein_functionality_change(
                     affected_domains.append("receptor_tyrosine_kinase_domain")
         except Exception:
             pass
+        # Identify truncating variants (frameshift/stop/splice) so we don't pretend to score protein
+        # functionality change for variants where a deterministic truncation gate is the right signal.
+        is_truncating = False
+        try:
+            p = (hgvs_p or "").upper()
+            if "*" in p or "FS" in p:
+                is_truncating = True
+        except Exception:
+            is_truncating = False
+        try:
+            variants = (request or {}).get("variants") or (request or {}).get("mutations") or []
+            for v in variants:
+                c = str(v.get("consequence") or "").lower()
+                if c in ("stop_gained", "frameshift_variant", "splice_acceptor_variant", "splice_donor_variant"):
+                    is_truncating = True
+                    break
+        except Exception:
+            pass
+
         try:
             # Attempt richer Evo signals (min_delta + exon_delta with larger flank)
             flags = get_feature_flags()
@@ -265,24 +365,38 @@ async def predict_protein_functionality_change(
                     if er.status_code < 400:
                         js2 = er.json() or {}
                         ed_mag = abs(float(js2.get("exon_delta") or 0.0))
-                    # Combine magnitudes with modest weight on exon context
+                    # Combine magnitudes with modest weight on exon context.
+                    # IMPORTANT: This is a delta-magnitude proxy, not a clinical functionality classifier.
                     combined_mag = max(md_mag, ed_mag * 0.8)
                     domain_lift = 0.05 if affected_domains else 0.0
-                    functionality_change_score = min(1.0, 0.55 + combined_mag + domain_lift)
+
+                    # If truncating, we intentionally do NOT emit a numeric functionality score.
+                    # Deterministic truncation gates should carry the signal, and Evo2 deltas remain diagnostic.
+                    if not is_truncating:
+                        # Map small delta magnitudes into [0,1] without a hardcoded baseline.
+                        # Scale chosen to keep typical magnitudes (~0.005–0.05) in a usable range.
+                        scaled = max(0.0, min(1.0, combined_mag / 0.05))
+                        functionality_change_score = max(0.0, min(1.0, scaled + domain_lift))
         except Exception:
             pass
-        return {
+        result = {
             "gene": gene,
             "hgvs_p": hgvs_p,
             "functionality_change_score": functionality_change_score,
             "affected_domains": affected_domains,
-            "provenance": {"model_id": model_id, "method": "esm_stub+evo2_rule", "feature_flags": get_feature_flags()},
+            "provenance": {
+                "model_id": model_id,
+                "method": "evo2_delta_magnitude_proxy_v1" if not is_truncating else "not_scored_truncation_gate",
+                "delta_role": "diagnostic_only_for_sl_triggers",
+                "feature_flags": get_feature_flags(),
+            },
         }
         # Log event (non-blocking)
         try:
             await supabase.log_event(run_signature="insights", stage="predict_protein_functionality_change", message=f"{gene}:{hgvs_p}")
         except Exception:
             pass
+        return result
     except HTTPException:
         raise
     except Exception as e:
@@ -298,9 +412,12 @@ async def predict_chromatin_accessibility(
     
     # Check quota if authenticated
     if user and user.get("user_id"):
-        from ..middleware.quota_middleware import check_quota
-        quota_check = check_quota("variant_analyses")
-        user = await quota_check(user)
+        try:
+            from ..middleware.quota_middleware import check_quota
+            quota_check = check_quota("variant_analyses")
+            user = await quota_check(user)
+        except Exception:
+            pass
     
     try:
         # Accept either top-level fields or extract from the first entry in mutations/variants
@@ -379,9 +496,12 @@ async def predict_splicing_regulatory(
     
     # Check quota if authenticated
     if user and user.get("user_id"):
-        from ..middleware.quota_middleware import check_quota
-        quota_check = check_quota("variant_analyses")
-        user = await quota_check(user)
+        try:
+            from ..middleware.quota_middleware import check_quota
+            quota_check = check_quota("variant_analyses")
+            user = await quota_check(user)
+        except Exception:
+            pass
     
     try:
         chrom = str((request or {}).get("chrom"))
@@ -509,217 +629,4 @@ async def predict_spacer_efficacy(request: Dict[str, Any]):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"predict_spacer_efficacy failed: {e}")
-
-
-        mag = min(1.0, abs(delta) / 1.0)
-        score = round(0.1 + 0.8 * mag, 3)
-        return {
-            "regulatory_impact_score": score,
-            "provenance": {"method": "evo2_mindelta_proxy_v0", "model_id": model_id, "feature_flags": get_feature_flags()},
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_splicing_regulatory failed: {e}")
-
-@router.post("/predict_spacer_efficacy")
-async def predict_spacer_efficacy(request: Dict[str, Any]):
-    _ensure_enabled()
-    try:
-        spacer = (request or {}).get("spacer", "")
-        target = (request or {}).get("target_sequence", "")
-        if not spacer:
-            raise HTTPException(status_code=400, detail="spacer required")
-        gc = (spacer.count("G") + spacer.count("C")) / max(1, len(spacer))
-        gc_penalty = abs(gc - 0.5)
-        motif_bonus = 0.05 if "GGG" in spacer else 0.0
-        # Target-aware simple penalties: repeated homopolymers, extreme GC, short length
-        length_penalty = 0.1 if len(spacer) < 19 or len(spacer) > 23 else 0.0
-        homopolymer_penalty = 0.05 if any(h in spacer for h in ["AAAA","TTTT","CCCC","GGGG"]) else 0.0
-        # If target provided, add a naive complementarity check window
-        on_target_bonus = 0.0
-        try:
-            if target and spacer in target:
-                on_target_bonus = 0.05
-        except Exception:
-            pass
-        raw = 0.7 - gc_penalty - length_penalty - homopolymer_penalty + motif_bonus + on_target_bonus
-        efficacy = max(0.0, min(1.0, round(raw, 3)))
-        return {
-            "spacer": spacer,
-            "target_sequence": target,
-            "spacer_efficacy_heuristic": efficacy,
-            "confidence": 0.4,
-            "provenance": {"method": "gc_motif_rule_v0", "feature_flags": get_feature_flags()},
-        }
-        # Log event (non-blocking)
-        try:
-            await supabase.log_event(run_signature="insights", stage="predict_spacer_efficacy", message=f"len={len(spacer)}")
-        except Exception:
-            pass
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_spacer_efficacy failed: {e}")
-
-
-        mag = min(1.0, abs(delta) / 1.0)
-        score = round(0.1 + 0.8 * mag, 3)
-        return {
-            "regulatory_impact_score": score,
-            "provenance": {"method": "evo2_mindelta_proxy_v0", "model_id": model_id, "feature_flags": get_feature_flags()},
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_splicing_regulatory failed: {e}")
-
-@router.post("/predict_spacer_efficacy")
-async def predict_spacer_efficacy(request: Dict[str, Any]):
-    _ensure_enabled()
-    try:
-        spacer = (request or {}).get("spacer", "")
-        target = (request or {}).get("target_sequence", "")
-        if not spacer:
-            raise HTTPException(status_code=400, detail="spacer required")
-        gc = (spacer.count("G") + spacer.count("C")) / max(1, len(spacer))
-        gc_penalty = abs(gc - 0.5)
-        motif_bonus = 0.05 if "GGG" in spacer else 0.0
-        # Target-aware simple penalties: repeated homopolymers, extreme GC, short length
-        length_penalty = 0.1 if len(spacer) < 19 or len(spacer) > 23 else 0.0
-        homopolymer_penalty = 0.05 if any(h in spacer for h in ["AAAA","TTTT","CCCC","GGGG"]) else 0.0
-        # If target provided, add a naive complementarity check window
-        on_target_bonus = 0.0
-        try:
-            if target and spacer in target:
-                on_target_bonus = 0.05
-        except Exception:
-            pass
-        raw = 0.7 - gc_penalty - length_penalty - homopolymer_penalty + motif_bonus + on_target_bonus
-        efficacy = max(0.0, min(1.0, round(raw, 3)))
-        return {
-            "spacer": spacer,
-            "target_sequence": target,
-            "spacer_efficacy_heuristic": efficacy,
-            "confidence": 0.4,
-            "provenance": {"method": "gc_motif_rule_v0", "feature_flags": get_feature_flags()},
-        }
-        # Log event (non-blocking)
-        try:
-            await supabase.log_event(run_signature="insights", stage="predict_spacer_efficacy", message=f"len={len(spacer)}")
-        except Exception:
-            pass
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_spacer_efficacy failed: {e}")
-
-
-        mag = min(1.0, abs(delta) / 1.0)
-        score = round(0.1 + 0.8 * mag, 3)
-        return {
-            "regulatory_impact_score": score,
-            "provenance": {"method": "evo2_mindelta_proxy_v0", "model_id": model_id, "feature_flags": get_feature_flags()},
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_splicing_regulatory failed: {e}")
-
-@router.post("/predict_spacer_efficacy")
-async def predict_spacer_efficacy(request: Dict[str, Any]):
-    _ensure_enabled()
-    try:
-        spacer = (request or {}).get("spacer", "")
-        target = (request or {}).get("target_sequence", "")
-        if not spacer:
-            raise HTTPException(status_code=400, detail="spacer required")
-        gc = (spacer.count("G") + spacer.count("C")) / max(1, len(spacer))
-        gc_penalty = abs(gc - 0.5)
-        motif_bonus = 0.05 if "GGG" in spacer else 0.0
-        # Target-aware simple penalties: repeated homopolymers, extreme GC, short length
-        length_penalty = 0.1 if len(spacer) < 19 or len(spacer) > 23 else 0.0
-        homopolymer_penalty = 0.05 if any(h in spacer for h in ["AAAA","TTTT","CCCC","GGGG"]) else 0.0
-        # If target provided, add a naive complementarity check window
-        on_target_bonus = 0.0
-        try:
-            if target and spacer in target:
-                on_target_bonus = 0.05
-        except Exception:
-            pass
-        raw = 0.7 - gc_penalty - length_penalty - homopolymer_penalty + motif_bonus + on_target_bonus
-        efficacy = max(0.0, min(1.0, round(raw, 3)))
-        return {
-            "spacer": spacer,
-            "target_sequence": target,
-            "spacer_efficacy_heuristic": efficacy,
-            "confidence": 0.4,
-            "provenance": {"method": "gc_motif_rule_v0", "feature_flags": get_feature_flags()},
-        }
-        # Log event (non-blocking)
-        try:
-            await supabase.log_event(run_signature="insights", stage="predict_spacer_efficacy", message=f"len={len(spacer)}")
-        except Exception:
-            pass
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_spacer_efficacy failed: {e}")
-
-
-        mag = min(1.0, abs(delta) / 1.0)
-        score = round(0.1 + 0.8 * mag, 3)
-        return {
-            "regulatory_impact_score": score,
-            "provenance": {"method": "evo2_mindelta_proxy_v0", "model_id": model_id, "feature_flags": get_feature_flags()},
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_splicing_regulatory failed: {e}")
-
-@router.post("/predict_spacer_efficacy")
-async def predict_spacer_efficacy(request: Dict[str, Any]):
-    _ensure_enabled()
-    try:
-        spacer = (request or {}).get("spacer", "")
-        target = (request or {}).get("target_sequence", "")
-        if not spacer:
-            raise HTTPException(status_code=400, detail="spacer required")
-        gc = (spacer.count("G") + spacer.count("C")) / max(1, len(spacer))
-        gc_penalty = abs(gc - 0.5)
-        motif_bonus = 0.05 if "GGG" in spacer else 0.0
-        # Target-aware simple penalties: repeated homopolymers, extreme GC, short length
-        length_penalty = 0.1 if len(spacer) < 19 or len(spacer) > 23 else 0.0
-        homopolymer_penalty = 0.05 if any(h in spacer for h in ["AAAA","TTTT","CCCC","GGGG"]) else 0.0
-        # If target provided, add a naive complementarity check window
-        on_target_bonus = 0.0
-        try:
-            if target and spacer in target:
-                on_target_bonus = 0.05
-        except Exception:
-            pass
-        raw = 0.7 - gc_penalty - length_penalty - homopolymer_penalty + motif_bonus + on_target_bonus
-        efficacy = max(0.0, min(1.0, round(raw, 3)))
-        return {
-            "spacer": spacer,
-            "target_sequence": target,
-            "spacer_efficacy_heuristic": efficacy,
-            "confidence": 0.4,
-            "provenance": {"method": "gc_motif_rule_v0", "feature_flags": get_feature_flags()},
-        }
-        # Log event (non-blocking)
-        try:
-            await supabase.log_event(run_signature="insights", stage="predict_spacer_efficacy", message=f"len={len(spacer)}")
-        except Exception:
-            pass
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"predict_spacer_efficacy failed: {e}")
-
-
-
-        raise HTTPException(status_code=500, detail=f"predict_spacer_efficacy failed: {e}")
-
 

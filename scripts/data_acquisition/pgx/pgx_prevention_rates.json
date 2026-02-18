@@ -1,0 +1,177 @@
+{
+  "timestamp": "2026-01-03T13:22:47.189857",
+  "extracted_data": {
+    "dpyd": [
+      {
+        "pmid": "39721301",
+        "title": "Pharmacogenomics: DPYD and Prevention of Toxicity.",
+        "prevention_rate": 0.06
+      },
+      {
+        "pmid": "39652193",
+        "title": "Influence of DPYD gene polymorphisms on 5-Fluorouracil toxicities in Thai colorectal cancer patients.",
+        "sample_size": 75
+      },
+      {
+        "pmid": "39614408",
+        "title": "Pharmacogenetic-guided dosing for fluoropyrimidine (DPYD) and irinotecan (UGT1A1*28) chemotherapies for patients with cancer (PACIFIC-PGx): A multicenter clinical trial.",
+        "sample_size": 7
+      },
+      {
+        "pmid": "38935897",
+        "title": "Real-World Impact of an In-House Dihydropyrimidine Dehydrogenase (",
+        "sample_size": 757
+      },
+      {
+        "pmid": "37802427",
+        "title": "Cost-utility analysis and cross-country comparison of pharmacogenomics-guided treatment in colorectal cancer patients participating in the U-PGx PREPARE study.",
+        "sample_size": 355
+      },
+      {
+        "pmid": "36524458",
+        "title": "Poor association between dihydropyrimidine dehydrogenase (DPYD) genotype and fluoropyrimidine-induced toxicity in an Asian population.",
+        "sample_size": 1364
+      },
+      {
+        "pmid": "34797200",
+        "title": "Potential added value of combined DPYD/DPD genotyping and phenotyping to prevent severe toxicity in patients with a ",
+        "sample_size": 228
+      },
+      {
+        "pmid": "35090043",
+        "title": "Clinically actionable genotypes for anticancer prescribing among >1500 patients with pharmacogenomic testing.",
+        "sample_size": 1500
+      },
+      {
+        "pmid": "34498246",
+        "title": "[New recommendation on pharmacogenetic screening prior to 5-fluorouracil based cancer treatment - Swedish experience indicates less adverse effects and healthcare cost savings].",
+        "sample_size": 368
+      },
+      {
+        "pmid": "34276810",
+        "title": "Alternative chemoradiotherapy in anal carcinoma patients with mutations in thymidylate synthase and dihydropyrimidine dehydrogenase genes.",
+        "sample_size": 21
+      }
+    ],
+    "tpmt": [
+      {
+        "pmid": "38906864",
+        "title": "Predictive role of ITPA genetic variants in thiopurine-related myelotoxicity in Crohn's disease patients.",
+        "sample_size": 114
+      },
+      {
+        "pmid": "38617736",
+        "title": "Early proactive monitoring of DNA-thioguanine in patients with Crohn's disease predicts thiopurine-induced late leucopenia in NUDT15/TPMT normal metabolizers.",
+        "sample_size": 148
+      },
+      {
+        "pmid": "35090043",
+        "title": "Clinically actionable genotypes for anticancer prescribing among >1500 patients with pharmacogenomic testing.",
+        "sample_size": 1500
+      },
+      {
+        "pmid": "34091879",
+        "title": "Genotyping NUDT15*3 rs1166855232 reveals higher frequency of potential adverse effects of thiopurines in Natives and Mestizos from Mexico.",
+        "prevention_rate": 0.1
+      },
+      {
+        "pmid": "29491687",
+        "title": "Comparison of ",
+        "sample_size": 219
+      }
+    ],
+    "ugt1a1": [
+      {
+        "pmid": "39614408",
+        "title": "Pharmacogenetic-guided dosing for fluoropyrimidine (DPYD) and irinotecan (UGT1A1*28) chemotherapies for patients with cancer (PACIFIC-PGx): A multicenter clinical trial.",
+        "sample_size": 7
+      },
+      {
+        "pmid": "37802427",
+        "title": "Cost-utility analysis and cross-country comparison of pharmacogenomics-guided treatment in colorectal cancer patients participating in the U-PGx PREPARE study.",
+        "sample_size": 355
+      },
+      {
+        "pmid": "36297516",
+        "title": "Genotyping of ",
+        "sample_size": 28
+      },
+      {
+        "pmid": "35766440",
+        "title": "Rapid detection of the irinotecan-related UGT1A1*28 polymorphism by asymmetric PCR melting curve analysis using one fluorescent probe.",
+        "sample_size": 64
+      },
+      {
+        "pmid": "35090043",
+        "title": "Clinically actionable genotypes for anticancer prescribing among >1500 patients with pharmacogenomic testing.",
+        "sample_size": 1500
+      },
+      {
+        "pmid": "34998046",
+        "title": "UGT1A1 genotype-guided dosing of irinotecan: A\u00a0prospective safety and cost analysis in poor metaboliser patients.",
+        "toxicity_reduction_percent": 30.0
+      },
+      {
+        "pmid": "31586129",
+        "title": "Comparison of effects of UGT1A1*6 and UGT1A1*28 on irinotecan-induced adverse reactions in the Japanese population: analysis of the Biobank Japan Project.",
+        "sample_size": 651
+      },
+      {
+        "pmid": "31205502",
+        "title": "Intensive first-line FIr-C/FOx-C association of triplet chemotherapy plus cetuximab in ",
+        "sample_size": 29
+      },
+      {
+        "pmid": "30339275",
+        "title": "The Genotype for DPYD Risk Variants in Patients With Colorectal Cancer and the Related Toxicity Management Costs in Clinical Practice.",
+        "sample_size": 550
+      },
+      {
+        "pmid": "30585257",
+        "title": "Pharmacogenetic clinical randomised phase II trial to evaluate the efficacy and safety of FOLFIRI with high-dose irinotecan (HD-FOLFIRI) in metastatic colorectal cancer patients according to their UGT1A 1 genotype.",
+        "sample_size": 28
+      },
+      {
+        "pmid": "30246377",
+        "title": "UGT1A1 polymorphisms in rectal cancer associated with the efficacy and toxicity of preoperative chemoradiotherapy using irinotecan.",
+        "sample_size": 46
+      },
+      {
+        "pmid": "30213564",
+        "title": "Clinical utility of ABCB1 genotyping for preventing toxicity in treatment with irinotecan.",
+        "sample_size": 158
+      },
+      {
+        "pmid": "28074472",
+        "title": "Cost Evaluation of Irinotecan-Related Toxicities Associated With the UGT1A1*28 Patient Genotype.",
+        "sample_size": 28
+      },
+      {
+        "pmid": "25577133",
+        "title": "Phase I study of nanoliposomal irinotecan (PEP02) in advanced solid tumor patients.",
+        "sample_size": 11
+      }
+    ]
+  },
+  "summary": {
+    "dpyd": {
+      "n_studies": 10,
+      "n_patients_total": 4675,
+      "prevention_rate_mean": 0.06,
+      "prevention_rate_min": 0.06,
+      "prevention_rate_max": 0.06
+    },
+    "tpmt": {
+      "n_studies": 5,
+      "n_patients_total": 1981,
+      "prevention_rate_mean": 0.1,
+      "prevention_rate_min": 0.1,
+      "prevention_rate_max": 0.1
+    },
+    "ugt1a1": {
+      "n_studies": 14,
+      "n_patients_total": 3455,
+      "toxicity_reduction_mean": 30.0
+    }
+  }
+}

@@ -248,7 +248,29 @@ class IntelligenceExtractor:
         
         # Check interventions for platinum
         interventions = trial_data.get("interventions", [])
-        intervention_text = " ".join(interventions).lower()
+        # interventions may be: list[str] OR list[dict{name,type,drug_names}] OR a comma-separated str
+        tokens: List[str] = []
+        if isinstance(interventions, str):
+            tokens = [s.strip() for s in interventions.replace(";", ",").split(",") if s.strip()]
+        elif isinstance(interventions, list):
+            for it in interventions:
+                if isinstance(it, str):
+                    if it.strip():
+                        tokens.append(it.strip())
+                elif isinstance(it, dict):
+                    # prefer explicit names/drug_names
+                    name = it.get("name") or it.get("drug") or ""
+                    if isinstance(name, str) and name.strip():
+                        tokens.append(name.strip())
+                    dn = it.get("drug_names") or it.get("drugs") or []
+                    if isinstance(dn, str):
+                        if dn.strip():
+                            tokens.append(dn.strip())
+                    elif isinstance(dn, list):
+                        for x in dn:
+                            if isinstance(x, str) and x.strip():
+                                tokens.append(x.strip())
+        intervention_text = " ".join(tokens).lower()
         
         if any(term in intervention_text for term in ["platinum", "carboplatin", "cisplatin", "oxaliplatin"]):
             platinum_detected = True
@@ -275,7 +297,11 @@ class IntelligenceExtractor:
         
         # Check for resistance focus
         title = trial_data.get("title", "").lower()
-        conditions = " ".join(trial_data.get("conditions", [])).lower()
+        conditions_raw = trial_data.get("conditions", [])
+        if isinstance(conditions_raw, str):
+            conditions = conditions_raw.lower()
+        else:
+            conditions = " ".join([str(x) for x in (conditions_raw or [])]).lower()
         full_text = f"{title} {conditions} {intervention_text} {outcomes_text}".lower()
         
         if any(term in full_text for term in ["resistance", "resistant", "refractory", "progression"]):

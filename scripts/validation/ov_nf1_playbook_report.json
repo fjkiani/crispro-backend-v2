@@ -1,5 +1,5 @@
 {
-  "timestamp": "2025-12-26T10:53:08.398804",
+  "timestamp": "2026-01-27T06:33:27.358991",
   "validator": "validate_ov_nf1_playbook",
   "fixture": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/data/patient_states/OV-NF1-001.json",
   "overall_passed": true,

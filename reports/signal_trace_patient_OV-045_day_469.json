@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "run_id": "replay_045_precise",
+  "generated_at": "2026-01-29T13:55:11.153041",
+  "model": {
+    "name": "ResistanceProphet",
+    "version": "1.0.0",
+    "phase": "phase1c_audit",
+    "config": {
+      "alert_mode": "precise"
+    }
+  },
+  "patient_id": "OV-045",
+  "scoring_day": 469,
+  "labeling": {
+    "horizon_days": 90,
+    "recurrence_events": [
+      {
+        "recurrence_id": "R1",
+        "recurrence_day": 471
+      }
+    ],
+    "label": true,
+    "label_reason": "Recurrence at Day 471"
+  },
+  "inputs": {
+    "ca125_history": [
+      {
+        "day": 159,
+        "value": 11.0
+      },
+      {
+        "day": 173,
+        "value": 11.0
+      },
+      {
+        "day": 265,
+        "value": 9.0
+      },
+      {
+        "day": 362,
+        "value": 14.0
+      },
+      {
+        "day": 469,
+        "value": 65.0
+      }
+    ],
+    "treatment_history": [
+      {
+        "start_day": 36,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 36,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 43,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 50,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 56,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 56,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 63,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 70,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 77,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 77,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 85,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 96,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 103,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 110,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 110,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 117,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 124,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 131,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 138,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 138,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 145,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 152,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 159,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      },
+      {
+        "start_day": 159,
+        "end_day": null,
+        "drug": "Chemotherapy",
+        "drug_class": "Chemotherapy"
+      }
+    ],
+    "current_drug_class": "None",
+    "cfdna": null
+  },
+  "signals": [
+    {
+      "type": "DNAREPAIRRESTORATION",
+      "evaluated": true,
+      "detected": false,
+      "probability": 0.18242552380635635,
+      "confidence": 0.85,
+      "rationale": "DNA repair deficiency change: +0.00 (baseline=0.50 \u2192 current=0.50). No significant restoration (threshold=+0.15). Baselined against Patient History.",
+      "provenance": {
+        "restoration_delta": 0.0,
+        "baseline_deficiency": 0.5,
+        "current_deficiency": 0.5,
+        "threshold": 0.15,
+        "baseline_source": "patient",
+        "note": "Positive delta = Deficiency Dropping = Restoration"
+      }
+    },
+    {
+      "type": "PATHWAYESCAPE",
+      "evaluated": true,
+      "detected": false,
+      "probability": 0.0,
+      "confidence": 0.0,
+      "rationale": "No target pathways mapped for class: None",
+      "provenance": {
+        "status": "unknown_targets"
+      }
+    },
+    {
+      "type": "CA125KINETICS",
+      "evaluated": true,
+      "detected": true,
+      "probability": 0.95,
+      "confidence": 0.9,
+      "rationale": "Doubling from Nadir (9.0 -> 65.0).",
+      "provenance": {
+        "current": 65.0,
+        "nadir": 9.0,
+        "trend": "rising"
+      }
+    }
+  ],
+  "decision": {
+    "signal_count": 1,
+    "probability": 0.95,
+    "risk_level": "MEDIUM",
+    "confidence": 0.9,
+    "confidence_cap": null,
+    "warnings": [],
+    "alert_level": "NONE"
+  }
+}

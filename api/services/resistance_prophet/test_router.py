@@ -164,6 +164,28 @@ class TestRouter:
             ))
             log("ORDER_GENERATED", "Ordered IMAGING_ESCALATE (Immediate)", "INFO")
             
+        # ------------------------------------------------------------------
+        # 5. PROGNOSIS VALIDATION (Check Engine Light)
+        # Trigger: Prognosis POOR (Sig7 High)
+        # ------------------------------------------------------------------
+        if prediction.prognosis and prediction.prognosis.state == "POOR":
+            from .test_rationales import TEST_DEFINITIONS
+            wgs_def = TEST_DEFINITIONS["LOW_PASS_WGS"]
+            
+            log("PROGNOSIS_ALERT", "Prognosis POOR (Sig7 High). Triggering structural validation.", "CRITICAL")
+            
+            tests.append(NextTestAction(
+                test_id="LOW_PASS_WGS",
+                priority="IMMEDIATE",
+                frequency="ONCE",
+                duration="x1",
+                why=f"{wgs_def['scientific_rationale']} ({wgs_def['methodology']})",
+                enables_signals=["SIG7_CONFIRMATION"],
+                triggered_by=["PROGNOSIS_POOR"],
+                expected_effect=wgs_def["clinical_impact"]
+            ))
+            log("ORDER_GENERATED", "Ordered LOW_PASS_WGS (Immediate)", "INFO")
+            
         
         log("ROUTER_COMPLETE", f"Generated {len(tests)} test orders.")
         

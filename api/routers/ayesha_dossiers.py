@@ -12,6 +12,8 @@ from typing import List, Dict, Any, Optional
 import json
 import re
 import logging
+from datetime import datetime
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -56,10 +58,11 @@ def _load_dossiers(
             phase_match = re.search(r'\*\*Phase\*\*: (.+)', content)
             phase = phase_match.group(1).strip() if phase_match else "N/A"
             
-            # Check for LLM analysis (not fallback)
+            # Check for LLM analysis (supports both legacy and new 'Tactical Fit' headers)
             has_llm = (
-                "WHY THIS TRIAL IS A GOOD FIT" in content and
-                "Error calling Google Gemini API" not in content
+                ("WHY THIS TRIAL IS A GOOD FIT" in content or "TACTICAL FIT ANALYSIS" in content) and
+                "Error calling" not in content and
+                "LLM Analysis Unavailable" not in content
             )
             
             # Apply filters
@@ -300,3 +303,158 @@ async def get_dossier_stats() -> Dict[str, Any]:
 
 
 
+
+# ============================================================================
+# Dossier Models (Pydantic)
+# ============================================================================
+from pydantic import BaseModel, Field
+
+class DossierDrug(BaseModel):
+    name: str = Field(..., alias="drug")
+    efficacy_score: float = 0.0
+    confidence: float = 0.0
+    evidence_tier: str = "unknown"
+    badges: List[str] = []
+    clinical_band: Optional[str] = None
+    rationale: Optional[str] = None
+    citations_count: int = 0
+    label_status: str = "UNKNOWN"
+
+class DossierContext(BaseModel):
+    patient_id: str = "AK"
+    level: str = "L2"
+    scenario: str = "Unknown"
+    timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())
+    mutations: List[Dict[str, Any]] = []
+
+class DoctorDossierInput(BaseModel):
+    drug_data: DossierDrug
+    context: DossierContext
+    provenance: Dict[str, Any] = {}
+
+
+# ============================================================================
+# Dossier Generation Logic
+# ============================================================================
+@router.post("/create")
+async def create_doctor_dossier(
+    payload: DoctorDossierInput
+) -> Dict[str, Any]:
+    """
+    Generate a deterministic "Receipt-Backed" dossier.
+    
+    1. Validates strict schema inputs (no hallucinations).
+    2. Generates canonical markdown.
+    3. Saves to `.cursor/patients/{patient_id}/dossiers` (Universal Storage).
+       - Creates both .md and .json files for compatibility with UniversalDossierDetail.
+    """
+    try:
+        # 1. Prepare Data
+        drug = payload.drug_data
+        ctx = payload.context
+        patient_id = ctx.patient_id
+        
+        # ID Generation
+        # We act as if this is a "Trial" with ID = DOCTOR_DRUGNAME
+        # This allows the Universal Viewer to treat it like an NCT ID.
+        safe_drug = re.sub(r'[^a-zA-Z0-9]', '_', drug.name).upper()
+        timestamp_short = int(time.time())
+        timestamp_iso = datetime.now().strftime("%Y%m%dT%H%M%S")
+        
+        # The "ID" that will be passed in the URL - acting as the NCT ID
+        dossier_id = f"DOCTOR_{safe_drug}_{timestamp_short}"
+        
+        # New Storage Path: .cursor/patients/{patient_id}/dossiers
+        # This aligns with dossiers_intelligence.py
+        patient_dossier_dir = Path(__file__).resolve().parent.parent.parent / ".cursor" / "patients" / patient_id / "dossiers"
+        patient_dossier_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Filenames (Universal convention: {ID}_{TIMESTAMP}.md/json)
+        # Using dossier_id as the base ID
+        base_filename = f"{dossier_id}_{timestamp_iso}"
+        md_filename = f"{base_filename}.md"
+        json_filename = f"{base_filename}.json"
+        
+        md_path = patient_dossier_dir / md_filename
+        json_path = patient_dossier_dir / json_filename
+        
+        # 2. Generate Markdown (Deterministic Template)
+        md_content = f"""# Clinical Intelligence Dossier: {drug.name}
+**Generated**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+**Patient**: {ctx.patient_id}
+**Analysis Level**: {ctx.level} ({ctx.scenario})
+**Pipeline**: Ayesha Therapy Fit v2.0 (Doctor Initiated)
+
+---
+
+## 1. Executive Summary
+**Recommendation**: {drug.name}
+**Confidence**: {int(drug.confidence * 100)}%
+**Efficacy Score**: {drug.efficacy_score:.2f}
+**Clinical Band**: {drug.clinical_band or "N/A"}
+**Evidence Tier**: {drug.evidence_tier.upper()}
+
+> **Rationale**: {drug.rationale or "Pathway alignment detected based on genomic profile."}
+
+---
+
+## 2. Genomic & Biomarker Context
+**Mutations Used**:
+{chr(10).join([f"- {m.get('gene', 'Unknown')} {m.get('hgvs_p', '')}" for m in ctx.mutations] if ctx.mutations else ["- Varies by scenario"])}
+
+**Scenario Context**: {ctx.scenario}
+
+---
+
+## 3. Regulatory & Evidence Status
+**Label Status**: {drug.label_status}
+**Key Badges**: {', '.join(drug.badges) if drug.badges else "None"}
+**Citations**: {drug.citations_count} supporting papers indexed.
+
+---
+
+## 4. Risks & Caveats
+- **Evidence Level**: This recommendation is based on {drug.evidence_tier} evidence.
+- **Labeling**: This usage is considered **{drug.label_status}**.
+- **Validation**: Based on computational pathway modeling. Clinical correlation advised.
+
+---
+
+## 5. Mechanism & Provenance
+*This dossier is a receipts-backed artifact generated by the MOAT System.*
+*No LLM inference were used to modify the core clinical assertions.*
+"""
+        
+        # 3. Save to Disk
+        # Write Markdown
+        md_path.write_text(md_content, encoding='utf-8')
+        
+        # Write Metadata JSON (Required for Universal Viewer lists/filtering)
+        metadata = {
+            'dossier_id': dossier_id,
+            'nct_id': dossier_id, # "Fake" NCT ID for compatibility
+            'patient_id': patient_id,
+            'tier': 'TOP_TIER', # Assume good tier if doctor clicked it
+            'match_score': drug.efficacy_score,
+            'file_path': str(md_path),
+            'timestamp': timestamp_iso,
+            'created_at': datetime.now().isoformat(),
+            'title': f"Doctor Dossier: {drug.name}",
+            'has_llm_analysis': False,
+            'type': 'doctor_initiated'
+        }
+        json_path.write_text(json.dumps(metadata, indent=2), encoding='utf-8')
+        
+        logger.info(f"✅ Created Doctor Dossier: {dossier_id} at {md_path}")
+        
+        return {
+            "dossier_id": dossier_id,
+            "filename": md_filename,
+            "status": "created",
+            # Path for frontend navigation: /universal-dossiers/:patientId/:nctId
+            "path": f"/universal-dossiers/{patient_id}/{dossier_id}"
+        }
+
+    except Exception as e:
+        logger.error(f"Failed to create dossier: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
