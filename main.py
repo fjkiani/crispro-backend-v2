@@ -200,6 +200,86 @@ async def root():
     }
 
 
+@app.get("/api/debug/trials")
+async def debug_trials():
+    """Diagnostic endpoint to debug trial pipeline on Render."""
+    import traceback
+    from pathlib import Path
+    diag = {}
+    
+    # 1. Check DB file
+    try:
+        project_root = Path(__file__).resolve().parent
+        db_path = project_root / "data" / "clinical_trials.db"
+        diag["db_path"] = str(db_path)
+        diag["db_exists"] = db_path.exists()
+        if db_path.exists():
+            diag["db_size_mb"] = round(db_path.stat().st_size / 1024 / 1024, 1)
+    except Exception as e:
+        diag["db_check_error"] = str(e)
+    
+    # 2. Check SQLite connection
+    try:
+        from api.services.database_connections import get_db_connections
+        db_conn = get_db_connections()
+        conn = db_conn.get_sqlite_connection()
+        diag["sqlite_connected"] = conn is not None
+        if conn:
+            cur = conn.cursor()
+            cur.execute("SELECT count(*) FROM trials")
+            diag["trials_table_count"] = cur.fetchone()[0]
+            try:
+                cur.execute("SELECT count(*) FROM v_discovery_all_active")
+                diag["view_count"] = cur.fetchone()[0]
+            except Exception as ve:
+                diag["view_error"] = str(ve)
+    except Exception as e:
+        diag["sqlite_error"] = f"{type(e).__name__}: {e}"
+    
+    # 3. Check discovery import
+    try:
+        from api.routers.ayesha_trials.discovery import discover_ayesha_candidates
+        diag["discovery_import"] = "OK"
+    except Exception as e:
+        diag["discovery_import_error"] = f"{type(e).__name__}: {e}"
+    
+    # 4. Check enrichment import
+    try:
+        from api.routers.ayesha_trials.enrichment import enrich_trial_with_moa
+        diag["enrichment_import"] = "OK"
+    except Exception as e:
+        diag["enrichment_import_error"] = f"{type(e).__name__}: {e}"
+        diag["enrichment_traceback"] = traceback.format_exc()
+    
+    # 5. Check ranker import
+    try:
+        from api.services.ayesha_trial_ranker import get_ayesha_trial_ranker
+        diag["ranker_import"] = "OK"
+    except Exception as e:
+        diag["ranker_import_error"] = f"{type(e).__name__}: {e}"
+    
+    # 6. Run discovery
+    try:
+        result = discover_ayesha_candidates(location_state="NY", max_candidates=10)
+        diag["discovery_count"] = len(result.get("candidate_trial_ids", []))
+        diag["discovery_provenance"] = result.get("provenance", {})
+    except Exception as e:
+        diag["discovery_run_error"] = f"{type(e).__name__}: {e}"
+    
+    # 7. Run ranker
+    try:
+        ranker = get_ayesha_trial_ranker()
+        trials = ranker.rank_trials_for_ayesha_with_details(max_results=3)
+        diag["ranker_count"] = len(trials)
+        if trials:
+            diag["ranker_sample"] = [t.get("nct_id") for t in trials[:3]]
+    except Exception as e:
+        diag["ranker_run_error"] = f"{type(e).__name__}: {e}"
+        diag["ranker_traceback"] = traceback.format_exc()
+    
+    return diag
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
