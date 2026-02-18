@@ -157,9 +157,19 @@ class AyeshaCarePlanOrchestrator:
                             logger.error(f"PGx trial safety gate (Ayesha) failed: {e}", exc_info=True)
                     
                     if request.include_soc:
-                        results["soc_recommendation"] = trials_response.get("soc_recommendation") or self.soc_service.get_soc_recommendation(
+                        drug_predictions = []
+                        if results.get("wiwfm") and "drugs" in results["wiwfm"]:
+                             drug_predictions = results["wiwfm"]["drugs"]
+
+                        # Manager-safe SOC wiring:
+                        # - Always enrich SOC with explicit engine_validation_status
+                        # - Never allow short-circuit that skips enrichment
+                        base_soc = trials_response.get("soc_recommendation") if isinstance(trials_response, dict) else None
+                        results["soc_recommendation"] = self.soc_service.get_soc_recommendation(
                             has_ascites=request.has_ascites,
-                            has_peritoneal_disease=request.has_peritoneal_disease
+                            has_peritoneal_disease=request.has_peritoneal_disease,
+                            drug_predictions=drug_predictions or None,
+                            base_soc=base_soc,
                         )
                     
                     if request.include_ca125:
@@ -168,8 +178,23 @@ class AyeshaCarePlanOrchestrator:
                         )
             
             # 3. Food Validator (optional)
-            if request.include_food and request.food_query:
-                results["food_validation"] = await self.food_service.validate_food(client, request.food_query)
+            if request.include_food:
+                # Priority 1: Explicit query
+                if request.food_query:
+                    results["food_validation"] = await self.food_service.validate_food(client, request.food_query)
+                
+                # Priority 2: Mechanism-derived (if WIWFM exists) - Ported from Legacy
+                elif results.get("wiwfm"):
+                    # Create disease context for validation
+                    d_ctx = {
+                        "type": "ovarian_cancer_hgs", # Default or extract from request
+                        "variants": request.tumor_context.get("somatic_mutations", []) if request.tumor_context else []
+                    }
+                    results["food_validation"] = await self.food_service.get_mechanism_derived_foods(
+                        client, 
+                        results["wiwfm"], 
+                        d_ctx
+                    )
             
             # 4. Supplement Recommendations (based on SOC drugs + treatment line)
             if request.include_food and results.get("soc_recommendation"):
@@ -187,26 +212,7 @@ class AyeshaCarePlanOrchestrator:
         # PHASE 1 SAE SERVICES (Manager-approved, Jan 13 2025)
         # ===================================================================
         
-        # 6. Next-Test Recommender
-        results["next_test_recommender"] = self.sae_service.get_next_test_recommendations(
-            germline_status=request.germline_status,
-            tumor_context=request.tumor_context,
-            treatment_history=request.treatment_history or [],
-            disease="ovarian_cancer_hgs",
-            sae_features=results.get("sae_features")
-        )
-        
-        # 7. Hint Tiles
-        trials_matched = len(results["trials"]["trials"]) if results["trials"] and "trials" in results["trials"] else 0
-        results["hint_tiles"] = self.sae_service.get_hint_tiles(
-            germline_status=request.germline_status,
-            tumor_context=request.tumor_context,
-            ca125_intelligence=results["ca125_intelligence"],
-            next_test_recommendations=results["next_test_recommender"].get("recommendations", []) if results["next_test_recommender"] else [],
-            treatment_history=request.treatment_history or [],
-            trials_matched=trials_matched,
-            sae_features=results.get("sae_features")
-        )
+        # 6 & 7 Moved to end to allow for dependency on SAE Features & Resistance Prediction
         
         # 8. Mechanism Map
         sae_features_for_map = results.get("sae_features")
@@ -223,13 +229,16 @@ class AyeshaCarePlanOrchestrator:
         
         if request.tumor_context:
             # 9. SAE Features
-            results["sae_features"] = await self.sae_service.compute_sae_features(
-                client,
-                request.tumor_context,
-                results.get("wiwfm"),
-                results["ca125_intelligence"],
-                request.treatment_history or []
-            )
+            # NOTE: We are outside the earlier `async with httpx.AsyncClient() as client:` block.
+            # Create a fresh client here to avoid "Cannot send a request, as the client has been closed."
+            async with httpx.AsyncClient() as client2:
+                results["sae_features"] = await self.sae_service.compute_sae_features(
+                    client2,
+                    request.tumor_context,
+                    results.get("wiwfm"),
+                    results["ca125_intelligence"],
+                    request.treatment_history or []
+                )
             
             # 10. Resistance Alert
             if results.get("sae_features") and results["sae_features"].get("status") != "awaiting_ngs":
@@ -251,13 +260,53 @@ class AyeshaCarePlanOrchestrator:
         # ===================================================================
         
         if request.include_resistance_prediction:
+            # Extract baseline for germline-positive patients (e.g., MBD4+)
+            baseline_sae = None
+            if request.germline_status == "positive":
+                # Ayesha-specific: MBD4+ implies high DDR deficiency at baseline
+                baseline_sae = {
+                    "dna_repair_deficiency": 0.70,  # High deficiency = sensitive
+                    "dna_repair_capacity": 0.30,    # Derived
+                    "mechanism_vector": [0.88, 0.12, 0.15, 0.10, 0.05, 0.2, 0.0],
+                    "is_population_average": False,
+                    "baseline_source": "germline_inferred"
+                }
+            
             results["resistance_prediction"] = await self.resistance_service.get_resistance_prediction(
+                patient_id="AYESHA",
                 current_sae_features=results.get("sae_features"),
-                baseline_sae_features=None,
+                baseline_sae_features=baseline_sae,
                 ca125_history=None,  # Manager Q3: Phase 1 retrospective WITHOUT CA-125
                 treatment_history=request.treatment_history or [],
-                current_drug_class="platinum_chemotherapy"
+                current_drug_class="platinum_chemotherapy",
+                tumor_context=request.tumor_context
             )
+        
+        # ===================================================================
+        # FINAL INTEGRATION: NEXT TEST & HINTS (Dependent on everything above)
+        # ===================================================================
+
+        # 6. Next-Test Recommender (Runs LAST to use all intelligence)
+        results["next_test_recommender"] = self.sae_service.get_next_test_recommendations(
+            germline_status=request.germline_status,
+            tumor_context=request.tumor_context,
+            treatment_history=request.treatment_history or [],
+            disease="ovarian_cancer_hgs",
+            sae_features=results.get("sae_features"),
+            resistance_prediction=results.get("resistance_prediction")
+        )
+
+        # 7. Hint Tiles
+        trials_matched = len(results["trials"]["trials"]) if results["trials"] and "trials" in results["trials"] else 0
+        results["hint_tiles"] = self.sae_service.get_hint_tiles(
+            germline_status=request.germline_status,
+            tumor_context=request.tumor_context,
+            ca125_intelligence=results["ca125_intelligence"],
+            next_test_recommendations=results["next_test_recommender"].get("recommendations", []) if results["next_test_recommender"] else [],
+            treatment_history=request.treatment_history or [],
+            trials_matched=trials_matched,
+            sae_features=results.get("sae_features")
+        )
         
         # Generate summary and provenance
         summary = self._generate_summary(results, request)

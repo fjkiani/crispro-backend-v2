@@ -159,6 +159,7 @@ class StateStore:
             'biomarker_profile': state.biomarker_profile,
             'resistance_prediction': state.resistance_prediction,
             'drug_ranking': state.drug_ranking,
+            'synthetic_lethality_result': state.synthetic_lethality_result,
             'trial_matches': state.trial_matches,
             'nutrition_plan': state.nutrition_plan,
             'care_plan': state.care_plan,
@@ -204,6 +205,7 @@ class StateStore:
         state.biomarker_profile = data.get('biomarker_profile')
         state.resistance_prediction = data.get('resistance_prediction')
         state.drug_ranking = data.get('drug_ranking')
+        state.synthetic_lethality_result = data.get('synthetic_lethality_result')
         state.trial_matches = data.get('trial_matches')
         state.nutrition_plan = data.get('nutrition_plan')
         state.care_plan = data.get('care_plan')

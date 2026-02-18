@@ -1,0 +1,3 @@
+rule,episodes,positives,prevalence,tp,fp,tn,fn,sensitivity,sens_ci_low,sens_ci_high,specificity,spec_ci_low,spec_ci_high,ppv,ppv_ci_low,ppv_ci_high,not_measurable,not_measurable_reason
+current_rule,538,1,0.0018587360594795538,0,105,432,1,0.0,0.0,0.7934567085261071,0.8044692737430168,0.7688108271796138,0.8358024274221033,0.0,0.0,0.035295328256842964,True,positives<10
+strict_both_flags,538,1,0.0018587360594795538,0,2,535,1,0.0,0.0,0.7934567085261071,0.9962756052141527,0.9865230521722116,0.9989780631266115,0.0,0.0,0.6576280471103807,True,positives<10

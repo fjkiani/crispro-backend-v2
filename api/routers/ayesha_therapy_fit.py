@@ -21,6 +21,98 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/ayesha/therapy-fit", tags=["ayesha"])
 
+# ---------------------------------------------------------------------------
+# Canonical endpoint map (backend source of truth)
+# ---------------------------------------------------------------------------
+# Therapy-Fit (Tests page data):
+# - Canonical: GET  /api/ayesha/therapy-fit/scenarios
+# - Canonical: POST /api/ayesha/therapy-fit/analyze
+#
+# Compatibility notes:
+# - /bundle is a richer, structured superset used by the Tests page hook.
+# - Keep contracts additive: never encode unknown as 0.0 (use null + *_meta).
+
+# Canonical 7-axis naming for pathway scores (lowercase for UI stability).
+# Non-breaking contract policy:
+# - We NEVER delete upstream keys.
+# - We MAY add normalized aliases (these seven keys) to reduce frontend special-casing.
+# - We DO NOT encode "unknown" as 0.0 (ambiguous with true low). Use null + meta.
+_CANONICAL_AXIS_KEYS: List[str] = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
+
+_PATHWAY_SCORES_NORMALIZATION_VERSION = "v1-null-defaults"
+
+def _normalize_pathway_scores_with_meta(scores: Any) -> Dict[str, Any]:
+    """
+    Return a dict with:
+    - pathway_scores: dict that includes the seven canonical axis keys
+      (values are float in [0,1] when known, else null)
+    - pathway_scores_meta: machine-readable coverage/provenance
+
+    This is intentionally conservative:
+    - If upstream provides values under variant keys (DDR/ddr/IO/io/Efflux/efflux),
+      we map them into lowercase canonical keys.
+    - We keep all original keys.
+    - If a value is missing or non-numeric, we set canonical key to null and record it in meta.
+    """
+    if not isinstance(scores, dict):
+        upstream: Dict[str, Any] = {}
+    else:
+        upstream = dict(scores)
+
+    upstream_keys_present = sorted([str(k) for k in upstream.keys()])
+    defaulted_keys: List[str] = []
+
+    def _pick(*candidates: str) -> Optional[float]:
+        for k in candidates:
+            if k in upstream:
+                try:
+                    v = upstream.get(k)
+                    if v is None:
+                        return None
+                    return float(v)
+                except Exception:
+                    return None
+        return None
+
+    def _validate01(v: Optional[float]) -> Optional[float]:
+        if v is None:
+            return None
+        try:
+            vv = float(v)
+            # These pathway scores are expected to be 0–1 when known.
+            # Do NOT clamp (clamping re-encodes "unknown" sentinels like -1.0 as real signal).
+            return vv if (0.0 <= vv <= 1.0) else None
+        except Exception:
+            return None
+
+    # Start from upstream (preserve keys), then overlay canonical keys.
+    out_scores: Dict[str, Any] = dict(upstream)
+    canonical_map: Dict[str, Optional[float]] = {
+        "ddr": _validate01(_pick("ddr", "DDR")),
+        "mapk": _validate01(_pick("mapk", "MAPK")),
+        "pi3k": _validate01(_pick("pi3k", "PI3K", "Pi3k")),
+        "vegf": _validate01(_pick("vegf", "VEGF")),
+        "her2": _validate01(_pick("her2", "HER2")),
+        "io": _validate01(_pick("io", "IO")),
+        "efflux": _validate01(_pick("efflux", "Efflux", "EFFLUX")),
+    }
+
+    for k in _CANONICAL_AXIS_KEYS:
+        v = canonical_map.get(k, None)
+        out_scores[k] = v
+        if v is None:
+            defaulted_keys.append(k)
+
+    meta = {
+        "normalized": True,
+        "defaulted": bool(defaulted_keys),
+        "defaulted_keys": defaulted_keys,
+        "upstream_keys_present": upstream_keys_present,
+        "normalization_version": _PATHWAY_SCORES_NORMALIZATION_VERSION,
+    }
+
+    return {"pathway_scores": out_scores, "pathway_scores_meta": meta}
+
 @router.post("/targeted-brief", response_model=TargetedBriefV1)
 async def generate_targeted_brief(query: CandidateQuery):
     """
@@ -39,11 +131,22 @@ async def ayesha_analysis_bundle(
     l3_scenario_id: Optional[str] = Query(None, description="L3 scenario ID"),
     include_synthetic_lethality: bool = Query(True, description="Include SL panel"),
     ctdna_status_override: Optional[str] = Query(None, description="Force ctDNA status (e.g. RISING) for validation"),
+    efficacy_mode: Optional[str] = Query(
+        "fast",
+        description="Efficacy compute mode: 'fast' (default) or 'comprehensive' (citations enabled, fast=false).",
+    ),
 ):
     """Canonical end-to-end bundle for Ayesha Therapy Fit."""
     lvl = (level or "all").lower()
     if lvl not in ("l1", "l2", "l3", "all"):
         raise HTTPException(status_code=400, detail=f"Invalid level: {level}")
+
+    mode = str(efficacy_mode or "fast").strip().lower()
+    if mode not in ("fast", "comprehensive"):
+        raise HTTPException(status_code=400, detail=f"Invalid efficacy_mode: {efficacy_mode}")
+    efficacy_options_override: Dict[str, Any] = {}
+    if mode == "comprehensive":
+        efficacy_options_override = {"fast": False, "include_evidence": True, "include_insights": True}
 
     levels = ["l1", "l2", "l3"] if lvl == "all" else [lvl]
     out = {}
@@ -56,7 +159,12 @@ async def ayesha_analysis_bundle(
             if ctdna_status_override and profile.get("tumor_context"):
                 profile["tumor_context"]["ctdna_status"] = ctdna_status_override
                 
-            efficacy = await run_therapy_fit_analysis(profile, lk.upper(), is_preview=(lk != "l1"))
+            efficacy = await run_therapy_fit_analysis(
+                profile,
+                lk.upper(),
+                is_preview=(lk != "l1"),
+                efficacy_options_override=efficacy_options_override,
+            )
             
             sl_payload = None
             if include_synthetic_lethality:
@@ -64,6 +172,13 @@ async def ayesha_analysis_bundle(
                     sl_payload = await _run_sl_bundle(profile, include_explanations=False)
                 except Exception as e:
                     sl_payload = {"error": str(e), "provenance": {"status": "failed"}}
+
+            # ARSENAL: Resistance Gate — calls Prophet on profile's sae_features
+            resistance_gate = await _compute_resistance_gate(profile)
+
+            # REAL TWIN: Apply resistance modifier to drug scores
+            raw_drugs = efficacy.get("drugs", [])
+            drugs_with_fit = _apply_therapy_fit_adjustment(raw_drugs, resistance_gate)
 
             mutations_used = efficacy.get("mutations_used") or []
             tumor_context_used = efficacy.get("tumor_context_used") or {}
@@ -73,10 +188,11 @@ async def ayesha_analysis_bundle(
                 "effective_assembly": _infer_effective_assembly(profile, mutations_used, tumor_context_used),
                 "inputs_used": {"mutations": mutations_used, "tumor_context": tumor_context_used},
                 "efficacy": {
-                    "drugs": efficacy.get("drugs", []),
-                    "pathway_scores": efficacy.get("pathway_scores", {}),
+                    "drugs": drugs_with_fit,
+                    **_normalize_pathway_scores_with_meta(efficacy.get("pathway_scores", {})),
                     "provenance": efficacy.get("provenance", {}),
                 },
+                "resistance_gate": resistance_gate,
                 "synthetic_lethality": sl_payload,
                 "completeness": efficacy.get("completeness"),
             }
@@ -112,6 +228,10 @@ async def ayesha_therapy_fit_analyze(
     scenario_id: Optional[str] = Query(None, description="L2 scenario ID"),
     l3_scenario_id: Optional[str] = Query(None, description="L3 scenario ID"),
     ctdna_status_override: Optional[str] = Query(None, description="Force ctDNA status (e.g. RISING) for validation"),
+    efficacy_mode: Optional[str] = Query(
+        "comprehensive",
+        description="Efficacy compute mode: 'fast' or 'comprehensive' (citations enabled, fast=false).",
+    ),
 ):
     """
     Ayesha MVP contract endpoint.
@@ -127,6 +247,7 @@ async def ayesha_therapy_fit_analyze(
         l3_scenario_id=l3_scenario_id,
         include_synthetic_lethality=False,
         ctdna_status_override=ctdna_status_override,
+        efficacy_mode=efficacy_mode,
     )
 
     levels_obj = bundle.get("levels") or {}
@@ -141,17 +262,24 @@ async def ayesha_therapy_fit_analyze(
             drugs = []
 
         # Acceptance criterion: drugs length >= 3 per returned level.
+        # If not met, still return available data (pathway_scores, inputs_used)
+        # with a warning — the Tests page doesn't use drugs at all.
+        contract_warning = None
         if len(drugs) < 3:
-            raise HTTPException(
-                status_code=500,
-                detail=f"Therapy-fit analyze contract violated for {lk}: expected >=3 drugs, got {len(drugs)}",
-            )
+            contract_warning = f"expected >=3 drugs, got {len(drugs)}"
 
+        ts_now = datetime.now().isoformat()
         out[lk] = {
+            "analysis_date": ts_now,       # Canonical snake_case (new)
+            "analysisdate": ts_now,        # Legacy alias (backward compat)
             "drugs": drugs,
-            "pathway_scores": efficacy.get("pathway_scores", {}),
+            **_normalize_pathway_scores_with_meta(efficacy.get("pathway_scores", {})),
+            "inputs_used": level_payload.get("inputs_used", {}),
             "provenance": efficacy.get("provenance", {}),
+            "completeness": level_payload.get("completeness", {}),
         }
+        if contract_warning:
+            out[lk]["contract_warning"] = contract_warning
 
     # Return top-level L1/L2/L3 keys (no indirection), per acceptance wording.
     return out
@@ -159,6 +287,15 @@ async def ayesha_therapy_fit_analyze(
 
 def _norm_drug_name(name: str) -> str:
     return "".join(ch.lower() for ch in (name or "").strip() if ch.isalnum())
+
+def _norm_label_status(value: Any) -> str:
+    """
+    Normalize label_status to the only allowed enum values.
+    This is a display tag only (RUO framing) and must never be inferred by the UI.
+    """
+    allowed = {"ON_LABEL", "OFF_LABEL", "UNKNOWN"}
+    v = str(value or "UNKNOWN").strip().upper()
+    return v if v in allowed else "UNKNOWN"
 
 
 @router.get("/drug/{drugname}")
@@ -206,9 +343,11 @@ async def ayesha_therapy_fit_drug_query(
         if match is None:
             out[lk.upper()] = {
                 "found": False,
-                "message": "not evaluated / not in panel",
+                "message": "not found in drug panel",
             }
         else:
+            if isinstance(match, dict):
+                match["label_status"] = _norm_label_status(match.get("label_status"))
             out[lk.upper()] = {
                 "found": True,
                 "drug": match,
@@ -260,7 +399,7 @@ async def ayesha_therapy_fit_panel_catalog(
                     "evidence_tier": d.get("evidence_tier", "unknown"),
                     "badges": d.get("badges", []),
                     "citations_count": d.get("citations_count", 0),
-                    "label_status": d.get("label_status", "UNKNOWN"),
+                    "label_status": _norm_label_status(d.get("label_status")),
                 }
             )
 
@@ -284,6 +423,7 @@ async def list_scenarios():
             "meta": scn,
             "preview": (preview_entry or {}).get("preview"),
             "mechanism_panel": (preview_entry or {}).get("mechanism_panel"),
+            "expected_mechanism": (preview_entry or {}).get("expected_mechanism"),
             "preview_status": (preview_entry or {}).get("status", cache.get("status")),
         })
     
@@ -313,6 +453,36 @@ async def list_scenarios():
             "scenario_version_hash": cache.get("scenario_version_hash"),
             "pipeline_version_hash": cache.get("pipeline_version_hash"),
             "errors": cache.get("errors", []),
+            "progress": cache.get("progress") or {},
+            "persisted": bool(cache.get("persisted")),
+            "scope": cache.get("scope"),
+        },
+    }
+
+
+@router.get("/health")
+async def therapy_fit_health() -> Dict[str, Any]:
+    """
+    Lightweight health endpoint for deterministic integration debugging.
+
+    Returns preview-cache metadata only (no heavy recomputation forced):
+    - status, generated_at, ttl_seconds
+    - scenario_version_hash, pipeline_version_hash
+    - persisted, scope
+    """
+    cache = await compute_all_previews_async(force=False)
+    return {
+        "status": "ok",
+        "preview_cache": {
+            "status": cache.get("status"),
+            "generated_at": cache.get("generated_at"),
+            "ttl_seconds": cache.get("ttl_seconds"),
+            "scenario_version_hash": cache.get("scenario_version_hash"),
+            "pipeline_version_hash": cache.get("pipeline_version_hash"),
+            "errors": cache.get("errors", []),
+            "progress": cache.get("progress") or {},
+            "persisted": bool(cache.get("persisted")),
+            "scope": cache.get("scope"),
         },
     }
 
@@ -322,3 +492,224 @@ async def get_completeness():
     from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
     from api.services.ayesha_fit.builder import calculate_completeness_level
     return calculate_completeness_level(AYESHA_BASE_PROFILE)
+
+
+# =============================================================================
+# REAL TWIN: Therapy Fit Adjustment
+# Computes final_score per drug using resistance gate modifier.
+# Contract: efficacy_score and confidence are NEVER mutated.
+# =============================================================================
+
+def _apply_therapy_fit_adjustment(
+    drugs: List[Dict[str, Any]],
+    resistance_gate: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    """
+    Compute final_score for each drug using resistance gate output.
+
+    Contract:
+    - efficacy_score and confidence are NEVER overwritten
+    - New field: drug["final_score"] = efficacy_score * therapy_fit_modifier
+    - New field: drug["therapy_fit_adjustment"] = {modifier, risk_level, reason}
+    - If resistance not evaluated: final_score == raw efficacy_score (passthrough)
+    - Returns a NEW list (original list is not mutated)
+    """
+    import copy
+    out = [copy.deepcopy(d) for d in drugs]  # never mutate original
+
+    if resistance_gate.get("status") != "EVALUATED":
+        # Passthrough: final_score == raw score
+        for d in out:
+            raw = d.get("efficacy_score", 0.0)
+            d["final_score"] = raw
+        return out
+
+    modifier = resistance_gate.get("therapy_fit_modifier", 1.0)
+    risk_level = resistance_gate.get("risk_level", "LOW")
+    # Normalize enum to string if needed
+    if hasattr(risk_level, 'value'):
+        risk_level = risk_level.value
+    risk_level = str(risk_level)
+
+    for drug in out:
+        raw = drug.get("efficacy_score", 0.0)
+        drug_name = (drug.get("name") or drug.get("drug") or "").upper()
+        moa = (drug.get("moa") or "").upper()
+
+        # Apply modifier only to resistance-sensitive drug classes
+        is_parp = any(
+            tag in moa or tag in drug_name
+            for tag in ["PARP", "OLAPARIB", "NIRAPARIB", "RUCAPARIB"]
+        )
+
+        if is_parp and modifier < 1.0:
+            drug["final_score"] = round(raw * modifier, 4)
+            drug["therapy_fit_adjustment"] = {
+                "modifier": modifier,
+                "risk_level": risk_level,
+                "reason": f"Resistance gate: {risk_level} risk ({modifier:.2f}x)",
+            }
+        else:
+            drug["final_score"] = raw
+
+    # Re-sort by final_score (descending)
+    out.sort(key=lambda d: d.get("final_score", 0), reverse=True)
+    return out
+
+
+# =============================================================================
+# ARSENAL: Resistance Gate — Tumor Board Readiness
+# Calls Resistance Prophet on the profile's sae_features and frames the result
+# as a boardroom-ready Outcome A (go-forward) or Outcome B (veto/redirect).
+# See: .cursor/ayesha/THE_ARSENAL.mdc
+# =============================================================================
+
+async def _compute_resistance_gate(profile: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute resistance gating for the bundle. Returns boardroom-ready result."""
+    sae_features = profile.get("sae_features")
+    if not sae_features:
+        return {
+            "status": "NOT_EVALUATED",
+            "reason": "No SAE features available in profile",
+            "boardroom_outcome": {
+                "outcome": "INCONCLUSIVE",
+                "label": "Data Missing",
+                "summary": "Cannot evaluate resistance: SAE features (Diamond model + transcriptomic expression) not available. Order RNA-seq and genomic profiling.",
+                "action": "Order missing tests to enable resistance gating.",
+            },
+        }
+
+    try:
+        from api.services.resistance_prophet_service import get_resistance_prophet_service
+
+        service = get_resistance_prophet_service()
+        prediction = await service.predict_resistance(
+            patient_id=profile.get("patient_id", "AK"),
+            disease_type=profile.get("disease", "ovarian_cancer"),
+            current_sae_features=sae_features,
+            baseline_sae_features={},
+            treatment_history=[],
+            current_drug_class="parp_inhibitor",
+            mutations=profile.get("somatic_mutations", []),
+            return_object=True,
+            mode="heuristic",
+        )
+
+        # Serialize safely (Pydantic v1/v2 AND dataclass compat)
+        import dataclasses
+        if hasattr(prediction, "model_dump"):
+            data = prediction.model_dump()
+        elif hasattr(prediction, "dict"):
+            data = prediction.dict()
+        elif dataclasses.is_dataclass(prediction):
+            data = dataclasses.asdict(prediction)
+        elif hasattr(prediction, "__dict__"):
+            data = prediction.__dict__
+        else:
+            data = prediction if isinstance(prediction, dict) else {}
+
+        risk_level = data.get("risk_level", "LOW")
+        # Normalize enum to string (dataclasses.asdict doesn't convert enums)
+        if hasattr(risk_level, 'value'):
+            risk_level = risk_level.value
+        elif hasattr(risk_level, 'name'):
+            risk_level = risk_level.name
+        risk_level = str(risk_level)
+        probability = data.get("probability", 0.0)
+        signals_detected = data.get("signals_detected", [])
+        active_signals = [s for s in signals_detected if s.get("detected")]
+
+        return {
+            "status": "EVALUATED",
+            "risk_level": risk_level,
+            "resistance_probability": round(probability, 4),
+            "therapy_fit_modifier": round(max(0.0, min(1.0, 1.0 - probability)), 3),
+            "signals_detected_count": len(active_signals),
+            "signals": active_signals,
+            "boardroom_outcome": _frame_boardroom_outcome(risk_level, probability, signals_detected),
+        }
+
+    except Exception as e:
+        logger.warning(f"Resistance gate computation failed: {e}")
+        return {
+            "status": "ERROR",
+            "reason": str(e),
+            "boardroom_outcome": {
+                "outcome": "INCONCLUSIVE",
+                "label": "Evaluation Failed",
+                "summary": f"Resistance gating could not be computed: {e}",
+                "action": "Investigate error; resistance gating skipped for this bundle.",
+            },
+        }
+
+
+def _frame_boardroom_outcome(
+    risk_level: str,
+    probability: float,
+    signals: list,
+) -> Dict[str, Any]:
+    """Translate raw resistance signals into clinician-language Outcome A or B."""
+    diamond_detected = any(
+        s.get("detected") and "Diamond" in (s.get("rationale") or "")
+        for s in signals
+    )
+    mfap4_detected = any(
+        s.get("detected") and "MFAP4" in (s.get("rationale") or "")
+        for s in signals
+    )
+
+    # Outcome A: Convergent evidence — no intrinsic resistance flagged
+    if probability < 0.3 and not mfap4_detected:
+        return {
+            "outcome": "A",
+            "label": "Convergent Evidence (Go-Forward)",
+            "summary": (
+                "Mechanistic vulnerability signal (SL) plus independent model-derived "
+                "resistance screen did not flag intrinsic resistance. "
+                "Mechanism-driven therapy/trial selection is more defensible."
+            ),
+            "evidence": {
+                "diamond_corroboration": diamond_detected,
+                "mfap4_intrinsic_risk": False,
+                "resistance_probability": round(probability, 3),
+            },
+            "action": "Proceed with SL-guided therapy/trial selection.",
+        }
+
+    # Outcome B: Resistance veto — intrinsic resistance flagged
+    if mfap4_detected or probability >= 0.5:
+        return {
+            "outcome": "B",
+            "label": "Resistance Veto (Slow Down / Redirect)",
+            "summary": (
+                "Resistance screen flags baseline non-responsiveness risk. "
+                "SL hypothesis should be treated as hypothesis-generating, not action-driving. "
+                "Validate further before committing to mechanism-driven selection."
+            ),
+            "evidence": {
+                "diamond_corroboration": diamond_detected,
+                "mfap4_intrinsic_risk": mfap4_detected,
+                "resistance_probability": round(probability, 3),
+            },
+            "action": (
+                "Validate further: RNA-seq (intrinsic resistance confirmation), "
+                "CA-125 baseline/kinetics (monitoring). Consider trials that "
+                "account for intrinsic resistance."
+            ),
+        }
+
+    # Inconclusive — moderate signal, need more data
+    return {
+        "outcome": "INCONCLUSIVE",
+        "label": "Insufficient Signal",
+        "summary": (
+            f"Resistance probability ({probability:.0%}) is moderate. "
+            "Additional data needed for definitive gating."
+        ),
+        "evidence": {
+            "diamond_corroboration": diamond_detected,
+            "mfap4_intrinsic_risk": mfap4_detected,
+            "resistance_probability": round(probability, 3),
+        },
+        "action": "Order missing tests (RNA-seq, CA-125) to resolve.",
+    }

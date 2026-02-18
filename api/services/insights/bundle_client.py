@@ -41,19 +41,36 @@ async def bundle(api_base: str, gene: str, variant: Dict[str, Any],
             except Exception:
                 inferred_consequence = "missense_variant"
 
-            ess_payload = {
-                "gene": gene, 
-                "variants": [
-                    {
+            # FIXED: Allow essentiality call with just gene + hgvs_p (fallback when coordinates missing)
+            ess_payload = None
+            if gene:
+                if variant.get("chrom") and variant.get("pos"):
+                    # Full coordinates available
+                    ess_payload = {
                         "gene": gene, 
-                        "chrom": str(variant.get("chrom")), 
-                        "pos": int(variant.get("pos") or 0), 
-                        "ref": str(variant.get("ref") or ""), 
-                        "alt": str(variant.get("alt") or ""), 
-                        "consequence": inferred_consequence
+                        "variants": [
+                            {
+                                "gene": gene, 
+                                "chrom": str(variant.get("chrom")), 
+                                "pos": int(variant.get("pos") or 0), 
+                                "ref": str(variant.get("ref") or ""), 
+                                "alt": str(variant.get("alt") or ""), 
+                                "consequence": inferred_consequence
+                            }
+                        ]
                     }
-                ]
-            } if gene and variant.get("chrom") and variant.get("pos") else None
+                elif hgvs_p:
+                    # Fallback: Use gene + hgvs_p for gene-level essentiality (no variant-specific scoring)
+                    ess_payload = {
+                        "gene": gene,
+                        "variants": [
+                            {
+                                "gene": gene,
+                                "hgvs_p": hgvs_p,
+                                "consequence": inferred_consequence
+                            }
+                        ]
+                    }
             reg_payload = {
                 "chrom": str(variant.get("chrom")), 
                 "pos": int(variant.get("pos") or 0), 

@@ -176,10 +176,14 @@ async def get_profile(user: Dict[str, Any] = Depends(get_current_user)):
         auth_service = get_auth_service()
         user_id = user["user_id"]
         
-        profile = await auth_service.get_user_profile(user_id)
+        try:
+            profile = await auth_service.get_user_profile(user_id)
+        except Exception as db_err:
+            logger.warning(f"Failed to fetch profile from DB (using fallback): {db_err}")
+            profile = None
         
         if not profile:
-            # Profile might not exist yet (created by trigger)
+            # Profile might not exist yet (created by trigger) OR fetch failed
             # Return basic info from token
             return {
                 "success": True,
@@ -187,7 +191,9 @@ async def get_profile(user: Dict[str, Any] = Depends(get_current_user)):
                     "user_id": user_id,
                     "email": user.get("email"),
                     "tier": "free",
-                    "role": "researcher"
+                    "role": "researcher",
+                    "full_name": user.get("user_metadata", {}).get("full_name") or user.get("email", "").split("@")[0],
+                    "is_fallback": True
                 }
             }
         
@@ -198,7 +204,16 @@ async def get_profile(user: Dict[str, Any] = Depends(get_current_user)):
         
     except Exception as e:
         logger.error(f"Get profile error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to get profile: {str(e)}")
+        # Even in outer exception, try to return something useful if possible
+        return {
+            "success": True,
+            "data": {
+                "user_id": user.get("user_id", "unknown"),
+                "email": user.get("email", "unknown"),
+                "role": "researcher",
+                "is_emergency_fallback": True
+            }
+        }
 
 
 @router.put("/api/auth/profile")

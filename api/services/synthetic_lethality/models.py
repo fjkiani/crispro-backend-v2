@@ -42,6 +42,13 @@ class SLOptions:
     model_id: str = "evo2_7b"
     include_explanations: bool = True
     explanation_audience: str = "clinician"  # clinician/patient/researcher
+    # If true, the agent must only return SL results when Evo2 receipts exist for the
+    # genes used in the SL decision (no "computational" fallback to a boolean SL verdict).
+    true_scoring_required: bool = False
+    # If true, attempt real upstream HGVS -> GRCh38 resolution (Ensembl VEP) for mutations
+    # missing allele-complete fields. Fail explicitly if resolution fails and
+    # true_scoring_required is enabled.
+    resolve_hgvs_to_grch38: bool = True
 
 
 @dataclass
@@ -65,7 +72,7 @@ class GeneEssentialityScore:
     functional_consequence: str            # e.g., "frameshift → loss of function"
     
     # Flags
-    flags: Dict[str, bool] = field(default_factory=dict)  # truncation, frameshift, hotspot, etc.
+    flags: Dict[str, Any] = field(default_factory=dict)  # truncation, frameshift, hotspot, etc.
     
     # Provenance
     evo2_raw_delta: float = 0.0           # Raw Evo2 score
@@ -93,6 +100,11 @@ class DrugRecommendation:
     confidence: float                      # 0.0 - 1.0
     mechanism: str                         # Why this drug works
     fda_approved: bool = False
+    # Display-only: do not infer in UI; render exactly as provided.
+    # Examples: FDA_APPROVED | INVESTIGATIONAL | NOT_FDA_APPROVED | UNKNOWN
+    approval_status: str = "UNKNOWN"
+    # Display-only (RUO): any clinical generalization language must live here, not in mechanism.
+    clinical_context: Optional[str] = None
     evidence_tier: str = "Research"        # I, II, III, Research
     rationale: List[str] = field(default_factory=list)  # Supporting reasons
 
@@ -136,5 +148,7 @@ class SyntheticLethalityResult:
     calculation_time_ms: int = 0
     evo2_used: bool = True
     provenance: Dict[str, Any] = field(default_factory=dict)
+    # Optional UI helper: explicit gating requirements to prevent frontend guessing.
+    gating: Dict[str, Any] = field(default_factory=dict)
 
 

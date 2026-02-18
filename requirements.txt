@@ -27,3 +27,17 @@ structlog>=23.0.0
 
 # Logging - loguru for structured logging
 loguru>=0.7.0
+
+# Research Intelligence & Agent Dependencies
+openai>=1.0.0
+cohere>=4.0.0
+google-genai>=0.3.0
+biopython>=1.80
+swat>=1.13.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+requests>=2.31.0
+pubmed-parser>=0.4.0
+neo4j>=5.0.0

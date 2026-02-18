@@ -78,22 +78,22 @@ class SAEFeatures:
     Manager Policy: MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (C1-C10)
     """
     # Core Features (C1, C2)
-    dna_repair_capacity: float  # 0-1, Manager's formula (C5)
-    pathway_burden_ddr: float   # 0-1
-    pathway_burden_mapk: float  # 0-1
-    pathway_burden_pi3k: float  # 0-1
-    pathway_burden_vegf: float  # 0-1
-    pathway_burden_her2: float  # 0-1, HER2 pathway (BONUS: HER2 trial validation)
-    io_eligible: bool           # TMB >= 20 OR MSI-High
-    cross_resistance_risk: float  # 0-1
+    dna_repair_capacity: Optional[float]  # 0-1 or None
+    pathway_burden_ddr: Optional[float]   # 0-1 or None
+    pathway_burden_mapk: Optional[float]  # 0-1 or None
+    pathway_burden_pi3k: Optional[float]  # 0-1 or None
+    pathway_burden_vegf: Optional[float]  # 0-1 or None
+    pathway_burden_her2: Optional[float]  # 0-1 or None
+    io_eligible: Optional[bool]           # True/False or None
+    cross_resistance_risk: Optional[float] # 0-1 or None
     
     # Enhanced Features (C3, C4)
-    essentiality_hrr_genes: float  # 0-1, avg essentiality for HRR genes
-    exon_disruption_score: float   # 0-1, only if essentiality > 0.65
+    essentiality_hrr_genes: Optional[float]  # 0-1 or None
+    exon_disruption_score: Optional[float]   # 0-1 or None
     
     # ⚔️ P0 FIX #3: Hotspot Mutation Detection (Manager's C2 - Jan 13, 2025)
     hotspot_mutation: bool  # True if KRAS/BRAF/NRAS COSMIC hotspot detected
-    hotspot_details: Optional[Dict[str, Any]]  # COSMIC hotspot details (gene, mutation, pathway, frequency)
+    hotspot_details: Optional[Dict[str, Any]]  # COSMIC hotspot details
     
     # Mechanism Vector (7D for cosine similarity with trial MoA)
     mechanism_vector: List[float]  # [DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux]
@@ -156,8 +156,12 @@ class SAEFeatureService:
         
         # C3: Essentiality for HRR genes
         # Debug: Log insights_bundle essentiality value
-        insights_essentiality = insights_bundle.get("essentiality", "MISSING")
+        insights_essentiality = insights_bundle.get("essentiality")
         self.logger.info(f"🔍 [SAE DEBUG] insights_bundle.essentiality = {insights_essentiality}")
+        
+        # If essentiality is missing from bundle, we should probably treat it as None or 0.0?
+        # Protocol: If missing, treat as None for "Honest UI", but 0.0 for computation if strictly needed.
+        # However, _compute_essentiality_hrr uses it.
         essentiality_hrr = self._compute_essentiality_hrr(insights_bundle, genes)
         self.logger.info(f"🔍 [SAE DEBUG] computed essentiality_hrr = {essentiality_hrr}")
         
@@ -169,7 +173,6 @@ class SAEFeatureService:
         )
         
         # ⚔️ P0 FIX #3: Hotspot Mutation Detection (Manager's C2 - Jan 13, 2025)
-        # Detect KRAS/BRAF/NRAS hotspot mutations for MEK/RAF trial recommendations
         hotspot_mutation = False
         hotspot_details = None
         for mut in somatic_mutations:
@@ -184,25 +187,48 @@ class SAEFeatureService:
                     logger.info(f"⚔️ P0 Fix #3: Hotspot detected - {gene} {hotspot_result.get('mutation')} (COSMIC)")
                     break  # Only report first hotspot found
         
-        # C1, C2: Pathway burden
-        pathway_burden_ddr = pathway_scores.get("ddr", 0.0)
-        pathway_burden_mapk = pathway_scores.get("mapk", 0.0)
-        pathway_burden_pi3k = pathway_scores.get("pi3k", 0.0)
-        pathway_burden_vegf = pathway_scores.get("vegf", 0.0)
-        pathway_burden_her2 = pathway_scores.get("her2", 0.0)  # BONUS: HER2 pathway for NCT06819007
+        # C1, C2: Pathway burden - Allow None if missing in input
+        # NOTE: pathway_scores from router usually has defaults, but if explicit None is passed, respect it.
+        # But convert_pathway_scores_to_mechanism_vector needs floats.
+        
+        pathway_burden_ddr = pathway_scores.get("ddr")
+        pathway_burden_mapk = pathway_scores.get("mapk")
+        pathway_burden_pi3k = pathway_scores.get("pi3k")
+        pathway_burden_vegf = pathway_scores.get("vegf")
+        pathway_burden_her2 = pathway_scores.get("her2")  # BONUS: HER2 pathway for NCT06819007
         
         # C5: DNA Repair Capacity (Manager's exact formula)
         # ⚔️ MANAGER APPROVED: Use exon_disruption_score (C4), not functionality (Jan 13, 2025)
         dna_repair_capacity = self._compute_dna_repair_capacity(
-            pathway_burden_ddr,
-            essentiality_hrr,
-            exon_disruption_score  # ⚔️ FIXED: was insights_bundle.get("functionality", 0.0)
+            pathway_burden_ddr if pathway_burden_ddr is not None else 0.0,
+            essentiality_hrr if essentiality_hrr is not None else 0.0,
+            exon_disruption_score if exon_disruption_score is not None else 0.0
         )
         
         # IO eligibility
-        tmb = tumor_context.get("tmb_score", 0.0)
-        msi_status = tumor_context.get("msi_status", "Unknown")
-        io_eligible = (tmb >= 20) or (msi_status == "MSI-High")
+        tmb = tumor_context.get("tmb_score")
+        msi_status = tumor_context.get("msi_status")
+        
+        io_eligible = None
+        if tmb is not None or msi_status is not None:
+             # If partial data, try to determine.
+             # If TMB >= 20 or MSI-High, definitely eligible.
+             # If both unknown, then None.
+             # If one low/stable and other unknown -> technically unknown for eligibility, but usually treat as False?
+             # CIC v1: "Honest UI". If we don't know enough to say True, is it False or None?
+             # Safe bet: False unless proven True? Or None if crucial data missing?
+             # Let's say: if any marker says True -> True. Else if all needed markers are present and low -> False. Else -> None.
+             is_tmb_high = (tmb is not None and tmb >= 20)
+             is_msi_high = (msi_status == "MSI-High")
+             
+             if is_tmb_high or is_msi_high:
+                 io_eligible = True
+             elif (tmb is not None) and (msi_status is not None):
+                 io_eligible = False # both present and low
+             else:
+                 io_eligible = None # One missing, other low -> uncertain
+        else:
+            io_eligible = None
         
         # Cross-resistance risk (simplified for Phase 2)
         cross_resistance_risk = self._compute_cross_resistance_risk(treatment_history)
@@ -210,18 +236,18 @@ class SAEFeatureService:
         # Mechanism vector (7D for cosine similarity) - Use conversion function for TP53→DDR mapping
         # ⚔️ P0 FIX: Use convert_pathway_scores_to_mechanism_vector for proper TP53→DDR (50% contribution)
         pathway_scores_dict = {
-            "ddr": pathway_burden_ddr,
-            "mapk": pathway_burden_mapk,
-            "pi3k": pathway_burden_pi3k,
-            "vegf": pathway_burden_vegf,
-            "her2": pathway_burden_her2,
+            "ddr": pathway_burden_ddr if pathway_burden_ddr is not None else 0.0,
+            "mapk": pathway_burden_mapk if pathway_burden_mapk is not None else 0.0,
+            "pi3k": pathway_burden_pi3k if pathway_burden_pi3k is not None else 0.0,
+            "vegf": pathway_burden_vegf if pathway_burden_vegf is not None else 0.0,
+            "her2": pathway_burden_her2 if pathway_burden_her2 is not None else 0.0,
             # Note: TP53 contribution to DDR is handled inside conversion function (50% mapping)
             # If TP53 is in pathway_scores, it will be automatically mapped to DDR with 50% weight
         }
         
         # Build tumor context for IO calculation
         tumor_context_for_io = {
-            "tmb": tmb if tmb else 0.0,
+            "tmb": tmb if tmb is not None else 0.0,
             "msi_status": msi_status if msi_status else ""
         }
         
@@ -235,18 +261,18 @@ class SAEFeatureService:
         # Override Efflux dimension (6th index) with cross-resistance risk
         # The conversion function doesn't handle Efflux, so we set it manually
         if len(mechanism_vector_base) >= 7:
-            mechanism_vector_base[6] = cross_resistance_risk
+            mechanism_vector_base[6] = cross_resistance_risk if cross_resistance_risk is not None else 0.0
         else:
             # Fallback: extend vector if needed
             while len(mechanism_vector_base) < 7:
                 mechanism_vector_base.append(0.0)
-            mechanism_vector_base[6] = cross_resistance_risk
+            mechanism_vector_base[6] = cross_resistance_risk if cross_resistance_risk is not None else 0.0
         
         mechanism_vector = mechanism_vector_base
         
         # C7: Resistance detection (2-of-3 trigger rule)
         resistance_signals = self._detect_resistance(
-            tumor_context.get("hrd_score", 0.0),
+            tumor_context.get("hrd_score", 0.0), # Default 0.0 if missing? Resistance detection needs diffs.
             previous_hrd_score,
             dna_repair_capacity,
             previous_dna_repair_capacity,
@@ -292,6 +318,8 @@ class SAEFeatureService:
                     sae_diagnostics = self._compute_sae_diagnostics(sae_features)
                     
                     # Use TRUE SAE pathway scores (with fallback to proxy)
+                    # NOTE: Update logic to handle None if proxy was None
+                    
                     pathway_burden_ddr = sae_diagnostics.get("ddr_sae_score", pathway_burden_ddr) or pathway_burden_ddr
                     pathway_burden_mapk = sae_diagnostics.get("mapk_sae_score", pathway_burden_mapk) or pathway_burden_mapk
                     pathway_burden_pi3k = sae_diagnostics.get("pi3k_sae_score", pathway_burden_pi3k) or pathway_burden_pi3k
@@ -302,11 +330,11 @@ class SAEFeatureService:
                     # Update mechanism vector with TRUE SAE scores
                     mechanism_vector_base, dimension_used = convert_pathway_scores_to_mechanism_vector(
                         {
-                            "ddr": pathway_burden_ddr,
-                            "mapk": pathway_burden_mapk,
-                            "pi3k": pathway_burden_pi3k,
-                            "vegf": pathway_burden_vegf,
-                            "her2": pathway_burden_her2,
+                            "ddr": pathway_burden_ddr if pathway_burden_ddr is not None else 0.0,
+                            "mapk": pathway_burden_mapk if pathway_burden_mapk is not None else 0.0,
+                            "pi3k": pathway_burden_pi3k if pathway_burden_pi3k is not None else 0.0,
+                            "vegf": pathway_burden_vegf if pathway_burden_vegf is not None else 0.0,
+                            "her2": pathway_burden_her2 if pathway_burden_her2 is not None else 0.0,
                             "tp53": tp53_sae_score
                         },
                         tumor_context=tumor_context,
@@ -318,9 +346,9 @@ class SAEFeatureService:
                     
                     # DNA repair capacity: Use SAE DDR score + proxy essentiality/exon
                     dna_repair_capacity = (
-                        0.60 * pathway_burden_ddr +
-                        0.20 * essentiality_hrr +
-                        0.20 * exon_disruption_score
+                        0.60 * (pathway_burden_ddr if pathway_burden_ddr is not None else 0.0) +
+                        0.20 * (essentiality_hrr if essentiality_hrr is not None else 0.0) +
+                        0.20 * (exon_disruption_score if exon_disruption_score is not None else 0.0)
                     )
                     
                     # Update provenance
@@ -330,7 +358,7 @@ class SAEFeatureService:
                     provenance["mapping_version"] = sae_diagnostics.get("mapping_version", "unknown")
                     
                     logger.info(f"✅ Using TRUE SAE pathway scores (mapping: {sae_diagnostics.get('mapping_version', 'unknown')})")
-                    logger.info(f"   DDR: {pathway_burden_ddr:.3f}, MAPK: {pathway_burden_mapk:.3f}, DNA Repair: {dna_repair_capacity:.3f}")
+                    logger.info(f"   DDR: {pathway_burden_ddr}, MAPK: {pathway_burden_mapk}, DNA Repair: {dna_repair_capacity:.3f}")
                 elif flags.get("enable_true_sae", False):
                     # Compute SAE diagnostics from 32K feature vector (diagnostics only)
                     sae_diagnostics = self._compute_sae_diagnostics(sae_features)

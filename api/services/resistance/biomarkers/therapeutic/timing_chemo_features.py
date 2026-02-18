@@ -1,680 +1,284 @@
 """
-Timing & Chemosensitivity Engine - Pan-Cancer Treatment History Standardizer.
+Timing & Chemosensitivity Features Engine
+Implementation of the logic described in TIMING_CHEMOSENSITIVITY_MASTER.md.
 
-Computes PFI, PTPI, TFI, PFS, OS, and optional KELIM/CA-125 features for each regimen.
-Outputs a per-regimen feature table that captures "how the tumor behaved under prior therapies".
+Calculates:
+- PFI (Platinum-Free Interval): Time from last platinum to next regimen start.
+- PTPI (Platinum-to-PARPi Interval): Time from last platinum to PARPi start.
+- TFI (Treatment-Free Interval): Time from previous regimen end to current start.
+- PFS (Progression-Free Survival) per regimen.
+- OS (Overall Survival) per regimen.
+- KELIM (Kinetic ELIMination) metrics (via helper).
+
+Author: System Agent (Restoration Mission)
+Date: 2026-01-31
 """
 
-from typing import Dict, List, Optional, Any, Union
+import math
 from datetime import datetime, timedelta
-import logging
-
-from ...config.timing_config import (
-    TIMING_CONFIG,
-    get_timing_config,
-    is_platinum_regimen,
-    is_ddr_targeted_regimen,
-    get_regimen_biomarker_class,
-)
-from ...config.kinetic_biomarker_config import (
-    get_kinetic_biomarker_config,
-    is_kinetic_biomarker_available,
-    get_marker_for_disease,
-)
-from .ca125_kelim_ovarian import CA125KELIMOvarian
-
-logger = logging.getLogger(__name__)
-
+# Import the KELIM calculator (we'll create this next)
+# try/except allows this to run even if the peer module isn't written yet during incremental build
+try:
+    from .ca125_kelim_ovarian import compute_kelim_from_measurements
+except ImportError:
+    compute_kelim_from_measurements = None
 
 def build_timing_chemo_features(
-    regimen_table: List[Dict[str, Any]],
-    survival_table: List[Dict[str, Any]],
-    clinical_table: List[Dict[str, Any]],
-    ca125_features_table: Optional[List[Dict[str, Any]]] = None,
-    ca125_measurements_table: Optional[List[Dict[str, Any]]] = None,
-    config: Optional[Dict[str, Any]] = None
-) -> List[Dict[str, Any]]:
+    regimen_table,
+    survival_table,
+    clinical_table,
+    ca125_features_table=None,
+    ca125_measurements_table=None,
+    config=None
+):
     """
-    Build timing and chemosensitivity features for each regimen.
-    
-    Computes:
-    - TFI (Treatment-Free Interval) between regimens
-    - PFS/OS from regimen start
-    - PFI (Platinum-Free Interval) for platinum regimens
-    - PTPI (Platinum-to-PARPi Interval) for DDR-targeted regimens
-    - KELIM/CA-125 features when available (if configured)
+    Compute timing and chemosensitivity features for a list of regimens.
     
     Args:
-        regimen_table: List of regimen records, one per regimen_id.
-            Each record must have: patient_id, regimen_id, regimen_start_date, regimen_end_date,
-            regimen_type, line_of_therapy, setting, last_platinum_dose_date (optional),
-            progression_date (optional)
-        survival_table: List of survival records, one per patient_id.
-            Each record must have: patient_id, vital_status, death_date (optional),
-            last_followup_date
-        clinical_table: List of clinical records, one per patient_id.
-            Each record must have: patient_id, disease_site, tumor_subtype (optional)
-        ca125_features_table: Optional list of pre-computed CA-125 features, one per (patient_id, regimen_id).
-            Each record must have: patient_id, regimen_id, kelim_k_value (optional),
-            kelim_category (optional), ca125_percent_change_day21 (optional), etc.
-        ca125_measurements_table: Optional list of raw CA-125 measurements for on-the-fly KELIM computation.
-            Each record must have: patient_id, regimen_id, date (datetime/str), value (float).
-            If provided and ca125_features_table is not, KELIM will be computed from raw measurements.
-        config: Optional custom timing configuration dict. If not provided, uses
-            disease_site from clinical_table to get config.
-    
+        regimen_table (list[dict]): List of regimen records.
+        survival_table (list[dict]): List of survival records.
+        clinical_table (list[dict]): List of clinical records.
+        ca125_features_table (list[dict], optional): Pre-computed CA-125 features.
+        ca125_measurements_table (list[dict], optional): Raw CA-125 measurements.
+        config (dict, optional): Configuration overrides.
+        
     Returns:
-        List of timing feature records, one per (patient_id, regimen_id), with columns:
-        - patient_id, regimen_id, disease_site, tumor_subtype, regimen_type, line_of_therapy, setting
-        - TFI_days, PFS_from_regimen_days, PFS_event, OS_from_regimen_days, OS_event
-        - PFI_days, PFI_category (for platinum regimens)
-        - PTPI_days (for DDR-targeted regimens)
-        - kelim_k_value, kelim_category, ca125_percent_change_day21, etc. (when available)
-        - Data quality flags (has_prior_platinum, has_progression_date, etc.)
+        list[dict]: Enhanced regimen records with timing features.
     """
-    logger.info("Starting timing and chemosensitivity feature computation...")
     
-    # Group inputs by patient_id for efficient processing
-    regimens_by_patient = _group_by_patient(regimen_table, "patient_id")
-    survival_by_patient = {r["patient_id"]: r for r in survival_table}
-    clinical_by_patient = {r["patient_id"]: r for r in clinical_table}
-    ca125_by_regimen = {}
+    # 1. Index Data
+    survival_map = {r['patient_id']: r for r in survival_table}
+    clinical_map = {r['patient_id']: r for r in clinical_table}
+    
+    # KELIM features map (precomputed)
+    kelim_features_map = {}
     if ca125_features_table:
-        # Use pre-computed CA-125 features if provided
-        ca125_by_regimen = {
-            (r["patient_id"], r["regimen_id"]): r
-            for r in ca125_features_table
-        }
-    
-    # Group raw CA-125 measurements by (patient_id, regimen_id) for on-the-fly computation
-    ca125_measurements_by_regimen = {}
+        for r in ca125_features_table:
+            key = (r['patient_id'], r.get('regimen_id')) # Tuple key
+            kelim_features_map[key] = r
+            
+    # CA-125 measurements map (for computing fresh)
+    measurements_map = {}
     if ca125_measurements_table:
         for m in ca125_measurements_table:
-            key = (m["patient_id"], m["regimen_id"])
-            if key not in ca125_measurements_by_regimen:
-                ca125_measurements_by_regimen[key] = []
-            ca125_measurements_by_regimen[key].append(m)
-    
+            pid = m['patient_id']
+            if pid not in measurements_map:
+                measurements_map[pid] = []
+            measurements_map[pid].append(m)
+
+    # Group regimens by patient
+    patient_regimens = {}
+    for reg in regimen_table:
+        pid = reg['patient_id']
+        if pid not in patient_regimens:
+            patient_regimens[pid] = []
+        patient_regimens[pid].append(reg)
+        
     results = []
     
-    # Process each patient
-    for patient_record in clinical_table:
-        patient_id = patient_record["patient_id"]
-        disease_site = patient_record.get("disease_site", "default")
-        tumor_subtype = patient_record.get("tumor_subtype")
+    # 2. Process Each Patient
+    for pid, regimens in patient_regimens.items():
+        # Sort by start date (safe sort handling None)
+        regimens.sort(key=lambda x: x.get('regimen_start_date') or datetime.min)
         
-        # Get disease-specific config
-        if config:
-            patient_config = config
-        else:
-            patient_config = get_timing_config(disease_site)
+        # Track history
+        last_platinum_end_date = None
+        last_regimen_end_date = None
         
-        # Get patient's data
-        patient_regimens = regimens_by_patient.get(patient_id, [])
-        patient_survival = survival_by_patient.get(patient_id, {})
+        survival_info = survival_map.get(pid, {})
+        death_date = _parse_date(survival_info.get('death_date'))
+        last_followup = _parse_date(survival_info.get('last_followup_date'))
         
-        # Sort regimens by start date
-        sorted_regimens = sorted(
-            patient_regimens,
-            key=lambda r: _parse_date(r.get("regimen_start_date")) or datetime.min
-        )
+        # Calculate event dates
+        os_event_date = death_date
+        os_censor_date = last_followup
         
-        # Compute features for each regimen
-        for i, regimen in enumerate(sorted_regimens):
-            regimen_id = regimen["regimen_id"]
+        for idx, reg in enumerate(regimens):
+            reg_id = reg.get('regimen_id', f"{pid}_R{idx+1}")
+            start_date = _parse_date(reg.get('regimen_start_date'))
+            end_date = _parse_date(reg.get('regimen_end_date'))
+            reg_type = str(reg.get('regimen_type', '')).lower()
             
-            # Get prior regimen (for TFI)
-            prior_regimen = sorted_regimens[i - 1] if i > 0 else None
-            
-            # Get prior platinum regimen (for PFI/PTPI)
-            prior_platinum_regimen = _find_most_recent_prior_platinum(
-                regimen, sorted_regimens[:i], patient_config
-            )
-            
-            # Compute timing features for this regimen
-            timing_features = _compute_regimen_timing_features(
-                patient_id=patient_id,
-                disease_site=disease_site,
-                tumor_subtype=tumor_subtype,
-                regimen=regimen,
-                prior_regimen=prior_regimen,
-                prior_platinum_regimen=prior_platinum_regimen,
-                sorted_regimens=sorted_regimens,
-                survival=patient_survival,
-                config=patient_config
-            )
-            
-            # Integrate CA-125/KELIM features if configured and available
-            if patient_config.get("use_ca125_for_chemosensitivity", False):
-                # Try pre-computed features first
-                ca125_features = ca125_by_regimen.get((patient_id, regimen_id))
+            # --- Initialize Feature Record ---
+            feat = {
+                'patient_id': pid,
+                'regimen_id': reg_id,
+                'regimen_type': reg.get('regimen_type'),
+                'line_of_therapy': reg.get('line_of_therapy', idx + 1),
+                'setting': reg.get('setting'),
                 
-                if ca125_features:
-                    # Use pre-computed CA-125 features
-                    timing_features.update(_extract_ca125_features(ca125_features))
-                elif ca125_measurements_table:
-                    # Compute KELIM on-the-fly from raw measurements
-                    raw_measurements = ca125_measurements_by_regimen.get((patient_id, regimen_id))
-                    if raw_measurements:
-                        # Get regimen start date
-                        regimen_start_date = _parse_date(regimen.get("regimen_start_date"))
-                        if regimen_start_date:
-                            kelim_features = _compute_kelim_from_measurements(
-                                raw_measurements=raw_measurements,
-                                treatment_start_date=regimen_start_date,
-                                disease_site=disease_site
-                            )
-                            if kelim_features:
-                                timing_features.update(kelim_features)
+                # Timing Features
+                'PFI_days': None,
+                'PFI_category': None,
+                'PTPI_days': None,
+                'TFI_days': None,
+                
+                # Outcomes
+                'PFS_from_regimen_days': None,
+                'PFS_event': 0, # 0=Censored, 1=Event
+                'OS_from_regimen_days': None,
+                'OS_event': 0,
+                
+                # Flags
+                'has_prior_platinum': last_platinum_end_date is not None,
+                'has_progression_date': False,
+                'has_death_or_followup': (death_date is not None) or (last_followup is not None),
+                'has_ca125_data': False
+            }
             
-            results.append(timing_features)
-    
-    logger.info(f"Completed timing feature computation for {len(results)} regimens")
+            # --- 1. Calculate TFI (Treatment-Free Interval) ---
+            if start_date and last_regimen_end_date:
+                delta = (start_date - last_regimen_end_date).days
+                if delta >= 0:
+                    feat['TFI_days'] = delta
+
+            # --- 2. Calculate PFI (Platinum-Free Interval) ---
+            # PFI_days = Preceding PFI (Input to this line)
+            if start_date and last_platinum_end_date:
+                pfi_days = (start_date - last_platinum_end_date).days
+                if pfi_days >= 0:
+                    feat['PFI_days'] = pfi_days
+                    
+                    # Compute Category
+                    if pfi_days < 30 * 6: # < 6 months
+                        feat['PFI_category'] = 'platinum_resistant'
+                    elif pfi_days < 30 * 12: # 6-12 months
+                        feat['PFI_category'] = 'partially_platinum_sensitive'
+                    else:
+                        feat['PFI_category'] = 'platinum_sensitive'
+            
+            # --- 2b. Calculate Outcome PFI (for Validation) ---
+            # Time from THIS regimen's platinum end to progression
+            # Only if this is platinum and we have progression
+            if 'platinum' in reg_type or 'carboplatin' in reg_type or 'cisplatin' in reg_type:
+                 # Current platinum end
+                 current_plat_end = _parse_date(reg.get('last_platinum_dose_date')) or end_date
+                 current_prog = _parse_date(reg.get('progression_date'))
+                 
+                 if current_plat_end and current_prog:
+                     outcome_pfi = (current_prog - current_plat_end).days
+                     if outcome_pfi >= 0:
+                         feat['PFI_outcome_days'] = outcome_pfi
+            
+            # --- 3. Calculate PTPI (Platinum-to-PARPi Interval) ---
+            # Only relevant if this is a PARP inhibitor regimen
+            is_parp = 'parp' in reg_type or 'olaparip' in reg_type or 'niraparib' in reg_type or 'rucaparib' in reg_type
+            if is_parp and start_date and last_platinum_end_date:
+                ptpi_days = (start_date - last_platinum_end_date).days
+                if ptpi_days >= 0:
+                    feat['PTPI_days'] = ptpi_days
+
+            # --- 4. Calculate PFS (Progression Free Survival) ---
+            # Time from START of this regimen to Progression OR Death
+            progression_date = _parse_date(reg.get('progression_date'))
+            if progression_date:
+                feat['has_progression_date'] = True
+            
+            # Determine PFS Event Date (earliest of progression or death)
+            pfs_event_date = None
+            if progression_date and death_date:
+                pfs_event_date = min(progression_date, death_date)
+            elif progression_date:
+                pfs_event_date = progression_date
+            elif death_date:
+                pfs_event_date = death_date
+                
+            if start_date:
+                if pfs_event_date:
+                    # We have an event
+                    pfs_days = (pfs_event_date - start_date).days
+                    if pfs_days >= 0:
+                        feat['PFS_from_regimen_days'] = pfs_days
+                        feat['PFS_event'] = 1
+                elif last_followup:
+                    # Censored
+                    pfs_days = (last_followup - start_date).days
+                    if pfs_days >= 0:
+                        feat['PFS_from_regimen_days'] = pfs_days
+                        feat['PFS_event'] = 0
+
+            # --- 5. Calculate OS (Overall Survival) ---
+            if start_date:
+                if death_date:
+                    os_days = (death_date - start_date).days
+                    if os_days >= 0:
+                        feat['OS_from_regimen_days'] = os_days
+                        feat['OS_event'] = 1
+                elif last_followup:
+                    os_days = (last_followup - start_date).days
+                    if os_days >= 0:
+                        feat['OS_from_regimen_days'] = os_days
+                        feat['OS_event'] = 0
+
+            # --- 6. KELIM / CA-125 Features ---
+            # Priority A: Precomputed Features
+            precomputed = kelim_features_map.get((pid, reg_id))
+            if not precomputed:
+                precomputed = kelim_features_map.get((pid, None)) # Try finding patient-level generalized
+                
+            if precomputed:
+                feat.update(precomputed)
+                feat['has_ca125_data'] = True
+            
+            # Priority B: Compute from Raw Measurements (Shim)
+            # Only if we have the calculator available
+            elif measurements_map.get(pid) and compute_kelim_from_measurements and start_date:
+                 patient_measurements = measurements_map[pid]
+                 # Filter measurements for this regimen (e.g. -30 days to +100 days from start)
+                 regimen_measurements = []
+                 for m in patient_measurements:
+                     m_date = _parse_date(m.get('measurement_date'))
+                     if not m_date: continue
+                     
+                     days_from_start = (m_date - start_date).days
+                     # Typical KELIM window: baseline (-30 to 0) + early treatment (0 to 100)
+                     if -30 <= days_from_start <= 100:
+                         regimen_measurements.append({
+                             'days_from_start': days_from_start,
+                             'value': m.get('ca125_value')
+                         })
+                 
+                 if regimen_measurements:
+                     kelim_res = compute_kelim_from_measurements(regimen_measurements)
+                     if kelim_res:
+                         feat.update(kelim_res)
+                         feat['has_ca125_data'] = True
+
+            # --- Update History for Next Loop ---
+            if 'platinum' in reg_type or 'carboplatin' in reg_type or 'cisplatin' in reg_type or 'oxaliplatin' in reg_type:
+                # Update last platinum date
+                # Use provided last_platinum_dose_date if available, else regimen usage
+                provided_last_plat_date = _parse_date(reg.get('last_platinum_dose_date'))
+                if provided_last_plat_date:
+                    last_platinum_end_date = provided_last_plat_date
+                elif end_date:
+                    last_platinum_end_date = end_date
+                elif start_date:
+                     # Fallback: if no end date, assume single dose date? Or +21 days?
+                     # Better to leave it alone if we don't know end
+                     pass 
+            
+            if end_date:
+                last_regimen_end_date = end_date
+                
+            results.append(feat)
+            
     return results
 
-
-def _group_by_patient(records: List[Dict[str, Any]], patient_id_key: str) -> Dict[str, List[Dict[str, Any]]]:
-    """Group records by patient_id."""
-    grouped = {}
-    for record in records:
-        patient_id = record.get(patient_id_key)
-        if patient_id is None:
-            continue
-        if patient_id not in grouped:
-            grouped[patient_id] = []
-        grouped[patient_id].append(record)
-    return grouped
-
-
-def _parse_date(date_value: Any) -> Optional[datetime]:
-    """Parse date value to datetime object."""
-    if date_value is None:
+def _parse_date(d):
+    """Helper to parse dates flexibly."""
+    if not d:
         return None
-    
-    if isinstance(date_value, datetime):
-        return date_value
-    
-    if isinstance(date_value, str):
+    if isinstance(d, datetime):
+        return d
+    if isinstance(d, str):
         try:
-            # Try ISO format first
-            return datetime.fromisoformat(date_value.replace('Z', '+00:00'))
-        except (ValueError, AttributeError):
-            try:
-                # Try common date formats
-                for fmt in ['%Y-%m-%d', '%Y/%m/%d', '%m/%d/%Y', '%d/%m/%Y']:
-                    try:
-                        return datetime.strptime(date_value, fmt)
-                    except ValueError:
-                        continue
-            except Exception:
-                pass
-    
-    return None
+             # Fast ISO parse
+             return datetime.fromisoformat(d.replace('Z', '+00:00'))
+        except ValueError:
+            pass
+    return pd.to_datetime(d) if 'pandas' in globals() else None
 
-
-def _compute_regimen_timing_features(
-    patient_id: str,
-    disease_site: str,
-    tumor_subtype: Optional[str],
-    regimen: Dict[str, Any],
-    prior_regimen: Optional[Dict[str, Any]],
-    prior_platinum_regimen: Optional[Dict[str, Any]],
-    sorted_regimens: List[Dict[str, Any]],
-    survival: Dict[str, Any],
-    config: Dict[str, Any]
-) -> Dict[str, Any]:
-    """Compute timing features for a single regimen."""
-    regimen_id = regimen["regimen_id"]
-    regimen_type = regimen.get("regimen_type", "")
-    regimen_start_date = _parse_date(regimen.get("regimen_start_date"))
-    regimen_end_date = _parse_date(regimen.get("regimen_end_date"))
-    
-    # Initialize result
-    result = {
-        "patient_id": patient_id,
-        "regimen_id": regimen_id,
-        "disease_site": disease_site,
-        "tumor_subtype": tumor_subtype,
-        "regimen_type": regimen_type,
-        "line_of_therapy": regimen.get("line_of_therapy"),
-        "setting": regimen.get("setting"),
-    }
-    
-    # 1. Compute TFI (Treatment-Free Interval)
-    tfi_days = _compute_tfi(regimen, prior_regimen)
-    result["TFI_days"] = tfi_days
-    
-    # 2. Compute PFS and OS from regimen start
-    pfs_features = _compute_pfs(regimen, survival, regimen_start_date)
-    result.update(pfs_features)
-    
-    os_features = _compute_os(regimen, survival, regimen_start_date)
-    result.update(os_features)
-    
-    # 3. Compute PFI (Platinum-Free Interval) if platinum regimen
-    if is_platinum_regimen(regimen_type) and config.get("require_platinum_for_pfi", True):
-        pfi_features = _compute_pfi(
-            regimen, sorted_regimens, config
-        )
-        result.update(pfi_features)
-    else:
-        result["PFI_days"] = None
-        result["PFI_category"] = None
-    
-    # 4. Compute PTPI (Platinum-to-PARPi Interval) if DDR-targeted regimen
-    if is_ddr_targeted_regimen(regimen_type):
-        ptpi_days = _compute_ptpi(regimen, prior_platinum_regimen, regimen_start_date)
-        result["PTPI_days"] = ptpi_days
-    else:
-        result["PTPI_days"] = None
-    
-    # 5. Data quality flags
-    result["has_prior_platinum"] = prior_platinum_regimen is not None
-    result["has_progression_date"] = regimen.get("progression_date") is not None
-    result["has_death_or_followup"] = (
-        survival.get("death_date") is not None or
-        survival.get("last_followup_date") is not None
-    )
-    result["has_ca125_data"] = False  # Will be set if CA-125 features added
-    
-    return result
-
-
-def _compute_tfi(
-    regimen: Dict[str, Any],
-    prior_regimen: Optional[Dict[str, Any]]
-) -> Optional[int]:
-    """Compute Treatment-Free Interval (TFI)."""
-    if prior_regimen is None:
-        return None  # First regimen, no prior regimen
-    
-    regimen_start = _parse_date(regimen.get("regimen_start_date"))
-    prior_end = _parse_date(prior_regimen.get("regimen_end_date"))
-    
-    if regimen_start is None or prior_end is None:
-        return None
-    
-    tfi_days = (regimen_start - prior_end).days
-    
-    # Handle overlapping regimens (TFI <= 0)
-    if tfi_days < 0:
-        logger.warning(
-            f"Regimens overlap: regimen {regimen.get('regimen_id')} starts before "
-            f"prior regimen {prior_regimen.get('regimen_id')} ends. TFI set to 0."
-        )
-        return 0
-    
-    return tfi_days
-
-
-def _compute_pfs(
-    regimen: Dict[str, Any],
-    survival: Dict[str, Any],
-    regimen_start_date: Optional[datetime]
-) -> Dict[str, Any]:
-    """Compute PFS (Progression-Free Survival) from regimen start."""
-    if regimen_start_date is None:
-        return {
-            "PFS_from_regimen_days": None,
-            "PFS_event": 0
-        }
-    
-    progression_date = _parse_date(regimen.get("progression_date"))
-    death_date = _parse_date(survival.get("death_date"))
-    last_followup = _parse_date(survival.get("last_followup_date"))
-    
-    # Determine PFS event date (first of progression, death, or follow-up)
-    event_dates = []
-    if progression_date:
-        event_dates.append(progression_date)
-    if death_date:
-        event_dates.append(death_date)
-    if last_followup:
-        event_dates.append(last_followup)
-    
-    if not event_dates:
-        return {
-            "PFS_from_regimen_days": None,
-            "PFS_event": 0
-        }
-    
-    pfs_event_date = min(event_dates)
-    pfs_days = (pfs_event_date - regimen_start_date).days
-    
-    # PFS event = 1 if progression or death occurred (before follow-up)
-    pfs_event = 0
-    if progression_date or death_date:
-        if pfs_event_date <= (last_followup or datetime.max):
-            pfs_event = 1
-    
-    return {
-        "PFS_from_regimen_days": max(0, pfs_days),  # Ensure non-negative
-        "PFS_event": pfs_event
-    }
-
-
-def _compute_os(
-    regimen: Dict[str, Any],
-    survival: Dict[str, Any],
-    regimen_start_date: Optional[datetime]
-) -> Dict[str, Any]:
-    """Compute OS (Overall Survival) from regimen start."""
-    if regimen_start_date is None:
-        return {
-            "OS_from_regimen_days": None,
-            "OS_event": 0
-        }
-    
-    vital_status = survival.get("vital_status", "").lower()
-    death_date = _parse_date(survival.get("death_date"))
-    last_followup = _parse_date(survival.get("last_followup_date"))
-    
-    if vital_status == "dead" and death_date:
-        os_days = (death_date - regimen_start_date).days
-        os_event = 1
-    elif last_followup:
-        os_days = (last_followup - regimen_start_date).days
-        os_event = 0
-    else:
-        return {
-            "OS_from_regimen_days": None,
-            "OS_event": 0
-        }
-    
-    return {
-        "OS_from_regimen_days": max(0, os_days),  # Ensure non-negative
-        "OS_event": os_event
-    }
-
-
-def _find_most_recent_prior_platinum(
-    current_regimen: Dict[str, Any],
-    prior_regimens: List[Dict[str, Any]],
-    config: Dict[str, Any]
-) -> Optional[Dict[str, Any]]:
-    """Find most recent prior platinum regimen that ended before current regimen starts."""
-    current_start = _parse_date(current_regimen.get("regimen_start_date"))
-    if current_start is None:
-        return None
-    
-    # Iterate backwards through prior regimens
-    for prior_regimen in reversed(prior_regimens):
-        prior_type = prior_regimen.get("regimen_type", "")
-        if is_platinum_regimen(prior_type):
-            prior_end = (
-                _parse_date(prior_regimen.get("last_platinum_dose_date")) or
-                _parse_date(prior_regimen.get("regimen_end_date"))
-            )
-            if prior_end and prior_end <= current_start:
-                return prior_regimen
-    
-    return None
-
-
-def _compute_pfi(
-    regimen: Dict[str, Any],
-    sorted_regimens: List[Dict[str, Any]],
-    config: Dict[str, Any]
-) -> Dict[str, Any]:
-    """Compute PFI (Platinum-Free Interval) for platinum regimen."""
-    # For PFI, we need to find the most recent prior platinum regimen
-    # and compute interval from that to current regimen start (or progression)
-    regimen_index = next(
-        (i for i, r in enumerate(sorted_regimens) if r["regimen_id"] == regimen["regimen_id"]),
-        -1
-    )
-    if regimen_index < 0:
-        return {
-            "PFI_days": None,
-            "PFI_category": None
-        }
-    
-    # Find most recent prior platinum regimen
-    prior_platinum_regimen = _find_most_recent_prior_platinum(
-        regimen, sorted_regimens[:regimen_index], config
-    )
-    
-    if prior_platinum_regimen is None:
-        # This is the first platinum regimen - PFI is computed from its last dose to next event
-        last_platinum_dose = (
-            _parse_date(regimen.get("last_platinum_dose_date")) or
-            _parse_date(regimen.get("regimen_end_date"))
-        )
-        
-        if last_platinum_dose is None:
-            return {
-                "PFI_days": None,
-                "PFI_category": None
-            }
-        
-        # Find next platinum regimen or progression
-        subsequent_regimens = sorted_regimens[regimen_index + 1:]
-        progression_date = _parse_date(regimen.get("progression_date"))
-        
-        # Find next platinum regimen
-        next_platinum_regimen = None
-        for subsequent_regimen in subsequent_regimens:
-            if is_platinum_regimen(subsequent_regimen.get("regimen_type", "")):
-                next_platinum_regimen = subsequent_regimen
-                break
-        
-        # Determine PFI event based on config
-        pfi_event_definition = config.get("pfi_event_definition", "next_platinum_or_progression")
-        
-        pfi_event_date = None
-        if pfi_event_definition == "next_platinum_or_progression":
-            # Use next platinum OR progression (whichever comes first)
-            next_platinum_start = None
-            if next_platinum_regimen:
-                next_platinum_start = _parse_date(next_platinum_regimen.get("regimen_start_date"))
-            
-            event_dates = []
-            if next_platinum_start:
-                event_dates.append(next_platinum_start)
-            if progression_date:
-                event_dates.append(progression_date)
-            
-            if event_dates:
-                pfi_event_date = min(event_dates)
-        elif pfi_event_definition == "progression_only":
-            # Use progression only
-            if progression_date:
-                pfi_event_date = progression_date
-        elif pfi_event_definition == "next_platinum_only":
-            # Use next platinum only
-            if next_platinum_regimen:
-                pfi_event_date = _parse_date(next_platinum_regimen.get("regimen_start_date"))
-        
-        if pfi_event_date is None:
-            return {
-                "PFI_days": None,
-                "PFI_category": None
-            }
-        
-        # Compute PFI days
-        pfi_days = (pfi_event_date - last_platinum_dose).days
-    else:
-        # This is a subsequent platinum regimen - PFI is from prior platinum to current start
-        prior_platinum_end = (
-            _parse_date(prior_platinum_regimen.get("last_platinum_dose_date")) or
-            _parse_date(prior_platinum_regimen.get("regimen_end_date"))
-        )
-        
-        if prior_platinum_end is None:
-            return {
-                "PFI_days": None,
-                "PFI_category": None
-            }
-        
-        current_regimen_start = _parse_date(regimen.get("regimen_start_date"))
-        
-        if current_regimen_start is None:
-            return {
-                "PFI_days": None,
-                "PFI_category": None
-            }
-        
-        # PFI is from prior platinum end to current platinum start
-        pfi_days = (current_regimen_start - prior_platinum_end).days
-    
-    if pfi_days < 0:
-        logger.warning(
-            f"PFI negative: prior platinum ends after current regimen starts. "
-            f"PFI set to None."
-        )
-        return {
-            "PFI_days": None,
-            "PFI_category": None
-        }
-    
-    # Categorize PFI
-    pfi_category = _categorize_pfi(pfi_days, config)
-    
-    return {
-        "PFI_days": pfi_days,
-        "PFI_category": pfi_category
-    }
-
-
-def _categorize_pfi(pfi_days: int, config: Dict[str, Any]) -> str:
-    """Categorize PFI into resistant/partially_sensitive/sensitive."""
-    pfi_cutpoints = config.get("pfi_cutpoints_days", [180, 365])
-    pfi_categories = config.get("pfi_categories", {})
-    
-    if len(pfi_cutpoints) < 2:
-        # Fallback if cutpoints not properly configured
-        if pfi_days < 180:
-            return "<6m"
-        elif pfi_days < 365:
-            return "6-12m"
-        else:
-            return ">12m"
-    
-    cutpoint_1 = pfi_cutpoints[0]  # 180 days
-    cutpoint_2 = pfi_cutpoints[1]  # 365 days
-    
-    if pfi_days < cutpoint_1:
-        # Resistant (<6m)
-        return pfi_categories.get("resistant", {}).get("label", "<6m")
-    elif pfi_days < cutpoint_2:
-        # Partially sensitive (6-12m)
-        return pfi_categories.get("partially_sensitive", {}).get("label", "6-12m")
-    else:
-        # Sensitive (>12m)
-        return pfi_categories.get("sensitive", {}).get("label", ">12m")
-
-
-def _compute_ptpi(
-    regimen: Dict[str, Any],
-    prior_platinum_regimen: Optional[Dict[str, Any]],
-    regimen_start_date: Optional[datetime]
-) -> Optional[int]:
-    """Compute PTPI (Platinum-to-PARPi Interval)."""
-    if prior_platinum_regimen is None or regimen_start_date is None:
-        return None
-    
-    prior_platinum_end = (
-        _parse_date(prior_platinum_regimen.get("last_platinum_dose_date")) or
-        _parse_date(prior_platinum_regimen.get("regimen_end_date"))
-    )
-    
-    if prior_platinum_end is None:
-        return None
-    
-    ptpi_days = (regimen_start_date - prior_platinum_end).days
-    
-    if ptpi_days < 0:
-        logger.warning(
-            f"PTPI negative: regimen {regimen.get('regimen_id')} starts before "
-            f"prior platinum ends. PTPI set to None."
-        )
-        return None
-    
-    return ptpi_days
-
-
-def _extract_ca125_features(ca125_record: Dict[str, Any]) -> Dict[str, Any]:
-    """Extract CA-125/KELIM features from CA-125 record."""
-    return {
-        "kelim_k_value": ca125_record.get("kelim_k_value"),
-        "kelim_category": ca125_record.get("kelim_category"),
-        "ca125_percent_change_day21": ca125_record.get("ca125_percent_change_day21"),
-        "ca125_percent_change_day42": ca125_record.get("ca125_percent_change_day42"),
-        "ca125_time_to_50pct_reduction_days": ca125_record.get("ca125_time_to_50pct_reduction_days"),
-        "ca125_normalized_by_cycle3": ca125_record.get("ca125_normalized_by_cycle3"),
-        "has_ca125_data": True
-    }
-
-
-def _compute_kelim_from_measurements(
-    raw_measurements: List[Dict[str, Any]],
-    treatment_start_date: Optional[datetime],
-    disease_site: str
-) -> Optional[Dict[str, Any]]:
-    """
-    Compute KELIM from raw CA-125 measurements using kinetic biomarker framework.
-    
-    Args:
-        raw_measurements: List of raw CA-125 measurements with date and value
-        treatment_start_date: Treatment start date for the regimen
-        disease_site: Disease site (e.g., "ovarian", "ovary")
-    
-    Returns:
-        Dictionary with KELIM features or None if computation fails
-    """
-    if not treatment_start_date:
-        return None
-    
-    if not raw_measurements:
-        return None
-    
-    # Check if kinetic biomarker is available for this disease
-    # Normalize disease site (ovary -> ovarian)
-    disease_normalized = disease_site.lower()
-    if disease_normalized == "ovary":
-        disease_normalized = "ovarian"
-    
-    if not is_kinetic_biomarker_available(disease_normalized, "ca125"):
-        logger.debug(f"CA-125 KELIM not configured for disease site: {disease_site}")
-        return None
-    
-    try:
-        # Initialize CA-125 KELIM computer for ovarian cancer
-        kelim_computer = CA125KELIMOvarian()
-        
-        # Prepare measurements for computation
-        measurements = [
-            {
-                "date": m.get("date"),
-                "value": m.get("value")
-            }
-            for m in raw_measurements
-            if m.get("value") is not None
-        ]
-        
-        if not measurements:
-            return None
-        
-        # Compute KELIM
-        kelim_result = kelim_computer.compute_k_value(measurements, treatment_start_date)
-        
-        if kelim_result.get("k_value") is None:
-            logger.debug(
-                f"Failed to compute KELIM: {kelim_result.get('error', 'Unknown error')}"
-            )
-            return None
-        
-        # Extract KELIM features
-        return {
-            "kelim_k_value": kelim_result.get("k_value"),
-            "kelim_category": kelim_result.get("category"),
-            "has_ca125_data": True,
-            # Additional metadata can be included if needed
-            "kelim_confidence": kelim_result.get("confidence"),
-            "kelim_measurements_used": kelim_result.get("measurements_used"),
-            "kelim_modeling_approach": kelim_result.get("modeling_approach"),
-        }
-    
-    except Exception as e:
-        logger.error(f"Error computing KELIM from raw measurements: {e}")
-        return None
+if __name__ == '__main__':
+    # Simple self-test if run directly
+    print("Core Timing Engine Module Loaded.")

@@ -176,7 +176,7 @@ class TestAyeshaTrialsRouterLogic:
     
     def test_hard_filter_stage_eligible(self):
         """Test hard filter: Stage IV eligibility"""
-        from api.routers.ayesha_trials import _apply_ayesha_hard_filters, AyeshaTrialSearchRequest
+        from api.routers.ayesha_trials import apply_ayesha_hard_filters, AyeshaTrialSearchRequest
         
         mock_trials = [
             {
@@ -205,7 +205,7 @@ class TestAyeshaTrialsRouterLogic:
     
     def test_hard_filter_frontline_detection(self):
         """Test hard filter: Frontline trial detection"""
-        from api.routers.ayesha_trials import _apply_ayesha_hard_filters, AyeshaTrialSearchRequest
+        from api.routers.ayesha_trials import apply_ayesha_hard_filters, AyeshaTrialSearchRequest
         
         mock_trials = [
             {
@@ -240,7 +240,7 @@ class TestAyeshaTrialsRouterLogic:
     
     def test_hard_filter_nyc_metro_location(self):
         """Test hard filter: NYC metro location (NY/NJ/CT)"""
-        from api.routers.ayesha_trials import _apply_ayesha_hard_filters, AyeshaTrialSearchRequest
+        from api.routers.ayesha_trials import apply_ayesha_hard_filters, AyeshaTrialSearchRequest
         
         mock_trials = [
             {
@@ -281,7 +281,7 @@ class TestAyeshaTrialsRouterLogic:
     
     def test_soft_boost_bevacizumab_with_ascites(self):
         """Test soft boost: Bevacizumab arm gets +0.15 if ascites present"""
-        from api.routers.ayesha_trials import _apply_ayesha_soft_boosts, AyeshaTrialSearchRequest
+        from api.routers.ayesha_trials import apply_ayesha_soft_boosts, AyeshaTrialSearchRequest
         
         mock_trials = [
             {
@@ -310,7 +310,7 @@ class TestAyeshaTrialsRouterLogic:
             has_ascites=True  # Ascites present
         )
         
-        boosted = _apply_ayesha_soft_boosts(mock_trials, request)
+        boosted = apply_ayesha_soft_boosts(mock_trials, request)
         
         # NCT001 (with bevacizumab) should score higher
         nct001 = next(t for t in boosted if t["nct_id"] == "NCT001")
@@ -325,7 +325,7 @@ class TestAyeshaTrialsRouterLogic:
     
     def test_eligibility_checklist_hard_soft_split(self):
         """Test eligibility checklist: hard/soft criteria split"""
-        from api.routers.ayesha_trials import _generate_eligibility_checklist, AyeshaTrialSearchRequest
+        from api.routers.ayesha_trials import generate_eligibility_checklist, AyeshaTrialSearchRequest
         
         mock_trial = {
             "nct_id": "NCT001",
@@ -346,7 +346,7 @@ class TestAyeshaTrialsRouterLogic:
             ecog_status=1  # Provided
         )
         
-        checklist = _generate_eligibility_checklist(mock_trial, request)
+        checklist = generate_eligibility_checklist(mock_trial, request)
         
         assert len(checklist["hard_criteria"]) == 4  # Stage, frontline, recruiting, location
         assert checklist["hard_pass_count"] == 4
@@ -357,7 +357,7 @@ class TestAyeshaTrialsRouterLogic:
     
     def test_confidence_gate_calculation(self):
         """Test confidence gate calculation: max(gates) with hard/soft split"""
-        from api.routers.ayesha_trials import _generate_eligibility_checklist, AyeshaTrialSearchRequest
+        from api.routers.ayesha_trials import generate_eligibility_checklist, AyeshaTrialSearchRequest
         
         mock_trial = {
             "nct_id": "NCT001",
@@ -378,7 +378,7 @@ class TestAyeshaTrialsRouterLogic:
             germline_status="negative",
             ecog_status=1
         )
-        checklist1 = _generate_eligibility_checklist(mock_trial, request1)
+        checklist1 = generate_eligibility_checklist(mock_trial, request1)
         assert checklist1["confidence_gate"] >= 0.85  # Should be 0.85-0.90
         
         # Scenario 2: All hard pass, but ECOG unknown
@@ -389,7 +389,7 @@ class TestAyeshaTrialsRouterLogic:
             germline_status="negative",
             ecog_status=None  # Unknown
         )
-        checklist2 = _generate_eligibility_checklist(mock_trial, request2)
+        checklist2 = generate_eligibility_checklist(mock_trial, request2)
         assert checklist2["confidence_gate"] >= 0.75  # Lower due to unknowns
         assert checklist2["confidence_gate"] < 0.90
 

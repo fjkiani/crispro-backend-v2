@@ -1,0 +1,177 @@
+[
+    {
+        "name": "01_restoration_below_threshold",
+        "description": "Drop is 0.14 (below 0.15 threshold). Should detect nothing.",
+        "input": {
+            "disease_type": "ovarian",
+            "current_drug_class": "parp_inhibitor",
+            "treatment_history": [
+                "previous_chemo"
+            ],
+            "current_sae_features": {
+                "dna_repair_capacity": 0.36
+            },
+            "baseline_sae_features": {
+                "dna_repair_capacity": 0.50
+            }
+        },
+        "expected": {
+            "signals": {
+                "DNA_REPAIR_RESTORATION": false
+            },
+            "baseline_penalty": false
+        }
+    },
+    {
+        "name": "02_restoration_above_threshold",
+        "description": "Drop is 0.16 (above 0.15 threshold). Should detect restoration.",
+        "input": {
+            "disease_type": "ovarian",
+            "current_drug_class": "parp_inhibitor",
+            "treatment_history": [
+                "previous_chemo"
+            ],
+            "current_sae_features": {
+                "dna_repair_capacity": 0.34
+            },
+            "baseline_sae_features": {
+                "dna_repair_capacity": 0.50
+            }
+        },
+        "expected": {
+            "signals": {
+                "DNA_REPAIR_RESTORATION": true
+            },
+            "baseline_penalty": false
+        }
+    },
+    {
+        "name": "03_escape_below_threshold",
+        "description": "Target (VEGF, idx 3) drop is -0.14 (below 0.15 threshold).",
+        "input": {
+            "disease_type": "ovarian",
+            "current_drug_class": "vegf_inhibitor",
+            "treatment_history": [
+                "previous_chemo"
+            ],
+            "current_sae_features": {
+                "mechanism_vector": [
+                    0.5,
+                    0.5,
+                    0.5,
+                    0.36,
+                    0.5,
+                    0.5,
+                    0.5
+                ]
+            },
+            "baseline_sae_features": {
+                "mechanism_vector": [
+                    0.5,
+                    0.5,
+                    0.5,
+                    0.50,
+                    0.5,
+                    0.5,
+                    0.5
+                ]
+            }
+        },
+        "expected": {
+            "signals": {
+                "PATHWAY_ESCAPE": false
+            },
+            "baseline_penalty": false
+        }
+    },
+    {
+        "name": "04_escape_above_threshold",
+        "description": "Target (VEGF, idx 3) drop is -0.16 (above 0.15 threshold).",
+        "input": {
+            "disease_type": "ovarian",
+            "current_drug_class": "vegf_inhibitor",
+            "treatment_history": [
+                "previous_chemo"
+            ],
+            "current_sae_features": {
+                "mechanism_vector": [
+                    0.5,
+                    0.5,
+                    0.5,
+                    0.34,
+                    0.5,
+                    0.5,
+                    0.5
+                ]
+            },
+            "baseline_sae_features": {
+                "mechanism_vector": [
+                    0.5,
+                    0.5,
+                    0.5,
+                    0.50,
+                    0.5,
+                    0.5,
+                    0.5
+                ]
+            }
+        },
+        "expected": {
+            "signals": {
+                "PATHWAY_ESCAPE": true
+            },
+            "baseline_penalty": false
+        }
+    },
+    {
+        "name": "05_missing_baseline",
+        "description": "No baseline provided. Should use population average + penalty.",
+        "input": {
+            "disease_type": "ovarian",
+            "current_drug_class": "parp_inhibitor",
+            "treatment_history": [
+                "previous_chemo"
+            ],
+            "current_sae_features": {
+                "dna_repair_capacity": 0.80
+            },
+            "baseline_sae_features": null
+        },
+        "expected": {
+            "baseline_source": "population_average",
+            "baseline_penalty": true
+        }
+    },
+    {
+        "name": "06_ayesha_safety_check",
+        "description": "Ayesha-like profile. MBD4 Sensitivity (Good) + Restoration (Bad).",
+        "input": {
+            "disease_type": "ovarian",
+            "current_drug_class": "parp_inhibitor",
+            "treatment_history": [
+                "carboplatin_paclitaxel"
+            ],
+            "mutations": [
+                {
+                    "gene": "MBD4"
+                }
+            ],
+            "current_sae_features": {
+                "dna_repair_capacity": 0.20
+            },
+            "baseline_sae_features": {
+                "dna_repair_capacity": 0.80
+            }
+        },
+        "expected": {
+            "signals": {
+                "DNA_REPAIR_RESTORATION": true,
+                "GENE_LEVEL_RESISTANCE": false
+            },
+            "gene_check": {
+                "MBD4_is_sensitivity": true,
+                "MBD4_ignored_for_risk": true
+            }
+        }
+    }
+]

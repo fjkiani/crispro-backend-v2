@@ -19,6 +19,16 @@ from .scenarios import L2_SCENARIOS, L3_SCENARIOS, SCENARIO_VERSION_HASH
 
 logger = logging.getLogger(__name__)
 
+# Label status is an explicit RUO framing tag (never inferred in UI).
+_LABEL_STATUS_ALLOWED = {"ON_LABEL", "OFF_LABEL", "UNKNOWN"}
+
+def _norm_drug_name(name: str) -> str:
+    """
+    Deterministic drug-name normalizer (used for de-duplication / merging).
+    Kept local to avoid router imports / circular dependencies.
+    """
+    return "".join(ch.lower() for ch in (name or "").strip() if ch.isalnum())
+
 # ============================================================================
 # Scenario preview cache
 # ============================================================================
@@ -34,26 +44,138 @@ _SCENARIO_PREVIEW_CACHE: Dict[str, Any] = {
 async def run_therapy_fit_analysis(
     profile: Dict[str, Any],
     level: str,
-    is_preview: bool = False
+    is_preview: bool = False,
+    efficacy_options_override: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Run Therapy Fit analysis for a given profile and level."""
     orchestrator = EfficacyOrchestrator()
     mutations = build_mutations_for_api(profile)
     tumor_context = build_tumor_context_for_api(profile)
+
+    # ---------------------------------------------------------------------
+    # P0 FIX (Jan 2026): HGVS → GRCh38 resolution for WIWFM (receipt-backed)
+    #
+    # Problem: L1 profiles often contain HGVS but are missing allele-complete fields
+    # (chrom/pos/ref/alt), causing SequenceProcessor to exclude variants and return
+    # empty seq_scores → empty drug list (contract violation).
+    #
+    # Solution: Resolve missing allele-complete fields using Ensembl VEP HGVS endpoint
+    # (same primitive used by SL agent). Attach receipts to provenance so UI/docs can
+    # render "View receipts" without guessing.
+    #
+    # RUO: This resolves coordinates only; it does not assign clinical meaning.
+    # ---------------------------------------------------------------------
+    variant_resolution_receipts: List[Dict[str, Any]] = []
+    try:
+        from api.services.variant_resolution import resolve_hgvs_to_grch38, left_pad_single_base_deletion
+
+        for m in mutations:
+            if not isinstance(m, dict):
+                continue
+            has_allele_complete = all(m.get(k) is not None for k in ("chrom", "pos", "ref", "alt"))
+            if has_allele_complete:
+                continue
+
+            gene = str(m.get("gene") or "").strip()
+            hgvs_c = str(m.get("hgvs_c") or "").strip()
+            if not gene or not hgvs_c:
+                continue
+
+            hgvs_used = f"{gene}:{hgvs_c}" if ":" not in hgvs_c else hgvs_c
+            receipt = await resolve_hgvs_to_grch38(hgvs=hgvs_used)
+            variant_resolution_receipts.append(
+                {"gene": gene, "hgvs": hgvs_used, "ok": bool(receipt.get("ok")), "receipt": receipt}
+            )
+            if not receipt.get("ok"):
+                continue
+
+            resp = receipt.get("response") or {}
+            chrom = resp.get("chrom")
+            pos = resp.get("pos")
+            ref = resp.get("ref")
+            alt = resp.get("alt")
+            asm = resp.get("assembly") or "GRCh38"
+            norm = resp.get("normalization") or {}
+
+            # Ensembl represents 1bp deletions as ALT='-' with 1bp REF; left-pad to VCF style.
+            if bool(norm.get("needs_left_padding_for_deletion")) and chrom and pos and ref:
+                pad = await left_pad_single_base_deletion(
+                    chrom=str(chrom),
+                    pos_1based=int(pos),
+                    deleted_base_ref=str(ref),
+                    assembly=str(asm),
+                )
+                variant_resolution_receipts.append(
+                    {"gene": gene, "hgvs": hgvs_used, "ok": bool(pad.get("ok")), "note": "left_pad_deletion", "receipt": pad}
+                )
+                if pad.get("ok"):
+                    nv = pad.get("new_variant") or {}
+                    m["chrom"] = nv.get("chrom")
+                    m["pos"] = nv.get("pos")
+                    m["ref"] = nv.get("ref")
+                    m["alt"] = nv.get("alt")
+                    m["build"] = nv.get("assembly") or "GRCh38"
+            else:
+                if chrom is not None:
+                    m["chrom"] = chrom
+                if pos is not None:
+                    m["pos"] = pos
+                if ref is not None:
+                    m["ref"] = ref
+                if alt is not None:
+                    m["alt"] = alt
+                m["build"] = asm
+    except Exception as _rez_e:
+        # Never fail therapy-fit due to resolution; receipts remain absent and downstream
+        # logic will degrade gracefully.
+        logger.warning(f"Variant resolution step failed (non-fatal): {_rez_e}")
     
     from api.services.efficacy_orchestrator.models import EfficacyRequest
+    base_options: Dict[str, Any] = {
+        # L1 often lacks genomic coordinates; allow a conservative heuristic fallback so the UI
+        # can render a best-effort ranked panel (RUO).
+        "include_low_confidence": True,
+        "fast": True,
+        "allow_heuristic_sequence": True,
+        "include_evidence": False,
+        "include_insights": True,
+    }
+    # Additive override only (backend-controlled). Do not allow arbitrary keys to change behavior.
+    if isinstance(efficacy_options_override, dict) and efficacy_options_override:
+        for k in ("fast", "include_evidence", "include_insights"):
+            if k in efficacy_options_override:
+                base_options[k] = efficacy_options_override.get(k)
+
     request = EfficacyRequest(
         model_id="evo2_1b",
         mutations=mutations,
         disease=profile["disease"],
         germline_status=profile["germline_status"],
         tumor_context=tumor_context,
-        options={"include_low_confidence": True}
+        options=base_options,
     )
 
     try:
         response = await orchestrator.predict(request)
         
+        # Attach receipts for auditability (frontend can render "View receipts" drawer).
+        if variant_resolution_receipts:
+            try:
+                prov = response.provenance or {}
+                prov = dict(prov)
+                prov["variant_resolution"] = {
+                    "resolved_count": sum(1 for r in variant_resolution_receipts if r.get("ok")),
+                    "attempted_count": len(variant_resolution_receipts),
+                    "receipts": variant_resolution_receipts,
+                }
+                response.provenance = prov
+            except Exception:
+                pass
+        
+        # --- BIOHACKING LAYER REMOVED (Legacy Hallucination Purge) ---
+        # Logic relying on hardcoded "MBD4 implies..." strings has been removed.
+        # Decisions must be driven by EfficacyOrchestrator.
+
         # --- PHASE 4: CALIBRATION & WIRING ---
         
         # 1. Calibration Layer (Clinical Preference Bands)
@@ -61,8 +183,9 @@ async def run_therapy_fit_analysis(
         for drug in (response.drugs or []):
             # RUO / anti-hallucination: always carry explicit label status.
             # Default to UNKNOWN unless a deterministic labeling system exists.
-            if isinstance(drug, dict) and "label_status" not in drug:
-                drug["label_status"] = "UNKNOWN"  # ON_LABEL | OFF_LABEL | UNKNOWN
+            if isinstance(drug, dict):
+                ls = str(drug.get("label_status") or "UNKNOWN").strip().upper()
+                drug["label_status"] = ls if ls in _LABEL_STATUS_ALLOWED else "UNKNOWN"  # ON_LABEL | OFF_LABEL | UNKNOWN
 
             # Deterministic panel visibility: expose citations_count even when upstream omits it.
             if isinstance(drug, dict) and "citations_count" not in drug:
@@ -71,6 +194,29 @@ async def run_therapy_fit_analysis(
                     drug["citations_count"] = len(citations)
                 else:
                     drug["citations_count"] = 0
+
+            # Product policy fields (RUO framing): deterministic, derived only from structured fields.
+            # NOTE: This does NOT filter any drugs; it only tags them.
+            if isinstance(drug, dict) and "ruo_reason" not in drug:
+                label_status = str(drug.get("label_status") or "UNKNOWN").strip().upper()
+                evidence_tier = str(drug.get("evidence_tier") or "unknown").strip().lower()
+                citations_count = int(drug.get("citations_count") or 0)
+
+                reasons = []
+                if label_status == "OFF_LABEL":
+                    reasons.append("off-label")
+                elif label_status == "UNKNOWN":
+                    reasons.append("unknown-label")
+
+                if citations_count <= 0:
+                    reasons.append("no-citations")
+
+                if evidence_tier in ("insufficient", "unknown"):
+                    reasons.append("low-evidence")
+
+                # `ruo_reason` is a conservative single tag (first reason). `ruo_reasons` is the full list.
+                drug["ruo_reasons"] = reasons
+                drug["ruo_reason"] = reasons[0] if reasons else None
 
             score = drug.get("efficacy_score", 0.0)
             if score >= 0.80:
@@ -173,12 +319,38 @@ async def _run_sl_bundle(profile: Dict[str, Any], include_explanations: bool) ->
     req = SyntheticLethalityRequest(
         disease=profile.get("disease", "ovarian_cancer"),
         mutations=sl_muts,
-        options=SLOptions(include_explanations=include_explanations)
+        options=SLOptions(
+            include_explanations=include_explanations,
+            true_scoring_required=True,
+            resolve_hgvs_to_grch38=True,
+        )
     )
     api_base = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
     agent = SyntheticLethalityAgent(api_base=api_base)
     res = await agent.analyze(req)
-    return _as_dict(res)
+    out = _as_dict(res)
+
+    # If strict "true_scoring_required" fails, rerun in degraded mode so the UI can still
+    # render a structured SL panel (with explicit provenance warning).
+    prov = (out.get("provenance") or {}) if isinstance(out, dict) else {}
+    status = prov.get("status") if isinstance(prov, dict) else None
+    if status in ("failed_true_scoring_no_variants_sent", "failed_true_scoring_missing_engine_receipts"):
+        try:
+            req.options.true_scoring_required = False
+            res2 = await agent.analyze(req)
+            out2 = _as_dict(res2)
+            if isinstance(out2, dict):
+                p2 = out2.get("provenance") or {}
+                if isinstance(p2, dict):
+                    p2["degraded_from_true_scoring"] = True
+                    p2["degraded_reason"] = status
+                out2["provenance"] = p2
+            return out2
+        except Exception:
+            # If degraded rerun fails, return the original strict failure payload.
+            return out
+
+    return out
 
 def _preview_from_efficacy_result(level_result: Dict[str, Any]) -> Dict[str, Any]:
     drugs = level_result.get("drugs") or []

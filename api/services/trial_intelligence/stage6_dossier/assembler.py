@@ -98,7 +98,7 @@ def assemble(trial: Dict[str, Any], ayesha: Dict[str, Any]) -> str:
 | Stage IV epithelial ovarian | Stage {ayesha['disease']['figo_stage']} {ayesha['disease']['primary_diagnosis']} | ✅ PASS | None |
 | BRCA wildtype | Germline {ayesha['biomarkers']['germline_status'].lower()} | ✅ PASS | None |
 | HER2 Status | {ayesha['biomarkers']['her2_status']} | ⚠️ GATE | HER2 IHC (3-5 days) |
-| HRD Status | {ayesha['biomarkers']['hrd_status']} | ⚠️ PENDING | MyChoice CDx (7-10 days) |
+| HRD Status | {ayesha['biomarkers']['hrd_status']} | ⚠️ PENDING | MyChoice CDx |
 | Treatment Line | {ayesha['treatment']['line']} | ✅ PASS | None |
 | Tissue Available | {ayesha['eligibility']['tissue_availability']['has_tissue']} | ✅ PASS | None |
 | Performance Status | ECOG {ayesha['disease']['performance_status']} | ✅ PASS | None |

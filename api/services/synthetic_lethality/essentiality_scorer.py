@@ -13,7 +13,7 @@ Where:
 
 Validated: 100% Evo2 usage on pilot benchmark
 """
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, Any
 import httpx
 import logging
 
@@ -45,7 +45,8 @@ class EssentialityScorer:
     
     def __init__(self, api_base: str = "http://127.0.0.1:8000"):
         self.api_base = api_base
-        self.timeout = 30.0
+        # Keep aligned with evo proxy timeouts (which may include Ensembl fetch + upstream compute).
+        self.timeout = 60.0
     
     async def score(
         self,
@@ -65,7 +66,7 @@ class EssentialityScorer:
         gene = mutation.gene.upper()
         
         # Step 1: Get Evo2 sequence disruption score
-        evo2_delta, evo2_window = await self._get_evo2_score(mutation)
+        evo2_delta, evo2_window, evo2_receipt = await self._get_evo2_score(mutation)
         
         # Step 2: Normalize Evo2 delta to 0-1 range
         # Higher delta = more disruption = higher essentiality
@@ -73,6 +74,12 @@ class EssentialityScorer:
         
         # Step 3: Check variant type flags
         flags = self._get_variant_flags(mutation)
+        # HC source-of-truth boolean: did we actually get a usable Evo2 delta back?
+        # (Do not infer from numeric magnitudes elsewhere.)
+        receipt_min_delta = (evo2_receipt.get("response") or {}).get("min_delta")
+        flags["evo2_called"] = bool(evo2_receipt.get("ok") and (receipt_min_delta is not None))
+        # Attach a machine-readable receipt for auditability.
+        flags["evo2_receipt"] = evo2_receipt
         
         # Step 4: Calculate essentiality score
         base_score = 0.2 + (0.15 * 1)  # 0.35 base for having a mutation
@@ -124,39 +131,109 @@ class EssentialityScorer:
         Call Evo2 API for sequence disruption score.
         
         Returns:
-            Tuple of (delta_score, window_size)
+            Tuple of (delta_score_abs, window_size, receipt)
+            window_size=0 indicates Evo2 window is unknown/not provided for this path.
         """
-        # Check if we have genomic coordinates
-        if not all([mutation.chrom, mutation.pos, mutation.ref, mutation.alt]):
-            logger.info(f"No coordinates for {mutation.gene}, using default score")
-            return 0.0, 0
+        # FIX: Use 'is not None' checks instead of truthiness
+        # This correctly handles deletions with alt="" (empty string is valid for deletions)
+        # Required fields: chrom, pos, ref (ref must have content for deletions)
+        has_chrom = mutation.chrom is not None and mutation.chrom != ""
+        has_pos = mutation.pos is not None and mutation.pos > 0
+        has_ref = mutation.ref is not None and len(mutation.ref) > 0
+        # alt can be empty string for deletions - that's valid!
+        has_alt = mutation.alt is not None  # Empty string is OK
+        
+        if not (has_chrom and has_pos and has_ref and has_alt):
+            logger.info(f"Missing allele-complete coords for {mutation.gene}: "
+                       f"chrom={mutation.chrom}, pos={mutation.pos}, "
+                       f"ref={mutation.ref}, alt={mutation.alt} - using fallback")
+            return 0.0, 0, {
+                "ok": False,
+                "engine": "evo_proxy",
+                "reason": "missing_allele_complete_fields",
+                "request": {
+                    "chrom": mutation.chrom,
+                    "pos": mutation.pos,
+                    "ref": mutation.ref,
+                    "alt": mutation.alt,
+                    "assembly": "GRCh38",
+                },
+                "response": None,
+                "error": None,
+            }
         
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 # Call multi-window Evo2 endpoint
+                req_payload = {
+                    "chrom": mutation.chrom,
+                    "pos": mutation.pos,
+                    "ref": mutation.ref,
+                    "alt": mutation.alt,
+                    # NOTE: evo proxy expects "assembly" (not "build").
+                    "assembly": "GRCh38",
+                }
                 response = await client.post(
                     f"{self.api_base}/api/evo/score_variant_multi",
-                    json={
-                        'chrom': mutation.chrom,
-                        'pos': mutation.pos,
-                        'ref': mutation.ref,
-                        'alt': mutation.alt,
-                        'build': 'hg38'
-                    }
+                    json=req_payload
                 )
                 
                 if response.status_code == 200:
-                    data = response.json()
-                    delta = abs(data.get('min_delta', 0))
-                    window = data.get('window_used', 8192)
-                    return delta, window
+                    data = response.json() or {}
+                    min_delta = data.get("min_delta", None)
+                    try:
+                        min_delta_f = float(min_delta) if min_delta is not None else None
+                    except Exception:
+                        min_delta_f = None
+
+                    window_used = data.get("window_used", None)
+                    try:
+                        window_used_i = int(window_used) if window_used is not None else 0
+                    except Exception:
+                        window_used_i = 0
+
+                    receipt = {
+                        "ok": min_delta_f is not None,
+                        "engine": "evo_proxy",
+                        "request": req_payload,
+                        "response": {
+                            "min_delta": min_delta_f,
+                            "provenance": data.get("provenance"),
+                            "window_used": window_used_i or None,
+                        },
+                        "http_status": response.status_code,
+                        "error": None,
+                    }
+                    # Use absolute delta magnitude as disruption proxy.
+                    delta_abs = abs(min_delta_f) if min_delta_f is not None else 0.0
+                    return delta_abs, window_used_i, receipt
                 else:
                     logger.warning(f"Evo2 returned {response.status_code} for {mutation.gene}")
-                    return 0.0, 0
+                    return 0.0, 0, {
+                        "ok": False,
+                        "engine": "evo_proxy",
+                        "request": req_payload,
+                        "response": (response.text or "")[:500],
+                        "http_status": response.status_code,
+                        "error": None,
+                    }
         
         except Exception as e:
             logger.error(f"Evo2 call failed for {mutation.gene}: {e}")
-            return 0.0, 0
+            return 0.0, 0, {
+                "ok": False,
+                "engine": "evo_proxy",
+                "request": {
+                    "chrom": mutation.chrom,
+                    "pos": mutation.pos,
+                    "ref": mutation.ref,
+                    "alt": mutation.alt,
+                    "assembly": "GRCh38",
+                },
+                "response": None,
+                "http_status": None,
+                "error": str(e),
+            }
     
     def _normalize_delta(self, delta: float) -> float:
         """
@@ -183,13 +260,31 @@ class EssentialityScorer:
         """Determine variant type flags."""
         consequence = (mutation.consequence or "").lower()
         hgvs_p = mutation.hgvs_p or ""
-        
+        hgvs_p_lc = hgvs_p.lower()
+
+        # Robustness: many upstream sources (IHC reports, germline panel summaries)
+        # do not provide `consequence`, but do provide HGVS protein strings.
+        #
+        # Example: "p.K431Nfs*54" contains frameshift + premature stop, but consequence may be missing.
+        trunc_from_consequence = any(t in consequence for t in TRUNCATING_CONSEQUENCES)
+        fs_from_consequence = any(f in consequence for f in FRAMESHIFT_CONSEQUENCES)
+
+        trunc_from_hgvs = ("*" in hgvs_p) or ("ter" in hgvs_p_lc) or ("stop" in hgvs_p_lc)
+        fs_from_hgvs = ("fs" in hgvs_p_lc) or ("frameshift" in hgvs_p_lc)
+
+        truncation = bool(trunc_from_consequence or trunc_from_hgvs)
+        frameshift = bool(fs_from_consequence or fs_from_hgvs)
+
+        # Heuristic: treat frameshift as truncating for pathway impact purposes when only HGVS is present.
+        if frameshift:
+            truncation = True
+
         return {
-            'truncation': any(t in consequence for t in TRUNCATING_CONSEQUENCES),
-            'frameshift': any(f in consequence for f in FRAMESHIFT_CONSEQUENCES),
-            'hotspot': self._is_hotspot(mutation.gene, hgvs_p),
-            'missense': 'missense' in consequence,
-            'splice': 'splice' in consequence
+            "truncation": truncation,
+            "frameshift": frameshift,
+            "hotspot": self._is_hotspot(mutation.gene, hgvs_p),
+            "missense": ("missense" in consequence) if consequence else ("missense" in hgvs_p_lc and not frameshift and not truncation),
+            "splice": ("splice" in consequence) if consequence else ("splice" in hgvs_p_lc),
         }
     
     def _is_hotspot(self, gene: str, hgvs_p: str) -> bool:

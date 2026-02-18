@@ -11,6 +11,7 @@ Features:
 
 Run with:
     uvicorn main:app --reload --port 8000
+    # Reload trigger
 """
 
 from fastapi import FastAPI
@@ -79,6 +80,7 @@ from api.routers.insights import router as insights_router
 from api.routers.fusion import router as fusion_router
 from api.routers.evidence import router as evidence_router
 from api.routers.health import router as health_router
+from api.routers.efficacy.router import router as efficacy_router
 
 app.include_router(orchestrate_router)
 app.include_router(resistance_router)
@@ -86,6 +88,7 @@ app.include_router(guidance_router)
 app.include_router(vus_router)
 app.include_router(evo_router)
 app.include_router(insights_router)
+app.include_router(efficacy_router)
 app.include_router(fusion_router)
 app.include_router(evidence_router)
 app.include_router(health_router)
@@ -120,6 +123,22 @@ try:
     logger.info("✅ Ayesha orchestrator v2 router registered")
 except ImportError as e:
     logger.warning(f"⚠️ Ayesha orchestrator v2 router not available: {e}")
+
+# Include Ayesha trials router (Modular)
+try:
+    from api.routers import ayesha_trials
+    app.include_router(ayesha_trials.router)
+    logger.info("✅ Ayesha trials router registered")
+except ImportError as e:
+    logger.warning(f"⚠️ Ayesha trials router not available: {e}")
+
+# Include Ayesha Therapy Fit router (Service-based modular architecture)
+try:
+    from api.routers import ayesha_therapy_fit
+    app.include_router(ayesha_therapy_fit.router)
+    logger.info("✅ Ayesha therapy fit router registered")
+except ImportError as e:
+    logger.warning(f"⚠️ Ayesha therapy fit router not available: {e}")
 
 
 

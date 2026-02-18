@@ -51,7 +51,15 @@ def create_graph_schema():
                 "CREATE CONSTRAINT pi_name_email IF NOT EXISTS FOR (p:PI) REQUIRE (p.name, p.email) IS UNIQUE",
                 "CREATE CONSTRAINT org_name IF NOT EXISTS FOR (o:Organization) REQUIRE o.name IS UNIQUE",
                 "CREATE CONSTRAINT condition_name IF NOT EXISTS FOR (c:Condition) REQUIRE c.name IS UNIQUE",
-                "CREATE CONSTRAINT site_id IF NOT EXISTS FOR (s:Site) REQUIRE (s.facility, s.city, s.state) IS UNIQUE"
+                "CREATE CONSTRAINT site_id IF NOT EXISTS FOR (s:Site) REQUIRE (s.facility, s.city, s.state) IS UNIQUE",
+                
+                # Knowledge Graph Constraints (Prophet/Playbook)
+                "CREATE CONSTRAINT gene_symbol IF NOT EXISTS FOR (g:Gene) REQUIRE g.symbol IS UNIQUE",
+                "CREATE CONSTRAINT drug_name IF NOT EXISTS FOR (d:Drug) REQUIRE d.name IS UNIQUE",
+                "CREATE CONSTRAINT drug_class_name IF NOT EXISTS FOR (dc:DrugClass) REQUIRE dc.name IS UNIQUE",
+                "CREATE CONSTRAINT pathway_name IF NOT EXISTS FOR (pw:Pathway) REQUIRE pw.name IS UNIQUE",
+                "CREATE CONSTRAINT disease_name IF NOT EXISTS FOR (dz:Disease) REQUIRE dz.name IS UNIQUE",
+                "CREATE CONSTRAINT biomarker_name IF NOT EXISTS FOR (b:Biomarker) REQUIRE b.name IS UNIQUE"
             ]
             
             logger.info("Creating constraints...")

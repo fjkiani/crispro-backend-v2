@@ -667,6 +667,8 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
                     "pathway_impact": s.pathway_impact,
                     "functional_consequence": s.functional_consequence,
                     "flags": s.flags,
+                    "evo2_raw_delta": s.evo2_raw_delta,
+                    "evo2_window_used": s.evo2_window_used,
                     "confidence": s.confidence
                 }
                 for s in result.essentiality_scores

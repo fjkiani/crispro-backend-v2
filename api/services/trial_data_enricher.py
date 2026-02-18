@@ -12,6 +12,7 @@ Runtime keyword fallback is allowed only when explicitly enabled by the caller.
 """
 import logging
 import json
+import re
 from typing import Dict, List, Any, Optional, Tuple
 from pathlib import Path
 from api.services.client_dossier.dossier_generator import DRUG_MECHANISM_DB, get_drug_mechanism
@@ -96,14 +97,30 @@ def extract_moa_vector_for_trial(
         moa = stored.get("moa_vector")
         prov = stored.get("provenance", {})
         if isinstance(moa, dict) and moa:
-            return moa, {
-                "source": stored.get("source", "offline_tag"),
-                "provider": prov.get("provider"),
-                "model": prov.get("model"),
-                "confidence": stored.get("confidence"),
-                "tagged_at": stored.get("tagged_at"),
-                "provenance": prov,
-            }
+            # If the stored vector is all zeros, treat as "untagged" so we can
+            # (optionally) fall back to runtime keyword tagging.
+            try:
+                if all(float(moa.get(k, 0.0) or 0.0) == 0.0 for k in ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]):
+                    # Keep provenance available for audit, but don't block fallback.
+                    if not allow_runtime_keyword_fallback:
+                        return None, {"source": "offline_tag_all_zero_ignored", "confidence": stored.get("confidence"), "provenance": prov}
+                    stored = None
+                else:
+                    return moa, {
+                        "source": stored.get("source", "offline_tag"),
+                        "provider": prov.get("provider"),
+                        "model": prov.get("model"),
+                        "confidence": stored.get("confidence"),
+                        "tagged_at": stored.get("tagged_at"),
+                        "provenance": prov,
+                    }
+            except Exception:
+                # If anything goes wrong interpreting the vector, be conservative.
+                # Treat as missing tag so we can proceed or fall back.
+                if not allow_runtime_keyword_fallback:
+                    return None, {"source": "offline_tag_invalid_ignored", "confidence": stored.get("confidence"), "provenance": prov}
+                stored = None
+        # else: missing/invalid moa dict
 
     if not allow_runtime_keyword_fallback:
         return None, {"source": "no_offline_tag"}
@@ -121,8 +138,43 @@ def extract_moa_vector_for_trial(
 
     # naive mapping: if any known drug mechanism tags map to our 7D categories
     # (kept intentionally conservative; offline tags preferred)
-    for token in [t.strip() for t in interventions_text.replace(";", ",").split(",") if t.strip()]:
-        mech = get_drug_mechanism(token)
+    def _clean_intervention_token(t: str) -> List[str]:
+        """
+        Extract plausible drug/agent names from an intervention token.
+        Keeps this conservative: produce a small list of candidate strings.
+        """
+        if not t:
+            return []
+        s = str(t).strip()
+        if not s:
+            return []
+
+        # Drop common prefixes: "Drug:", "Biological:", "Procedure:", etc.
+        if ":" in s and len(s.split(":", 1)[0]) <= 15:
+            s = s.split(":", 1)[1].strip()
+
+        # Remove parenthetical details and dosing fragments.
+        s = re.sub(r"\([^)]*\)", " ", s)
+        s = re.sub(r"\[[^\]]*\]", " ", s)
+        s = re.sub(r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu|units)\b", " ", s, flags=re.IGNORECASE)
+        s = re.sub(r"\s+", " ", s).strip()
+
+        # Split common combo delimiters.
+        parts = re.split(r"\s*(?:\+|/|\&|\band\b)\s*", s, flags=re.IGNORECASE)
+        out: List[str] = []
+        for p in parts:
+            p = p.strip(" -;,.")
+            if not p:
+                continue
+            out.append(p)
+        return out[:5]
+
+    raw_tokens = [t.strip() for t in interventions_text.replace(";", ",").split(",") if t.strip()]
+    for token in raw_tokens:
+        for candidate in _clean_intervention_token(token):
+            mech = get_drug_mechanism(candidate)
+            if mech:
+                break
         if not mech:
             continue
         mech_lower = str(mech).lower()

@@ -102,6 +102,10 @@ class ExplanationGenerator:
         context = f"""
 ## Synthetic Lethality Analysis Results
 
+### Important interpretation note (RUO):
+- Synthetic lethality detection is **triggered by deterministic LoF/hotspot pathway rules** (e.g., frameshift/truncation/hotspot flags + pathway mapping) and dependency mapping (e.g., `SYNTHETIC_LETHALITY_MAP`).
+- Evo2 deltas (e.g., min_delta/exon_delta) are **diagnostic** signals and are **not the primary SL trigger** when a LoF gate is present.
+
 ### Gene Essentiality Scores:
 {self._format_scores(essentiality_scores)}
 

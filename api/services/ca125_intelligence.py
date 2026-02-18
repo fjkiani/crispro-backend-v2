@@ -83,19 +83,35 @@ class CA125IntelligenceService:
             - provenance: Data sources and calculation method
         """
         logger.info(f"Analyzing CA-125: current={current_value}, baseline={baseline_value}, cycle={cycle}")
+
+        # Pre-treatment baseline inference:
+        # If the patient is not on therapy and no explicit baseline was provided,
+        # treat the current CA-125 as the baseline for forecasting milestones.
+        # This enables "Cycle 3/6 target" guidance from the first measurement.
+        effective_baseline = baseline_value
+        inferred_baseline_from_current = False
+        if effective_baseline is None and not treatment_ongoing and cycle is None:
+            effective_baseline = current_value
+            inferred_baseline_from_current = True
         
         # 1. Burden Classification
         burden_class = self._classify_burden(current_value)
         burden_score = self._calculate_burden_score(current_value)
         
         # 2. Response Forecast (if baseline provided)
-        forecast = self._generate_forecast(current_value, baseline_value, cycle)
+        forecast = self._generate_forecast(current_value, effective_baseline, cycle)
+        if inferred_baseline_from_current:
+            forecast["baseline_inferred_from_current"] = True
+            forecast["baseline_inferred_note"] = (
+                "No explicit baseline provided and treatment not started; "
+                "using current CA-125 as baseline for cycle milestone targets."
+            )
         
         # 3. Resistance Signals (if treatment ongoing)
         resistance_signals = []
-        if treatment_ongoing and baseline_value:
+        if treatment_ongoing and effective_baseline:
             resistance_signals = self._detect_resistance_signals(
-                current_value, baseline_value, cycle
+                current_value, effective_baseline, cycle
             )
         
         # 4. Monitoring Strategy
@@ -103,7 +119,7 @@ class CA125IntelligenceService:
         
         # 5. Clinical Notes
         clinical_notes = self._generate_clinical_notes(
-            current_value, burden_class, baseline_value, cycle, resistance_signals
+            current_value, burden_class, effective_baseline, cycle, resistance_signals
         )
         
         # 6. Provenance
@@ -113,7 +129,8 @@ class CA125IntelligenceService:
             "thresholds": self.BURDEN_THRESHOLDS,
             "expectations": self.RESPONSE_EXPECTATIONS,
             "analyzed_at": datetime.utcnow().isoformat(),
-            "run_id": f"ca125_{int(datetime.utcnow().timestamp())}"
+            "run_id": f"ca125_{int(datetime.utcnow().timestamp())}",
+            "baseline_inferred_from_current": inferred_baseline_from_current
         }
         
         return {

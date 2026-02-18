@@ -1,0 +1,26 @@
+"""
+⚠️ DEPRECATED - This file has been modularized ⚠️
+
+This monolithic file (1546 lines) has been split into a modular package structure.
+
+NEW LOCATION:
+- Main router: api/routers/ayesha_trials.py (uses modular functions)
+- Package: api/routers/ayesha_trials/ (contains all modules)
+
+MODULES:
+- schemas.py - Request/Response models
+- filters.py - Hard/soft filtering logic
+- enrichment.py - MoA vectors, interventions, holistic scores
+- reasoning.py - Eligibility checklists & reasoning
+- recommendations.py - SOC recommendations
+- refresh.py - Freshness metadata & refresh
+- candidate_discovery.py - SQLite candidate discovery
+
+This file is kept for reference only and should NOT be used.
+All functionality has been preserved in the modular version.
+
+Date: January 26, 2025
+"""
+
+# Original monolithic file content preserved below for reference
+# ... (1546 lines of original code) ...

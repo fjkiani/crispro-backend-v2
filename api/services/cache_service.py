@@ -15,6 +15,49 @@ from fastapi import HTTPException
 # Redis connection
 _redis_client = None
 
+# In-memory fallback cache (used when REDIS_URL is not set or redis import fails).
+# This dramatically reduces repeated calls in local dev without requiring Redis.
+_mem_cache: Dict[str, Any] = {}
+_mem_cache_exp: Dict[str, float] = {}
+_mem_inflight: Dict[str, "asyncio.Task[Any]"] = {}
+
+
+def _stamp_cache_hit(value: Any, *, layer: str) -> Any:
+    """Best-effort: annotate dict responses with cache provenance."""
+    try:
+        if isinstance(value, dict):
+            v = dict(value)
+            prov = v.get("provenance")
+            if not isinstance(prov, dict):
+                prov = {}
+            prov = dict(prov)
+            prov.update({"cache_hit": True, "cache_layer": layer})
+            v["provenance"] = prov
+            return v
+    except Exception:
+        pass
+    return value
+
+
+def _mem_get(key: str) -> Optional[Any]:
+    try:
+        exp = _mem_cache_exp.get(key)
+        if exp is not None and time.time() > exp:
+            _mem_cache.pop(key, None)
+            _mem_cache_exp.pop(key, None)
+            return None
+        return _mem_cache.get(key)
+    except Exception:
+        return None
+
+
+def _mem_set(key: str, value: Any, ttl: int) -> None:
+    try:
+        _mem_cache[key] = value
+        _mem_cache_exp[key] = time.time() + float(ttl or 0)
+    except Exception:
+        return
+
 def get_redis_client():
     """Get or create Redis client"""
     global _redis_client
@@ -32,12 +75,13 @@ async def get_cache(key: str) -> Optional[Any]:
     """Get cached value by key"""
     client = get_redis_client()
     if not client:
-        return None
+        v = _mem_get(key)
+        return _stamp_cache_hit(v, layer="memory") if v is not None else None
     
     try:
         value = await client.get(key)
         if value:
-            return json.loads(value)
+            return _stamp_cache_hit(json.loads(value), layer="redis")
     except Exception as e:
         print(f"Cache get error: {e}")
     return None
@@ -46,7 +90,8 @@ async def set_cache(key: str, value: Any, ttl: int = 3600) -> bool:
     """Set cached value with TTL"""
     client = get_redis_client()
     if not client:
-        return False
+        _mem_set(key, value, ttl=ttl)
+        return True
     
     try:
         serialized = json.dumps(value)
@@ -60,8 +105,24 @@ async def with_singleflight(key: str, ttl_lock: int, fn: Callable) -> Any:
     """Execute function with single-flight protection"""
     client = get_redis_client()
     if not client:
-        # No Redis, execute directly
-        return await fn()
+        # Memory-only singleflight + caching fallback
+        cache_key = f"cache:{key}"
+        cached = await get_cache(cache_key)
+        if cached is not None:
+            return cached
+
+        inflight = _mem_inflight.get(cache_key)
+        if inflight is not None:
+            return await inflight
+
+        task = asyncio.create_task(fn())
+        _mem_inflight[cache_key] = task
+        try:
+            result = await task
+            await set_cache(cache_key, result, ttl=3600)
+            return result
+        finally:
+            _mem_inflight.pop(cache_key, None)
     
     lock_key = f"lock:{key}"
     cache_key = f"cache:{key}"

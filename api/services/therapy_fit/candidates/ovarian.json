@@ -1,0 +1,596 @@
+[
+    {
+        "drug_name": "olaparib",
+        "name": "Olaparib",
+        "class": "PARP Inhibitor",
+        "mechanism": "PARP1/2 inhibition causing synthetic lethality in HRD+ tumors",
+        "targets": [
+            "PARP1",
+            "PARP2"
+        ],
+        "biomarkers_positive": [
+            "BRCA1",
+            "BRCA2",
+            "HRD_High"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1A",
+        "rationale": "Standard of care for BRCAm/HRD+ ovarian cancer maintenance."
+    },
+    {
+        "drug_name": "niraparib",
+        "name": "Niraparib",
+        "class": "PARP Inhibitor",
+        "mechanism": "PARP1/2 inhibition; highly potent, crosses BBB",
+        "targets": [
+            "PARP1",
+            "PARP2"
+        ],
+        "biomarkers_positive": [
+            "HRD_High"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1A",
+        "rationale": "Approved for all-comers maintenance, but benefit highest in HRD+."
+    },
+    {
+        "drug_name": "rucaparib",
+        "name": "Rucaparib",
+        "class": "PARP Inhibitor",
+        "mechanism": "PARP1/2/3 inhibition",
+        "targets": [
+            "PARP1",
+            "PARP2",
+            "PARP3"
+        ],
+        "biomarkers_positive": [
+            "BRCA1",
+            "BRCA2",
+            "LOH_High"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1A",
+        "rationale": "Treatment and maintenance option for BRCA-mutated or HRD+ recurrence."
+    },
+    {
+        "drug_name": "bevacizumab",
+        "name": "Bevacizumab",
+        "class": "Angiogenesis Inhibitor",
+        "mechanism": "VEGF-A neutralization",
+        "targets": [
+            "VEGF-A"
+        ],
+        "biomarkers_positive": [
+            "Stage_III_IV",
+            "Suboptimal_Debulking"
+        ],
+        "biomarkers_negative": [
+            "Bowel_Perforation_Risk"
+        ],
+        "evidence_tier": "1A",
+        "rationale": "Standard combination with chemotherapy for high-risk advanced disease."
+    },
+    {
+        "drug_name": "mirvetuximab_soravtansine",
+        "name": "Mirvetuximab Soravtansine",
+        "class": "Antibody-Drug Conjugate",
+        "mechanism": "Folate Receptor Alpha (FRα) targeting tubulin inhibitor",
+        "targets": [
+            "FOLR1"
+        ],
+        "biomarkers_positive": [
+            "FOLR1_High"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1A",
+        "rationale": "Approved for FRα-positive platinum-resistant ovarian cancer."
+    },
+    {
+        "drug_name": "pembrolizumab",
+        "name": "Pembrolizumab",
+        "class": "Checkpoint Inhibitor (PD-1)",
+        "mechanism": "PD-1 blockade restoring T-cell activity",
+        "targets": [
+            "PD-1"
+        ],
+        "biomarkers_positive": [
+            "MSI-H",
+            "TMB-High"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2A",
+        "rationale": "Tissue-agnostic approval for MSI-H/dMMR or TMB-H recurrent tumors."
+    },
+    {
+        "drug_name": "dostarlimab",
+        "name": "Dostarlimab",
+        "class": "Checkpoint Inhibitor (PD-1)",
+        "mechanism": "PD-1 blockade",
+        "targets": [
+            "PD-1"
+        ],
+        "biomarkers_positive": [
+            "dMMR"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2A",
+        "rationale": "Approved for dMMR recurrent solid tumors."
+    },
+    {
+        "drug_name": "trametinib",
+        "name": "Trametinib",
+        "class": "MEK Inhibitor",
+        "mechanism": "MEK1/2 inhibition downstream of RAS/RAF",
+        "targets": [
+            "MEK1",
+            "MEK2"
+        ],
+        "biomarkers_positive": [
+            "LGSOC",
+            "KRAS",
+            "BRAF",
+            "NRAS"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Standard option for Low-Grade Serous Ovarian Cancer (LGSOC)."
+    },
+    {
+        "drug_name": "adavosertib",
+        "name": "Adavosertib",
+        "class": "WEE1 Inhibitor",
+        "mechanism": "G2/M checkpoint abrogation causing mitotic catastrophe",
+        "targets": [
+            "WEE1"
+        ],
+        "biomarkers_positive": [
+            "CCNE1_Amp",
+            "TP53_Mut"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Promising activity in CCNE1-amplified high-grade serous carcinoma."
+    },
+    {
+        "drug_name": "gemcitabine",
+        "name": "Gemcitabine",
+        "class": "Chemotherapy (Nucleoside Analog)",
+        "mechanism": "DNA synthesis inhibition",
+        "targets": [
+            "DNA_Replication"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant",
+            "Platinum_Sensitive"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1A",
+        "rationale": "Standard backbone for platinum-sensitive and resistant recurrence."
+    },
+    {
+        "drug_name": "liposomal_doxorubicin",
+        "name": "Pegylated Liposomal Doxorubicin (PLD)",
+        "class": "Chemotherapy (Anthracycline)",
+        "mechanism": "Topoisomerase II inhibition and DNA intercalation",
+        "targets": [
+            "Topo_II"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant",
+            "Platinum_Sensitive"
+        ],
+        "biomarkers_negative": [
+            "Cardiotoxicity_Risk"
+        ],
+        "evidence_tier": "1A",
+        "rationale": "Standard option for recurrence; lower cardiac risk than free doxorubicin."
+    },
+    {
+        "drug_name": "topotecan",
+        "name": "Topotecan",
+        "class": "Chemotherapy (Topo I Inhibitor)",
+        "mechanism": "Topoisomerase I inhibition leading to DNA breaks",
+        "targets": [
+            "Topo_I"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1A",
+        "rationale": "Approved for platinum-resistant ovarian cancer."
+    },
+    {
+        "drug_name": "paclitaxel_weekly",
+        "name": "Paclitaxel (Weekly)",
+        "class": "Chemotherapy (Taxane)",
+        "mechanism": "Microtubule stabilization preventing mitosis",
+        "targets": [
+            "Tubulin"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant"
+        ],
+        "biomarkers_negative": [
+            "Neuropathy_Grade_3_4"
+        ],
+        "evidence_tier": "1A",
+        "rationale": "Dose-dense weekly regimen effective in platinum-resistant setting."
+    },
+    {
+        "drug_name": "cyclophosphamide_bevacizumab",
+        "name": "Cyclophosphamide + Bevacizumab",
+        "class": "Chemo-Targeted Combo",
+        "mechanism": "Metronomic alkylation + anti-angiogenesis",
+        "targets": [
+            "DNA",
+            "VEGF-A"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Oral metronomic option for heavily pretreated patients."
+    },
+    {
+        "drug_name": "letrozole",
+        "name": "Letrozole",
+        "class": "Hormonal Therapy (Aromatase Inhibitor)",
+        "mechanism": "Estrogen suppression",
+        "targets": [
+            "Aromatase"
+        ],
+        "biomarkers_positive": [
+            "ER_Positive",
+            "LGSOC"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2A",
+        "rationale": "Preferred for ER+ Low-Grade Serous Ovarian Cancer."
+    },
+    {
+        "drug_name": "tamoxifen",
+        "name": "Tamoxifen",
+        "class": "Hormonal Therapy (SERM)",
+        "mechanism": "Estrogen receptor antagonism",
+        "targets": [
+            "ER"
+        ],
+        "biomarkers_positive": [
+            "ER_Positive"
+        ],
+        "biomarkers_negative": [
+            "Thromboembolism_History"
+        ],
+        "evidence_tier": "2B",
+        "rationale": "Alternative hormonal agent for ER+ disease."
+    },
+    {
+        "drug_name": "larotrectinib",
+        "name": "Larotrectinib",
+        "class": "TRK Inhibitor",
+        "mechanism": "Tropomyosin receptor kinase inhibition",
+        "targets": [
+            "NTRK1",
+            "NTRK2",
+            "NTRK3"
+        ],
+        "biomarkers_positive": [
+            "NTRK_Fusion"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1B",
+        "rationale": "Tissue-agnostic approval for NTRK fusion-positive tumors."
+    },
+    {
+        "drug_name": "entrectinib",
+        "name": "Entrectinib",
+        "class": "TRK/ROS1 Inhibitor",
+        "mechanism": "TRK/ROS1/ALK inhibition",
+        "targets": [
+            "NTRK",
+            "ROS1",
+            "ALK"
+        ],
+        "biomarkers_positive": [
+            "NTRK_Fusion",
+            "ROS1_Rearrangement"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1B",
+        "rationale": "Tissue-agnostic approval for NTRK fusion-positive tumors."
+    },
+    {
+        "drug_name": "selpercatinib",
+        "name": "Selpercatinib",
+        "class": "RET Inhibitor",
+        "mechanism": "Selective RET kinase inhibition",
+        "targets": [
+            "RET"
+        ],
+        "biomarkers_positive": [
+            "RET_Fusion"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1B",
+        "rationale": "Tissue-agnostic approval for RET fusion-positive tumors."
+    },
+    {
+        "drug_name": "dabrafenib_trametinib",
+        "name": "Dabrafenib + Trametinib",
+        "class": "BRAF/MEK Inhibitor Combo",
+        "mechanism": "Dual MAPK pathway blockade",
+        "targets": [
+            "BRAF_V600E",
+            "MEK"
+        ],
+        "biomarkers_positive": [
+            "BRAF_V600E"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1B",
+        "rationale": "Tissue-agnostic approval for BRAF V600E mutated tumors."
+    },
+    {
+        "drug_name": "futibatinib",
+        "name": "Futibatinib",
+        "class": "FGFR Inhibitor",
+        "mechanism": "Irreversible FGFR1-4 inhibition",
+        "targets": [
+            "FGFR1",
+            "FGFR2",
+            "FGFR3",
+            "FGFR4"
+        ],
+        "biomarkers_positive": [
+            "FGFR2_Fusion",
+            "FGFR_Alteration"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Potential utility in rare FGFR-driven ovarian subtypes."
+    },
+    {
+        "drug_name": "trastuzumab_deruxtecan",
+        "name": "Trastuzumab Deruxtecan (T-DXd)",
+        "class": "Antibody-Drug Conjugate",
+        "mechanism": "HER2-directed Topo I inhibitor payload",
+        "targets": [
+            "HER2"
+        ],
+        "biomarkers_positive": [
+            "HER2_Positive",
+            "HER2_Low"
+        ],
+        "biomarkers_negative": [
+            "ILD_Risk"
+        ],
+        "evidence_tier": "2A",
+        "rationale": "Effective in HER2-expressing solid tumors (DESTINY-PanTumor)."
+    },
+    {
+        "drug_name": "sacituzumab_govitecan",
+        "name": "Sacituzumab Govitecan",
+        "class": "Antibody-Drug Conjugate",
+        "mechanism": "TROP2-directed Topo I inhibitor payload",
+        "targets": [
+            "TROP2"
+        ],
+        "biomarkers_positive": [
+            "TROP2_High"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Activity shown in heavily pretreated ovarian cancer (TROPiCS)."
+    },
+    {
+        "drug_name": "vistusertib",
+        "name": "Vistusertib",
+        "class": "mTOR Inhibitor",
+        "mechanism": "Dual mTORC1/2 inhibition",
+        "targets": [
+            "mTORC1",
+            "mTORC2"
+        ],
+        "biomarkers_positive": [
+            "Clear_Cell",
+            "ARID1A_Mut"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Investigational for Clear Cell Ovarian Cancer (often ARID1A mut)."
+    },
+    {
+        "drug_name": "relacorilant",
+        "name": "Relacorilant",
+        "class": "Glucocorticoid Receptor Antagonist",
+        "mechanism": "Modulates chemotherapy resistance pathways",
+        "targets": [
+            "Glucocorticoid_Receptor"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Shown to improve outcomes with Nab-Paclitaxel in platinum-resistant disease."
+    },
+    {
+        "drug_name": "berzosertib",
+        "name": "Berzosertib",
+        "class": "ATR Inhibitor",
+        "mechanism": "DNA damage response inhibition",
+        "targets": [
+            "ATR"
+        ],
+        "biomarkers_positive": [
+            "High_Replication_Stress",
+            "CCNE1_Amp"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Synergy with gemcitabine in high replication stress tumors."
+    },
+    {
+        "drug_name": "prexasertib",
+        "name": "Prexasertib",
+        "class": "CHK1 Inhibitor",
+        "mechanism": "Cell cycle checkpoint inhibition",
+        "targets": [
+            "CHK1"
+        ],
+        "biomarkers_positive": [
+            "BRCA_Wild_Type",
+            "CCNE1_Amp"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Activity in BRCA-wild type high-grade serous ovarian cancer."
+    },
+    {
+        "drug_name": "navicixizumab",
+        "name": "Navicixizumab",
+        "class": "Bispecific Antibody",
+        "mechanism": "Dual DLL4 and VEGF inhibition",
+        "targets": [
+            "DLL4",
+            "VEGF"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Fast track designation for heavily pretreated ovarian cancer."
+    },
+    {
+        "drug_name": "avapritinib",
+        "name": "Avapritinib",
+        "class": "KIT/PDGFRA Inhibitor",
+        "mechanism": "Selective inhibition of KIT and PDGFRA D842V",
+        "targets": [
+            "KIT",
+            "PDGFRA"
+        ],
+        "biomarkers_positive": [
+            "PDGFRA_D842V"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1B",
+        "rationale": "Standard for PDGFRA D842V mutated GIST, relevant if mutation found in OV."
+    },
+    {
+        "drug_name": "alpelisib",
+        "name": "Alpelisib",
+        "class": "PI3K Inhibitor",
+        "mechanism": "PI3K alpha selective inhibition",
+        "targets": [
+            "PIK3CA"
+        ],
+        "biomarkers_positive": [
+            "PIK3CA_Mut"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2A",
+        "rationale": "Relevant for PIK3CA-mutated clear cell or endometrioid ovarian cancer."
+    },
+    {
+        "drug_name": "carboplatin",
+        "name": "Carboplatin",
+        "class": "Chemotherapy (Platinum)",
+        "mechanism": "DNA cross-linking (alkylating agent)",
+        "targets": [
+            "DNA"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Sensitive",
+            "L1_Naive"
+        ],
+        "biomarkers_negative": [
+            "Platinum_Resistant"
+        ],
+        "evidence_tier": "1A",
+        "rationale": "Standard first-line backbone."
+    },
+    {
+        "drug_name": "cisplatin",
+        "name": "Cisplatin",
+        "class": "Chemotherapy (Platinum)",
+        "mechanism": "DNA cross-linking (alkylating agent)",
+        "targets": [
+            "DNA"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Sensitive"
+        ],
+        "biomarkers_negative": [
+            "Renal_Impairment"
+        ],
+        "evidence_tier": "1A",
+        "rationale": "Alternative platinum for IP therapy or specific regimens."
+    },
+    {
+        "drug_name": "pemetrexed",
+        "name": "Pemetrexed",
+        "class": "Chemotherapy (Antifolate)",
+        "mechanism": "Inhibits thymidylate synthase, DHFR, and GARFT",
+        "targets": [
+            "TS",
+            "DHFR",
+            "GARFT"
+        ],
+        "biomarkers_positive": [
+            "Platinum_Resistant"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Salvage therapy option for recurrent ovarian cancer."
+    },
+    {
+        "drug_name": "atezolizumab",
+        "name": "Atezolizumab",
+        "class": "Checkpoint Inhibitor (PD-L1)",
+        "mechanism": "PD-L1 blockade",
+        "targets": [
+            "PD-L1"
+        ],
+        "biomarkers_positive": [
+            "PD-L1_Positive",
+            "IMagyn050_Context"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Evaluated in combination with bevacizumab (IMagyn050)."
+    },
+    {
+        "drug_name": "durvalumab",
+        "name": "Durvalumab",
+        "class": "Checkpoint Inhibitor (PD-L1)",
+        "mechanism": "PD-L1 blockade",
+        "targets": [
+            "PD-L1"
+        ],
+        "biomarkers_positive": [
+            "DUO-O_Context"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "2B",
+        "rationale": "Evaluated in DUO-O trial with PARPi/Bev."
+    },
+    {
+        "drug_name": "vemurafenib",
+        "name": "Vemurafenib",
+        "class": "BRAF Inhibitor",
+        "mechanism": "Selective BRAF V600E inhibition",
+        "targets": [
+            "BRAF_V600E"
+        ],
+        "biomarkers_positive": [
+            "BRAF_V600E"
+        ],
+        "biomarkers_negative": [],
+        "evidence_tier": "1B",
+        "rationale": "Option for BRAF V600E mutated tumors."
+    }
+]

@@ -98,7 +98,7 @@ def assemble(trial: Dict[str, Any], patient: Dict[str, Any]) -> str:
 | Stage IV epithelial ovarian | Stage {patient['disease']['figo_stage']} {patient['disease']['primary_diagnosis']} | ✅ PASS | None |
 | BRCA wildtype | Germline {patient['biomarkers']['germline_status'].lower()} | ✅ PASS | None |
 | HER2 Status | {patient['biomarkers']['her2_status']} | ⚠️ GATE | HER2 IHC (3-5 days) |
-| HRD Status | {patient['biomarkers']['hrd_status']} | ⚠️ PENDING | MyChoice CDx (7-10 days) |
+| HRD Status | {patient['biomarkers']['hrd_status']} | ⚠️ PENDING | MyChoice CDx |
 | Treatment Line | {patient['treatment']['line']} | ✅ PASS | None |
 | Tissue Available | {patient['eligibility']['tissue_availability']['has_tissue']} | ✅ PASS | None |
 | Performance Status | ECOG {patient['disease']['performance_status']} | ✅ PASS | None |
@@ -270,7 +270,7 @@ def _generate_critical_gates(trial, patient):
             md += f"""### HRD Testing (Priority: {gate_info.get('priority', 'P1')})
 **Status**: {gate_info.get('status', 'PENDING')}  
 **Test**: {gate_info.get('test', 'HRD assay')}  
-**Turnaround**: {gate_info.get('turnaround', '7-10 days')}  
+**Turnaround**: {gate_info.get('turnaround')}  
 **Cost**: {gate_info.get('cost', 'TBD')}  
 **Rationale**: {gate_info.get('rationale', 'HRD status may be required for enrollment')}
 

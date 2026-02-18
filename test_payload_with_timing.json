@@ -1,0 +1,49 @@
+{
+    "simulate_germline": "negative",
+    "simulate_hrd": 42,
+    "simulate_treatment": [
+        "carboplatin",
+        "paclitaxel"
+    ],
+    "gene_toggles": {},
+    "timing_context": {
+        "schema_version": "patient_regimen_feature_table.v1",
+        "patient_id": "TEST_CURL_PATIENT",
+        "disease_type": "ovarian_cancer",
+        "provenance": {
+            "computed_at": "2026-01-31T12:00:00Z",
+            "engine": "timing_chemosensitivity_engine",
+            "ruo_disclaimer": "CURL_TEST_PAYLOAD",
+            "inputs_used": {
+                "source": "precomputed_ca125_features"
+            }
+        },
+        "regimens": [
+            {
+                "regimen_id": "REG_1",
+                "regimen_name": "Carbo/Taxol",
+                "regimen_class": "platinum",
+                "start_date": "2025-01-01",
+                "timing_features": {
+                    "pfi_months": 4.5,
+                    "platinum_sensitivity_category": "platinum_resistant"
+                },
+                "chemosensitivity_features": {
+                    "kelim_ca125": {
+                        "k": 0.05,
+                        "category": "Unfavorable",
+                        "kelim": 0.2,
+                        "modeling_approach": "loglinear",
+                        "time_window_days": 100
+                    },
+                    "ca125_measurements_used": 6
+                },
+                "data_quality": {
+                    "has_regimen_history": true,
+                    "has_ca125_data": true,
+                    "warnings": []
+                }
+            }
+        ]
+    }
+}

@@ -56,8 +56,18 @@ async def detect_restoration(
             baseline_reliability=1.0
         )
 
-    current_deficiency = current_sae.get("dna_repair_capacity", 0.5)
-    baseline_deficiency = baseline_sae.get("dna_repair_capacity", 0.5)
+    # Helper to extract deficiency (handles Schema V1/V2 ambiguity)
+    def _get_deficiency(sae_dict):
+        if "dna_repair_deficiency" in sae_dict:
+            val = sae_dict["dna_repair_deficiency"]
+            if val is not None: return float(val)
+        if "dna_repair_capacity" in sae_dict:
+             val = sae_dict["dna_repair_capacity"]
+             if val is not None: return 1.0 - float(val)
+        return 0.5
+
+    current_deficiency = _get_deficiency(current_sae)
+    baseline_deficiency = _get_deficiency(baseline_sae)
     
     # Calculate Delta (Positive Drop = Restoration/Resistance)
     restoration_delta = baseline_deficiency - current_deficiency
@@ -139,6 +149,40 @@ async def detect_escape(
     - Result: TARGETLOST / ESCAPE
     """
     logger.info("Detecting PATHWAY_ESCAPE (OV)...")
+
+    # Longitudinal escape markers (grounded):
+    # These are observational (ctDNA rise / CA-125 rebound). They are not mechanism-vector escape,
+    # but they are valid early warning signals and are usable for offline ground-truth replay.
+    ctdna_rise_flag = current_sae.get("ctdna_rise_flag")
+    ca125_rebound_flag = current_sae.get("ca125_rebound_flag")
+    if ctdna_rise_flag is True or ca125_rebound_flag is True:
+        # Reliability: baseline quality still matters; use population-baseline penalty when applicable.
+        is_pop_baseline = bool(baseline_sae.get("is_population_average", False))
+        reliability = WEIGHT_POPULATION_BASELINE if is_pop_baseline else WEIGHT_PATIENT_BASELINE
+        # Conservative: this is a warning, not a mechanistic proof.
+        probability = 0.70 if (ctdna_rise_flag is True and ca125_rebound_flag is True) else 0.60
+        confidence = float(0.70 * reliability)
+        rationale = (
+            "Longitudinal escape markers observed: "
+            f"ctDNA_rise_flag={ctdna_rise_flag}, ca125_rebound_flag={ca125_rebound_flag}. "
+            "This is a phenotype-level warning (RUO), independent of mechanism-vector drift."
+        )
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.PATHWAY_ESCAPE,
+            detected=True,
+            probability=float(probability),
+            confidence=float(confidence),
+            rationale=rationale,
+            provenance={
+                "status": "longitudinal_flags",
+                "ctdna_rise_flag": bool(ctdna_rise_flag),
+                "ca125_rebound_flag": bool(ca125_rebound_flag),
+                "baseline_source": "population" if is_pop_baseline else "patient",
+                "note": "Phenotype-level escape warning; does not assert targeted-axis drop",
+            },
+            escaped_pathways=[],
+            baseline_reliability=reliability,
+        )
 
     if not current_sae or not baseline_sae:
         return ResistanceSignalData(
@@ -358,4 +402,368 @@ async def detect_genomic_resistance(
         rationale=" ".join(rationale_parts),
         provenance=provenance,
         baseline_reliability=1.0 # Genomic data is reliable (not dependent on baseline)
+    )
+
+
+async def detect_ca125_kinetics(
+    ca125_history: List[Dict],
+    timing_context: Optional["PatientRegimenFeatureTable"] = None
+) -> ResistanceSignalData:
+    """
+    Detect CA-125 Kinetic Resistance (Signal 3 - Dynamic).
+    
+    Logic:
+    1. ENGINE (Priority): KELIM (K < 0.5 or Unfavorable).
+    2. HEURISTIC (Fallback): Doubling from Nadir or Monotonic Rise.
+    
+    Input: List of {"date": "YYYY-MM-DD" or int, "value": float}
+    """
+    logger.info("Detecting CA125_KINETICS (OV)...")
+    
+    # 1. ENGINE PATH (Priority)
+    if timing_context and timing_context.regimens:
+        # Get most recent regimen with KELIM data
+        # Assuming regimens are chronological or we take the last one
+        last_regimen = timing_context.regimens[-1]
+        kelim = last_regimen.chemosensitivity_features.kelim_ca125
+        
+        if kelim and (kelim.category or kelim.k is not None):
+            detected = False
+            probability = 0.0
+            rationale_parts = []
+            
+            # Logic: Unfavorable or K < 0.1 (Slow/Rising)
+            is_unfavorable = kelim.category == "Unfavorable"
+            k_val = kelim.k if kelim.k is not None else 1.0
+            
+            if is_unfavorable or k_val < 0.1:
+                detected = True
+                probability = 0.85
+                rationale_parts.append(f"Engine-Verified KELIM: {kelim.category or 'Rising/Slow'} (K={k_val}).")
+            else:
+                rationale_parts.append(f"Engine-Verified KELIM: Favorable/Intermediate (K={k_val}).")
+                
+            return ResistanceSignalData(
+                signal_type=ResistanceSignal.CA125_KINETICS,
+                detected=detected,
+                probability=probability,
+                confidence=0.90, # High confidence in Engine
+                rationale=" ".join(rationale_parts),
+                provenance={
+                    "source": "timing_engine_v1",
+                    "kelim": kelim.dict(),
+                    "regimen_id": last_regimen.regimen_id
+                },
+                baseline_reliability=1.0
+            )
+
+    # 2. HEURISTIC FALLBACK
+    if not ca125_history or len(ca125_history) < 2:
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.CA125_KINETICS,
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale="Insufficient CA-125 history (need >= 2 points) and no Engine KELIM.",
+            provenance={"status": "insufficient_data"}
+        )
+        
+    try:
+        # Sort by date (assuming isoformat or comparable)
+        series = sorted(ca125_history, key=lambda x: str(x.get("date", "")))
+        values = [float(x.get("value")) for x in series if x.get("value") is not None]
+    except Exception as e:
+        logger.error(f"Error parsing CA-125 series: {e}")
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.CA125_KINETICS,
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale="Error parsing CA-125 series",
+            provenance={"status": "parse_error"}
+        )
+    
+    if len(values) < 2:
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.CA125_KINETICS,
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale="Insufficient numeric CA-125 values",
+            provenance={"status": "insufficient_values"}
+        )
+
+    current_val = values[-1]
+    nadir = min(values)
+    
+    detected = False
+    probability = 0.0
+    rationale_list = []
+    
+    # Check 1: Progression from Nadir (Rustin Criteria approx)
+    if current_val > 20.0: # Minimum threshold absolute
+        if current_val >= 2.0 * nadir:
+            detected = True
+            probability = 0.95
+            rationale_list.append(f"Doubling from Nadir ({nadir} -> {current_val}).")
+        elif current_val >= 1.5 * nadir:
+            if not detected:
+                probability = 0.40
+                rationale_list.append(f"Rising from Nadir ({nadir} -> {current_val}).")
+            
+    # Check 2: Recent Trend (Last 3 points)
+    if len(values) >= 3:
+        recent = values[-3:]
+        # Monotonic Increase
+        if recent[0] < recent[1] < recent[2]:
+            if not detected: 
+                detected = True
+                probability = max(probability, 0.75)
+                rationale_list.append(f"Consecutive rise ({recent[0]}->{recent[1]}->{recent[2]}).")
+    
+    conf = 0.90 if detected else 0.0
+    
+    final_rationale = " ".join(rationale_list) if rationale_list else f"Stable kinetics (Current: {current_val}, Nadir: {nadir})."
+    
+    return ResistanceSignalData(
+        signal_type=ResistanceSignal.CA125_KINETICS,
+        detected=detected,
+        probability=float(probability),
+        confidence=float(conf),
+        rationale=final_rationale,
+        provenance={
+            "current": current_val,
+            "nadir": nadir,
+            "trend": "rising" if detected else "stable"
+        },
+        baseline_reliability=1.0
+    )
+
+
+async def detect_diamond_features(
+    current_sae: Dict
+) -> ResistanceSignalData:
+    """
+    Detect "Diamond" True SAE Features (Verified Resistance Drivers).
+    checks for high activation of the 9 validated features (27607, etc).
+    
+    Source: SAE_FAILURE_POSTMORTEM.mdc
+    """
+    logger.info("Detecting DIAMOND_SAE_FEATURES...")
+    
+    # We expect `current_sae` to potentially have a 'features' or 'activations' dict 
+    # where keys are string feature indices. 
+    # Or, if it is the raw sparse dict itself.
+    # We will look for a "features" key first, then fallback to the dict itself.
+    
+    features_map = current_sae.get("features", current_sae) # Try nested, then self
+    
+    if not features_map or not isinstance(features_map, dict):
+        # Fallback: maybe it's a list? If so, we need index.
+        # But SAE service usually returns sparse dict {index: value} or dense list.
+        # If dense list:
+        if isinstance(features_map, list):
+            # Convert to dict for O(1) lookup if possible, or just list access
+            pass # Handle below
+        else:
+             return ResistanceSignalData(
+                signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Overloading this or creating new?
+                # Actually, let's stick to GENE_LEVEL or introduce a new SignalType? 
+                # Schema might strictly define SignalType. 
+                # Let's check Schema. Generic "known_resistance_marker"?
+                # For now, we will piggyback on GENURIC_RISK or GENE_LEVEL, 
+                # OR better: The "Diamond" features are conceptually "Mechanism Signals".
+                # Let's use GENE_LEVEL_RESISTANCE type but with "True SAE" mechanism label for now 
+                # to avoid schema breaking, or just check if we can add a type.
+                # Re-using GENE_LEVEL_RESISTANCE since it flows into Driver Alerts.
+                detected=False,
+                probability=0.0,
+                confidence=0.0,
+                rationale="SAE Features unavailable",
+                provenance={"status": "missing_data"}
+            )
+
+    from api.services.resistance_prophet.constants import DIAMOND_SAE_FEATURES
+    
+    detected_diamonds = []
+    max_prob = 0.0
+    
+    for feat_idx, meta in DIAMOND_SAE_FEATURES.items():
+        # Check if feature is present and active (>0)
+        # Handle string/int key mismatch
+        val = 0.0
+        if isinstance(features_map, list):
+             idx = int(feat_idx)
+             if idx < len(features_map):
+                 val = features_map[idx]
+        else:
+             val = features_map.get(feat_idx) or features_map.get(int(feat_idx)) or 0.0
+             
+        if val and val > 0.1: # Threshold for activation
+             # Feature is Active
+             # Probability derived from Effect Size (Cohen's d).
+             # Heuristic: d=0.5 -> prob=0.6, d=1.0 -> prob=0.8
+             d = meta["effect_size"]
+             # Simple sigmoid-like mapping
+             prob = 0.5 + (d * 0.4) # 0.635 -> ~0.75
+             max_prob = max(max_prob, prob)
+             
+             detected_diamonds.append({
+                 "index": feat_idx,
+                 "value": val,
+                 "mechanism": meta["mechanism"],
+                 "rationale": meta["rationale"]
+             })
+             
+    detected = len(detected_diamonds) > 0
+    
+    if detected:
+        descriptions = [f"Feature {d['index']} ({d['mechanism']})" for d in detected_diamonds]
+        rationale = f"True SAE Diamond Signal: Found {len(detected_diamonds)} validated driver(s): {', '.join(descriptions)}."
+    else:
+        rationale = "No Diamond SAE features detected."
+        
+    return ResistanceSignalData(
+        signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Mapping to Driver logic
+        detected=detected,
+        probability=float(min(0.95, max_prob)),
+        confidence=0.90 if detected else 0.0, # High confidence because these are validated
+        rationale=rationale,
+        provenance={
+            "diamond_source": "Phase 2 Postmortem",
+            "active_features": detected_diamonds
+        },
+        baseline_reliability=1.0
+    )
+
+
+async def detect_transcriptomic_risk(
+    current_sae: Dict
+) -> ResistanceSignalData:
+    """
+    Detect Transcriptomic Risk (Layer 1 - Intrinsic).
+    Checks for high expression of validated markers (MFAP4).
+    """
+    logger.info("Detecting TRANSCRIPTOMIC_RISK (OV)...")
+    
+    # Expectation: current_sae has an "expression" key Dict[str, float]
+    expression_data = current_sae.get("expression", {})
+    
+    # If expression data is missing, we check if keys are mixed at root (fallback)
+    # But strictly speaking we prefer "expression" dict to be clean.
+    if not expression_data:
+         # Try logic: check if MFAP4 is in root
+         if "MFAP4" in current_sae:
+             expression_data = current_sae
+    
+    if not expression_data:
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Using GENE_LEVEL but implies RNA
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale="Expression data unavailable",
+            provenance={"status": "missing_expression_data"}
+        )
+
+    from api.services.resistance_prophet.constants import OV_TRANSCRIPTOMIC_MARKERS
+    
+    detected_markers = []
+    max_prob = 0.0
+    
+    for marker, meta in OV_TRANSCRIPTOMIC_MARKERS.items():
+        val = expression_data.get(marker)
+        if val is not None and float(val) >= meta["threshold"]:
+             # Detected
+             # Map AUROC to prob? AUROC 0.763 is strong but not 1.0.
+             # Let's map high expression to High Risk Prob (0.75+)
+             prob = 0.80 # Strong signal
+             max_prob = max(max_prob, prob)
+             
+             detected_markers.append({
+                 "marker": marker,
+                 "value": val,
+                 "mechanism": meta["mechanism"],
+                 "rationale": meta["rationale"]
+             })
+             
+    detected = len(detected_markers) > 0
+    
+    if detected:
+        descriptions = [f"{m['marker']} (Val: {m['value']})" for m in detected_markers]
+        rationale = f"Intrinsic Resistance (Layer 1): Detected {', '.join(descriptions)}. {detected_markers[0]['rationale']}"
+    else:
+        rationale = "No transcriptomic resistance markers detected."
+        
+    return ResistanceSignalData(
+        signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Using GENE_LEVEL for now
+        detected=detected,
+        probability=float(max_prob),
+        confidence=0.85 if detected else 0.0, # High confidence (validated)
+        rationale=rationale,
+        provenance={
+            "source": "GSE63885 Validation",
+            "markers": detected_markers
+        },
+        baseline_reliability=1.0
+    )
+
+
+async def detect_engine_pfi(
+    timing_context: Optional["PatientRegimenFeatureTable"]
+) -> ResistanceSignalData:
+    """
+    Detect Platinum Resistance via Engine PFI (Signal 6 - Drug Class).
+    
+    Logic:
+    PFI < 6 months = Platinum Resistant (High Risk).
+    PFI 6-12 months = Partially Sensitive (Medium Risk).
+    """
+    logger.info("Detecting DRUG_CLASS_RESISTANCE (PFI) via Engine...")
+    
+    if not timing_context or not timing_context.regimens:
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.DRUG_CLASS_RESISTANCE,
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale="Engine timing context unavailable",
+            provenance={"status": "missing_context"}
+        )
+        
+    # Analyze last relevant regimen (Platinum)
+    # Ideally filtering for 'platinum' class, but taking last is safe start
+    target_regimen = timing_context.regimens[-1]
+    pfi = target_regimen.timing_features.pfi_months
+    
+    detected = False
+    probability = 0.0
+    rationale = f"PFI: {pfi} months."
+    
+    if pfi is not None:
+        if pfi < 6.0:
+            detected = True
+            probability = 0.95
+            rationale = f"Platinum Resistant: PFI {pfi:.1f} months (< 6m)."
+        elif pfi < 12.0:
+            # Partially Sensitive - weak signal or Medium Risk (Prophet usually flags High only?)
+            # Let's flag it but with lower probability
+            detected = True 
+            probability = 0.60
+            rationale = f"Partially Platinum Sensitive: PFI {pfi:.1f} months (6-12m)."
+        else:
+            rationale = f"Platinum Sensitive: PFI {pfi:.1f} months (> 12m)."
+            
+    return ResistanceSignalData(
+        signal_type=ResistanceSignal.DRUG_CLASS_RESISTANCE,
+        detected=detected,
+        probability=probability,
+        confidence=0.95, # Verified Engine
+        rationale=rationale,
+        provenance={
+            "source": "timing_engine_v1",
+            "pfi_months": pfi,
+            "regimen_id": target_regimen.regimen_id
+        },
+        baseline_reliability=1.0
     )

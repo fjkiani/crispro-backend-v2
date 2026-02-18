@@ -10,7 +10,14 @@ from typing import Dict, List
 def dict_to_vector(moa_dict: Dict[str, float]) -> List[float]:
     """Convert MoA dict to 7D array in canonical order."""
     order = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
-    return [moa_dict.get(k, moa_dict.get(k.upper(), 0.0)) for k in order]
+    out: List[float] = []
+    for k in order:
+        v = moa_dict.get(k, moa_dict.get(k.upper(), 0.0))
+        try:
+            out.append(float(v))
+        except (TypeError, ValueError):
+            out.append(0.0)
+    return out
 
 
 def l2_normalize(vector: List[float]) -> List[float]:

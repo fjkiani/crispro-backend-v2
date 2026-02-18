@@ -1,26 +1,16 @@
 """
-Resistance Detection Service (SAE Phase 2 - Task 7)
-===================================================
+Resistance Detection Service (SAE Phase 2 - Task 7) - CIC v1
+
 Enhanced resistance detection with 2-of-3 trigger logic and HR restoration patterns.
+UPDATED for Clinical Intelligence Contract v1 (Honest UI).
 
-Policy Source: MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (C7, R2)
+Policy Source: MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (C7, R2) & CIC v1
 Owner: Zo (Lead Commander)
-Date: January 13, 2025
-
-2-of-3 Trigger Rule (Manager's C7):
-Alert resistance if 2 of 3 conditions met:
-1. HRD drop >= 15 points
-2. DNA repair capacity drop >= 0.20
-3. CA-125 inadequate response (on-therapy rise OR <50% drop by cycle 3)
-
-HR Restoration Pattern (Manager's R2):
-Detect resistance IMMEDIATELY (don't wait for radiology):
-- HRD score drop + coherent SAE signal → Immediate alert
-- Switch recommendation triggered (ATR/CHK1 trials)
+Date: February 10, 2026 (CIC v1 Update)
 """
 
 from dataclasses import dataclass, asdict
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Union
 import logging
 from datetime import datetime
 
@@ -37,43 +27,31 @@ HR_RESTORATION_DNA_REPAIR_DROP_MIN = 0.15  # Minimum DNA repair drop
 
 
 @dataclass
+class ResistanceSignal:
+    """CIC v1: Single resistance signal"""
+    name: str # hrd_drop | dna_repair_drop | ca125_inadequate | hr_restoration
+    met: Optional[bool] # True | False | None (missing data)
+    missing_inputs: List[str]
+    details: Dict[str, Any]
+
+@dataclass
 class ResistanceAlert:
     """
-    Resistance alert with 2-of-3 trigger logic and HR restoration pattern.
-    
-    Manager Policy: MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (C7, R2)
+    CIC v1 Matching Schema for Resistance Detection.
     """
-    # Alert Status
-    resistance_detected: bool  # True if 2-of-3 triggers met
-    hr_restoration_suspected: bool  # True if HR restoration pattern detected
-    immediate_alert: bool  # True if should alert NOW (don't wait for radiology)
-    
-    # Triggers
-    triggers_met: List[str]  # List of met triggers (hrd_drop, dna_repair_drop, ca125_inadequate)
-    trigger_count: int  # Number of triggers met (need ≥2 for alert)
-    
-    # Detailed Signals
-    hrd_signal: Dict[str, Any]  # HRD drop details
-    dna_repair_signal: Dict[str, Any]  # DNA repair capacity drop details
-    ca125_signal: Dict[str, Any]  # CA-125 inadequate response details
-    
-    # Recommendations
-    recommended_actions: List[str]  # Clinical actions (order tests, switch therapy)
-    recommended_trials: List[str]  # Trial types to consider (ATR/CHK1, WEE1)
-    
-    # Provenance
-    timestamp: str
+    status: str # "active" | "clear" | "awaiting_baseline"
+    rule: str # "2_of_3_triggers" or "hr_restoration"
+    signals: List[ResistanceSignal]
     provenance: Dict[str, Any]
+    
+    # Legacy fields for backward compatibility/ease of use if needed, 
+    # but the primary contract is above.
+    # We'll stick to the strict contract for the API response.
 
 
 class ResistanceDetectionService:
     """
-    Enhanced resistance detection with SAE integration.
-    
-    Detects resistance patterns IMMEDIATELY (not waiting for radiology):
-    - 2-of-3 trigger rule (HRD drop, DNA repair drop, CA-125 inadequate)
-    - HR restoration pattern (HRD + DNA repair coherent drop)
-    - Immediate alerts and trial switch recommendations
+    Enhanced resistance detection with SAE integration (CIC v1).
     """
     
     def __init__(self):
@@ -81,190 +59,159 @@ class ResistanceDetectionService:
     
     def detect_resistance(
         self,
-        current_hrd: float,
+        current_hrd: Optional[float],
         previous_hrd: Optional[float],
-        current_dna_repair_capacity: float,
+        current_dna_repair_capacity: Optional[float],
         previous_dna_repair_capacity: Optional[float],
         ca125_intelligence: Optional[Dict],
         treatment_on_parp: bool = False
     ) -> ResistanceAlert:
         """
-        Detect resistance with 2-of-3 trigger rule.
-        
-        Manager Policy: MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (C7, R2)
-        
-        Args:
-            current_hrd: Current HRD score (0-100)
-            previous_hrd: Previous HRD score (baseline or last measurement)
-            current_dna_repair_capacity: Current DNA repair capacity (0-1)
-            previous_dna_repair_capacity: Previous DNA repair capacity
-            ca125_intelligence: CA-125 intelligence from ca125_intelligence service
-            treatment_on_parp: True if patient currently on PARP inhibitor
-        
-        Returns:
-            ResistanceAlert with all signals and recommendations
+        Detect resistance with 2-of-3 trigger rule, strictly adhering to honest reporting.
         """
-        triggers_met = []
+        signals: List[ResistanceSignal] = []
         
         # ============================================================
         # TRIGGER 1: HRD Drop >= 15 Points (C7)
         # ============================================================
-        hrd_drop = 0.0
-        hrd_signal = {"triggered": False, "reason": "No baseline HRD available"}
+        hrd_signal = ResistanceSignal(
+            name="hrd_drop",
+            met=None,
+            missing_inputs=[],
+            details={}
+        )
         
-        if previous_hrd is not None:
+        if current_hrd is not None and previous_hrd is not None:
             hrd_drop = previous_hrd - current_hrd
+            is_met = hrd_drop >= RESISTANCE_HRD_DROP_THRESHOLD
+            hrd_signal.met = is_met
+            hrd_signal.details = {
+                "current": current_hrd,
+                "previous": previous_hrd,
+                "diff": hrd_drop,
+                "threshold": RESISTANCE_HRD_DROP_THRESHOLD,
+                "message": f"HRD dropped {hrd_drop:.0f} points" if is_met else "HRD stable"
+            }
+        else:
+            hrd_signal.met = None # Explicitly unknown
+            if current_hrd is None: hrd_signal.missing_inputs.append("current_hrd")
+            if previous_hrd is None: hrd_signal.missing_inputs.append("previous_hrd")
+            hrd_signal.details = {"message": "Requires baseline and current HRD"}
             
-            if hrd_drop >= RESISTANCE_HRD_DROP_THRESHOLD:
-                triggers_met.append("hrd_drop")
-                hrd_signal = {
-                    "triggered": True,
-                    "hrd_previous": previous_hrd,
-                    "hrd_current": current_hrd,
-                    "hrd_drop": hrd_drop,
-                    "threshold": RESISTANCE_HRD_DROP_THRESHOLD,
-                    "reason": f"HRD dropped {hrd_drop:.0f} points (threshold: {RESISTANCE_HRD_DROP_THRESHOLD})"
-                }
-            else:
-                hrd_signal = {
-                    "triggered": False,
-                    "hrd_previous": previous_hrd,
-                    "hrd_current": current_hrd,
-                    "hrd_drop": hrd_drop,
-                    "threshold": RESISTANCE_HRD_DROP_THRESHOLD,
-                    "reason": f"HRD drop {hrd_drop:.0f} below threshold (stable)"
-                }
+        signals.append(hrd_signal)
         
         # ============================================================
         # TRIGGER 2: DNA Repair Capacity Drop >= 0.20 (C7)
         # ============================================================
-        dna_repair_drop = 0.0
-        dna_repair_signal = {"triggered": False, "reason": "No baseline DNA repair capacity available"}
+        dna_signal = ResistanceSignal(
+            name="dna_repair_drop",
+            met=None,
+            missing_inputs=[],
+            details={}
+        )
         
-        if previous_dna_repair_capacity is not None:
-            dna_repair_drop = previous_dna_repair_capacity - current_dna_repair_capacity
+        if current_dna_repair_capacity is not None and previous_dna_repair_capacity is not None:
+            dna_drop = previous_dna_repair_capacity - current_dna_repair_capacity
+            is_met = dna_drop >= RESISTANCE_DNA_REPAIR_DROP_THRESHOLD
+            dna_signal.met = is_met
+            dna_signal.details = {
+                "current": current_dna_repair_capacity,
+                "previous": previous_dna_repair_capacity,
+                "diff": dna_drop,
+                "threshold": RESISTANCE_DNA_REPAIR_DROP_THRESHOLD,
+                "message": f"Repair capacity dropped {dna_drop:.2f}" if is_met else "Repair capacity stable"
+            }
+        else:
+            dna_signal.met = None
+            if current_dna_repair_capacity is None: dna_signal.missing_inputs.append("current_dna_repair")
+            if previous_dna_repair_capacity is None: dna_signal.missing_inputs.append("previous_dna_repair")
+            dna_signal.details = {"message": "Requires baseline and current DNA repair capacity"}
             
-            if dna_repair_drop >= RESISTANCE_DNA_REPAIR_DROP_THRESHOLD:
-                triggers_met.append("dna_repair_drop")
-                dna_repair_signal = {
-                    "triggered": True,
-                    "dna_repair_previous": previous_dna_repair_capacity,
-                    "dna_repair_current": current_dna_repair_capacity,
-                    "dna_repair_drop": dna_repair_drop,
-                    "threshold": RESISTANCE_DNA_REPAIR_DROP_THRESHOLD,
-                    "reason": f"DNA repair capacity dropped {dna_repair_drop:.2f} (threshold: {RESISTANCE_DNA_REPAIR_DROP_THRESHOLD})"
-                }
-            else:
-                dna_repair_signal = {
-                    "triggered": False,
-                    "dna_repair_previous": previous_dna_repair_capacity,
-                    "dna_repair_current": current_dna_repair_capacity,
-                    "dna_repair_drop": dna_repair_drop,
-                    "threshold": RESISTANCE_DNA_REPAIR_DROP_THRESHOLD,
-                    "reason": f"DNA repair drop {dna_repair_drop:.2f} below threshold (stable)"
-                }
+        signals.append(dna_signal)
         
         # ============================================================
         # TRIGGER 3: CA-125 Inadequate Response (C7)
         # ============================================================
-        ca125_signal = {"triggered": False, "reason": "No CA-125 intelligence available"}
+        ca125_signal = ResistanceSignal(
+            name="ca125_inadequate",
+            met=None, 
+            missing_inputs=[], 
+            details={}
+        )
         
         if ca125_intelligence:
+            # Assumes ca125_intelligence structure from service
             resistance_rule = ca125_intelligence.get("resistance_rule", {})
+            is_met = resistance_rule.get("triggered", False)
+            ca125_signal.met = is_met
+            ca125_signal.details = resistance_rule
+        else:
+            ca125_signal.met = None
+            ca125_signal.missing_inputs.append("ca125_series")
+            ca125_signal.details = {"message": "No CA-125 data available"}
             
-            if resistance_rule.get("triggered"):
-                triggers_met.append("ca125_inadequate")
-                ca125_signal = {
-                    "triggered": True,
-                    "reason": "CA-125 inadequate response or on-therapy rise",
-                    "details": resistance_rule
-                }
-            else:
-                ca125_signal = {
-                    "triggered": False,
-                    "reason": "CA-125 response adequate (on track)",
-                    "details": resistance_rule
-                }
+        signals.append(ca125_signal)
         
         # ============================================================
-        # 2-OF-3 RULE (C7)
+        # 2-OF-3 RULE EVALUATION
         # ============================================================
-        trigger_count = len(triggers_met)
-        resistance_detected = trigger_count >= 2
+        met_count = sum(1 for s in signals if s.met is True)
+        unknown_count = sum(1 for s in signals if s.met is None)
         
+        status = "clear"
+        
+        if met_count >= 2:
+            status = "active"
+        elif (met_count + unknown_count) >= 2:
+            # If we have enough unknowns that *could* make it active
+            status = "awaiting_baseline" # or awaiting_data
+        else:
+            status = "clear" # Even if unknowns turned true, wouldn't reach 2 (e.g. 1 true, 0 unknown, 2 false -> wait, 1 true, 0 unknown, 2 false is clear. 1 true, 2 unknown -> awaiting.)
+            
         # ============================================================
-        # HR RESTORATION PATTERN (R2) - IMMEDIATE ALERT
+        # HR RESTORATION CHECK (Immediate Alert)
         # ============================================================
-        hr_restoration_suspected = False
+        # Only check if we have data for HRD and DNA repair
+        hr_restoration_signal = ResistanceSignal(
+            name="hr_restoration",
+            met=False,
+            missing_inputs=[],
+            details={}
+        )
         
         if treatment_on_parp:
-            # HR restoration pattern: HRD drop + DNA repair drop (coherent signal)
-            hr_restoration_suspected = (
-                hrd_drop >= HR_RESTORATION_HRD_DROP_MIN and
-                dna_repair_drop >= HR_RESTORATION_DNA_REPAIR_DROP_MIN
-            )
+            if hrd_signal.met is not None and dna_signal.met is not None:
+                # We have data. Check logic.
+                # Logic: HRD drop > 10 AND DNA drop > 0.15
+                # We need the raw diffs
+                hrd_diff = hrd_signal.details.get("diff", 0)
+                dna_diff = dna_signal.details.get("diff", 0)
+                
+                if hrd_diff >= HR_RESTORATION_HRD_DROP_MIN and dna_diff >= HR_RESTORATION_DNA_REPAIR_DROP_MIN:
+                    hr_restoration_signal.met = True
+                    hr_restoration_signal.details = {
+                        "message": "Coherent drop in HRD and Repair Capacity suggesting functional restoration",
+                        "action": "Immediate Alert"
+                    }
+                    status = "active" # Override status
         
-        # Immediate alert if HR restoration (don't wait for radiology)
-        immediate_alert = hr_restoration_suspected or resistance_detected
-        
-        # ============================================================
-        # RECOMMENDATIONS (R2)
-        # ============================================================
-        recommended_actions = []
-        recommended_trials = []
-        
-        if resistance_detected or hr_restoration_suspected:
-            # IMMEDIATE ACTIONS
-            recommended_actions.append("🚨 ALERT ONCOLOGIST IMMEDIATELY - Resistance suspected")
-            recommended_actions.append("📋 Order updated HRD test (confirm HR restoration)")
-            recommended_actions.append("📋 Order ctDNA panel (check for reversion mutations)")
-            
-            if hr_restoration_suspected:
-                recommended_actions.append("⚠️ HR RESTORATION SUSPECTED - Consider switching from PARP")
-            
-            # TRIAL RECOMMENDATIONS
-            recommended_trials.append("ATR inhibitor trials (Ceralasertib, Elimusertib)")
-            recommended_trials.append("ATR + PARP combination trials")
-            recommended_trials.append("CHK1 inhibitor trials (if ATR contraindicated)")
-            recommended_trials.append("WEE1 inhibitor trials (Adavosertib)")
-            
-            if treatment_on_parp:
-                recommended_actions.append("⚠️ SWITCH STRATEGY - Current PARP therapy may be failing")
+        signals.append(hr_restoration_signal)
         
         # ============================================================
-        # PROVENANCE
+        # CONSTRUCT ALERT
         # ============================================================
-        provenance = {
-            "detection_method": "2-of-3 trigger rule + HR restoration pattern",
-            "manager_policy": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (C7, R2)",
-            "thresholds": {
-                "hrd_drop": RESISTANCE_HRD_DROP_THRESHOLD,
-                "dna_repair_drop": RESISTANCE_DNA_REPAIR_DROP_THRESHOLD,
-                "ca125_drop_cycle3": RESISTANCE_CA125_DROP_CYCLE3_THRESHOLD,
-                "hr_restoration_hrd_min": HR_RESTORATION_HRD_DROP_MIN,
-                "hr_restoration_dna_repair_min": HR_RESTORATION_DNA_REPAIR_DROP_MIN
-            },
-            "triggers_evaluated": ["hrd_drop", "dna_repair_drop", "ca125_inadequate"],
-            "triggers_met": triggers_met,
-            "trigger_count": trigger_count,
-            "resistance_logic": "2-of-3 triggers OR HR restoration pattern"
-        }
         
         return ResistanceAlert(
-            resistance_detected=resistance_detected,
-            hr_restoration_suspected=hr_restoration_suspected,
-            immediate_alert=immediate_alert,
-            triggers_met=triggers_met,
-            trigger_count=trigger_count,
-            hrd_signal=hrd_signal,
-            dna_repair_signal=dna_repair_signal,
-            ca125_signal=ca125_signal,
-            recommended_actions=recommended_actions,
-            recommended_trials=recommended_trials,
-            timestamp=datetime.now().isoformat(),
-            provenance=provenance
+            status=status,
+            rule="2_of_3" if not hr_restoration_signal.met else "hr_restoration_pattern",
+            signals=signals,
+            provenance={
+                "policy": "Manager C7 + CIC v1",
+                "timestamp": datetime.now().isoformat(),
+                "met_count": met_count,
+                "unknown_count": unknown_count
+            }
         )
-
 
 # Singleton instance
 _resistance_detection_service = None
@@ -278,17 +225,16 @@ def get_resistance_detection_service() -> ResistanceDetectionService:
 
 
 def detect_resistance(
-    current_hrd: float,
+    current_hrd: Optional[float],
     previous_hrd: Optional[float],
-    current_dna_repair_capacity: float,
+    current_dna_repair_capacity: Optional[float],
     previous_dna_repair_capacity: Optional[float],
     ca125_intelligence: Optional[Dict],
     treatment_on_parp: bool = False
 ) -> Dict[str, Any]:
     """
     Convenience function for resistance detection.
-    
-    Returns dict representation of ResistanceAlert.
+    Returns dict adhering to CIC v1 schema.
     """
     service = get_resistance_detection_service()
     alert = service.detect_resistance(
@@ -301,3 +247,39 @@ def detect_resistance(
     )
     return asdict(alert)
 
+if __name__ == "__main__":
+    # SELF-TEST: Verify CIC v1 logic
+    print("[INFO] Running CIC v1 Self-Test for Resistance Detection Service")
+    service = ResistanceDetectionService()
+
+    # Test Case 1: Missing Baseline (Awaiting NGS)
+    print("\n--- Test Case 1: Missing Baseline ---")
+    alert_1 = service.detect_resistance(
+        current_hrd=45.0,
+        previous_hrd=None,
+        current_dna_repair_capacity=0.3,
+        previous_dna_repair_capacity=None,
+        treatment_on_parp=True,
+        ca125_intelligence=None
+    )
+    print(f"Status: {alert_1.status}")
+    # print(f"Signals: {[s.name for s in alert_1.signals if s.met is None]}")
+    assert alert_1.status == 'awaiting_baseline', "Should be awaiting_baseline"
+    
+    # Test Case 2: HR Restoration (Critical)
+    print("\n--- Test Case 2: HR Restoration ---")
+    alert_2 = service.detect_resistance(
+        current_hrd=10.0, # Low = HR Proficient
+        previous_hrd=65.0, # High = HR Deficient
+        treatment_on_parp=True,
+        current_dna_repair_capacity=0.2, # Low (Simulating Drop per existing logic)
+        previous_dna_repair_capacity=0.8, # High
+        ca125_intelligence=None
+    )
+    print(f"Status: {alert_2.status}")
+    hr_signal = next(s for s in alert_2.signals if s.name == 'hr_restoration')
+    print(f"HR Restoration Met: {hr_signal.met}")
+    assert hr_signal.met is True, "HR Restoration should be detected"
+    assert alert_2.status == 'active', "Should be active alert"
+
+    print("\n✅ CIC v1 Resistance Logic Verified")

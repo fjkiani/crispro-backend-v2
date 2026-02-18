@@ -12,7 +12,7 @@ This module is RUO and designed for benchmarking stability.
 from typing import Any, Dict, List
 
 
-HOTSPOT_GENES = {"TP53", "BRAF", "KRAS", "NRAS"}
+HOTSPOT_GENES = {"TP53", "BRAF", "KRAS", "NRAS", "BRCA1", "BRCA2"}
 
 
 def aggregate_pathways(seq_scores: List[Dict[str, Any]]) -> Dict[str, float]:
@@ -54,10 +54,6 @@ def aggregate_pathways(seq_scores: List[Dict[str, Any]]) -> Dict[str, float]:
             if not isinstance(weight, (int, float)):
                 continue
 
-            # Conservative DDR missense gating:
-            # If variant is missense + low raw disruption, do not treat it as DDR-disrupting.
-            if pathway == "ddr" and "missense" in consequence and raw < 0.02:
-                continue
 
             pathway_totals[pathway] = pathway_totals.get(pathway, 0.0) + (signal * float(weight))
             pathway_counts[pathway] = pathway_counts.get(pathway, 0) + 1

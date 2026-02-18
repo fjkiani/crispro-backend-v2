@@ -11,46 +11,80 @@ Each component: 0.0 - 1.0
 - Eligibility: probability of meeting trial criteria (normalized)
 - PGx Safety: inverted toxicity risk (1.0 = safe, 0.0 = contraindicated)
 
+Manager-approved (current) formula:
+- (0.4 × Mechanism Fit) + (0.3 × Eligibility) + (0.15 × PGx Safety) + (0.15 × Resistance Risk)
+- Resistance Risk is optional and requires `patient_profile.sae_features`.
+
 Research Use Only - Not for Clinical Decision Making
 
 Owner: Zo (Lead Agent)
 Created: January 2026
 """
 
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, field, asdict
 from typing import Dict, List, Optional, Any, Tuple
+import asyncio
 import logging
 import math
 
 logger = logging.getLogger(__name__)
 
+# Phase 5: Modular Scoring Gates
+from .scoring.gates.base import GateStatus, GateSeverity
+from .scoring.gates.standard_gates import RecruitingGate, AgeGate, DiseaseGate, LocationGate
+from .scoring.gates.biomarker_gates import FOLR1Gate, PlatinumGate, HRDGate, MMRGate
+
 # Manager-Approved Score Weights
-MECHANISM_FIT_WEIGHT = 0.5   # Tumor-drug pathway alignment
+MECHANISM_FIT_WEIGHT = 0.4   # Tumor-drug pathway alignment
 ELIGIBILITY_WEIGHT = 0.3     # Traditional criteria
-PGX_SAFETY_WEIGHT = 0.2      # Dosing tolerability
+PGX_SAFETY_WEIGHT = 0.15     # Dosing tolerability
+RESISTANCE_RISK_WEIGHT = 0.15 # Time-to-resistance outcome
 
 # Thresholds
 CONTRAINDICATION_THRESHOLD = 0.1  # PGx adjustment ≤ 0.1 = contraindicated
 
 
+# --- PHASE 4: AUDITABLE RANKING CONFIG ---
+MARS_RULES_VERSION = "v1.0.0-phase4"
+TAGS_SCHEMA_VERSION = "v1.0.0"
+SCORING_ENGINE_VERSION = "v2.1.0-honest-ranking"
+
+@dataclass
+class RankingTrace:
+    """Auditable trace of why a trial received its score."""
+    trial_id: str
+    patient_profile_used: Dict[str, Any]
+    gate_results: List[Dict[str, Any]]
+    score_components: List[float]
+    pre_gate_score: float
+    post_gate_score: float
+    final_score: float
+    hard_fail: bool
+    hard_fail_reasons: List[str]
+    version_hashes: Dict[str, str]
+
 @dataclass
 class HolisticScoreResult:
     """Unified Patient-Trial-Dose Feasibility Score"""
     
-    # Final score
-    holistic_score: float  # 0.0 - 1.0
+    # Final score used for ranking (post-gate)
+    holistic_score: float  # 0.0 - 1.0 (Strict Post-Gate)
+    
+    # Pre-gate score (model view)
+    pre_gate_score: float
     
     # Component scores
     mechanism_fit_score: float   # 0.0 - 1.0
     eligibility_score: float     # 0.0 - 1.0
     pgx_safety_score: float      # 0.0 - 1.0
+    resistance_risk_score: float # 0.0 - 1.0
     
     # Component weights (for transparency)
     weights: Dict[str, float]
     
     # Detailed breakdown
     mechanism_alignment: Dict[str, float]  # Per-pathway alignment
-    eligibility_breakdown: List[str]       # Which criteria met/failed
+    eligibility_breakdown: List[str]       # Human-readable gate messages (for UI/audit)
     pgx_details: Dict[str, Any]            # Pharmacogene details
     
     # Interpretation
@@ -60,6 +94,12 @@ class HolisticScoreResult:
     
     # Provenance
     provenance: Dict[str, Any]
+
+    # Optional structured gate outputs (keep defaults at end for dataclass ordering)
+    eligibility_gate_results: Optional[List[Dict[str, Any]]] = None
+    
+    # Phase 4 Auditability (optional)
+    ranking_trace: Optional[RankingTrace] = None
     
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -76,6 +116,26 @@ class HolisticScoreService:
     def __init__(self):
         self._mechanism_ranker = None
         self._pgx_service = None
+        self._resistance_service = None
+        
+        # Initialize Eligibility Gates (Phase 5)
+        self.gates = [
+            RecruitingGate(),
+            DiseaseGate(),
+            AgeGate(),
+            LocationGate(),
+            FOLR1Gate(),
+            PlatinumGate(),
+            HRDGate(),
+            MMRGate()
+        ]
+    
+    def _get_resistance_service(self):
+        """Lazy load resistance prophet service."""
+        if self._resistance_service is None:
+            from api.services.resistance_prophet_service import get_resistance_prophet_service
+            self._resistance_service = get_resistance_prophet_service()
+        return self._resistance_service
     
     def _get_mechanism_ranker(self):
         """Lazy load mechanism fit ranker."""
@@ -90,6 +150,66 @@ class HolisticScoreService:
             from api.services.pgx_screening_service import get_pgx_screening_service
             self._pgx_service = get_pgx_screening_service()
         return self._pgx_service
+    
+    async def _compute_resistance_risk(
+        self,
+        patient_profile: Dict[str, Any],
+        drug: Optional[str],
+        trial: Dict[str, Any]
+    ) -> Tuple[float, Dict[str, Any]]:
+        """
+        Compute resistance risk score using Resistance Prophet.
+        Returns (score 0.0-1.0, details). 1.0 = Low Risk, 0.0 = High Risk.
+        
+        Formula: Score = 1.0 - Probability(Resistance)
+        """
+        sae_features = patient_profile.get("sae_features")
+        
+        # Fallback if no SAE features (can't predict)
+        if not sae_features:
+            # Neutral score: don't reward missing data.
+            return 0.5, {"risk_level": "UNKNOWN", "reason": "No SAE features provided"}
+        
+        try:
+            service = self._get_resistance_service()
+            
+            # Infer drug class (simple mapping or pass drug name)
+            # Prophet V2 handles "PARP" vs "Platinum" strings well
+            # Try to get drug from trial if not provided
+            if not drug:
+                interventions = trial.get("interventions", [])
+                for intervention in interventions:
+                    if isinstance(intervention, dict):
+                        drug_names = intervention.get("drug_names", []) or intervention.get("drugs", [])
+                        if drug_names:
+                            drug = drug_names[0] if isinstance(drug_names, list) else drug_names
+                            break
+            
+            drug_class = "PARP_inhibitor" if drug and "olaparib" in drug.lower() else (drug or "unknown")
+            
+            prediction = await service.predict_resistance(
+                patient_id=patient_profile.get("patient_id", "ANON"),
+                disease_type=patient_profile.get("disease", "ovarian"),
+                current_sae_features=sae_features,
+                baseline_sae_features=None, # Not available in simple scoring
+                treatment_history=[], 
+                current_drug_class=drug_class,
+                mutations=patient_profile.get("mutations")
+            )
+            
+            # Normalize Probability to Score (1.0 = Good)
+            # Prophet returns probability of RESISTANCE (Bad)
+            resistance_prob = prediction.get("probability", 0.0)
+            risk_level = prediction.get("risk_level", "LOW")
+            
+            # Score = 1.0 - resistance_prob
+            score = max(0.0, min(1.0, 1.0 - resistance_prob))
+            return round(score, 3), {"risk_level": risk_level, "probability": resistance_prob, "drug_class": drug_class}
+            
+        except Exception as e:
+            logger.warning(f"Resistance prediction failed: {e}")
+            # Neutral score on error to avoid inflating ranks.
+            return 0.5, {"risk_level": "ERROR", "error": str(e)}
     
     async def compute_holistic_score(
         self,
@@ -134,53 +254,136 @@ class HolisticScoreService:
             mechanism_fit_score = 0.5  # Default if no mechanism vector
             caveats.append("Mechanism vector not available - using default 0.5")
         
-        # 2. Compute Eligibility Score (0.3 weight)
-        eligibility_score, eligibility_breakdown = self._compute_eligibility(
+        # 2. Compute Eligibility with Detailed Gates (Phase 4c)
+        eligibility_score, gate_results = self._compute_eligibility(
             patient_profile, trial
         )
         
-        # 3. Compute PGx Safety Score (0.2 weight)
+        # 3. Compute PGx Safety Score (0.15 weight)
         pgx_safety_score, pgx_details = await self._compute_pgx_safety(
             pharmacogenes, drug, trial
         )
         if pgx_details.get("contraindicated"):
             caveats.append(f"CONTRAINDICATED: {pgx_details.get('reason')}")
         
-        # 4. Compute Holistic Score
-        holistic_score = (
+        # 4. Compute Resistance Risk (0.15 weight)
+        resistance_risk_score, resistance_details = await self._compute_resistance_risk(
+            patient_profile, drug, trial
+        )
+        if resistance_details.get("risk_level") == "HIGH":
+            caveats.append("High risk of early resistance detected")
+        
+        # 5. Compute PRE-GATE Holistic Score
+        pre_gate_score = (
             MECHANISM_FIT_WEIGHT * mechanism_fit_score +
             ELIGIBILITY_WEIGHT * eligibility_score +
-            PGX_SAFETY_WEIGHT * pgx_safety_score
+            PGX_SAFETY_WEIGHT * pgx_safety_score +
+            RESISTANCE_RISK_WEIGHT * resistance_risk_score
         )
         
-        # 5. Generate Interpretation
+        # 6. Apply Hard Gates (Strict Scoring Contract)
+        hard_fails = [g for g in gate_results if g["severity"] == "HARD" and g["status"] == "FAIL"]
+        
+        if hard_fails:
+            post_gate_score = 0.0
+            is_hard_fail = True
+            hard_fail_reasons = [f"{g['gate']} gate failed" for g in hard_fails]
+        else:
+            post_gate_score = pre_gate_score
+            is_hard_fail = False
+            hard_fail_reasons = []
+
+        # 7. Generate Interpretation
         interpretation, recommendation = self._interpret_score(
-            holistic_score, mechanism_fit_score, eligibility_score, 
-            pgx_safety_score, pgx_details, trial
+            post_gate_score, mechanism_fit_score, eligibility_score, 
+            pgx_safety_score, pgx_details, IsHardFail=is_hard_fail, trial=trial
+        )
+
+        # 8. Construct Eligibility Breakdown from Source of Truth
+        eligibility_breakdown = []
+        for g in gate_results:
+            status = str(g.get("status") or "").upper()
+            if status == "SKIP":
+                continue
+            if status == "PASS":
+                icon = "✅"
+            elif status == "FAIL":
+                icon = "⛔"
+            elif status in {"WARN"}:
+                icon = "⚠️"
+            else:
+                icon = "ℹ️"
+            # Use specific message if available, else generic
+            eligibility_breakdown.append(f"{icon} {g.get('message', g['gate'])}")
+        
+        if is_hard_fail:
+             eligibility_breakdown.append("⛔ HARD CRITERIA FAILED")
+
+        patient_biomarkers = patient_profile.get("biomarkers", {})
+        
+        # High-level components for audit trace
+        score_components = [
+            mechanism_fit_score,
+            eligibility_score,
+            pgx_safety_score,
+            resistance_risk_score
+        ]
+
+        # 9. Create RankingTrace (Phase 4c Strict)
+        trace = RankingTrace(
+            trial_id=trial.get("nct_id", "UNKNOWN"),
+            patient_profile_used={
+                "disease": patient_profile.get("disease"),
+                "biomarkers": patient_biomarkers,
+                "germline_status": patient_profile.get("germline_status"),
+                "location": patient_profile.get("location_state")
+            },
+            gate_results=gate_results,
+            score_components=score_components,
+            pre_gate_score=round(pre_gate_score, 3),
+            post_gate_score=round(post_gate_score, 3),
+            final_score=round(post_gate_score, 3), # Kept for back-compat if needed, else redundant
+            hard_fail=is_hard_fail,
+            hard_fail_reasons=hard_fail_reasons,
+            version_hashes={
+                "mars_rules": MARS_RULES_VERSION,
+                "tags_schema": TAGS_SCHEMA_VERSION,
+                "scoring_engine": SCORING_ENGINE_VERSION
+            }
         )
         
         return HolisticScoreResult(
-            holistic_score=round(holistic_score, 3),
+            holistic_score=round(post_gate_score, 3), # STRICT: Always 0.0 if fail
+            pre_gate_score=round(pre_gate_score, 3),
             mechanism_fit_score=round(mechanism_fit_score, 3),
             eligibility_score=round(eligibility_score, 3),
             pgx_safety_score=round(pgx_safety_score, 3),
+            resistance_risk_score=round(resistance_risk_score, 3),
             weights={
+                # Canonical keys (backend)
                 "mechanism_fit": MECHANISM_FIT_WEIGHT,
                 "eligibility": ELIGIBILITY_WEIGHT,
-                "pgx_safety": PGX_SAFETY_WEIGHT
+                "pgx_safety": PGX_SAFETY_WEIGHT,
+                "resistance_risk": RESISTANCE_RISK_WEIGHT,
+                # UI-friendly aliases (frontend expects these in some places)
+                "mechanism": MECHANISM_FIT_WEIGHT,
+                "pgx": PGX_SAFETY_WEIGHT,
+                "resistance": RESISTANCE_RISK_WEIGHT,
             },
             mechanism_alignment=mechanism_alignment,
             eligibility_breakdown=eligibility_breakdown,
+            eligibility_gate_results=gate_results,
             pgx_details=pgx_details,
             interpretation=interpretation,
             recommendation=recommendation,
             caveats=caveats,
             provenance={
                 "service": "HolisticScoreService",
-                "version": "1.0",
-                "formula": "0.5×mechanism + 0.3×eligibility + 0.2×pgx_safety",
+                "version": "1.2",
+                "formula": "Strict Hard Gates -> 0.0",
                 "ruo": "Research Use Only"
-            }
+            },
+            ranking_trace=trace
         )
     
     def _dict_to_vector(self, moa_dict: Dict[str, float]) -> List[float]:
@@ -247,105 +450,35 @@ class HolisticScoreService:
         self,
         patient_profile: Dict[str, Any],
         trial: Dict[str, Any]
-    ) -> Tuple[float, List[str]]:
+    ) -> Tuple[float, List[Dict[str, Any]]]:
         """
-        Compute eligibility score from hard/soft criteria.
-        
-        Returns normalized 0-1 score and breakdown of criteria.
+        Compute eligibility score using initialized Gates.
+        Returns: (score, gate_results)
         """
-        breakdown = []
+        gate_results = []
         score_components = []
         
-        # 1. Recruiting status (HARD GATE)
-        status = trial.get("overall_status", "").upper()
-        if "RECRUITING" in status or "ACTIVE" in status:
-            breakdown.append("✅ Recruiting/Active")
-            score_components.append(1.0)
-        else:
-            breakdown.append("❌ Not recruiting")
-            score_components.append(0.0)  # Hard fail
-        
-        # 2. Disease match
-        patient_disease = str(patient_profile.get("disease", "")).lower()
-        trial_conditions = [str(c).lower() for c in trial.get("conditions", [])]
-        
-        if any(patient_disease in c or c in patient_disease for c in trial_conditions):
-            breakdown.append("✅ Disease match")
-            score_components.append(1.0)
-        elif trial_conditions:
-            breakdown.append("⚠️ Disease match uncertain")
-            score_components.append(0.5)
-        else:
-            breakdown.append("⚠️ No conditions listed")
-            score_components.append(0.7)
-        
-        # 3. Age eligibility
-        patient_age = patient_profile.get("age")
-        min_age_str = trial.get("minimum_age", "")
-        max_age_str = trial.get("maximum_age", "")
-        
-        if patient_age:
-            try:
-                min_age = int(min_age_str.replace("Years", "").replace("years", "").strip()) if min_age_str else 0
-                max_age = int(max_age_str.replace("Years", "").replace("years", "").strip()) if max_age_str else 120
-                
-                if min_age <= patient_age <= max_age:
-                    breakdown.append(f"✅ Age eligible ({patient_age} in {min_age}-{max_age})")
-                    score_components.append(1.0)
-                else:
-                    breakdown.append(f"❌ Age ineligible ({patient_age} not in {min_age}-{max_age})")
-                    score_components.append(0.0)  # Hard fail
-            except (ValueError, TypeError):
-                breakdown.append("⚠️ Age criteria unclear")
-                score_components.append(0.7)
-        else:
-            breakdown.append("⚠️ Patient age not provided")
-            score_components.append(0.7)
-        
-        # 4. Location match (if patient has location)
-        patient_location = patient_profile.get("location", {})
-        trial_locations = trial.get("locations", [])
-        
-        if patient_location and trial_locations:
-            patient_state = patient_location.get("state", "").upper()
-            trial_states = [loc.get("state", "").upper() for loc in trial_locations if isinstance(loc, dict)]
+        hard_fail = False
+        for gate in self.gates:
+            result = gate.evaluate(patient_profile, trial)
+            gate_results.append(result.to_dict())
             
-            if patient_state in trial_states:
-                breakdown.append(f"✅ Location match ({patient_state})")
-                score_components.append(1.0)
-            else:
-                breakdown.append(f"⚠️ Location distant (patient: {patient_state})")
-                score_components.append(0.5)
+            # Check for immediate hard fail
+            if result.severity == GateSeverity.HARD and result.status == GateStatus.FAIL:
+                hard_fail = True
+
+            # Only include score if not SKIPPED
+            if result.status != GateStatus.SKIP:
+                score_components.append(result.score)
         
-        # 5. Biomarker requirements
-        patient_mutations = [m.get("gene", "").upper() for m in patient_profile.get("mutations", [])]
-        biomarker_reqs = trial.get("biomarker_requirements", [])
-        
-        if biomarker_reqs:
-            matched = sum(1 for req in biomarker_reqs if req.upper() in patient_mutations)
-            bio_score = matched / len(biomarker_reqs)
-            
-            if bio_score >= 0.8:
-                breakdown.append(f"✅ Biomarkers match ({matched}/{len(biomarker_reqs)})")
-            elif bio_score >= 0.5:
-                breakdown.append(f"⚠️ Partial biomarker match ({matched}/{len(biomarker_reqs)})")
-            else:
-                breakdown.append(f"❌ Biomarker mismatch ({matched}/{len(biomarker_reqs)})")
-            score_components.append(bio_score)
-        
-        # Calculate weighted average
-        if score_components:
-            # Check for hard fails (any 0.0 makes overall 0.0)
-            if 0.0 in score_components:
-                final_score = 0.0
-                breakdown.append("⛔ HARD CRITERIA FAILED")
-            else:
-                final_score = sum(score_components) / len(score_components)
+        if hard_fail:
+            final_score = 0.0
+        elif score_components:
+             final_score = sum(score_components) / len(score_components)
         else:
             final_score = 0.5
-            breakdown.append("⚠️ Insufficient data for eligibility assessment")
         
-        return round(final_score, 3), breakdown
+        return round(final_score, 3), gate_results
     
     async def _compute_pgx_safety(
         self,
@@ -454,7 +587,8 @@ class HolisticScoreService:
         eligibility: float,
         pgx_safety: float,
         pgx_details: Dict[str, Any],
-        trial: Dict[str, Any]
+        trial: Dict[str, Any],
+        IsHardFail: bool = False
     ) -> Tuple[str, str]:
         """Generate interpretation and recommendation."""
         
@@ -527,47 +661,64 @@ class HolisticScoreService:
         
         Returns ranked list by holistic score (descending).
         """
-        results = []
+        results: List[Dict[str, Any]] = []
+        # Parallelize scoring
+        tasks = []
         
         for trial in trials:
-            try:
-                # Extract drug from trial for PGx screening
-                drug = None
-                interventions = trial.get("interventions", [])
-                for intervention in interventions:
-                    if isinstance(intervention, dict):
-                        drug_names = intervention.get("drug_names", []) or intervention.get("drugs", [])
-                        if drug_names:
-                            drug = drug_names[0] if isinstance(drug_names, list) else drug_names
-                            break
-                
-                result = await self.compute_holistic_score(
+            # Extract drug from trial for PGx screening
+            drug = None
+            interventions = trial.get("interventions", [])
+            for intervention in interventions:
+                if isinstance(intervention, dict):
+                    drug_names = intervention.get("drug_names", []) or intervention.get("drugs", [])
+                    if drug_names:
+                        drug = drug_names[0] if isinstance(drug_names, list) else drug_names
+                        break
+            
+            tasks.append(
+                self.compute_holistic_score(
                     patient_profile=patient_profile,
                     trial=trial,
                     pharmacogenes=pharmacogenes,
                     drug=drug
                 )
-                
-                results.append({
-                    "nct_id": trial.get("nct_id", trial.get("nctId")),
-                    "title": trial.get("title", trial.get("brief_title")),
-                    "holistic_score": result.holistic_score,
-                    "mechanism_fit_score": result.mechanism_fit_score,
-                    "eligibility_score": result.eligibility_score,
-                    "pgx_safety_score": result.pgx_safety_score,
-                    "interpretation": result.interpretation,
-                    "recommendation": result.recommendation,
-                    "caveats": result.caveats
-                })
+            )
+        
+        # Run all scoring tasks concurrently
+        score_results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        for i, result in enumerate(score_results):
+            trial = trials[i]
             
-            except Exception as e:
-                logger.error(f"Failed to score trial {trial.get('nct_id')}: {e}")
+            if isinstance(result, Exception):
+                logger.error(f"Failed to score trial {trial.get('nct_id')}: {result}")
                 results.append({
                     "nct_id": trial.get("nct_id", trial.get("nctId")),
                     "title": trial.get("title", trial.get("brief_title")),
                     "holistic_score": 0.0,
-                    "error": str(e)
+                    "error": str(result)
                 })
+                continue
+                
+            results.append({
+                "nct_id": trial.get("nct_id", trial.get("nctId")),
+                "title": trial.get("title", trial.get("brief_title")),
+                "holistic_score": result.holistic_score,
+                "mechanism_fit_score": result.mechanism_fit_score,
+                "eligibility_score": result.eligibility_score,
+                "pgx_safety_score": result.pgx_safety_score,
+                "resistance_risk_score": result.resistance_risk_score,
+                "interpretation": result.interpretation,
+                "recommendation": result.recommendation,
+                "caveats": result.caveats,
+                # Optional breakdowns (when available) to support deterministic UIs
+                "eligibility_breakdown": getattr(result, "eligibility_breakdown", None),
+                "pgx_details": getattr(result, "pgx_details", None),
+                "mechanism_alignment": getattr(result, "mechanism_alignment", None),
+                # Phase 4 Auditability
+                "ranking_trace": asdict(result.ranking_trace) if result.ranking_trace else None,
+            })
         
         # Sort by holistic score (descending)
         results.sort(key=lambda x: x.get("holistic_score", 0), reverse=True)

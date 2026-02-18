@@ -189,7 +189,11 @@ class HolisticScoreService:
                     "pgx_safety_score": result.pgx_safety_score,
                     "interpretation": result.interpretation,
                     "recommendation": result.recommendation,
-                    "caveats": result.caveats
+                    "caveats": result.caveats,
+                    # Expose breakdowns so upstream services can build deterministic UI checklists
+                    "eligibility_breakdown": result.eligibility_breakdown,
+                    "pgx_details": result.pgx_details,
+                    "mechanism_alignment": result.mechanism_alignment,
                 })
             
             except Exception as e:

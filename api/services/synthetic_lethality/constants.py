@@ -97,10 +97,7 @@ SYNTHETIC_LETHALITY_MAP = {
     'HR': [
         {'pathway_id': 'PARP', 'name': 'PARP-mediated Repair', 'drugs': ['Olaparib', 'Niraparib', 'Rucaparib']}
     ],
-    'BER': [
-        {'pathway_id': 'HR', 'name': 'Homologous Recombination', 'drugs': ['Olaparib', 'Niraparib']},
-        {'pathway_id': 'PARP', 'name': 'PARP-mediated Repair', 'drugs': ['Olaparib', 'Niraparib']}
-    ],
+
     'CHECKPOINT': [
         {'pathway_id': 'ATR', 'name': 'ATR/CHK1 Pathway', 'drugs': ['Ceralasertib', 'Berzosertib']},
         {'pathway_id': 'WEE1', 'name': 'WEE1 Checkpoint', 'drugs': ['Adavosertib']}
@@ -117,18 +114,24 @@ DRUG_CATALOG = {
         'class': 'PARP_inhibitor',
         'target_genes': ['PARP1', 'PARP2'],
         'pathways': ['PARP', 'HR'],
-        'mechanism': 'PARP inhibition → synthetic lethality with HR-deficient cells',
+        # Keep mechanism strictly MoA (avoid clinical generalizations in this field).
+        'mechanism': 'PARP1/2 inhibition (DNA damage response modulation)',
+        'clinical_context': 'Clinical benefit is most defensibly gated by HRD/HRR deficiency and clinical phenotype (e.g., platinum sensitivity).',
         'indications': ['ovarian_cancer', 'breast_cancer', 'prostate_cancer', 'pancreatic_cancer'],
-        'fda_approved': True
+        'fda_approved': True,
+        'approval_status': 'FDA_APPROVED'
     },
     'niraparib': {
         'name': 'Niraparib',
         'class': 'PARP_inhibitor',
         'target_genes': ['PARP1', 'PARP2'],
         'pathways': ['PARP', 'HR'],
-        'mechanism': 'PARP inhibition (effective regardless of BRCA status in maintenance)',
+        # Keep mechanism strictly MoA; move any broad clinical claims to clinical_context.
+        'mechanism': 'PARP1/2 inhibition (DNA damage response modulation)',
+        'clinical_context': 'Maintenance-setting efficacy claims depend on trial-defined populations and HRD/phenotype; do not infer “regardless of BRCA status” from mechanism alone.',
         'indications': ['ovarian_cancer'],
-        'fda_approved': True
+        'fda_approved': True,
+        'approval_status': 'FDA_APPROVED'
     },
     'rucaparib': {
         'name': 'Rucaparib',
@@ -137,7 +140,8 @@ DRUG_CATALOG = {
         'pathways': ['PARP', 'HR'],
         'mechanism': 'Pan-PARP inhibition',
         'indications': ['ovarian_cancer', 'prostate_cancer'],
-        'fda_approved': True
+        'fda_approved': True,
+        'approval_status': 'FDA_APPROVED'
     },
     'ceralasertib': {
         'name': 'Ceralasertib',
@@ -146,7 +150,9 @@ DRUG_CATALOG = {
         'pathways': ['ATR', 'CHECKPOINT'],
         'mechanism': 'ATR inhibition → replication stress → cell death',
         'indications': ['ovarian_cancer', 'lung_cancer'],
-        'fda_approved': False
+        # Investigational: not FDA-approved for any disease.
+        'fda_approved': False,
+        'approval_status': 'INVESTIGATIONAL'
     },
     'adavosertib': {
         'name': 'Adavosertib',
@@ -155,7 +161,9 @@ DRUG_CATALOG = {
         'pathways': ['WEE1', 'CHECKPOINT'],
         'mechanism': 'WEE1 inhibition → G2/M checkpoint abrogation',
         'indications': ['ovarian_cancer'],
-        'fda_approved': False
+        # Investigational: not FDA-approved for any disease.
+        'fda_approved': False,
+        'approval_status': 'INVESTIGATIONAL'
     },
     'pembrolizumab': {
         'name': 'Pembrolizumab',
@@ -164,7 +172,8 @@ DRUG_CATALOG = {
         'pathways': ['IO'],
         'mechanism': 'PD-1 blockade → T cell activation',
         'indications': ['melanoma', 'lung_cancer', 'msi_high'],
-        'fda_approved': True
+        'fda_approved': True,
+        'approval_status': 'FDA_APPROVED'
     }
 }
 

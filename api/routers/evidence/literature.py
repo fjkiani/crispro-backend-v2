@@ -167,13 +167,9 @@ async def evidence_literature(request: Dict[str, Any]):
             try:
                 from pubmed_llm_agent_enhanced import run_enhanced_pubmed_search  # type: ignore
             except Exception as e:
-                # Fallback to empty results if enhanced agent unavailable
-                return {
-                    "top_results": [],
-                    "pubmed_query": f"{gene} {hgvs_p} {disease}".strip(),
-                    "agent_fallback": True,
-                    "agent_error": str(e)[:100]
-                }
+                run_enhanced_pubmed_search = None
+                # Check 1: Import failed, proceed to fallback logic below instead of returning
+
 
             # Build variant info for enhanced agent
             variant_info = {
@@ -183,22 +179,28 @@ async def evidence_literature(request: Dict[str, Any]):
                 'variant_info': f"{gene} {hgvs_p}"
             }
 
-            # Run enhanced search in a worker thread to avoid nested event loop conflicts
-            loop = asyncio.get_running_loop()
-            result = await loop.run_in_executor(
-                None,
-                lambda: run_enhanced_pubmed_search(
-                    variant_info=variant_info,
-                    max_results=max_results,
-                    time_window=time_window,
-                    disease_context=disease,
-                    include_abstracts=include_abstracts,
-                    llm_model=os.getenv("LIT_LLM_MODEL", "gemini-2.5-pro"),
-                    pubmed_email=os.getenv("NCBI_EMAIL"),
-                    pubmed_api_key=os.getenv("NCBI_API_KEY"),
-                    llm_api_key=os.getenv("GEMINI_API_KEY"),
-                )
-            )
+            # Run enhanced search in a worker thread ONLY if imported successfully
+            if run_enhanced_pubmed_search:
+                try:
+                    loop = asyncio.get_running_loop()
+                    result = await loop.run_in_executor(
+                        None,
+                        lambda: run_enhanced_pubmed_search(
+                            variant_info=variant_info,
+                            max_results=max_results,
+                            time_window=time_window,
+                            disease_context=disease,
+                            include_abstracts=include_abstracts,
+                            llm_model=os.getenv("LIT_LLM_MODEL", "gemini-2.5-pro"),
+                            pubmed_email=os.getenv("NCBI_EMAIL"),
+                            pubmed_api_key=os.getenv("NCBI_API_KEY"),
+                            llm_api_key=os.getenv("GEMINI_API_KEY"),
+                        )
+                    )
+                except Exception as ex:
+                    result = {"agent_fallback": True, "agent_error": str(ex)[:100]}
+            else:
+                result = {"agent_fallback": True, "agent_error": "Import failed (module missing)"}
 
             # Shape top results, optionally include abstracts (robust to agent schema)
             raw_list = (

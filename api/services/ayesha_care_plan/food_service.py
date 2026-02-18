@@ -116,7 +116,105 @@ class AyeshaFoodService:
                 
         except Exception as e:
             logger.error(f"Supplement recommendations call failed: {str(e)}")
+    async def get_mechanism_derived_foods(
+        self,
+        client: httpx.AsyncClient,
+        wiwfm_results: Dict[str, Any],
+        disease_context: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Derive food recommendations from drug mechanisms (WIWFM results).
+        Ported from legacy ayesha_orchestrator.py.
+        """
+        if not wiwfm_results or "drugs" not in wiwfm_results:
             return None
+
+        # 1. Extract targets from top drugs
+        top_drugs = sorted(
+            wiwfm_results.get("drugs", []),
+            key=lambda x: x.get("efficacy_score", 0.0),
+            reverse=True
+        )[:3]
+
+        mechanism_to_food = {
+            "dna_repair": ["dna_repair_support", "antioxidant"],
+            "parp_inhibition": ["dna_repair_support", "folate"],
+            "angiogenesis": ["anti_angiogenic", "omega3"],
+            "immunotherapy": ["immune_modulation", "vitamin_d"],
+            "proteasome": ["anti_inflammatory", "curcumin"],
+            "inflammation": ["anti_inflammatory", "omega3", "curcumin"],
+            "oxidative_stress": ["antioxidant", "nac", "green_tea"]
+        }
+        
+        food_targets = []
+        for drug in top_drugs:
+            moa = str(drug.get("moa", "") or "").lower()
+            rationale = str(drug.get("rationale", "") or "").lower()
+            
+            for mech, paths in mechanism_to_food.items():
+                if mech in moa or mech in rationale:
+                    food_targets.extend(paths)
+        
+        food_targets = list(set(food_targets))
+        if not food_targets:
+            return None
+
+        # 2. Map targets to specific compounds
+        target_to_compound = {
+            "dna_repair_support": ["Vitamin D", "Folate"],
+            "antioxidant": ["NAC", "Green Tea"],
+            "anti_inflammatory": ["Omega-3", "Curcumin"],
+            "immune_modulation": ["Vitamin D", "Omega-3"],
+            "anti_angiogenic": ["Green Tea", "Curcumin"],
+            "dna_repair": ["Vitamin D", "Folate"],
+            "folate": ["Folate", "Vitamin D"]
+        }
+        
+        compounds_to_check = []
+        for target in food_targets:
+            t_lower = target.lower()
+            for key, compounds in target_to_compound.items():
+                if key.lower() in t_lower or t_lower in key.lower():
+                    compounds_to_check.extend(compounds)
+        
+        # Deduplicate
+        seen = set()
+        compounds_to_check = [x for x in compounds_to_check if not (x in seen or seen.add(x))]
+
+        # 3. Validate each compound
+        results = []
+        for compound in compounds_to_check[:5]: # Cap at 5
+             # Reuse existing validation logic but simpler
+            try:
+                payload = {
+                    "compound": compound,
+                    "disease": disease_context.get("type", "ovarian_cancer_hgs"),
+                    "variants": disease_context.get("variants", [])
+                }
+                response = await client.post(
+                    f"{self.api_base}/api/hypothesis/validate_food_dynamic",
+                    json=payload,
+                    timeout=10.0 # Faster timeout for batch
+                )
+                if response.status_code == 200:
+                    data = response.json()
+                    if data.get("overall_score", 0.0) > 0.4: # Only efficient ones
+                        results.append(data)
+            except Exception as e:
+                logger.warning(f"Failed to validate derived food {compound}: {e}")
+                continue
+        
+        if not results:
+             return None
+             
+        # Sort by score
+        results.sort(key=lambda x: x.get("overall_score", 0.0), reverse=True)
+        return {
+            "source": "drug_mechanism_derived",
+            "targets": food_targets,
+            "foods": results
+        }
+
 
 
 def get_ayesha_food_service(api_base: Optional[str] = None) -> AyeshaFoodService:

@@ -175,8 +175,9 @@ async def test_full_pipeline():
     )
     
     # Run biomarker agent first (dependency)
-    state = await orchestrator._run_biomarker_agent(state)
-    assert state.biomarker_profile is not None
+    biomarker_profile = await orchestrator._run_biomarker_agent(state)
+    assert biomarker_profile is not None
+    state.biomarker_profile = biomarker_profile
     
     # Run synthetic lethality agent
     state = await orchestrator._run_synthetic_lethality_phase(state)

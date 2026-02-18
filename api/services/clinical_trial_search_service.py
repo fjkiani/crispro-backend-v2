@@ -32,8 +32,8 @@ DB + Google embeddings.
             self.llm_provider = get_llm_provider()
             logger.info(f"✅ ClinicalTrialSearchService using LLM provider: {self.llm_provider.__class__.__name__}")
         except Exception as e:
-            raise ValueError(f"LLM provider initialization failed: {e}. "
-                           "Please set COHERE_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in environment.")
+            logger.warning(f"⚠️ LLM provider initialization failed: {e}. Running in RESTRICTED mode (no semantic search).")
+            self.llm_provider = None
 
         # Collection name for clinical trials (matching Agent 1 seeding)
         # Note: Check environment for collection name, default to clinical_trials_eligibility
@@ -51,6 +51,10 @@ DB + Google embeddings.
         Truncate embeddings to match collection schema.
         """
         try:
+            if not self.llm_provider:
+                logger.warning("⚠️ No LLM provider available for embedding. Returning zero vector.")
+                return [0.0] * 768
+
             # Use await since embed() is async and we're in an async context
             embedding = await self.llm_provider.embed(
                 text=text,

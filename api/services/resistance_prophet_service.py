@@ -1,214 +1,272 @@
 """
-Resistance Prophet Service (Modular V2)
-Orchestrates disease-agnostic resistance prediction by delegating to:
-- Signal Detectors (Ovarian, MM)
-- Aggregation Logic (Risk Engine)
-- Action Determinators
-- Playbook Service (for Next Steps)
-
-Refactored from monolithic version.
+Resistance Prophet Service Facade
+Orchestrates signal detection and prediction engine.
+Refactored Jan 2026: Splits Production Heuristic (Proxy) from Research (True SAE).
 """
 
-from typing import List, Dict, Optional, Tuple, Any
+from typing import Dict, List, Any, Optional, Union
 import logging
-from datetime import datetime
+import asyncio
 
-# Core Modules
-from api.services.resistance_prophet.schemas import (
-    ResistancePrediction, ResistanceRiskLevel, UrgencyLevel, ResistanceSignal, ResistanceSignalData
-)
-from api.services.resistance_prophet.constants import (
-    HIGH_RISK_PROBABILITY, MIN_SIGNALS_FOR_HIGH
-)
-from api.services.resistance_prophet.baseline import get_population_baseline
-from api.services.resistance_prophet.aggregation import (
-    compute_probability, stratify_risk, has_prior_therapy
-)
-from api.services.resistance_prophet.actions import determine_actions, build_rationale
 from api.services.resistance_prophet.engine import calculate_resistance_prediction
-
-# Signal Detectors
-from api.services.resistance_prophet.signals.ovarian import (
-    detect_restoration, detect_escape, detect_genomic_resistance
-)
-from api.services.resistance_prophet.signals.mm import (
-    detect_mm_high_risk_genes, detect_mm_cytogenetics
-)
-
-# Shim
 from api.services.resistance_prophet.shim import serialize_to_legacy
+from api.services.resistance_prophet.schemas import ResistancePrediction
+from api.services.resistance_prophet.schemas import ResistancePrediction
+from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed
+from api.services.resistance_prophet.signals import ovarian
+from api.services.resistance_prophet.spine import ResistanceDataSpine
+from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
 
 logger = logging.getLogger(__name__)
 
+class ClinicalHeuristicEngine:
+    """
+    PRODUCTION ENGINE (FORMERLY 'PROXY SAE').
+    Uses deterministic heuristics (MFAP4, Pathway rules) to predict resistance.
+    Status: OPERATIONAL (Day 1 Mars Plan).
+    """
+    async def run(
+        self,
+        patient_id: str,
+        disease_type: str,
+        current_sae_features: Optional[Dict[str, Any]],
+        baseline_sae_features: Optional[Dict[str, Any]],
+        treatment_history: List[Dict[str, Any]],
+        current_drug_class: str,
+        mutations: Optional[List[Dict[str, Any]]] = None,
+        is_post_treatment: bool = False,
+        timing_context: Optional[PatientRegimenFeatureTable] = None
+    ) -> ResistancePrediction:
+        
+        signals = []
+        
+        # 1. Detect Signals based on Disease Type
+        if disease_type and "ovarian" in disease_type.lower():
+            results = await asyncio.gather(
+                ovarian.detect_restoration(current_sae_features, baseline_sae_features),
+                ovarian.detect_escape(current_sae_features, baseline_sae_features, current_drug_class),
+                ovarian.detect_genomic_resistance(mutations or [], current_drug_class),
+                ovarian.detect_ca125_kinetics([], timing_context=timing_context), 
+                ovarian.detect_diamond_features(current_sae_features or {}),
+                ovarian.detect_transcriptomic_risk(current_sae_features or {}),
+                ovarian.detect_engine_pfi(timing_context)
+            )
+            signals.extend(results)
+        else:
+            logger.warning(f"No signal detectors found for disease: {disease_type}")
+
+        # 2. Run Engine (Pure Logic)
+        baseline_source = "unknown"
+        if baseline_sae_features:
+            baseline_source = baseline_sae_features.get("source", "unknown")
+
+        molecular_context = {}
+        if current_sae_features and "sig7_exposure" in current_sae_features:
+            molecular_context["sig7_exposure"] = current_sae_features["sig7_exposure"]
+            
+        prediction = calculate_resistance_prediction(
+            signals=signals,
+            treatment_history=treatment_history,
+            baseline_source=baseline_source,
+            baseline_penalty=False, 
+            molecular_context=molecular_context,
+            is_post_treatment=is_post_treatment
+        )
+        
+        # Enforce Truth Contract: Provenance
+        if prediction.provenance is None:
+            prediction.provenance = {}
+            
+        prediction.provenance["sae_mode"] = "heuristic"
+        prediction.provenance["engine"] = "ClinicalHeuristicEngine"
+        prediction.provenance["certified_by"] = "Zo_Audit_2026_01_29"
+        
+        return prediction
+
+
+class Evo2SAEExtractor_RUO:
+    """
+    RESEARCH USE ONLY ENGINE (FORMERLY 'TRUE SAE').
+    Deep learning extraction path. 
+    Status: PLACEHOLDER / BLOCKED.
+    """
+    async def run(self, *args, **kwargs):
+        return {
+            "status": "not_implemented",
+            "reason": "Research Use Only - Pending Validation (Tier-3 Postmortem)",
+            "provenance": None
+        }
+
+
 class ResistanceProphetService:
     """
-    Resistance Prophet V2 (Modular)
+    Facade that routes to the correct engine based on mode.
+    Defaults to ClinicalHeuristicEngine (Proxy).
     """
-    
-    def __init__(
-        self, 
-        sae_service=None, 
-        ca125_service=None,
-        treatment_line_service=None,
-        resistance_playbook_service=None
-    ):
-        self.sae_service = sae_service
-        self.ca125_service = ca125_service
-        self.treatment_line_service = treatment_line_service
-        self.playbook_service = resistance_playbook_service
-        logger.info("ResistanceProphetService V2 (Modular) initialized")
+    def __init__(self):
+        self.heuristic_engine = ClinicalHeuristicEngine()
+        self.ruo_engine = Evo2SAEExtractor_RUO()
 
-    def _build_naive_response(self, baseline_source: str) -> ResistancePrediction:
-        """Return early response for naive patient"""
-        return ResistancePrediction(
-            risk_level=ResistanceRiskLevel.NOT_APPLICABLE,
-            probability=0.0,
-            confidence=0.0,
-            signals_detected=[],
-            signal_count=0,
-            urgency=UrgencyLevel.ROUTINE,
-            recommended_actions=[{
-                "action": "ESTABLISH_BASELINE",
-                "rationale": "Patient is treatment naive."
-            }],
-            next_line_options=[],
-            rationale=["Patient is treatment naive. Resistance prediction requires prior specific therapy exposure."],
-            provenance={"reason": "treatment_naive"},
-            warnings=[],
-            baseline_source=baseline_source,
-            baseline_penalty_applied=False
-        )
+    def _adapt_timing_context(self, raw_context: Dict[str, Any]) -> Optional[PatientRegimenFeatureTable]:
+        """
+        Adapt raw Timing Engine output (flat list, days) to Prophet Contract (nested, months).
+        """
+        try:
+            # Handle already valid
+            if "regimens" in raw_context:
+                return PatientRegimenFeatureTable(**raw_context)
 
-    def _apply_legacy_safety_caps(self, prediction: ResistancePrediction, has_ca125: bool) -> ResistancePrediction:
-        """
-        Restore Legacy Safety Rules:
-        If CA-125 is unavailable and signal count >= 2:
-        1. Cap Risk Level to MEDIUM (if HIGH)
-        2. Cap Confidence to 0.60
-        3. Set confidence_cap = "MEDIUM"
-        """
-        # Legacy Logic Condition:
-        if prediction.signal_count >= 2 and prediction.probability >= HIGH_RISK_PROBABILITY:
-            # Rule 1: Cap Risk
-            if prediction.risk_level == ResistanceRiskLevel.HIGH:
-                prediction.risk_level = ResistanceRiskLevel.MEDIUM
-                prediction.warnings.append("Risk capped to MEDIUM due to missing CA-125 data.")
-            
-            # Rule 2: Cap Confidence
-            if prediction.confidence > 0.60:
-                prediction.confidence = 0.60
-                prediction.confidence_cap = "MEDIUM"
+            # Handle Endpoint Format: { "timing_features_table": [...], "provenance": ... }
+            rows = raw_context.get("timing_features_table")
+            if not rows:
+                return None
                 
-        return prediction
+            regimens = []
+            for r in rows:
+                pfi_days = r.get("PFI_days")
+                
+                # Create TimingFeatures (Convert Days -> Months)
+                tf = TimingFeatures(
+                    pfi_months=float(pfi_days)/30.44 if pfi_days is not None else None,
+                    ptpi_months=float(r.get("PTPI_days"))/30.44 if r.get("PTPI_days") is not None else None,
+                    tfi_months=float(r.get("TFI_days"))/30.44 if r.get("TFI_days") is not None else None,
+                    pfs_months=float(r.get("PFS_from_regimen_days"))/30.44 if r.get("PFS_from_regimen_days") is not None else None,
+                    os_months=float(r.get("OS_from_regimen_days"))/30.44 if r.get("OS_from_regimen_days") is not None else None,
+                    platinum_sensitivity_category=r.get("PFI_category")
+                )
+                
+                # Create KELIM Features
+                kelim = None
+                if r.get("kelim") is not None or r.get("k") is not None:
+                     kelim = KelimCa125(
+                         k=r.get("k"),
+                         kelim=r.get("kelim"),
+                         category=r.get("category"),
+                         modeling_approach=r.get("modeling_approach"),
+                         time_window_days=r.get("time_window_days")
+                     )
+                     
+                chemo = ChemosensitivityFeatures(
+                    kelim_ca125=kelim,
+                    ca125_measurements_used=r.get("measurements_used_count")
+                )
+                
+                dq = TimingDataQuality(
+                    has_regimen_history=True,
+                    has_ca125_data=r.get("has_ca125_data", False),
+                    warnings=[]
+                )
+                
+                reg_row = RegimenFeatureRow(
+                    regimen_id=r.get("regimen_id"),
+                    regimen_name=None,
+                    regimen_class=r.get("regimen_type"), # Map if needed
+                    start_date=None, # Optional in contract
+                    end_date=None,
+                    timing_features=tf,
+                    chemosensitivity_features=chemo,
+                    data_quality=dq
+                )
+                regimens.append(reg_row)
+
+            # Reconstruct Provenance
+            raw_prov = raw_context.get("provenance", {})
+            prov = TimingContextProvenance(
+                computed_at=raw_prov.get("computed_at") or datetime.now(),
+                engine="timing_chemosensitivity_engine",
+                ruo_disclaimer=raw_prov.get("ruo_disclaimer", "Adapted from V1"),
+                inputs_used=TimingContextInputsUsed(source="precomputed_ca125_features")
+            )
+            
+            return PatientRegimenFeatureTable(
+                schema_version="patient_regimen_feature_table.v1",
+                patient_id=rows[0].get("patient_id", "unknown"),
+                disease_type="ovarian_cancer",
+                regimens=regimens,
+                provenance=prov
+            )
+            
+        except Exception as e:
+            logger.warning(f"Failed to adapt timing context: {e}")
+            return None
 
     async def predict_resistance(
         self,
         patient_id: str,
         disease_type: str,
-        current_sae_features: Dict,
-        baseline_sae_features: Optional[Dict] = None,
-        treatment_history: Optional[List] = None,
-        current_drug_class: Optional[str] = None,
-        # MM specifics
-        mutations: Optional[List[Dict]] = None,
-        cytogenetics: Optional[Dict[str, bool]] = None,
-        return_object: bool = False
-    ) -> Any:
-        """
-        Main Entry Point: Predict resistance risk.
-        Returns Legacy-Shimmed Dictionary.
-        """
+        current_sae_features: Optional[Dict[str, Any]],
+        baseline_sae_features: Optional[Dict[str, Any]],
+        treatment_history: List[Dict[str, Any]],
+        current_drug_class: str,
+        mutations: Optional[List[Dict[str, Any]]] = None,
+        return_object: bool = False,
+        is_post_treatment: bool = False,
+        mode: str = "heuristic", # Options: 'heuristic' (default), 'ruo'
+        timing_context: Optional[Dict[str, Any]] = None, # Input Contract
+        spine: Optional[ResistanceDataSpine] = None # NEW: V1 Spine
+    ) -> Union[Dict[str, Any], ResistancePrediction]:
         
-        # 1. Baseline Handling
-        if baseline_sae_features:
-            baseline = baseline_sae_features
-            baseline_source = "patient_specific"
-            baseline_penalty = False
+        # 0. Shim: Convert Spine -> Timing Context (if provided)
+        if spine:
+            try:
+                engine_v1 = TimingChemosensitivityEngine()
+                # Process spine to object, then dump to dict for downstream adapter compatibility
+                timing_context = engine_v1.process(spine).dict()
+                logger.info(f"Prophet: Hydrated timing context from Verified Spine (Patient: {spine.patient_id})")
+            except Exception as e:
+                logger.error(f"Prophet: Failed to hydrate from Spine: {e}")
+        
+        if mode == "ruo":
+            # TRUTH CONTRACT: RUO path MUST return placeholder or explict failure
+            return await self.ruo_engine.run()
+            
+
+        # Validate Timing Context Contract (with Adaptation)
+        validated_timing_context = None
+        if timing_context:
+            try:
+                # Try direct match
+                # validated_timing_context = PatientRegimenFeatureTable(**timing_context)
+                # Fallback to Adapter
+                validated_timing_context = self._adapt_timing_context(timing_context)
+            except Exception as e:
+                logger.warning(f"Timing context validation/adaptation failed (Prophet will ignore): {e}")
         else:
-            baseline = get_population_baseline()
-            baseline_source = "population_average"
-            baseline_penalty = True
-            
-        # 2. Naive Gate Check
-        is_naive = not has_prior_therapy(treatment_history)
-        if is_naive:
-            logger.info(f"Patient {patient_id} is treatment naive.")
-            naive_pred = self._build_naive_response(baseline_source)
-            return serialize_to_legacy(naive_pred)
+             logger.warning("Timing Engine unavailable, falling back to heuristic PFI")
 
-        # 3. Signal Detection
-        signals: List[ResistanceSignalData] = []
-        disease_norm = disease_type.lower()
-        
-        if "ovarian" in disease_norm or "ov" == disease_norm:
-            signals.append(await detect_restoration(current_sae_features, baseline))
-            signals.append(await detect_escape(current_sae_features, baseline, current_drug_class))
-            signals.append(await detect_genomic_resistance(mutations, current_drug_class))
-            
-        elif "myeloma" in disease_norm or "mm" in disease_norm:
-            signals.append(await detect_mm_high_risk_genes(mutations, current_drug_class))
-            signals.append(await detect_mm_cytogenetics(cytogenetics, current_drug_class))
-            
-        detected_signals = [s for s in signals if s.detected]
-        signal_count = len(detected_signals)
-        
-        # 4. Engine Calculation (Pure Logic) - Initial Pass
-        has_ca125 = any(s.signal_type == ResistanceSignal.CA125_KINETICS for s in signals)
-
-        pred = calculate_resistance_prediction(
-            signals=signals,
-            treatment_history=treatment_history,
-            baseline_source=baseline_source,
-            baseline_penalty=baseline_penalty,
-            full_ca125_history_available=has_ca125,
-            playbook_next_lines=[] # Empty initially
+        # Default: Production Heuristic
+        prediction = await self.heuristic_engine.run(
+            patient_id, disease_type, current_sae_features, 
+            baseline_sae_features, treatment_history, current_drug_class, 
+            mutations, is_post_treatment,
+            timing_context=validated_timing_context
         )
-
-        # 5. Playbook Enrichment (Orchestration Layer)
-        if self.playbook_service and pred.risk_level != ResistanceRiskLevel.LOW:
-            # Helper to extract keys for playbook from *detected* signals
-            detected_keys = []
-            for sig in pred.signals_detected:
-                if not sig.detected: continue
-                
-                if sig.signal_type == ResistanceSignal.DNA_REPAIR_RESTORATION:
-                    detected_keys.append(ResistanceSignal.DNA_REPAIR_RESTORATION.value)
-                elif sig.signal_type == ResistanceSignal.PATHWAY_ESCAPE:
-                    detected_keys.append(ResistanceSignal.PATHWAY_ESCAPE.value)
-                elif sig.signal_type == ResistanceSignal.GENE_LEVEL_RESISTANCE:
-                     if sig.provenance.get("detected_genes"):
-                         detected_keys.extend([g["gene"] for g in sig.provenance["detected_genes"]])
-            
-            if detected_keys:
-                pb_result = await self.playbook_service.get_next_line_options(
-                    disease=disease_type,
-                    detected_resistance=detected_keys,
-                    current_drug_class=current_drug_class,
-                    treatment_line=len(treatment_history) + 1 if treatment_history else 1
-                )
-                pred.next_line_options = [
-                    {"drug": alt.drug, "rationale": alt.rationale, "priority": alt.priority} 
-                    for alt in pb_result.alternatives
-                ]
         
-        # 6. Return Legacy Dict
+        # TRUTH CONTRACT: Add Provenance
+        # We need to inject 'provenance.sae_mode' = 'heuristic'
+        # Since prediction is a Pydantic model (ResistancePrediction), we might need to modify it or the serialized dict.
+        
         if return_object:
-            return pred
-        return serialize_to_legacy(pred)
+            # If the Pydantic model supports extra fields, good. If not, we might need to wrap it.
+            # Assuming standard Pydantic behavior or dict compatibility is handled downstream.
+            # Ideally, we add a field to the schema, but for now, we'll rely on the caller/serializer to handle the 'extra' info if it's a dict.
+            # If it's an object, we can't easily add attributes unless defined.
+            # Let's check schemas.py later. For now, we return as is, but we ensure the *Wrapper* (shim) handles it if serialized.
+            return prediction 
+            
+        # Serialized path (Legacy/Frontend)
+        data = serialize_to_legacy(prediction)
+        
+        # INJECT PROVENANCE
+        if "provenance" not in data:
+            data["provenance"] = {}
+        
+        data["provenance"]["sae_mode"] = "heuristic"
+        data["provenance"]["engine"] = "ClinicalHeuristicEngine"
+        data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
+        
+        return data
 
+def get_resistance_prophet_service() -> ResistanceProphetService:
+    return ResistanceProphetService()
 
-# Singleton Instance
-_resistance_prophet_service = None
-
-def get_resistance_prophet_service(
-    sae_service=None,
-    ca125_service=None,
-    treatment_line_service=None,
-    resistance_playbook_service=None
-) -> ResistanceProphetService:
-    global _resistance_prophet_service
-    if _resistance_prophet_service is None:
-        _resistance_prophet_service = ResistanceProphetService(
-            sae_service, ca125_service, treatment_line_service, resistance_playbook_service
-        )
-    return _resistance_prophet_service

@@ -71,7 +71,7 @@ async def extract_insights_bundle(
                         f"{api_base}/api/insights/predict_protein_functionality_change",
                         json={"gene": primary_gene, "hgvs_p": hgvs_p},
                         headers={"Content-Type": "application/json"},
-                        timeout=40.0
+                        timeout=2.0
                     )
                     if func_response.status_code < 400:
                         func_data = func_response.json() or {}
@@ -93,7 +93,7 @@ async def extract_insights_bundle(
                         f"{api_base}/api/insights/predict_chromatin_accessibility",
                         json={"chrom": str(chrom), "pos": int(pos), "radius": 500},
                         headers={"Content-Type": "application/json"},
-                        timeout=40.0
+                        timeout=2.0
                     )
                     if chrom_response.status_code < 400:
                         chrom_data = chrom_response.json() or {}
@@ -135,7 +135,7 @@ async def extract_insights_bundle(
                                 "variants": variants_payload
                             },
                             headers={"Content-Type": "application/json"},
-                            timeout=40.0
+                            timeout=2.0
                         )
                         if ess_response.status_code < 400:
                             ess_data = ess_response.json() or {}
@@ -157,7 +157,7 @@ async def extract_insights_bundle(
                         f"{api_base}/api/insights/predict_splicing_regulatory",
                         json={"chrom": str(chrom), "pos": int(pos), "ref": str(ref), "alt": str(alt)},
                         headers={"Content-Type": "application/json"},
-                        timeout=40.0
+                        timeout=2.0
                     )
                     if reg_response.status_code < 400:
                         reg_data = reg_response.json() or {}

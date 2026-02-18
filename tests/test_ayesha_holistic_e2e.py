@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-async def test_ayesha_holistic_e2e():
+async def _run_ayesha_holistic_e2e():
     print("🧬 AYESHA END-TO-END HOLISTIC SCORE TEST")
     print("=" * 60)
     
@@ -138,9 +138,28 @@ async def test_ayesha_holistic_e2e():
     
     print("\n" + "=" * 60)
     print("✅ E2E TEST COMPLETE")
-    
     return results
 
 
+def test_ayesha_holistic_e2e():
+    """
+    Pytest-friendly wrapper.
+
+    This repo does not require pytest-asyncio, so we drive the async E2E
+    coroutine via asyncio.run() and assert on a few critical properties.
+    """
+    results = asyncio.run(_run_ayesha_holistic_e2e())
+
+    assert isinstance(results, list)
+    assert len(results) >= 3
+
+    ddr_trial = next((r for r in results if r.get("nct_id") == "NCT04284969"), None)
+    mapk_trial = next((r for r in results if r.get("nct_id") == "NCT-MAPK-001"), None)
+    assert ddr_trial is not None
+    assert mapk_trial is not None
+    assert ddr_trial["mechanism_fit_score"] > mapk_trial["mechanism_fit_score"]
+    assert ddr_trial["holistic_score"] > mapk_trial["holistic_score"]
+
+
 if __name__ == "__main__":
-    results = asyncio.run(test_ayesha_holistic_e2e())
+    results = asyncio.run(_run_ayesha_holistic_e2e())

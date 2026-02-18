@@ -26,10 +26,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/ayesha", tags=["ayesha"])
 
 
+from typing import Dict, Any
+from datetime import datetime
+
+# --- CACHING LAYER ---
+from api.services.persistent_cache import persistent_cache
+# (CarePlanCache removed - using global persistent_cache)
+
 @router.post("/complete_care_v2", response_model=CompleteCareV2Response)
 async def get_complete_care_v2(request: CompleteCareV2Request):
+
     """
     Get complete care plan v2 for AK.
+    CACHED (15m TTL).
+
     
     Orchestrates all care plan components:
     - Clinical trials (frontline, NYC metro, transparent reasoning)
@@ -43,15 +53,29 @@ async def get_complete_care_v2(request: CompleteCareV2Request):
     This is for Co-Pilot conversational interface.
     NOT a demo. Real clinical decision support.
     
-    Args:
+    Arguments:
         request: Complete care request with Ayesha's profile
     
     Returns:
         Complete care plan with all components
     """
+    # 0. Check Cache (Persistent)
+    cache_key = f"care_plan_{hash(str(request.dict()))}"
+    
+    cached_data = persistent_cache.get(cache_key)
+    if cached_data:
+        logger.info("⚡️ Serving cached complete care response from PersistentCache")
+        # Rehydrate Pydantic model
+        return CompleteCareV2Response(**cached_data)
+
     try:
         orchestrator = get_ayesha_care_plan_orchestrator()
-        return await orchestrator.get_complete_care_plan(request)
+        result = await orchestrator.get_complete_care_plan(request)
+        
+        # Cache outcome (serialize to dict)
+        persistent_cache.set(cache_key, result.dict(), ttl_seconds=900)
+        
+        return result
         
     except Exception as e:
         logger.error(f"Complete care v2 failed: {e}", exc_info=True)
@@ -92,3 +116,29 @@ async def health_check_v2():
         ],
         "note": "Unified orchestrator for Co-Pilot conversational interface + RESISTANCE PROPHET (Modular Architecture)"
     }
+
+from typing import Dict, Any
+from api.services.ayesha_care_plan.resistance_service import get_ayesha_resistance_service
+
+@router.post("/resistance/simulate")
+async def simulate_resistance_lab(simulation_request: Dict[str, Any]):
+    """
+    Simulate Resistance Lab scenarios (Glass Box).
+    
+    Inputs:
+    - simulate_germline: "positive"/"negative"
+    - simulate_hrd: float (HRD Score)
+    - simulate_treatment: List[str]
+    - simulate_repair_capacity: float (Optional override)
+    
+    Returns:
+    - prediction: Raw Prophet output
+    - recommended_tests: List of NextTestActions
+    - logic_steps: Audit trail
+    """
+    try:
+        service = get_ayesha_resistance_service()
+        return await service.simulate_resistance_scenarios(simulation_request)
+    except Exception as e:
+        logger.error(f"Simulation failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
