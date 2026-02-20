@@ -4,8 +4,10 @@ Cache Service - Redis-based caching with single-flight protection
 import json
 import time
 import asyncio
+import sqlite3
 from typing import Any, Optional, Callable, Dict
 import os
+from pathlib import Path
 try:
     import redis.asyncio as redis
 except ImportError:
@@ -20,6 +22,76 @@ _redis_client = None
 _mem_cache: Dict[str, Any] = {}
 _mem_cache_exp: Dict[str, float] = {}
 _mem_inflight: Dict[str, "asyncio.Task[Any]"] = {}
+
+# ─── SQLite Persistence Cache (survives cold starts on Render) ────────────────
+# Tier priority: Redis > SQLite (cache.db) > in-memory dict
+_sqlite_cache_conn: Optional[sqlite3.Connection] = None
+
+def _get_cache_db_path() -> str:
+    env = os.getenv("CACHE_DB_PATH", "").strip()
+    if env:
+        return env
+    # Default: same data/ dir as clinical_trials.db
+    here = Path(__file__).resolve().parent.parent.parent
+    return str(here / "data" / "cache.db")
+
+def _get_sqlite_cache() -> Optional[sqlite3.Connection]:
+    """Get or initialize SQLite cache connection."""
+    global _sqlite_cache_conn
+    if _sqlite_cache_conn is not None:
+        return _sqlite_cache_conn
+    try:
+        db_path = _get_cache_db_path()
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(db_path, check_same_thread=False)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS cache_store (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                expires_at REAL NOT NULL
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_expires ON cache_store(expires_at)")
+        conn.commit()
+        _sqlite_cache_conn = conn
+        return conn
+    except Exception as e:
+        print(f"[cache_service] SQLite cache init failed: {e}")
+        return None
+
+def _sqlite_get(key: str) -> Optional[Any]:
+    try:
+        conn = _get_sqlite_cache()
+        if not conn:
+            return None
+        now = time.time()
+        row = conn.execute(
+            "SELECT value FROM cache_store WHERE key=? AND expires_at > ?",
+            (key, now)
+        ).fetchone()
+        if row:
+            return json.loads(row[0])
+        # Purge expired
+        conn.execute("DELETE FROM cache_store WHERE expires_at <= ?", (now,))
+        conn.commit()
+    except Exception as e:
+        print(f"[cache_service] SQLite get error: {e}")
+    return None
+
+def _sqlite_set(key: str, value: Any, ttl: int) -> None:
+    try:
+        conn = _get_sqlite_cache()
+        if not conn:
+            return
+        expires_at = time.time() + float(ttl or 3600)
+        serialized = json.dumps(value)
+        conn.execute(
+            "INSERT OR REPLACE INTO cache_store (key, value, expires_at) VALUES (?, ?, ?)",
+            (key, serialized, expires_at)
+        )
+        conn.commit()
+    except Exception as e:
+        print(f"[cache_service] SQLite set error: {e}")
 
 
 def _stamp_cache_hit(value: Any, *, layer: str) -> Any:
@@ -72,12 +144,17 @@ def get_redis_client():
     return _redis_client
 
 async def get_cache(key: str) -> Optional[Any]:
-    """Get cached value by key"""
+    """Get cached value. Priority: Redis > SQLite > memory"""
     client = get_redis_client()
     if not client:
+        # Try SQLite persistence first (survives cold starts)
+        v = _sqlite_get(key)
+        if v is not None:
+            return _stamp_cache_hit(v, layer="sqlite")
+        # Fall back to in-memory
         v = _mem_get(key)
         return _stamp_cache_hit(v, layer="memory") if v is not None else None
-    
+
     try:
         value = await client.get(key)
         if value:
@@ -87,12 +164,14 @@ async def get_cache(key: str) -> Optional[Any]:
     return None
 
 async def set_cache(key: str, value: Any, ttl: int = 3600) -> bool:
-    """Set cached value with TTL"""
+    """Set cached value. Writes to Redis + SQLite (when Redis absent)."""
     client = get_redis_client()
     if not client:
+        # Write to SQLite persistence AND in-memory
+        _sqlite_set(key, value, ttl=ttl)
         _mem_set(key, value, ttl=ttl)
         return True
-    
+
     try:
         serialized = json.dumps(value)
         await client.setex(key, ttl, serialized)
