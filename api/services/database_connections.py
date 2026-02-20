@@ -36,7 +36,16 @@ class DatabaseConnections:
         # Initialize paths (adjusted for minimal backend structure)
         self.project_root = Path(__file__).resolve().parent.parent.parent
         self.data_dir = self.project_root / "data"
-        self.sqlite_db_path = self.data_dir / "clinical_trials.db"
+
+        # RENDER FIX: Allow env var override for DB path
+        # Set SQLITE_DB_PATH=/data/clinical_trials.db in Render env vars
+        # to point to a downloaded/mounted DB at deploy time.
+        env_db_path = os.getenv("SQLITE_DB_PATH", "").strip()
+        if env_db_path:
+            self.sqlite_db_path = Path(env_db_path)
+            logger.info(f"🔧 SQLITE_DB_PATH override: {self.sqlite_db_path}")
+        else:
+            self.sqlite_db_path = self.data_dir / "clinical_trials.db"
         
         # Initialize connection holders
         self.sqlite_connection: Optional[sqlite3.Connection] = None
