@@ -10,6 +10,9 @@
 data/
 !data/calibration_cache/
 !data/calibration_cache/**
+# Production SQLite DBs tracked via Git LFS (clinical data + cache)
+!data/clinical_trials.db
+!data/cache.db
 
 # ===== LARGE SCRIPTS DATA (189MB) =====
 # Raw data acquisition outputs, benchmark data
