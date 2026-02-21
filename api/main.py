@@ -355,6 +355,30 @@ async def _on_startup():
         logger.warning(f"⚠️ Agent scheduler failed to start: {e}")
         # Do not block app startup
 
+    # ─── Cache Pre-Warm (background, non-blocking) ────────────────────────────
+    # Seeds the SQLite cache.db 5s after startup so the first user request is
+    # instant instead of waiting 60-90s for the orchestrator to run cold.
+    async def _prewarm_cache():
+        await asyncio.sleep(5)  # Let uvicorn finish starting up
+        try:
+            logger.info("🔥 Pre-warming complete_care_v2 cache (stage IVB, control)...")
+            from .services.ayesha_care_plan.schemas import CompleteCareV2Request
+            from .services.ayesha_care_plan.orchestrator import get_ayesha_care_plan_orchestrator
+            from .services.persistent_cache import persistent_cache
+            req = CompleteCareV2Request(stage="IVB", scenario_key="control", max_trials=5)
+            cache_key = f"care_plan_{hash(str(req.dict()))}"
+            if not persistent_cache.get(cache_key):
+                orchestrator = get_ayesha_care_plan_orchestrator()
+                result = await orchestrator.get_complete_care_plan(req)
+                persistent_cache.set(cache_key, result.dict(), ttl_seconds=900)
+                logger.info("✅ Cache pre-warm complete — stage IVB/control seeded in cache.db")
+            else:
+                logger.info("⚡ Cache already warm — skipping pre-warm")
+        except Exception as e:
+            logger.warning(f"⚠️ Cache pre-warm failed (non-critical): {e}")
+
+    asyncio.create_task(_prewarm_cache())
+
 @app.on_event("shutdown")
 async def _on_shutdown():
     """Gracefully stop background services."""
