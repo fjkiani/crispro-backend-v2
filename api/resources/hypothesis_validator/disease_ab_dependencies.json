@@ -1,0 +1,167 @@
+{
+  "ovarian_cancer_hgs": {
+    "disease_name": "High-Grade Serous Ovarian Cancer",
+    "description": "Most common and aggressive ovarian cancer subtype. Typically TP53-mutant, often HRD-positive, characterized by platinum sensitivity (initially) and peritoneal spread.",
+    "prevalence_stats": {
+      "tp53_mutation": 0.96,
+      "somatic_hrd": 0.50,
+      "pi3k_activation": 0.35,
+      "proteostasis_stress": 0.85,
+      "oxidative_stress": 0.90,
+      "chronic_inflammation": 0.80
+    },
+    "A_alterations": [
+      {
+        "A": "TP53 mutation (presumed 96%)",
+        "prevalence": 0.96,
+        "pathways_disrupted": ["Cell cycle checkpoint", "DNA damage response", "Apoptosis", "Genomic stability"],
+        "clinical_notes": "TP53 is mutated in >95% of high-grade serous ovarian cancers. Loss of TP53 removes G1/S checkpoint, creating dependency on G2/M checkpoint (CHK1/WEE1).",
+        "B_dependencies": [
+          {
+            "B": "CHK1/WEE1 checkpoint",
+            "rationale": "TP53 loss removes G1 checkpoint → tumor becomes reliant on G2/M checkpoint for survival",
+            "targetable_with_food": false,
+            "targetable_with_drugs": ["Adavosertib (WEE1i)", "Prexasertib (CHK1i)"]
+          },
+          {
+            "B": "DNA repair capacity",
+            "rationale": "TP53 normally coordinates DNA repair. Loss impairs repair → need exogenous support for remaining pathways",
+            "targetable_with_food": true,
+            "food_targets": ["Folate", "B12", "Vitamin D", "Omega-3"]
+          },
+          {
+            "B": "TP53 pathway modulation",
+            "rationale": "Some compounds can partially restore TP53-like functions or support downstream targets",
+            "targetable_with_food": true,
+            "food_targets": ["Vitamin D", "Green tea EGCG", "Resveratrol"]
+          }
+        ]
+      },
+      {
+        "A": "Somatic HRD (presumed 50%)",
+        "prevalence": 0.50,
+        "pathways_disrupted": ["Homologous recombination", "DNA double-strand break repair", "Replication fork stability"],
+        "clinical_notes": "~50% of HGS ovarian cancers have somatic HRD (BRCA1/2, RAD51C/D, ATM, PALB2, or BRCAness). Creates synthetic lethality with PARP inhibition.",
+        "B_dependencies": [
+          {
+            "B": "PARP1/2",
+            "rationale": "HRD creates synthetic lethality with PARP inhibition (prevents single-strand break repair)",
+            "targetable_with_food": false,
+            "targetable_with_drugs": ["Olaparib", "Niraparib", "Rucaparib"]
+          },
+          {
+            "B": "DNA repair nutrients",
+            "rationale": "HRD cells have impaired double-strand break repair → need MORE substrates for remaining repair pathways (base excision repair, nucleotide excision repair)",
+            "targetable_with_food": true,
+            "food_targets": ["Folate", "B12", "Vitamin D", "NAC", "Alpha-lipoic acid"]
+          },
+          {
+            "B": "Replication stress management",
+            "rationale": "HRD creates replication fork instability → antioxidants and repair cofactors may reduce stress",
+            "targetable_with_food": true,
+            "food_targets": ["NAC", "Vitamin C", "Selenium"]
+          }
+        ]
+      },
+      {
+        "A": "PI3K/AKT pathway activation",
+        "prevalence": 0.35,
+        "pathways_disrupted": ["PI3K/AKT/mTOR", "Glucose metabolism", "Protein synthesis", "Cell survival"],
+        "clinical_notes": "PIK3CA mutations, PTEN loss, or AKT amplification in ~35% of cases. Drives chemoresistance and metabolic reprogramming.",
+        "B_dependencies": [
+          {
+            "B": "mTOR signaling",
+            "rationale": "PI3K activation drives mTOR dependency for protein synthesis and growth",
+            "targetable_with_food": false,
+            "targetable_with_drugs": ["Everolimus", "Temsirolimus"]
+          },
+          {
+            "B": "Glucose metabolism",
+            "rationale": "PI3K drives Warburg effect → tumor relies on glycolysis",
+            "targetable_with_food": true,
+            "food_targets": ["Berberine", "Metformin (supplement form)", "Omega-3"]
+          },
+          {
+            "B": "Anti-inflammatory pathways",
+            "rationale": "PI3K/AKT activates NF-κB → chronic inflammation",
+            "targetable_with_food": true,
+            "food_targets": ["Omega-3", "Curcumin", "Green tea EGCG"]
+          }
+        ]
+      },
+      {
+        "A": "Oxidative stress (peritoneal environment)",
+        "prevalence": 0.90,
+        "pathways_disrupted": ["Redox balance", "Mitochondrial function", "ROS buffering", "Glutathione system"],
+        "clinical_notes": "Peritoneal metastases experience high oxidative stress from ascites fluid, inflammatory cytokines, and platinum chemotherapy. Creates dependency on antioxidant systems.",
+        "B_dependencies": [
+          {
+            "B": "Glutathione system",
+            "rationale": "Cancer cells upregulate glutathione to buffer ROS. Supporting this system may improve platinum response while protecting normal cells.",
+            "targetable_with_food": true,
+            "food_targets": ["NAC", "Selenium", "Vitamin C", "Alpha-lipoic acid", "Milk thistle"]
+          },
+          {
+            "B": "Mitochondrial function",
+            "rationale": "Oxidative stress damages mitochondria → need cofactors for electron transport chain",
+            "targetable_with_food": true,
+            "food_targets": ["CoQ10", "NAC", "Alpha-lipoic acid", "B vitamins"]
+          }
+        ]
+      },
+      {
+        "A": "Chronic inflammation (ascites, peritoneal carcinomatosis)",
+        "prevalence": 0.80,
+        "pathways_disrupted": ["NF-κB signaling", "COX-2", "IL-6/STAT3", "TNF-α"],
+        "clinical_notes": "Ascites fluid contains high levels of IL-6, TNF-α, VEGF. Chronic inflammation drives chemoresistance, angiogenesis, and immune suppression.",
+        "B_dependencies": [
+          {
+            "B": "NF-κB pathway",
+            "rationale": "NF-κB drives pro-inflammatory cytokines and chemoresistance. Inhibiting NF-κB may resensitize to platinum.",
+            "targetable_with_food": true,
+            "food_targets": ["Omega-3 EPA/DHA", "Curcumin", "Green tea EGCG", "Ginger", "Boswellia"]
+          },
+          {
+            "B": "COX-2/Prostaglandin pathway",
+            "rationale": "COX-2 is upregulated in ovarian cancer and drives angiogenesis and metastasis",
+            "targetable_with_food": true,
+            "food_targets": ["Omega-3 EPA/DHA", "Curcumin", "Resveratrol"]
+          },
+          {
+            "B": "IL-6/STAT3 axis",
+            "rationale": "IL-6 in ascites activates STAT3 → drives tumor growth and chemoresistance",
+            "targetable_with_food": true,
+            "food_targets": ["Green tea EGCG", "Curcumin", "Vitamin D"]
+          }
+        ]
+      },
+      {
+        "A": "Proteostasis stress (platinum therapy)",
+        "prevalence": 0.85,
+        "pathways_disrupted": ["Proteasome", "Unfolded protein response (UPR)", "ER stress", "Autophagy"],
+        "clinical_notes": "Platinum chemotherapy creates massive protein damage → tumor cells become addicted to proteasome and UPR for survival.",
+        "B_dependencies": [
+          {
+            "B": "Proteasome activity",
+            "rationale": "Platinum-damaged proteins must be cleared by proteasome → proteasome inhibitors (bortezomib) are synthetic lethal",
+            "targetable_with_food": false,
+            "targetable_with_drugs": ["Bortezomib", "Carfilzomib"]
+          },
+          {
+            "B": "Autophagy and cellular stress response",
+            "rationale": "Supporting autophagy (cellular cleanup) may help clear damaged proteins and reduce platinum resistance",
+            "targetable_with_food": true,
+            "food_targets": ["Green tea EGCG", "Resveratrol", "Sulforaphane", "Spermidine"]
+          },
+          {
+            "B": "Heat shock proteins (HSP90)",
+            "rationale": "Cancer cells upregulate HSP90 to refold damaged proteins",
+            "targetable_with_food": true,
+            "food_targets": ["Green tea EGCG", "Curcumin"]
+          }
+        ]
+      }
+    ]
+  }
+}
+
