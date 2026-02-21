@@ -5,6 +5,7 @@ fastapi>=0.104.0
 uvicorn[standard]>=0.24.0
 pydantic>=2.0.0
 email-validator>=2.0.0
+starlette>=0.27.0
 
 # Async
 aiofiles>=23.0.0
@@ -13,32 +14,51 @@ httpx>=0.25.0
 # Data Processing
 numpy>=1.24.0
 scipy>=1.11.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
 
 # Utilities
 python-dotenv>=1.0.0
 python-multipart>=0.0.6
-psycopg2-binary>=2.9.0  # Direct PostgreSQL connection (bypasses PostgREST cache)
+psycopg2-binary>=2.9.0
+requests>=2.31.0
+PyYAML>=6.0.0
+jsonschema>=4.0.0
+rapidfuzz>=3.0.0
+
+# Auth / Security
+PyJWT>=2.8.0
+pyotp>=2.9.0
+qrcode>=7.4.0
 
 # Logging
 structlog>=23.0.0
-
-# Testing dependencies moved to requirements-dev.txt
-# Install dev deps with: pip install -r requirements-dev.txt
-
-
-# Logging - loguru for structured logging
 loguru>=0.7.0
 
-# Research Intelligence & Agent Dependencies
+# AI / LLM
 openai>=1.0.0
 cohere>=4.0.0
+anthropic>=0.20.0
 google-genai>=0.3.0
+
+# Database
+supabase>=2.0.0
+redis>=5.0.0
+neo4j>=5.0.0
+astrapy>=0.7.0
+
+# Bio / Medical
 biopython>=1.80
-swat>=1.13.0
+pubmed-parser>=0.4.0
+
+# PDF & Image
+PyPDF2>=3.0.0
+pypdfium2>=4.0.0
+Pillow>=10.0.0
+
+# Web scraping
 beautifulsoup4>=4.12.0
 lxml>=4.9.0
-pandas>=2.0.0
-scikit-learn>=1.3.0
-requests>=2.31.0
-pubmed-parser>=0.4.0
-neo4j>=5.0.0
+
+# SAS
+swat>=1.13.0
