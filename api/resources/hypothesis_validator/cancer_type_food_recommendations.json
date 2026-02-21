@@ -1,0 +1,258 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2025-01-XX",
+  "description": "Cancer type-specific food recommendations mapping cancer types to pathways and recommended foods with treatment line filters",
+  "cancer_types": {
+    "ovarian_cancer_hgs": {
+      "full_name": "High-Grade Serous Ovarian Cancer",
+      "primary_pathways": ["tp53", "hrd_ddr", "cell_cycle", "dna_repair"],
+      "recommended_foods": [
+        {
+          "compound": "Vitamin D",
+          "pathways": ["dna_repair", "immune_modulation", "hrd_ddr"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "HRD": ["POSITIVE"],
+            "TMB": [">=10"]
+          },
+          "mechanisms": ["dna_repair_support", "immune_boost", "homologous_recombination"],
+          "rationale": "Supports DNA repair pathways critical for HRD+ ovarian cancer, immune modulation"
+        },
+        {
+          "compound": "NAC",
+          "pathways": ["oxidative_stress_recovery", "dna_repair"],
+          "treatment_lines": ["L2", "L3"],
+          "biomarker_gates": {
+            "chemotherapy_history": ["platinum-based"]
+          },
+          "mechanisms": ["antioxidant", "oxidative_stress_recovery", "glutathione_support"],
+          "rationale": "Recovery from platinum-based chemotherapy, oxidative stress reduction"
+        },
+        {
+          "compound": "Folate",
+          "pathways": ["dna_repair", "dna_synthesis"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "HRD": ["POSITIVE"]
+          },
+          "mechanisms": ["dna_repair_support", "dna_synthesis_support"],
+          "rationale": "Critical for DNA repair pathways, especially in HRD+ context"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Reduces chronic inflammation, supports immune function during treatment"
+        },
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["angiogenesis", "immune_modulation", "anti_inflammatory"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_angiogenic", "immune_boost", "nfkb_inhibition"],
+          "rationale": "Anti-angiogenic properties, immune system support, inflammation reduction"
+        },
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory"],
+          "rationale": "Strong anti-inflammatory effects, NF-κB pathway inhibition"
+        }
+      ]
+    },
+    "breast_cancer": {
+      "full_name": "Breast Cancer",
+      "primary_pathways": ["her2_signaling", "er_pr_signaling", "pi3k_akt_mtor", "dna_repair"],
+      "recommended_foods": [
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["her2_signaling", "angiogenesis", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "HER2": ["POSITIVE"]
+          },
+          "mechanisms": ["egfr_inhibition", "anti_angiogenic", "immune_boost"],
+          "rationale": "EGCG may modulate HER2 signaling, anti-angiogenic properties"
+        },
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory"],
+          "rationale": "Reduces inflammation, supports immune function"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Anti-inflammatory effects, immune system support"
+        },
+        {
+          "compound": "Vitamin D",
+          "pathways": ["immune_modulation", "dna_repair"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["immune_boost", "dna_repair_support"],
+          "rationale": "Immune system modulation, general cancer support"
+        },
+        {
+          "compound": "Resveratrol",
+          "pathways": ["sirtuin_activation", "anti_inflammatory"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["sirtuin_activation", "metabolic_support", "anti_inflammatory"],
+          "rationale": "Metabolic support, anti-inflammatory effects"
+        }
+      ]
+    },
+    "colorectal_cancer": {
+      "full_name": "Colorectal Cancer",
+      "primary_pathways": ["ras_mapk", "wnt_signaling", "dna_repair", "immune_surveillance"],
+      "recommended_foods": [
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["anti_angiogenic", "immune_modulation", "dna_repair"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_angiogenic", "immune_boost", "dna_repair_support"],
+          "rationale": "Strong evidence for colon cancer risk reduction, anti-angiogenic"
+        },
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory"],
+          "rationale": "Anti-inflammatory effects, gut health support"
+        },
+        {
+          "compound": "Folate",
+          "pathways": ["dna_repair", "dna_synthesis"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "MSI": ["HIGH"]
+          },
+          "mechanisms": ["dna_repair_support", "mismatch_repair_support"],
+          "rationale": "DNA repair support, especially important for MSI-high colorectal cancer"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Reduces inflammation, supports immune function"
+        },
+        {
+          "compound": "Vitamin D",
+          "pathways": ["immune_modulation", "dna_repair"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "TMB": [">=10"]
+          },
+          "mechanisms": ["immune_boost", "dna_repair_support"],
+          "rationale": "Immune system support, especially for TMB-high patients"
+        }
+      ]
+    },
+    "lung_cancer": {
+      "full_name": "Lung Cancer",
+      "primary_pathways": ["ras_mapk", "pi3k_akt_mtor", "dna_repair", "immune_surveillance"],
+      "recommended_foods": [
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["anti_angiogenic", "immune_modulation", "egfr_inhibition"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_angiogenic", "immune_boost", "egfr_inhibition"],
+          "rationale": "Anti-angiogenic properties, immune support, potential EGFR modulation"
+        },
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory"],
+          "rationale": "Reduces inflammation, supports respiratory health"
+        },
+        {
+          "compound": "NAC",
+          "pathways": ["oxidative_stress_recovery", "antioxidant"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["antioxidant", "glutathione_support", "respiratory_support"],
+          "rationale": "Antioxidant support, respiratory health, oxidative stress reduction"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "TMB": [">=10"]
+          },
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Immune system support, especially for TMB-high patients on immunotherapy"
+        },
+        {
+          "compound": "Vitamin D",
+          "pathways": ["immune_modulation", "dna_repair"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {
+            "TMB": [">=10"]
+          },
+          "mechanisms": ["immune_boost", "dna_repair_support"],
+          "rationale": "Immune system support for immunotherapy patients"
+        }
+      ]
+    },
+    "pancreatic_cancer": {
+      "full_name": "Pancreatic Cancer",
+      "primary_pathways": ["ras_mapk", "dna_repair", "pi3k_akt_mtor", "kras_signaling"],
+      "recommended_foods": [
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory"],
+          "rationale": "Strong anti-inflammatory effects, supports pancreatic health"
+        },
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["anti_angiogenic", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_angiogenic", "immune_boost"],
+          "rationale": "Anti-angiogenic properties, immune system support"
+        },
+        {
+          "compound": "NAC",
+          "pathways": ["oxidative_stress_recovery", "antioxidant"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["antioxidant", "glutathione_support"],
+          "rationale": "Antioxidant support, oxidative stress reduction"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "treatment_lines": ["L1", "L2", "L3"],
+          "biomarker_gates": {},
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Reduces inflammation, supports immune function"
+        }
+      ]
+    }
+  }
+}
+
+
+
+

@@ -1,0 +1,81 @@
+{
+  "cancer_mechanisms": {
+    "angiogenesis": {
+      "targets": ["VEGF", "VEGFR", "EGFR", "PDGFR", "FGF", "Angiopoietin", "VEGFA", "VEGFB", "VEGFC", "PDGF"],
+      "pathways": ["VEGF signaling", "Angiogenesis", "Blood vessel formation", "Endothelial cell proliferation", "Vascular permeability"],
+      "diseases": ["ovarian_cancer", "breast_cancer", "colon_cancer", "lung_cancer", "kidney_cancer"],
+      "intervention_types": ["anti-angiogenic", "VEGFR inhibitor", "tyrosine kinase inhibitor", "angiogenesis blocker"],
+      "food_targets": ["Green tea (EGCG)", "Resveratrol", "Curcumin", "Quercetin", "Genistein"]
+    },
+    "dna_repair": {
+      "targets": ["BRCA1", "BRCA2", "PARP1", "PARP2", "TP53", "ATM", "ATR", "RAD51", "XRCC1", "FEN1"],
+      "pathways": ["Homologous recombination", "DNA repair", "Cell cycle checkpoint", "Base excision repair", "Double-strand break repair"],
+      "diseases": ["ovarian_cancer", "breast_cancer", "pancreatic_cancer", "prostate_cancer"],
+      "intervention_types": ["PARP inhibitor", "DNA repair enhancer", "HRD-targeting", "synthetic lethality"],
+      "food_targets": ["Vitamin D", "Folate", "NAC", "Resveratrol", "Quercetin"]
+    },
+    "inflammation": {
+      "targets": ["NF-κB", "NFKB", "COX-2", "PTGS2", "IL-6", "TNF-α", "STAT3", "iNOS", "NOS2", "IL-1β"],
+      "pathways": ["Inflammatory response", "NF-κB signaling", "JAK-STAT", "COX pathway", "Prostaglandin synthesis"],
+      "diseases": ["ovarian_cancer", "colon_cancer", "prostate_cancer", "pancreatic_cancer"],
+      "intervention_types": ["anti-inflammatory", "NF-κB inhibitor", "COX-2 inhibitor", "JAK inhibitor"],
+      "food_targets": ["Curcumin", "Omega-3", "Resveratrol", "Green tea", "Quercetin", "Ginger"]
+    },
+    "cell_cycle": {
+      "targets": ["CDK4", "CDK6", "CDK2", "Cyclin D1", "CCND1", "p21", "CDKN1A", "p27", "CDKN1B", "RB1"],
+      "pathways": ["Cell cycle progression", "G1/S checkpoint", "CDK signaling", "Retinoblastoma pathway", "Cell division"],
+      "diseases": ["breast_cancer", "ovarian_cancer", "lung_cancer", "melanoma"],
+      "intervention_types": ["CDK inhibitor", "cell cycle modulator", "G1/S blocker"],
+      "food_targets": ["Resveratrol", "Quercetin", "EGCG", "Curcumin", "Sulforaphane"]
+    },
+    "apoptosis": {
+      "targets": ["Bcl-2", "BCL2", "Bax", "BAX", "Caspase-3", "CASP3", "p53", "TP53", "Survivin", "BIRC5", "XIAP"],
+      "pathways": ["Apoptosis", "Programmed cell death", "p53 signaling", "Intrinsic apoptosis", "Extrinsic apoptosis"],
+      "diseases": ["ovarian_cancer", "breast_cancer", "leukemia", "lymphoma", "colon_cancer"],
+      "intervention_types": ["pro-apoptotic", "Bcl-2 inhibitor", "p53 activator", "caspase activator"],
+      "food_targets": ["Curcumin", "Resveratrol", "EGCG", "Quercetin", "Genistein", "Sulforaphane"]
+    },
+    "metabolism": {
+      "targets": ["mTOR", "MTOR", "PI3K", "PIK3CA", "AKT", "AKT1", "GLUT1", "SLC2A1", "HK2", "LDH", "LDHA"],
+      "pathways": ["mTOR signaling", "PI3K/AKT", "Glycolysis", "Warburg effect", "Glucose metabolism"],
+      "diseases": ["ovarian_cancer", "breast_cancer", "pancreatic_cancer", "colon_cancer"],
+      "intervention_types": ["mTOR inhibitor", "metabolic modulator", "glycolysis inhibitor", "PI3K inhibitor"],
+      "food_targets": ["Resveratrol", "Curcumin", "Quercetin", "Metformin-like compounds"]
+    },
+    "hormone_signaling": {
+      "targets": ["ER", "ESR1", "ERα", "ERβ", "AR", "PR", "PGR", "VDR", "Thyroid receptor"],
+      "pathways": ["Estrogen signaling", "Androgen signaling", "Vitamin D signaling", "Hormone receptor"],
+      "diseases": ["breast_cancer", "prostate_cancer", "ovarian_cancer"],
+      "intervention_types": ["hormone modulator", "ER modulator", "AR blocker"],
+      "food_targets": ["Soy (genistein)", "Flaxseed", "Vitamin D", "Resveratrol"]
+    },
+    "oxidative_stress": {
+      "targets": ["NRF2", "NFE2L2", "HO-1", "HMOX1", "GSH", "Glutathione", "SOD", "Catalase"],
+      "pathways": ["Antioxidant response", "Glutathione metabolism", "Oxidative stress response", "NRF2 signaling"],
+      "diseases": ["ovarian_cancer", "breast_cancer", "lung_cancer"],
+      "intervention_types": ["antioxidant", "NRF2 activator", "glutathione precursor"],
+      "food_targets": ["NAC", "Sulforaphane", "Curcumin", "Resveratrol", "Green tea"]
+    },
+    "epigenetic": {
+      "targets": ["HDAC", "DNA methyltransferase", "DNMT", "Histone acetyltransferase", "HAT"],
+      "pathways": ["DNA methylation", "Histone modification", "Epigenetic regulation", "Chromatin remodeling"],
+      "diseases": ["ovarian_cancer", "breast_cancer", "colon_cancer"],
+      "intervention_types": ["HDAC inhibitor", "DNMT inhibitor", "epigenetic modulator"],
+      "food_targets": ["Sulforaphane", "Curcumin", "Resveratrol", "EGCG", "Folate"]
+    },
+    "immune_surveillance": {
+      "targets": ["PD-1", "PDCD1", "PD-L1", "CD274", "CTLA-4", "Treg", "NK cells", "T cells"],
+      "pathways": ["Immune checkpoint", "T-cell activation", "Immune evasion", "NK cell function"],
+      "diseases": ["ovarian_cancer", "lung_cancer", "melanoma", "kidney_cancer"],
+      "intervention_types": ["immune modulator", "checkpoint modulator", "T-cell activator"],
+      "food_targets": ["Vitamin D", "Omega-3", "Green tea", "Mushrooms (beta-glucan)"]
+    }
+  },
+  "pathway_priority": {
+    "ovarian_cancer_hgs": ["dna_repair", "angiogenesis", "inflammation", "oxidative_stress", "immune_surveillance"],
+    "breast_cancer": ["hormone_signaling", "dna_repair", "cell_cycle", "angiogenesis"],
+    "colon_cancer": ["inflammation", "dna_repair", "apoptosis", "metabolism"],
+    "lung_cancer": ["angiogenesis", "immune_surveillance", "metabolism", "apoptosis"]
+  }
+}
+

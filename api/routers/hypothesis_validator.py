@@ -20,18 +20,27 @@ except ImportError:
 
 router = APIRouter()
 
-# Load data files
-DATA_DIR = Path(__file__).parent.parent.parent.parent.parent / ".cursor/ayesha/hypothesis_validator/data"
+# Load data files — stored in api/resources/hypothesis_validator/ (committed to repo)
+DATA_DIR = Path(__file__).parent.parent / "resources" / "hypothesis_validator"
 DISEASE_AB_FILE = DATA_DIR / "disease_ab_dependencies.json"
 FOOD_TARGETS_FILE = DATA_DIR / "food_targets.json"
 CANCER_TYPE_FOODS_FILE = DATA_DIR / "cancer_type_food_recommendations.json"
 BIOMARKER_FOODS_FILE = DATA_DIR / "biomarker_food_mapping.json"
 
-# Load once at module import
-with open(DISEASE_AB_FILE) as f:
-    DISEASE_AB = json.load(f)
-with open(FOOD_TARGETS_FILE) as f:
-    FOOD_TARGETS = json.load(f)
+# Load once at module import — fail gracefully so server doesn't crash if files are absent
+try:
+    with open(DISEASE_AB_FILE) as f:
+        DISEASE_AB = json.load(f)
+except FileNotFoundError:
+    logger.warning(f"⚠️ hypothesis_validator: disease_ab_dependencies.json not found at {DISEASE_AB_FILE}")
+    DISEASE_AB = {}
+
+try:
+    with open(FOOD_TARGETS_FILE) as f:
+        FOOD_TARGETS = json.load(f)
+except FileNotFoundError:
+    logger.warning(f"⚠️ hypothesis_validator: food_targets.json not found at {FOOD_TARGETS_FILE}")
+    FOOD_TARGETS = {"foods": []}
 
 # Load cancer type and biomarker food mappings (optional - may not exist)
 def load_cancer_type_foods() -> Dict[str, Any]:

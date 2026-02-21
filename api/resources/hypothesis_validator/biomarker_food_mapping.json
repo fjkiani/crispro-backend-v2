@@ -1,0 +1,165 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2025-01-XX",
+  "description": "Biomarker-specific food recommendations mapping biomarkers to target pathways and recommended foods with mechanisms",
+  "biomarker_mappings": {
+    "HRD_POSITIVE": {
+      "biomarker_name": "Homologous Recombination Deficiency (HRD) Positive",
+      "target_pathways": ["dna_repair", "hrd_ddr", "homologous_recombination", "brca_signaling"],
+      "recommended_foods": [
+        {
+          "compound": "Vitamin D",
+          "pathways": ["dna_repair", "hrd_ddr", "immune_modulation"],
+          "mechanisms": ["dna_repair_support", "homologous_recombination", "immune_boost"],
+          "rationale": "Critical for DNA repair pathways, especially homologous recombination. Supports immune function during treatment.",
+          "priority": "high"
+        },
+        {
+          "compound": "NAC",
+          "pathways": ["oxidative_stress_recovery", "dna_repair", "glutathione_support"],
+          "mechanisms": ["antioxidant", "glutathione_support", "dna_repair_support"],
+          "rationale": "Reduces oxidative stress, supports DNA repair mechanisms, especially important post-chemotherapy.",
+          "priority": "high"
+        },
+        {
+          "compound": "Folate",
+          "pathways": ["dna_repair", "dna_synthesis", "homologous_recombination"],
+          "mechanisms": ["dna_repair_support", "dna_synthesis_support", "homologous_recombination"],
+          "rationale": "Essential cofactor for DNA repair enzymes, critical for HRD+ patients.",
+          "priority": "high"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Reduces inflammation, supports immune function during DNA repair processes.",
+          "priority": "medium"
+        }
+      ]
+    },
+    "TMB_HIGH": {
+      "biomarker_name": "Tumor Mutational Burden (TMB) High (>=10 mutations/Mb)",
+      "target_pathways": ["immune_surveillance", "checkpoint_inhibition", "immune_modulation", "t_cell_activation"],
+      "recommended_foods": [
+        {
+          "compound": "Omega-3",
+          "pathways": ["immune_modulation", "anti_inflammatory", "t_cell_activation"],
+          "mechanisms": ["immune_modulation", "anti_inflammatory", "t_cell_support"],
+          "rationale": "Supports immune system function, enhances T-cell activity, important for immunotherapy response.",
+          "priority": "high"
+        },
+        {
+          "compound": "Vitamin D",
+          "pathways": ["immune_modulation", "t_cell_activation", "immune_surveillance"],
+          "mechanisms": ["immune_boost", "t_cell_support", "immune_surveillance"],
+          "rationale": "Critical for immune system function, enhances T-cell responses, supports immunotherapy efficacy.",
+          "priority": "high"
+        },
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["immune_modulation", "anti_inflammatory", "checkpoint_modulation"],
+          "mechanisms": ["immune_boost", "anti_inflammatory", "cytokine_modulation"],
+          "rationale": "Modulates immune cytokines, supports immune surveillance, anti-inflammatory effects.",
+          "priority": "medium"
+        },
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition", "immune_modulation"],
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory", "immune_modulation"],
+          "rationale": "Reduces inflammation that can suppress immune responses, supports immune function.",
+          "priority": "medium"
+        }
+      ]
+    },
+    "MSI_HIGH": {
+      "biomarker_name": "Microsatellite Instability (MSI) High",
+      "target_pathways": ["mismatch_repair", "dna_repair", "immune_surveillance", "immune_modulation"],
+      "recommended_foods": [
+        {
+          "compound": "Folate",
+          "pathways": ["mismatch_repair", "dna_repair", "dna_synthesis"],
+          "mechanisms": ["mismatch_repair_support", "dna_repair_support", "dna_synthesis_support"],
+          "rationale": "Essential for mismatch repair enzymes, critical for MSI-high patients.",
+          "priority": "high"
+        },
+        {
+          "compound": "Vitamin D",
+          "pathways": ["dna_repair", "immune_modulation", "immune_surveillance"],
+          "mechanisms": ["dna_repair_support", "immune_boost", "immune_surveillance"],
+          "rationale": "Supports DNA repair mechanisms and immune surveillance, important for MSI-high patients.",
+          "priority": "high"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["immune_modulation", "anti_inflammatory"],
+          "mechanisms": ["immune_modulation", "anti_inflammatory"],
+          "rationale": "Supports immune function, reduces inflammation, important for MSI-high patients on immunotherapy.",
+          "priority": "medium"
+        },
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["dna_repair", "immune_modulation", "anti_inflammatory"],
+          "mechanisms": ["dna_repair_support", "immune_boost", "anti_inflammatory"],
+          "rationale": "Supports DNA repair and immune function, anti-inflammatory effects.",
+          "priority": "medium"
+        }
+      ]
+    },
+    "HER2_POSITIVE": {
+      "biomarker_name": "HER2 Positive",
+      "target_pathways": ["her2_signaling", "egfr_signaling", "pi3k_akt_mtor", "angiogenesis"],
+      "recommended_foods": [
+        {
+          "compound": "Green Tea (EGCG)",
+          "pathways": ["her2_signaling", "egfr_inhibition", "angiogenesis"],
+          "mechanisms": ["egfr_inhibition", "her2_modulation", "anti_angiogenic"],
+          "rationale": "May modulate HER2 signaling, anti-angiogenic properties, EGFR pathway effects.",
+          "priority": "high"
+        },
+        {
+          "compound": "Curcumin",
+          "pathways": ["anti_inflammatory", "nfkb_inhibition", "pi3k_modulation"],
+          "mechanisms": ["nfkb_inhibition", "anti_inflammatory", "pi3k_modulation"],
+          "rationale": "Reduces inflammation, may modulate PI3K/AKT pathway downstream of HER2.",
+          "priority": "medium"
+        },
+        {
+          "compound": "Omega-3",
+          "pathways": ["anti_inflammatory", "immune_modulation"],
+          "mechanisms": ["anti_inflammatory", "immune_modulation"],
+          "rationale": "Reduces inflammation, supports immune function during HER2-targeted therapy.",
+          "priority": "medium"
+        }
+      ]
+    },
+    "BRCA_MUTANT": {
+      "biomarker_name": "BRCA1/BRCA2 Mutant",
+      "target_pathways": ["dna_repair", "hrd_ddr", "homologous_recombination", "brca_signaling"],
+      "recommended_foods": [
+        {
+          "compound": "Vitamin D",
+          "pathways": ["dna_repair", "hrd_ddr", "homologous_recombination"],
+          "mechanisms": ["dna_repair_support", "homologous_recombination", "brca_support"],
+          "rationale": "Critical for DNA repair pathways, especially homologous recombination in BRCA-mutant context.",
+          "priority": "high"
+        },
+        {
+          "compound": "Folate",
+          "pathways": ["dna_repair", "homologous_recombination", "dna_synthesis"],
+          "mechanisms": ["dna_repair_support", "homologous_recombination", "dna_synthesis_support"],
+          "rationale": "Essential for DNA repair enzymes, critical for BRCA-mutant patients.",
+          "priority": "high"
+        },
+        {
+          "compound": "NAC",
+          "pathways": ["oxidative_stress_recovery", "dna_repair", "glutathione_support"],
+          "mechanisms": ["antioxidant", "glutathione_support", "dna_repair_support"],
+          "rationale": "Reduces oxidative stress, supports DNA repair mechanisms.",
+          "priority": "medium"
+        }
+      ]
+    }
+  }
+}
+
+

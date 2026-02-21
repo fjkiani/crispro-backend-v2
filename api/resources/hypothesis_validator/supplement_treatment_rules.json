@@ -1,0 +1,346 @@
+{
+  "supplement_rules": {
+    "NAC": {
+      "mechanism": "oxidative_stress_recovery",
+      "high_appropriateness_contexts": [
+        "post_platinum",
+        "post_chemotherapy",
+        "oxidative_stress_high"
+      ],
+      "default_scores": {
+        "line_appropriateness": 1.0,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.95
+      },
+      "line_specific_scores": {
+        "L1": {
+          "line_appropriateness": 0.7,
+          "sequencing_fitness": 0.75,
+          "reason": "Prophylactic support, but no prior treatment to recover from"
+        },
+        "L2": {
+          "line_appropriateness": 0.95,
+          "sequencing_fitness": 0.9,
+          "reason": "Post-first-line recovery, cumulative toxicity mitigation"
+        },
+        "L3": {
+          "line_appropriateness": 1.0,
+          "sequencing_fitness": 0.95,
+          "reason": "Critical for post-platinum recovery, high cumulative toxicity"
+        }
+      },
+      "biomarker_gates": {
+        "chemotherapy_history": "platinum-based"
+      }
+    },
+    "Vitamin D": {
+      "mechanism": "dna_repair_support",
+      "high_appropriateness_contexts": [
+        "hrd_positive",
+        "dna_repair_deficient",
+        "brca1_brca2_mutated"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.9,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.85
+      },
+      "line_specific_scores": {
+        "L1": {
+          "line_appropriateness": 0.9,
+          "sequencing_fitness": 0.85,
+          "reason": "Immune modulation, DNA repair support - appropriate across all lines"
+        },
+        "L2": {
+          "line_appropriateness": 0.95,
+          "sequencing_fitness": 0.9,
+          "reason": "Enhanced importance with treatment history, immune support"
+        },
+        "L3": {
+          "line_appropriateness": 0.9,
+          "sequencing_fitness": 0.85,
+          "reason": "Bone health, general well-being, DNA repair support"
+        }
+      },
+      "biomarker_gates": {
+        "HRD": "POSITIVE"
+      }
+    },
+    "Omega-3": {
+      "mechanism": "anti_inflammatory",
+      "high_appropriateness_contexts": [
+        "post_chemotherapy",
+        "chronic_inflammation",
+        "post_immunotherapy"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.85,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.80
+      }
+    },
+    "Curcumin": {
+      "mechanism": "nfkb_inhibition",
+      "high_appropriateness_contexts": [
+        "chronic_inflammation",
+        "nfkb_active"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.7,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.75
+      }
+    },
+    "Green Tea (EGCG)": {
+      "mechanism": "egfr_inhibition",
+      "high_appropriateness_contexts": [
+        "egfr_active",
+        "angiogenesis_high"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.65,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.70
+      }
+    },
+    "Folate": {
+      "mechanism": "dna_synthesis_support",
+      "high_appropriateness_contexts": [
+        "dna_repair_deficient",
+        "folate_deficiency"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.80,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.75
+      }
+    },
+    "Resveratrol": {
+      "mechanism": "sirtuin_activation",
+      "high_appropriateness_contexts": [
+        "metabolic_stress",
+        "oxidative_stress"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.7,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.75
+      }
+    },
+    "Quercetin": {
+      "mechanism": "antioxidant_anti_inflammatory",
+      "high_appropriateness_contexts": [
+        "chronic_inflammation",
+        "oxidative_stress"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.7,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.70
+      }
+    },
+    "Sulforaphane": {
+      "mechanism": "nrf2_activation",
+      "high_appropriateness_contexts": [
+        "oxidative_stress_high",
+        "post_chemotherapy"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.75,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.80
+      }
+    },
+    "Genistein": {
+      "mechanism": "tyrosine_kinase_inhibition",
+      "high_appropriateness_contexts": [
+        "hormone_receptor_positive"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.65,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.70
+      }
+    },
+    "Lycopene": {
+      "mechanism": "antioxidant",
+      "high_appropriateness_contexts": [
+        "oxidative_stress"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.6,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.65
+      }
+    },
+    "Beta-glucan": {
+      "mechanism": "immune_modulation",
+      "high_appropriateness_contexts": [
+        "post_immunotherapy",
+        "immune_suppressed"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.7,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.75
+      }
+    },
+    "Selenium": {
+      "mechanism": "antioxidant_selenoprotein",
+      "high_appropriateness_contexts": [
+        "oxidative_stress"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.65,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.70
+      }
+    },
+    "Zinc": {
+      "mechanism": "immune_support",
+      "high_appropriateness_contexts": [
+        "immune_suppressed"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.7,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.75
+      }
+    },
+    "Melatonin": {
+      "mechanism": "circadian_antioxidant",
+      "high_appropriateness_contexts": [
+        "sleep_disruption",
+        "oxidative_stress"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.65,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.70
+      }
+    },
+    "CoQ10": {
+      "mechanism": "mitochondrial_support",
+      "high_appropriateness_contexts": [
+        "post_chemotherapy",
+        "cardiac_protection"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.75,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.80
+      }
+    },
+    "Probiotics": {
+      "mechanism": "microbiome_modulation",
+      "high_appropriateness_contexts": [
+        "post_chemotherapy",
+        "gi_toxicity"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.8,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.85
+      }
+    },
+    "Magnesium": {
+      "mechanism": "electrolyte_muscle_support",
+      "high_appropriateness_contexts": [
+        "post_platinum",
+        "neuropathy"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.75,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.80
+      }
+    },
+    "Vitamin E": {
+      "mechanism": "antioxidant",
+      "high_appropriateness_contexts": [
+        "oxidative_stress"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.6,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.65
+      }
+    },
+    "Vitamin C": {
+      "mechanism": "antioxidant_immune",
+      "high_appropriateness_contexts": [
+        "oxidative_stress",
+        "immune_support"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.7,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.75
+      }
+    },
+    "Alpha-lipoic acid": {
+      "mechanism": "antioxidant_neuropathy",
+      "high_appropriateness_contexts": [
+        "neuropathy",
+        "post_platinum"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.8,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.85
+      },
+      "line_specific_scores": {
+        "L1": {
+          "line_appropriateness": 0.65,
+          "sequencing_fitness": 0.7,
+          "reason": "Prophylactic neuropathy prevention, less critical without prior treatment"
+        },
+        "L2": {
+          "line_appropriateness": 0.85,
+          "sequencing_fitness": 0.9,
+          "reason": "Post-first-line neuropathy management, cumulative neurotoxicity"
+        },
+        "L3": {
+          "line_appropriateness": 1.0,
+          "sequencing_fitness": 0.95,
+          "reason": "Critical for neuropathy prevention/treatment, high cumulative risk"
+        }
+      }
+    },
+    "L-glutamine": {
+      "mechanism": "mucosal_protection",
+      "high_appropriateness_contexts": [
+        "gi_toxicity",
+        "post_chemotherapy"
+      ],
+      "default_scores": {
+        "line_appropriateness": 0.8,
+        "cross_resistance": 0.0,
+        "sequencing_fitness": 0.85
+      },
+      "line_specific_scores": {
+        "L1": {
+          "line_appropriateness": 0.65,
+          "sequencing_fitness": 0.7,
+          "reason": "Prophylactic GI protection, less critical without prior toxicity"
+        },
+        "L2": {
+          "line_appropriateness": 0.85,
+          "sequencing_fitness": 0.9,
+          "reason": "Post-first-line GI recovery, cumulative mucosal damage"
+        },
+        "L3": {
+          "line_appropriateness": 1.0,
+          "sequencing_fitness": 0.95,
+          "reason": "Critical for GI mucosal protection, high cumulative toxicity"
+        }
+      }
+    }
+  },
+  "default_supplement": {
+    "line_appropriateness": 0.6,
+    "cross_resistance": 0.0,
+    "sequencing_fitness": 0.6
+  }
+}
+
