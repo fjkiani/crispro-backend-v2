@@ -14,7 +14,10 @@ HIPAA_MODE = os.getenv("HIPAA_MODE", "false").lower() == "true"
 AUDIT_ENABLED = os.getenv("AUDIT_ENABLED", "false").lower() == "true"
 LOG_JSON = os.getenv("LOG_JSON", "false").lower() == "true"
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")
+ALLOWED_ORIGINS = os.getenv(
+    "ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:5173,https://crispro-front-end-22.onrender.com,https://crispro-front-end-22.onrender.com"
+).split(",")
 
 # Database configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL")
