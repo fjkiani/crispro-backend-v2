@@ -379,6 +379,26 @@ async def _on_startup():
 
     asyncio.create_task(_prewarm_cache())
 
+    async def _prewarm_trials_cache():
+        await asyncio.sleep(10)  # After complete_care_v2 pre-warm (5s)
+        try:
+            logger.info("🔥 Pre-warming trials/search cache (stage IVB, NY, first-line)...")
+            from .routers.ayesha_trials.routes import search_ayesha_trials
+            from .routers.ayesha_trials.schemas import AyeshaTrialSearchRequest
+            req = AyeshaTrialSearchRequest(
+                stage="IVB",
+                germline_status="BRCA_wildtype",
+                location_state="NY",
+                treatment_line="first-line",
+                max_results=20
+            )
+            await search_ayesha_trials(req)
+            logger.info("✅ Trials cache pre-warm complete — IVB/NY/first-line seeded in cache.db")
+        except Exception as e:
+            logger.warning(f"⚠️ Trials cache pre-warm failed (non-critical): {e}")
+
+    asyncio.create_task(_prewarm_trials_cache())
+
 @app.on_event("shutdown")
 async def _on_shutdown():
     """Gracefully stop background services."""
