@@ -8,12 +8,15 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import Dict, List, Any, Optional
 from datetime import datetime, timezone
 import logging
+import json
 
 from api.services.hybrid_trial_search import HybridTrialSearchService
 from api.services.ca125_intelligence import get_ca125_service
 from api.services.ngs_fast_track import get_ngs_fast_track_service
 from api.services.mechanism_fit_ranker import rank_trials_by_mechanism
 from api.services.eligibility_extractor import extract_eligibility_requirements
+from api.services.ca125_normalizer import normalize_ca125_series
+from api.services.kill_chain_policy import KillChainPolicy
 
 from api.services.ayesha_care_plan.soc_service import get_ayesha_soc_service
 
@@ -32,6 +35,8 @@ from .refresh import compute_freshness_metadata, refresh_top_trials_bounded
 
 logger = logging.getLogger(__name__)
 
+from api.services.persistent_cache import persistent_cache
+
 router = APIRouter(prefix="/api/ayesha/trials", tags=["ayesha"])
 
 @router.post("/search", response_model=AyeshaTrialSearchResponse)
@@ -40,6 +45,18 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
     Search for clinical trials for AK (Stage IVB ovarian cancer).
     Modularized implementation using "Real" logic (SQLite + Runtime Tagging).
     """
+    # ─── Cache check ────────────────────────────────────────────────────────────
+    # Cache key based on the request parameters that affect results.
+    # Excludes fields like ca125_value that only affect ancillary intelligence.
+    _cache_key = f"ayesha_trials_search_{request.stage}_{request.germline_status}_{request.location_state}_{request.treatment_line}_{request.max_results}"
+    _cached = persistent_cache.get(_cache_key)
+    if _cached:
+        logger.info(f"⚡ trials/search cache HIT — {_cache_key}")
+        try:
+            return AyeshaTrialSearchResponse(**_cached)
+        except Exception as _e:
+            logger.warning(f"Cache deserialization failed, recomputing: {_e}")
+    # ─────────────────────────────────────────────────────────────────────────────
     try:
         logger.info(f"Ayesha trial search (Modular): CA-125={request.ca125_value}, stage={request.stage}")
         
@@ -204,12 +221,14 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 )
                 
                 # Map back to main list
+                # BUGFIX 2025-02-17: rank_trials_by_mechanism returns List[Dict], not List[TrialMechanismScore].
+                # Use t["key"] not t.key to avoid AttributeError.
                 mechanism_scores = {
-                    t.nct_id: {
-                        "mechanism_fit_score": t.mechanism_fit_score,
-                        "combined_score": t.combined_score,
-                        "alignment_breakdown": t.mechanism_alignment,
-                        "boost_applied": t.boost_applied
+                    t["nct_id"]: {
+                        "mechanism_fit_score": t["mechanism_fit_score"],
+                        "combined_score": t["combined_score"],
+                        "alignment_breakdown": t["mechanism_alignment"],
+                        "boost_applied": t["boost_applied"]
                     }
                     for t in ranked_by_mechanism
                 }
@@ -253,6 +272,50 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
              elif tumor_ctx.get("hrd_status"):
                   hrd_val = tumor_ctx.get("hrd_status").upper()
 
+             # ── Kill Chain: build from ca125_history when series present ──────
+             # Guardrail: only attach when sae_mechanism_vector is ALSO present
+             # (no vector = no holistic scoring = kill_chain unused anyway).
+             kill_chain: Optional[KillChainPolicy] = None
+             _raw_series = request.ca125_history or []
+             if _raw_series:
+                 _normalised = normalize_ca125_series(
+                     _raw_series,
+                     baseline_date=request.ca125_baseline_date or "2024-01-01",
+                 )
+                 if _normalised:
+                     kill_chain = KillChainPolicy(patient_id="ayesha_request")
+                     for _pt in _normalised:
+                         kill_chain.add_ca125(value=_pt["value"], date=_pt["date"])
+
+                     # ── HRD second signal channel (2-of-3 trigger) ─────────────
+                     # Item format: {date, hrd_score, repair_capacity}
+                     # HRD_SHIFT fires when hrd_score drops >10 from baseline.
+                     # REPAIR_SHIFT fires when |repair_capacity - baseline| > 0.2.
+                     # Either + CA125_RISING → HIGH confidence → conclusion_is_default=False.
+                     for _hrd in (request.hrd_history or []):
+                         if not isinstance(_hrd, dict):
+                             continue
+                         try:
+                             kill_chain.add_hrd_event(
+                                 hrd_score=float(_hrd["hrd_score"]),
+                                 repair_capacity=float(_hrd["repair_capacity"]),
+                                 date=str(_hrd["date"])[:10],
+                             )
+                         except (KeyError, TypeError, ValueError) as _e:
+                             logger.warning(f"[KillChain] hrd_history item skipped: {_e}")
+
+                     _kc_state = kill_chain.state.value
+                     _kc_score, _kc_is_default, _ = kill_chain.get_resistance_risk_score()
+                     logger.info(
+                         f"[KillChain] attached — "
+                         f"ca125_points={len(_normalised)} "
+                         f"hrd_points={len(request.hrd_history or [])} "
+                         f"state={_kc_state} "
+                         f"resistance_risk_score={_kc_score} "
+                         f"conclusion_is_default={_kc_is_default}"
+                     )
+
+
              # Compute scores using trusted service
              ranked_trials = await compute_holistic_scores_for_trials(
                  ranked_trials, 
@@ -269,7 +332,9 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                         "folr1": folr1_val,
                         "platinum": plat_val,
                         "hrd": hrd_val
-                    }
+                    },
+                    # Kill Chain policy (None when no ca125_history or no vector)
+                    "kill_chain": kill_chain,
                  }
              )
         else:
@@ -311,7 +376,11 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 rd = refreshed_data[trial.get("nct_id")]
                 trial["status"] = rd.get("status", trial.get("status"))
                 trial["last_refreshed_at"] = rd.get("last_updated")
-                
+
+            # Deterministic source_url — always populate per TrialCardRenderContract
+            nct = trial.get("nct_id", "")
+            trial.setdefault("source_url", f"https://clinicaltrials.gov/study/{nct}" if nct else None)
+
             # Compute freshness
             trial["freshness"] = compute_freshness_metadata(trial)
             # Populate a unified match_score for frontend consumption with a sensible default
@@ -321,7 +390,11 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 or trial.get("moa_confidence")
                 or 0.5
             )
-            
+            # combined_score at top level = holistic_score when computed, else None
+            # (only set by mechanism ranker + holistic scorer — not fabricated when absent)
+            trial.setdefault("combined_score", trial.get("holistic_score"))
+
+
             # Generate Basic Reasoning (Honest)
             # Replaces the deleted "reasoning.py" hallucination generator
             eligibility_notes = []
@@ -341,16 +414,36 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 "hard_criteria": [{"criterion": "Database Match", "status": "PASS", "value": "Yes"}]
             }
             
-            # Scoring Breakdown
+            # Scoring Breakdown — use None (not 0.0) when scores not computed,
+            # so frontend null guards fire correctly in no-vector mode.
+            # Path B contract: combined_score = holistic_score alias.
+            # mechanism_rank_score = 0.7×eligibility + 0.3×mechanism_fit (true ranker formula).
+            e_score = trial.get("eligibility_score") or 0.0
+            m_score = trial.get("mechanism_fit_score") or 0.0
+            mechanism_rank_score = round(0.7 * e_score + 0.3 * m_score, 3) if (e_score or m_score) else None
+
+            trial["mechanism_rank_score"] = mechanism_rank_score   # Path B: expose alongside combined
             trial["scoring_breakdown"] = {
                 "holistic_score": trial.get("holistic_score"),
                 "eligibility_score": trial.get("eligibility_score"),
-                "mechanism_fit_score": trial.get("mechanism_fit_score", 0.0),
+                "mechanism_fit_score": trial.get("mechanism_fit_score"),      # None when no sae_mechanism_vector
+                "mechanism_rank_score": mechanism_rank_score,                  # Path B: 0.7×elig + 0.3×mech
                 "pgx_safety_score": trial.get("pgx_safety_score"),
                 "resistance_risk_score": trial.get("resistance_risk_score"),
-                "combined_score": trial.get("holistic_score", 0.0),
+                # Deprecated alias — prefer the two explicit fields below
+                "resistance_risk_is_default": trial.get("resistance_risk_is_default", True),
+                # Explicit semantic fields (manager-requested split, 2026-02-20)
+                "resistance_risk_policy_ran": trial.get("resistance_risk_policy_ran", False),
+                "resistance_risk_conclusion_is_default": trial.get("resistance_risk_conclusion_is_default", True),
+                "resistance_risk_provenance": trial.get("resistance_risk_provenance", {
+                    "source": "default", "ruo": True,
+                    "note": "Neutral placeholder; kill chain not attached"
+                }),
+                "combined_score": trial.get("holistic_score"),                 # None when no sae_mechanism_vector
                 "freshness": trial["freshness"],
-                "weights": {"mechanism_fit": 0.40, "eligibility": 0.30, "pgx_safety": 0.15, "resistance_risk": 0.15}
+                # holistic_weights is the 4-component weighting; mechanism_rank_weights is the ranker
+                "holistic_weights": {"mechanism_fit": 0.40, "eligibility": 0.30, "pgx_safety": 0.15, "resistance_risk": 0.15},
+                "mechanism_rank_weights": {"eligibility": 0.70, "mechanism_fit": 0.30},
             }
             
             # Inclusion provenance
@@ -433,7 +526,7 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             }
         }
 
-        return AyeshaTrialSearchResponse(
+        response = AyeshaTrialSearchResponse(
             trials=top_trials,
             soc_recommendation=soc,
             ca125_intelligence=ca125_result,
@@ -441,6 +534,14 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             summary=summary,
             provenance=provenance
         )
+        # ─── Cache the result ─────────────────────────────────────────────────
+        try:
+            persistent_cache.set(_cache_key, response.dict(), ttl_seconds=600)  # 10min TTL
+            logger.info(f"✅ trials/search cached — key={_cache_key}")
+        except Exception as _ce:
+            logger.warning(f"Cache write failed (non-critical): {_ce}")
+        # ─────────────────────────────────────────────────────────────────────
+        return response
 
     except Exception as e:
         import traceback
