@@ -2,7 +2,8 @@
 Ayesha Therapy Fit Router - Multi-Level Analysis
 Modularized Jan 2026.
 """
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Body
+from pydantic import BaseModel, Field
 from typing import Dict, List, Any, Optional
 from datetime import datetime
 import logging
@@ -16,6 +17,40 @@ from api.services.ayesha_fit.utils import _infer_effective_assembly
 from api.services.ayesha_fit.precompute import compute_all_previews_async
 from api.services.therapy_fit.service import TargetedTherapyService
 from api.schemas.ayesha_target import TargetedBriefV1, CandidateQuery
+from api.services.kill_chain_policy import KillChainPolicy
+from api.services.ca125_normalizer import normalize_ca125_series
+from api.services.rss_service import rss_service as _rss_service
+
+
+class BundleRequest(BaseModel):
+    """Optional request body for /bundle — used to inject patient-supplied data."""
+    # CA-125 serial history from the data entry panel
+    # Format: [{"value": float, "date": "YYYY-MM-DD", "cycle"?: str, "note"?: str}]
+    ca125_history: Optional[List[Dict[str, Any]]] = Field(
+        default=None,
+        description="Serial CA-125 readings from the patient data entry panel.",
+    )
+    # HRD event history (optional — enables 2-of-3 kill chain trigger)
+    # Format: [{"hrd_score": float, "repair_capacity": float, "date": "YYYY-MM-DD"}]
+    hrd_history: Optional[List[Dict[str, Any]]] = Field(
+        default=None,
+        description="Serial HRD events for 2-of-3 kill chain trigger.",
+    )
+    # Baseline date anchor for ca125 series using {day, value} format
+    ca125_baseline_date: Optional[str] = Field(
+        default=None,
+        description="ISO date used as day=0 anchor when ca125_history uses {day, value} format.",
+    )
+    # Replication Stress Score inputs from NGS panel
+    # Used to compute rss axis value (8th axis) for trial ranking
+    # Source: Konstantinopoulos 2021, PMID 34552099
+    # Keys mirror RSSService.compute_rss() parameters:
+    #   ccne1_copy_number, rb1_loss, cdkn2a_deleted, cdkn2b_deleted,
+    #   myc_amplified, mycl1_amplified, kras_amplified, erbb2_amplified, nf1_loss
+    rss_inputs: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="NGS alteration flags for RSS (8th vector axis) computation.",
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -37,14 +72,14 @@ router = APIRouter(prefix="/api/ayesha/therapy-fit", tags=["ayesha"])
 # - We NEVER delete upstream keys.
 # - We MAY add normalized aliases (these seven keys) to reduce frontend special-casing.
 # - We DO NOT encode "unknown" as 0.0 (ambiguous with true low). Use null + meta.
-_CANONICAL_AXIS_KEYS: List[str] = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
+_CANONICAL_AXIS_KEYS: List[str] = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"]
 
 _PATHWAY_SCORES_NORMALIZATION_VERSION = "v1-null-defaults"
 
 def _normalize_pathway_scores_with_meta(scores: Any) -> Dict[str, Any]:
     """
     Return a dict with:
-    - pathway_scores: dict that includes the seven canonical axis keys
+    - pathway_scores: dict that includes the eight canonical axis keys
       (values are float in [0,1] when known, else null)
     - pathway_scores_meta: machine-readable coverage/provenance
 
@@ -95,6 +130,7 @@ def _normalize_pathway_scores_with_meta(scores: Any) -> Dict[str, Any]:
         "her2": _validate01(_pick("her2", "HER2")),
         "io": _validate01(_pick("io", "IO")),
         "efflux": _validate01(_pick("efflux", "Efflux", "EFFLUX")),
+        "rss": _validate01(_pick("rss", "RSS")),
     }
 
     for k in _CANONICAL_AXIS_KEYS:
@@ -135,6 +171,7 @@ async def ayesha_analysis_bundle(
         "fast",
         description="Efficacy compute mode: 'fast' (default) or 'comprehensive' (citations enabled, fast=false).",
     ),
+    body: BundleRequest = Body(default=BundleRequest()),
 ):
     """Canonical end-to-end bundle for Ayesha Therapy Fit."""
     lvl = (level or "all").lower()
@@ -176,6 +213,78 @@ async def ayesha_analysis_bundle(
             # ARSENAL: Resistance Gate — calls Prophet on profile's sae_features
             resistance_gate = await _compute_resistance_gate(profile)
 
+            # ── Kill Chain: build from body.ca125_history when present ──────────
+            # Guardrail: follows exact pattern from ayesha_trials/routes.py:260-293
+            # — only L1 runs kill chain (others are previews)
+            if lk == "l1" and body and body.ca125_history:
+                _raw_series = body.ca125_history or []
+                _normalised = normalize_ca125_series(
+                    _raw_series,
+                    baseline_date=body.ca125_baseline_date or "2024-01-01",
+                ) if _raw_series else []
+                if _normalised:
+                    kill_chain = KillChainPolicy(patient_id="AK")
+                    for _pt in _normalised:
+                        kill_chain.add_ca125(value=_pt["value"], date=_pt["date"])
+
+                    for _hrd in (body.hrd_history or []):
+                        if not isinstance(_hrd, dict):
+                            continue
+                        try:
+                            kill_chain.add_hrd_event(
+                                hrd_score=float(_hrd["hrd_score"]),
+                                repair_capacity=float(_hrd["repair_capacity"]),
+                                date=str(_hrd["date"])[:10],
+                            )
+                        except (KeyError, TypeError, ValueError) as _e:
+                            logger.warning(f"[Bundle/KillChain] hrd_history item skipped: {_e}")
+
+                    _kc_state = kill_chain.state.value
+                    _kc_score, _kc_is_default, _ = kill_chain.get_resistance_risk_score()
+                    logger.info(
+                        f"[Bundle/KillChain] attached — "
+                        f"ca125_points={len(_normalised)} "
+                        f"state={_kc_state} "
+                        f"conclusion_is_default={_kc_is_default}"
+                    )
+                    # Merge kill chain fields into resistance_gate
+                    # (frontend KillChainStatusWidget reads these keys)
+                    resistance_gate["resistance_risk_policy_ran"]          = True
+                    resistance_gate["resistance_risk_conclusion_is_default"] = _kc_is_default
+                    resistance_gate["kill_chain_state"]                    = _kc_state
+                    resistance_gate["kill_chain_score"]                    = round(_kc_score, 4)
+                    resistance_gate["ca125_history"]                       = [
+                        {"value": pt["value"], "date": pt["date"]} for pt in _normalised
+                    ]
+                else:
+                    # Series normalised to empty — mark as awaiting
+                    resistance_gate.setdefault("resistance_risk_policy_ran", False)
+                    resistance_gate.setdefault("kill_chain_state", "awaiting")
+            else:
+                # No ca125_history provided — widget shows awaiting state
+                resistance_gate.setdefault("resistance_risk_policy_ran", False)
+                resistance_gate.setdefault("kill_chain_state", "awaiting")
+
+            # ── RSS Axis: compute from rss_inputs if provided ──────────────
+            # Only runs when the frontend sends NGS alteration data.
+            # Injects rss float into profile.sae_mechanism_vector so that
+            # any downstream trial scoring (mechanism_fit) uses the 8th axis.
+            _rss_result = None
+            if body and body.rss_inputs:
+                try:
+                    _rss_result = _rss_service.compute_rss(**body.rss_inputs)
+                    if _rss_result.rss is not None:
+                        # Inject into mechanism vector
+                        mech_vec = profile.get("sae_mechanism_vector") or {}
+                        mech_vec["rss"] = _rss_result.rss
+                        profile["sae_mechanism_vector"] = mech_vec
+                        logger.info(
+                            f"[Bundle/RSS] rss={_rss_result.rss} rs_high={_rss_result.rs_high} "
+                            f"triggers={_rss_result.triggers}"
+                        )
+                except TypeError as _e:
+                    logger.warning(f"[Bundle/RSS] compute_rss failed (bad inputs): {_e}")
+
             # REAL TWIN: Apply resistance modifier to drug scores
             raw_drugs = efficacy.get("drugs", [])
             drugs_with_fit = _apply_therapy_fit_adjustment(raw_drugs, resistance_gate)
@@ -195,6 +304,12 @@ async def ayesha_analysis_bundle(
                 "resistance_gate": resistance_gate,
                 "synthetic_lethality": sl_payload,
                 "completeness": efficacy.get("completeness"),
+                "rss": {
+                    "rss": _rss_result.rss if _rss_result else None,
+                    "rs_high": _rss_result.rs_high if _rss_result else None,
+                    "confidence": _rss_result.confidence if _rss_result else "NONE",
+                    "triggers": _rss_result.triggers if _rss_result else [],
+                } if lk == "l1" else None,
             }
         except Exception as e:
             logger.error(f"Bundle level {lk} failed: {e}")

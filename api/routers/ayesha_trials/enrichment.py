@@ -139,7 +139,11 @@ async def compute_holistic_scores_for_trials(
                 "location": {"state": patient_profile.get("location_state", "NY")} if patient_profile.get("location_state") else None,
                 # Optional but important: enables resistance-risk term in the holistic score.
                 "sae_features": patient_profile.get("sae_features"),
+                # Kill Chain policy — passed through when ca125_history was provided in the request.
+                # holistic_score_service._compute_resistance_risk reads this and bypasses SAE path.
+                "kill_chain": patient_profile.get("kill_chain"),
             }
+
 
             # Explicitly extract drug for PGx
             drug_name = None
@@ -169,9 +173,21 @@ async def compute_holistic_scores_for_trials(
             trial["eligibility_score"] = result.eligibility_score
             trial["pgx_safety_score"] = result.pgx_safety_score
             trial["resistance_risk_score"] = result.resistance_risk_score
+            # Provenance + default flag from Kill Chain / SAE / fallback
+            trial["resistance_risk_provenance"] = result.resistance_risk_provenance or {
+                "source": "default", "ruo": True,
+                "note": "Neutral placeholder; kill chain not attached"
+            }
+            trial["resistance_risk_is_default"] = (
+                result.resistance_risk_provenance or {}
+            ).get("resistance_risk_is_default", True)
+            # Explicit semantic fields (manager-requested split)
+            trial["resistance_risk_policy_ran"] = result.resistance_risk_policy_ran
+            trial["resistance_risk_conclusion_is_default"] = result.resistance_risk_conclusion_is_default
             trial["pgx_details"] = result.pgx_details
             trial["mechanism_alignment"] = result.mechanism_alignment
             trial["eligibility_breakdown"] = result.eligibility_breakdown
+
             
             scored_trials.append(trial)
             

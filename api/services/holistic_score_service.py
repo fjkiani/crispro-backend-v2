@@ -95,6 +95,12 @@ class HolisticScoreResult:
     # Provenance
     provenance: Dict[str, Any]
 
+    # Resistance risk provenance (from Kill Chain, SAE Prophet, or default fallback)
+    resistance_risk_provenance: Optional[Dict[str, Any]] = None
+    # Explicit semantic fields — replaces the overloaded resistance_risk_is_default:
+    resistance_risk_policy_ran: bool = False           # True when KillChain processed patient data
+    resistance_risk_conclusion_is_default: bool = True  # True when policy result is still neutral 0.5
+
     # Optional structured gate outputs (keep defaults at end for dataclass ordering)
     eligibility_gate_results: Optional[List[Dict[str, Any]]] = None
     
@@ -158,17 +164,58 @@ class HolisticScoreService:
         trial: Dict[str, Any]
     ) -> Tuple[float, Dict[str, Any]]:
         """
-        Compute resistance risk score using Resistance Prophet.
-        Returns (score 0.0-1.0, details). 1.0 = Low Risk, 0.0 = High Risk.
-        
-        Formula: Score = 1.0 - Probability(Resistance)
+        Compute resistance risk score using Resistance Prophet or Kill Chain policy.
+
+        Score semantics (authoritative):
+            score = 1.0 − P(resistance)   →   range [0.0, 1.0]
+            1.0 = Low resistance probability = GOOD for patient (treatment likely effective)
+            0.0 = High resistance probability = BAD for patient (treatment likely ineffective)
+            Therefore: risk_level="HIGH" ↔ score≈0.2  (P(resistance)≈0.8)
+                       risk_level="LOW"  ↔ score≈0.8  (P(resistance)≈0.2)
+        The field name "resistance_risk_score" reflects RESISTANCE RISK, not treatment benefit —
+        a LOW score means HIGH risk. See holistic scoring weights for how this flows into holistic_score.
+
+        Priority:
+          1. kill_chain in patient_profile  → use get_resistance_risk_score() (patient-derived)
+          2. sae_features present           → use Resistance Prophet
+          3. Neither present               → default 0.5 (neutral/RUO)
         """
+        # ── Kill Chain short-circuit (highest priority) ───────────────────
+        kill_chain = patient_profile.get("kill_chain")
+        if kill_chain is not None:
+            try:
+                kc_score, kc_is_default, kc_prov = kill_chain.get_resistance_risk_score()
+                return kc_score, {
+                    "source": "kill_chain_policy",
+                    "kill_chain_state": kill_chain.state.value,
+                    "resistance_risk_score": kc_score,
+                    # Explicit semantic fields (manager-requested split)
+                    "resistance_risk_policy_ran": True,             # policy evaluated patient data
+                    "resistance_risk_conclusion_is_default": kc_is_default,  # False when 2-of-3 fires
+                    # Deprecated — kept for UI back-compat; prefer the two fields above
+                    "resistance_risk_is_default": kc_is_default,
+                    "provenance": kc_prov,
+                    "risk_level": "LOW" if kc_score >= 0.5 else "HIGH",
+                    "ruo": True,
+                }
+            except Exception as e:
+                logger.warning(f"[KillChain] get_resistance_risk_score() failed: {e}; falling through to SAE path")
+
+        # ── SAE features path (unchanged) ─────────────────────────────────
         sae_features = patient_profile.get("sae_features")
         
         # Fallback if no SAE features (can't predict)
         if not sae_features:
             # Neutral score: don't reward missing data.
-            return 0.5, {"risk_level": "UNKNOWN", "reason": "No SAE features provided"}
+            return 0.5, {
+                "risk_level": "UNKNOWN",
+                "reason": "No SAE features provided",
+                "source": "default",
+                "kill_chain_state": None,
+                "resistance_risk_policy_ran": False,
+                "resistance_risk_conclusion_is_default": True,
+                "resistance_risk_is_default": True,  # deprecated alias
+            }
         
         try:
             service = self._get_resistance_service()
@@ -204,12 +251,29 @@ class HolisticScoreService:
             
             # Score = 1.0 - resistance_prob
             score = max(0.0, min(1.0, 1.0 - resistance_prob))
-            return round(score, 3), {"risk_level": risk_level, "probability": resistance_prob, "drug_class": drug_class}
+            return round(score, 3), {
+                "risk_level": risk_level,
+                "probability": resistance_prob,
+                "drug_class": drug_class,
+                "source": "resistance_prophet",
+                "kill_chain_state": None,
+                "resistance_risk_policy_ran": False,
+                "resistance_risk_conclusion_is_default": False,
+                "resistance_risk_is_default": False,  # deprecated alias
+            }
             
         except Exception as e:
             logger.warning(f"Resistance prediction failed: {e}")
             # Neutral score on error to avoid inflating ranks.
-            return 0.5, {"risk_level": "ERROR", "error": str(e)}
+            return 0.5, {
+                "risk_level": "ERROR", "error": str(e),
+                "source": "resistance_prophet_error",
+                "kill_chain_state": None,
+                "resistance_risk_policy_ran": False,
+                "resistance_risk_conclusion_is_default": True,
+                "resistance_risk_is_default": True,  # deprecated alias
+            }
+
     
     async def compute_holistic_score(
         self,
@@ -359,6 +423,14 @@ class HolisticScoreService:
             eligibility_score=round(eligibility_score, 3),
             pgx_safety_score=round(pgx_safety_score, 3),
             resistance_risk_score=round(resistance_risk_score, 3),
+            resistance_risk_provenance=resistance_details,
+            # Explicit semantic fields extracted from resistance_details
+            resistance_risk_policy_ran=bool(
+                (resistance_details or {}).get("resistance_risk_policy_ran", False)
+            ),
+            resistance_risk_conclusion_is_default=bool(
+                (resistance_details or {}).get("resistance_risk_conclusion_is_default", True)
+            ),
             weights={
                 # Canonical keys (backend)
                 "mechanism_fit": MECHANISM_FIT_WEIGHT,
@@ -431,7 +503,7 @@ class HolisticScoreService:
         score = max(0.0, min(1.0, score))  # Clamp to [0, 1]
         
         # Pathway alignment breakdown
-        pathway_names = ["DDR", "MAPK", "PI3K", "VEGF", "HER2", "IO", "Efflux"]
+        pathway_names = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
         alignment = {}
         for i, name in enumerate(pathway_names[:len(patient_vector)]):
             # Product of normalized values shows alignment strength

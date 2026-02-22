@@ -1,0 +1,147 @@
+{
+  "schema_name": "TrialCardRenderContract.v1",
+  "version": "1.0.0",
+  "description": "Deterministic trial objects for rendering verification and acceptance tests. Use for TrialMatchCard, TrialMatchesCard, ClinicalTrialMatchingSection.",
+  "scoring_formula": "mechanism_rank_score = 0.7 * eligibility_score + 0.3 * mechanism_fit_score (when both exist)",
+  "trials": [
+    {
+      "id": "high_eligibility_high_mechanism",
+      "description": "(a) High eligibility + high mechanism fit - show Mechanism-aligned badge, mechanism fit value, combined score",
+      "trial": {
+        "nct_id": "NCT04284969",
+        "title": "PARP Inhibitor + Bevacizumab Maintenance in Ovarian Cancer",
+        "phase": "PHASE3",
+        "status": "Recruiting",
+        "match_score": 0.89,
+        "holistic_score": 0.88,
+        "mechanism_rank_score": 0.885,
+        "combined_score": 0.885,
+        "mechanism_fit_score": 0.85,
+        "eligibility_score": 0.9,
+        "pgx_safety_score": 1,
+        "mechanism_alignment": { "ddr": 0.92, "mapk": 0.1, "pi3k": 0.15, "vegf": 0.65, "her2": 0.05, "io": 0.12, "efflux": 0.08 },
+        "moa_vector": { "ddr": 0.9, "mapk": 0, "pi3k": 0, "vegf": 0.6, "her2": 0, "io": 0, "efflux": 0 },
+        "moa_tags": ["parp_inhibitor", "ddr", "anti_angiogenic"],
+        "moa_confidence": 0.95,
+        "moa_source": "manual_intelligence_report",
+        "holistic_interpretation": "HIGH",
+        "scoring_breakdown": {
+          "mechanism_rank_weights": { "eligibility": 0.7, "mechanism_fit": 0.3 },
+          "holistic_weights": { "mechanism_fit": 0.4, "eligibility": 0.3, "pgx_safety": 0.15, "resistance_risk": 0.15 },
+          "mechanism_fit_score": 0.85,
+          "eligibility_score": 0.9,
+          "pgx_safety_score": 1
+        },
+        "reasoning": { "why_eligible": ["Stage IV ovarian", "Recruiting"], "why_good_fit": ["DDR pathway match"] },
+        "why_included": "ddr_intervention_match",
+        "trial_line_bucket": "maintenance",
+        "interventions": ["Olaparib", "Bevacizumab"],
+        "locations": [{ "facility": "MSK", "city": "New York", "state": "NY" }],
+        "trial_gating": { "hard_fail": false, "severity": null, "rankable": true, "requires_biomarkers": [], "blockers": [] }
+      }
+    },
+    {
+      "id": "high_eligibility_low_mechanism",
+      "description": "(b) High eligibility + low mechanism fit (<0.50) - show Low mechanism fit warning badge; do NOT hide trial",
+      "trial": {
+        "nct_id": "NCT05123456",
+        "title": "Chemotherapy Plus IO in Solid Tumors",
+        "phase": "PHASE2",
+        "status": "Recruiting",
+        "match_score": 0.70,
+        "holistic_score": 0.52,
+        "mechanism_rank_score": 0.70,
+        "combined_score": 0.70,
+        "mechanism_fit_score": 0.35,
+        "eligibility_score": 0.85,
+        "pgx_safety_score": 0.95,
+        "mechanism_alignment": { "ddr": 0.15, "mapk": 0.2, "pi3k": 0.25, "vegf": 0.3, "her2": 0.1, "io": 0.4, "efflux": 0.12 },
+        "moa_vector": { "ddr": 0, "mapk": 0.2, "pi3k": 0.2, "vegf": 0.3, "her2": 0, "io": 0.5, "efflux": 0 },
+        "moa_tags": ["chemotherapy", "immunotherapy"],
+        "moa_confidence": 0.7,
+        "moa_source": "runtime_keyword_matching",
+        "holistic_interpretation": "MEDIUM",
+        "scoring_breakdown": {
+          "mechanism_rank_weights": { "eligibility": 0.7, "mechanism_fit": 0.3 },
+          "holistic_weights": { "mechanism_fit": 0.4, "eligibility": 0.3, "pgx_safety": 0.15, "resistance_risk": 0.15 },
+          "mechanism_fit_score": 0.35,
+          "eligibility_score": 0.85,
+          "pgx_safety_score": 0.95
+        },
+        "reasoning": { "why_eligible": ["Ovarian cancer", "Recruiting"], "why_good_fit": [] },
+        "why_included": "discovery",
+        "trial_line_bucket": "recurrent",
+        "interventions": ["Paclitaxel", "Pembrolizumab"],
+        "locations": [{ "facility": "NYU", "city": "New York", "state": "NY" }],
+        "trial_gating": { "hard_fail": false, "severity": null, "rankable": true, "requires_biomarkers": [], "blockers": [] }
+      }
+    },
+    {
+      "id": "missing_moa_default_vector",
+      "description": "(c) Missing MoA - default zero vector; mechanism_fit_score null; show N/A / Needs MoA tagging; no pathway chips; combined score hidden. UI must NOT treat zero-vector as real tagging (check moa_confidence>0 or moa_source!==none)",
+      "trial": {
+        "nct_id": "NCT06999999",
+        "title": "Unknown Mechanism Trial",
+        "phase": "PHASE1",
+        "status": "Recruiting",
+        "match_score": 0.5,
+        "holistic_score": null,
+        "mechanism_rank_score": null,
+        "combined_score": null,
+        "mechanism_fit_score": null,
+        "eligibility_score": 0.7,
+        "mechanism_alignment": null,
+        "moa_vector": { "ddr": 0, "mapk": 0, "pi3k": 0, "vegf": 0, "her2": 0, "io": 0, "efflux": 0 },
+        "moa_tags": [],
+        "moa_confidence": 0,
+        "moa_source": "none",
+        "holistic_interpretation": null,
+        "scoring_breakdown": {
+          "mechanism_rank_weights": { "eligibility": 0.7, "mechanism_fit": 0.3 },
+          "mechanism_fit_score": null,
+          "eligibility_score": 0.7
+        },
+        "reasoning": { "why_eligible": ["Database match"], "why_good_fit": [] },
+        "why_included": "discovery",
+        "trial_line_bucket": "unknown",
+        "interventions": ["Drug A"],
+        "locations": [],
+        "trial_gating": { "hard_fail": false, "severity": null, "rankable": true, "requires_biomarkers": [], "blockers": [] }
+      }
+    },
+    {
+      "id": "partial_ranking_eligibility_missing",
+      "description": "(d) Partial ranking: mechanism_fit_score present, eligibility_score null - combined_score must be null; show Eligibility missing",
+      "trial": {
+        "nct_id": "NCT07777777",
+        "title": "Eligibility Incomplete Trial",
+        "phase": "PHASE2",
+        "status": "Recruiting",
+        "match_score": 0.65,
+        "holistic_score": null,
+        "mechanism_rank_score": null,
+        "combined_score": null,
+        "mechanism_fit_score": 0.72,
+        "eligibility_score": null,
+        "pgx_safety_score": null,
+        "mechanism_alignment": { "ddr": 0.8, "mapk": 0.1, "pi3k": 0.15, "vegf": 0.5, "her2": 0.05, "io": 0.2, "efflux": 0.1 },
+        "moa_vector": { "ddr": 0.85, "mapk": 0, "pi3k": 0.1, "vegf": 0.5, "her2": 0, "io": 0.2, "efflux": 0 },
+        "moa_tags": ["parp_inhibitor"],
+        "moa_confidence": 0.95,
+        "moa_source": "manual_intelligence_report",
+        "holistic_interpretation": null,
+        "scoring_breakdown": {
+          "mechanism_rank_weights": { "eligibility": 0.7, "mechanism_fit": 0.3 },
+          "mechanism_fit_score": 0.72,
+          "eligibility_score": null
+        },
+        "reasoning": { "why_eligible": [], "why_good_fit": ["DDR pathway match"] },
+        "why_included": "discovery",
+        "trial_line_bucket": "recurrent",
+        "interventions": ["Olaparib"],
+        "locations": [],
+        "trial_gating": { "hard_fail": false, "severity": null, "rankable": true, "requires_biomarkers": [], "blockers": [] }
+      }
+    }
+  ]
+}

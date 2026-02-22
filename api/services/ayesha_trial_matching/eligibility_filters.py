@@ -58,7 +58,45 @@ class EligibilityFilters:
                 top_k=50  # Get 50 candidates for filtering
             )
             
-            logger.info(f"🔍 Found {len(candidate_trials)} candidates from HybridTrialSearchService")
+            logger.info(f"🔍 Found {len(candidate_trials)} candidates from base search")
+
+            # --------------------------------------------------
+            # SL COMBO EXPANSION: search for DDR-targeted combos
+            # ATR inhibitors (ceralasertib, berzosertib, elimusertib)
+            # WEE1 inhibitors (adavosertib, ZN-c3)
+            # PARP combos (olaparib+WEE1, niraparib+ATR, etc.)
+            # --------------------------------------------------
+            sl_combo_queries = [
+                "ATR inhibitor ovarian cancer",
+                "WEE1 inhibitor ovarian cancer",
+                "PARP WEE1 combination ovarian",
+                "PARP ATR inhibitor combination ovarian cancer",
+                "ceralasertib ovarian",
+                "adavosertib ovarian",
+                "olaparib WEE1 ovarian",
+                "niraparib ATR ovarian",
+            ]
+            seen_nct_ids = {t.get("nct_id") for t in candidate_trials if t.get("nct_id")}
+
+            for sl_query in sl_combo_queries:
+                try:
+                    sl_trials = await self.search_service.search_optimized(
+                        query=sl_query,
+                        patient_context=patient_context,
+                        germline_status="negative",
+                        tumor_context={},
+                        top_k=15
+                    )
+                    for t in sl_trials:
+                        nct = t.get("nct_id")
+                        if nct and nct not in seen_nct_ids:
+                            t["_sl_combo_match"] = True  # tag for scoring boost
+                            candidate_trials.append(t)
+                            seen_nct_ids.add(nct)
+                except Exception as sq_err:
+                    logger.warning(f"SL combo query '{sl_query}' failed: {sq_err}")
+
+            logger.info(f"🔍 After SL expansion: {len(candidate_trials)} total candidates")
             
             # Apply additional hard filters
             filtered_trials = []
