@@ -18,21 +18,47 @@ logger = logging.getLogger(__name__)
 
 # ─── Option A: Pinned Trial IDs ──────────────────────────────────
 # Env: AYESHA_TRIALS_PINNED_NCTS=NCT04284969,NCT02655016
-def get_pinned_trial_ids() -> List[str]:
-    """Return list of pinned NCT IDs from env var (Option A)."""
-    raw = os.getenv("AYESHA_TRIALS_PINNED_NCTS", "").strip()
-    if not raw:
-        return []
-    return [nct.strip().upper() for nct in raw.split(",") if nct.strip()]
+# Hardcoded fallback pins — high-value trials that the keyword discovery misses
+# (FOLR1 ADC + cell therapy category gaps). Env var additive on top of these.
+_HARDCODED_PINNED_NCTS = [
+    "NCT06619236",   # Rina-S (FOLR1 ADC) Phase 3 — NY sites, RECRUITING
+    "NCT05445778",   # GLORIOSA: mirvetuximab+bev maintenance — NY/NJ, RECRUITING
+    "NCT06342986",   # FT536 IP NK — U Minnesota, RECRUITING (recurrent bucket)
+    "NCT05239143",   # P-MUC1C-ALLO1 CAR-T — multi-US, ACTIVE (recurrent bucket)
+]
 
-# ─── Option B: DDR Drug Keywords ─────────────────────────────────
+def get_pinned_trial_ids() -> List[str]:
+    """Return list of pinned NCT IDs. Hardcoded fallbacks + env var additive."""
+    seen = set(_HARDCODED_PINNED_NCTS)
+    result = list(_HARDCODED_PINNED_NCTS)
+    raw = os.getenv("AYESHA_TRIALS_PINNED_NCTS", "").strip()
+    if raw:
+        for nct in raw.split(","):
+            nct = nct.strip().upper()
+            if nct and nct not in seen:
+                result.append(nct)
+                seen.add(nct)
+    return result
+
+# ─── Option B: Mechanism Widening Keywords ───────────────────────
 # Env: AYESHA_TRIALS_WIDEN_DISCOVERY=true
+# Covers DDR, FOLR1/ADC, TROP2, and cell therapy — all blind spots for Ayesha HGSOC
 DDR_DRUG_KEYWORDS = [
+    # DDR — PARP / ATR / WEE1 / CHK
     "olaparib", "ceralasertib", "berzosertib", "elimusertib",
     "niraparib", "rucaparib", "talazoparib", "veliparib",
     "adavosertib", "prexasertib",
     "atr inhibitor", "parp inhibitor", "wee1 inhibitor",
     "chk1 inhibitor", "chk2 inhibitor",
+    # FOLR1 / ADC — overexpressed ~78% HGSOC; mirvetuximab / Rina-S pipeline
+    "mirvetuximab", "imgn853", "rinatabart", "rina-s",
+    "folr1", "folate receptor", "elahere",
+    # TROP2 ADC — expressed 60-80% HGSOC; sacituzumab / datopotamab
+    "sacituzumab", "govitecan", "datopotamab", "trop2", "trop-2",
+    "upifitamab",
+    # Cell therapy — CAR-T / NK / allogeneic; MUC1-C / FT536
+    "car-t", "car t cell", "nk cell", "natural killer cell",
+    "allogeneic", "adoptive cell", "muc1", "ft536",
 ]
 
 def _is_widen_discovery_enabled() -> bool:
