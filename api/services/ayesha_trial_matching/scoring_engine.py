@@ -84,6 +84,10 @@ class ScoringEngine:
         if self._boost_phase_iii(trial):
             score += 0.10
         
+        # BOOST: SL Combo Match (+0.25)
+        if self._boost_sl_combo(trial):
+            score += 0.25
+        
         # PENALTY: Germline BRCA required (-0.30)
         if self._penalize_germline_brca_required(trial):
             score -= 0.30
@@ -272,4 +276,28 @@ class ScoringEngine:
         phase = (trial.get("phase") or "").lower()
         return "phase 1" in phase or "phase i" in phase
 
-
+    def _boost_sl_combo(self, trial: Dict) -> bool:
+        """Boost DDR-targeted combination trials (+0.25).
+        
+        Matches trials containing ATR inhibitors, WEE1 inhibitors,
+        or PARP + DDR combos — high-value for SL-exploitable cancers.
+        """
+        import re
+        # Check if tagged by SL expansion search
+        if trial.get("_sl_combo_match"):
+            return True
+        # Also check intervention text for DDR combo keywords
+        text = " ".join([
+            str(trial.get("title", "")),
+            " ".join(trial.get("interventions", [])),
+        ]).lower()
+        sl_keywords = [
+            "atr inhibitor", "ceralasertib", "berzosertib", "elimusertib",
+            "wee1", "adavosertib", "zn-c3",
+            r"parp.*wee", r"parp.*atr",
+            r"olaparib.*wee", r"niraparib.*atr", r"rucaparib.*atr",
+        ]
+        for kw in sl_keywords:
+            if re.search(kw, text):
+                return True
+        return False

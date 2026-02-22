@@ -51,6 +51,50 @@ class AyeshaTrialSearchRequest(BaseModel):
         description="Optional SAE features object (post-NGS). Enables resistance-risk component in holistic scoring."
     )
 
+    # CA-125 longitudinal series — activates Kill Chain 2-of-3 policy
+    # Accepts {date: "YYYY-MM-DD", value: float} OR {day: int, value: float} per item.
+    ca125_history: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description=(
+            "CA-125 longitudinal series. ≥3 timepoints needed to trigger Kill Chain. "
+            "Item format: {date: 'YYYY-MM-DD', value: float} OR {day: int, value: float}. "
+            "RUO — not for clinical decision making."
+        ),
+    )
+
+    # Anchor for day-format CA-125 items (default '2024-01-01')
+    ca125_baseline_date: Optional[str] = Field(
+        None,
+        description="ISO date used as day=0 anchor when ca125_history uses {day, value} format.",
+    )
+
+    # HRD longitudinal series — second signal channel for 2-of-3 Kill Chain rule
+    # A drop >10pts in hrd_score from baseline fires HRD_SHIFT.
+    # |repair_capacity - baseline| > 0.2 fires REPAIR_SHIFT.
+    # Either, combined with CA-125 rising, triggers HIGH confidence → conclusion_is_default=False.
+    hrd_history: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description=(
+            "HRD longitudinal observations. Item format: "
+            "{date: 'YYYY-MM-DD', hrd_score: float, repair_capacity: float}. "
+            "Enables 2-of-3 Kill Chain trigger alongside ca125_history. "
+            "RUO — not for clinical decision making."
+        ),
+    )
+    # REPAIR_SHIFT standalone channel — fired when |repair_capacity - baseline| > 0.2
+    # Can also be supplied inline via hrd_history items (each item has repair_capacity).
+    # Providing it standalone lets callers omit hrd_score when only repair data is available.
+    repair_shift_events: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description=(
+            "Standalone repair-capacity observations. Item format: "
+            "{date: 'YYYY-MM-DD', repair_capacity: float}. "
+            "REPAIR_SHIFT fires when |capacity - baseline| > 0.2. "
+            "Combined with CA-125 rising, triggers 2-of-3 Kill Chain. "
+            "RUO — not for clinical decision making."
+        ),
+    )
+
 
 class AyeshaTrialSearchResponse(BaseModel):
     """Response schema for Ayesha trial search"""

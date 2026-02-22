@@ -203,7 +203,7 @@ class MechanismFitRanker:
         """
         Compute per-pathway alignment breakdown.
         """
-        pathway_names = ["DDR", "MAPK", "PI3K", "VEGF", "HER2", "IO", "Efflux"]
+        pathway_names = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
         
         alignment = {}
         for i, pathway in enumerate(pathway_names):

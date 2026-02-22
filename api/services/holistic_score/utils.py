@@ -8,8 +8,17 @@ from typing import Dict, List
 
 
 def dict_to_vector(moa_dict: Dict[str, float]) -> List[float]:
-    """Convert MoA dict to 7D array in canonical order."""
-    order = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
+    """Convert MoA dict to 8D array in canonical order.
+
+    Axes:
+      ddr, mapk, pi3k, vegf, her2, io, efflux, rss
+
+    rss (Replication Stress Score) encodes genomic RS alteration burden per
+    Konstantinopoulos 2021 (PMID 34552099): CCNE1-amp, RB1-loss, CDKN2A/B-del,
+    MYC-amp, MYCL1-amp, KRAS-amp, ERBB2-amp, NF1-loss.
+    RS-High → rss ≈ 0.80, RS-Low → rss ≈ 0.20, unknown → 0.0 (neutral).
+    """
+    order = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"]
     out: List[float] = []
     for k in order:
         v = moa_dict.get(k, moa_dict.get(k.upper(), 0.0))
