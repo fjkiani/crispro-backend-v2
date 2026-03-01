@@ -1,4 +1,5 @@
 
+import os
 import sqlite3
 import json
 import logging
@@ -8,8 +9,8 @@ from typing import Optional, Any
 
 logger = logging.getLogger(__name__)
 
-# Path to the dedicated cache database
-CACHE_DB_PATH = Path(__file__).parent.parent.parent / "data" / "cache.db"
+# Path to the dedicated cache database — configurable via env var for Render Disk
+CACHE_DB_PATH = Path(os.getenv("CACHE_DB_PATH", str(Path(__file__).parent.parent.parent / "data" / "cache.db")))
 
 class PersistentCache:
     """

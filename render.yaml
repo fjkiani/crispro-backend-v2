@@ -14,7 +14,7 @@ services:
     plan: starter  # Options: free, starter, standard, pro
     region: oregon  # Options: oregon, ohio, frankfurt, singapore
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: python scripts/refresh_ovarian_trials_v2.py && uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       # Python

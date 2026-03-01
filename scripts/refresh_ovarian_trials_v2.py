@@ -3,6 +3,7 @@
 Fetches ALL recruiting + active ovarian/fallopian/peritoneal trials from CT.gov API v2.
 Upserts into data/clinical_trials.db with full field coverage including summary.
 """
+import os
 import httpx
 import sqlite3
 import json
@@ -12,7 +13,7 @@ from typing import List, Dict, Any, Set
 
 # Constants
 API_BASE = "https://clinicaltrials.gov/api/v2/studies"
-DB_PATH = "data/clinical_trials.db"
+DB_PATH = os.getenv("SQLITE_DB_PATH", "data/clinical_trials.db")
 MAX_TRIALS = 1500  # CT.gov has ~1,109 active ovarian — margin for growth
 
 # Multi-pass conditions to cover the full ovarian cancer landscape
@@ -24,6 +25,18 @@ CONDITION_QUERIES = [
 ]
 
 STATUSES = "RECRUITING,ACTIVE_NOT_RECRUITING"
+
+# Mechanism tagging keywords — matches discovery.py's MECHANISM_WIDENING_KEYWORDS
+MECHANISM_KEYWORDS = {
+    "PARP": ["olaparib", "niraparib", "rucaparib", "talazoparib", "veliparib", "parp"],
+    "ATR": ["ceralasertib", "berzosertib", "elimusertib", "atr inhibitor"],
+    "WEE1": ["adavosertib", "wee1"],
+    "IO": ["pembrolizumab", "nivolumab", "atezolizumab", "durvalumab", "avelumab", "ipilimumab", "anti-pd", "checkpoint", "immunotherapy"],
+    "ADC": ["mirvetuximab", "trastuzumab deruxtecan", "sacituzumab", "antibody-drug conjugate", "adc"],
+    "VEGF": ["bevacizumab", "cediranib", "anti-angiogen"],
+    "CAR-T": ["car-t", "car t", "chimeric antigen"],
+    "PI3K": ["alpelisib", "pi3k"],
+}
 
 
 def get_db_connection():
@@ -97,6 +110,13 @@ def process_trial(study: Dict[str, Any]) -> Dict[str, Any]:
     desc_mod = protocol.get("descriptionModule", {})
     summary = desc_mod.get("briefSummary", "")
 
+    # Mechanism tags — scan interventions + summary for known mechanisms
+    tags = set()
+    search_text = " ".join(intervention_names + [summary, conditions]).lower()
+    for mech, keywords in MECHANISM_KEYWORDS.items():
+        if any(kw in search_text for kw in keywords):
+            tags.add(mech)
+
     return {
         "id": nct_id,
         "title": ident.get("briefTitle") or ident.get("officialTitle"),
@@ -107,6 +127,7 @@ def process_trial(study: Dict[str, Any]) -> Dict[str, Any]:
         "locations_full_json": json.dumps(parsed_locations),
         "inclusion_criteria": inclusion,
         "summary": summary,
+        "mechanism_tags": json.dumps(sorted(tags)),
         "last_updated": status_mod.get("lastUpdateSubmitDate"),
     }
 
@@ -116,7 +137,7 @@ def update_db(trials: List[Dict[str, Any]]):
     cur = conn.cursor()
 
     # Ensure schema columns exist
-    for col in ["last_refreshed_at", "summary"]:
+    for col in ["last_refreshed_at", "summary", "mechanism_tags"]:
         try:
             cur.execute(f"ALTER TABLE trials ADD COLUMN {col} TEXT")
             print(f"  ✅ Added '{col}' column.")
@@ -127,11 +148,11 @@ def update_db(trials: List[Dict[str, Any]]):
     INSERT INTO trials (
         id, title, status, phases, conditions,
         interventions_json, locations_full_json, inclusion_criteria,
-        summary, last_refreshed_at
+        summary, mechanism_tags, last_refreshed_at
     ) VALUES (
         ?, ?, ?, ?, ?,
         ?, ?, ?,
-        ?, CURRENT_TIMESTAMP
+        ?, ?, CURRENT_TIMESTAMP
     )
     ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
@@ -142,6 +163,7 @@ def update_db(trials: List[Dict[str, Any]]):
         locations_full_json = excluded.locations_full_json,
         inclusion_criteria = excluded.inclusion_criteria,
         summary = excluded.summary,
+        mechanism_tags = excluded.mechanism_tags,
         last_refreshed_at = CURRENT_TIMESTAMP
     """
 
@@ -150,7 +172,7 @@ def update_db(trials: List[Dict[str, Any]]):
         data.append((
             t['id'], t['title'], t['status'], t['phases'], t['conditions'],
             t['interventions_json'], t['locations_full_json'], t['inclusion_criteria'],
-            t.get('summary', '')
+            t.get('summary', ''), t.get('mechanism_tags', '[]')
         ))
 
     try:

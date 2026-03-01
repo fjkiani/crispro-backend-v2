@@ -6,10 +6,14 @@ import logging
 
 # Import the Real Engine
 from api.services.resistance.biomarkers.therapeutic.timing_chemo_features import build_timing_chemo_features
+from api.services.evo2_gates_service import get_evo2_gates_service
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/resistance", tags=["Resistance Prediction"])
+
+# Ayesha-namespaced router for frontend calls
+ayesha_router = APIRouter(prefix="/api/ayesha/resistance", tags=["Ayesha Resistance"])
 
 # --- MODELS --- // Copied/Aligned with Frontend Expectations
 
@@ -76,6 +80,109 @@ class CSIv0Response(BaseModel): pass
 
 
 # --- ENDPOINTS ---
+
+class SimulateRequest(BaseModel):
+    """Resistance simulation request — called from ResistanceLab.jsx."""
+    simulate_germline: Optional[str] = "negative"
+    simulate_hrd: Optional[float] = 42
+    simulate_treatment: Optional[List[str]] = None
+    gene_toggles: Optional[Dict[str, bool]] = None
+    timing_context: Optional[Dict[str, Any]] = None
+    ctdna_data: Optional[Dict[str, Any]] = None  # MRD layer: panel_proxy or sWGS data
+
+
+@ayesha_router.post("/simulate")
+async def simulate_resistance(request: SimulateRequest):
+    """
+    Resistance simulation endpoint for ResistanceLab.jsx.
+    Runs Evo2+Gates PARP sensitivity scoring + resistance prediction.
+
+    Returns:
+        prediction: Prophet Engine resistance prediction (stubbed if not active)
+        evo2_prediction: Evo2+Gates PARP sensitivity score
+        trigger_events: TriggerEngine events (if any fired)
+        logic_steps: Glass-box reasoning steps
+        recommended_tests: Next recommended tests
+    """
+    try:
+        # Resolve gene toggles → DDR mutations list
+        gene_toggles = request.gene_toggles or {}
+        ddr_mutations = [gene for gene, is_mutated in gene_toggles.items() if is_mutated]
+
+        # If BRCA1 is not explicitly toggled, check germline
+        if request.simulate_germline and request.simulate_germline != "negative":
+            germline_gene = request.simulate_germline.upper()
+            if germline_gene not in ddr_mutations:
+                ddr_mutations.append(germline_gene)
+
+        hrd_sum = request.simulate_hrd or 0
+
+        # --- Evo2+Gates PARP Sensitivity ---
+        evo2_service = get_evo2_gates_service()
+        evo2_prediction = evo2_service.score_patient(
+            ddr_mutations_found=ddr_mutations,
+            hrd_sum=hrd_sum,
+        )
+
+        # --- Logic Steps (Glass Box) ---
+        # Surface key decisions as transparent steps for the UI
+        is_brca = any(g in ddr_mutations for g in ["BRCA1", "BRCA2"])
+        is_hrd_high = hrd_sum >= 42
+        logic_steps = [
+            {
+                "step": "Mutation Profile",
+                "finding": f"DDR genes: {ddr_mutations or ['None detected']}",
+                "implication": "BRCA mutation present" if is_brca else "No BRCA mutation detected",
+            },
+            {
+                "step": "HRD Score Assessment",
+                "finding": f"HRD score: {hrd_sum} (cutoff: 42)",
+                "implication": "HRD-high — HR deficiency confirmed" if is_hrd_high else "HRD-low — HR pathway may be intact",
+            },
+            {
+                "step": "PARP Gate Evaluation",
+                "finding": f"Scenario: {evo2_prediction['scenario']}",
+                "implication": f"Sensitivity score: {evo2_prediction['sensitivity_score']:.2f} — {evo2_prediction['confidence']} confidence",
+            },
+            {
+                "step": "Treatment Context",
+                "finding": f"Current regimen: {', '.join(request.simulate_treatment or ['Not specified'])}",
+                "implication": "Platinum-based therapy; resistance monitoring active",
+            },
+        ]
+
+        # --- Resistance Risk (Stub — Prophet not wired yet) ---
+        resistance_risk = "HIGH" if evo2_prediction["sensitivity_score"] < 0.4 else "MODERATE" if evo2_prediction["sensitivity_score"] < 0.75 else "LOW"
+        prediction = {
+            "risk_level": resistance_risk,
+            "probability": 1.0 - evo2_prediction["sensitivity_score"],
+            "scenario": evo2_prediction["scenario"],
+            "provenance": {
+                "engine": "ClinicalHeuristicEngine",
+                "evo2_version": "v1_tcga_ov",
+            },
+        }
+
+        # --- MRD ctDNA Signal (Modality-Gated) ---
+        from api.services.resistance_prophet.signals.ovarian import detect_mrd_signal
+        mrd_result = detect_mrd_signal(ctdna_data=request.ctdna_data)
+
+        return {
+            "prediction": prediction,
+            "evo2_prediction": evo2_prediction,
+            "trigger_events": [],  # TriggerEngine integration: Phase N+1
+            "logic_steps": logic_steps,
+            "recommended_tests": [
+                {"test": "CA-125 serum", "frequency": "Every 3 weeks (pre-cycle)"},
+                {"test": "HRD assay (if not done)", "frequency": "Once — baseline"},
+            ],
+            "mrd": mrd_result,  # null-safe: returns {detected: false} when no data
+        }
+
+    except Exception as e:
+        logger.error(f"[resistance/simulate] Failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Simulation failed: {str(e)}")
+
 
 @router.post("/ddr-status", response_model=DDRStatusResponse)
 async def get_ddr_status(request: DDRStatusRequest):
