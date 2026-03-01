@@ -767,3 +767,310 @@ async def detect_engine_pfi(
         },
         baseline_reliability=1.0
     )
+
+
+async def detect_kelim_genotype_convergence(
+    mutations: List[Dict],
+    timing_context: Optional["PatientRegimenFeatureTable"] = None
+) -> ResistanceSignalData:
+    """
+    Detect KELIM + Genotype Convergence (Signal 3/4 Hybrid).
+    
+    Post-Audit v2: One-hot genotype encoding.
+    Model: Logit(P) = β₀ + β₁(BRCA) + β₂(MAPK) + β₃(K) + β₄(BRCA×K) + β₅(MAPK×K)
+    
+    Each genotype gets its OWN interaction with K (biologically correct).
+    BRCA and MAPK affect different pathways (HR vs RAS/RAF) — they are NOT 
+    endpoints of a single axis.
+    
+    Coefficients fitted on Monte Carlo simulation anchored to:
+    - Colomban et al., EBioMedicine 2023 (ARIEL2, n=476) K distributions
+    - TCGA-OV (Nature 2011, n=345) resistance prevalence
+    
+    NOTE: These coefficients are simulation-derived priors. They MUST be
+    re-fitted on real serial CA-125 data (ARIEL2/3, GOG-0218) before
+    clinical deployment.
+    """
+    logger.info("Detecting KELIM_GENOTYPE_CONVERGENCE (OV)...")
+    
+    # 1. One-hot encode genotype (Audit Fix #2)
+    brca_mut = 0
+    mapk_mut = 0
+    genotype_label = "WT / Unknown"
+    
+    if mutations:
+        patient_genes = {m.get("gene", "").upper() for m in mutations}
+        if "BRCA1" in patient_genes or "BRCA2" in patient_genes:
+            brca_mut = 1
+            genotype_label = "BRCA1/2 Mutant"
+        if "NF1" in patient_genes or "BRAF" in patient_genes or "KRAS" in patient_genes or "NRAS" in patient_genes:
+            mapk_mut = 1
+            genotype_label = "MAPK Pathway Mutant" if not brca_mut else "BRCA + MAPK Co-Mutant"
+            
+    # 2. Extract KELIM K value
+    kelim_k = None
+    if timing_context and timing_context.regimens:
+        last_regimen = timing_context.regimens[-1]
+        kelim_obj = last_regimen.chemosensitivity_features.kelim_ca125
+        if kelim_obj and kelim_obj.kelim is not None:
+            kelim_k = float(kelim_obj.kelim)
+            
+    if kelim_k is None:
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.KELIM_GENOTYPE_CONVERGENCE,
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale=f"Cannot compute convergence. Missing KELIM kinetics. (Genotype: {genotype_label})",
+            provenance={"status": "missing_kelim"}
+        )
+
+    # 3. One-hot interaction regression model
+    # Logit(P) = β₀ + β₁(BRCA) + β₂(MAPK) + β₃(K) + β₄(BRCA×K) + β₅(MAPK×K)
+    # Coefficients from post-audit simulation (Colomban-anchored)
+    # IMPORTANT: These are simulation priors — must be re-fitted on real data.
+    
+    b0 = 2.9076          # Intercept
+    b_brca = 0.6015      # BRCA main effect
+    b_mapk = 0.3172      # MAPK main effect
+    b_kelim = -3.2202    # KELIM main effect (higher K = lower risk)
+    b_brca_x_k = -0.9227 # BRCA × K interaction
+    b_mapk_x_k = -0.5223 # MAPK × K interaction
+    
+    logit = (
+        b0 
+        + b_brca * brca_mut 
+        + b_mapk * mapk_mut 
+        + b_kelim * kelim_k 
+        + b_brca_x_k * (brca_mut * kelim_k)
+        + b_mapk_x_k * (mapk_mut * kelim_k)
+    )
+    
+    import math
+    try:
+        probability = 1.0 / (1.0 + math.exp(-logit))
+    except OverflowError:
+        probability = 0.0 if logit < 0 else 1.0
+        
+    detected = probability > 0.60
+    
+    # Confidence is capped because coefficients are simulation-derived
+    confidence = 0.70  # Reduced from 0.85 — coefficients not yet fitted on real data
+    
+    rationale = (
+        f"Multi-Modal Convergence: {genotype_label} + KELIM (K={kelim_k:.2f}). "
+        f"Computed Risk Probability: {probability:.2%}. "
+        f"{'Convergence Resistance Detected' if detected else 'Favorable Response'}. "
+        f"[Simulation-derived coefficients — pending real-data calibration]"
+    )
+    
+    return ResistanceSignalData(
+        signal_type=ResistanceSignal.KELIM_GENOTYPE_CONVERGENCE,
+        detected=detected,
+        probability=float(probability),
+        confidence=confidence,
+        rationale=rationale,
+        provenance={
+            "genotype_label": genotype_label,
+            "brca_mut": brca_mut,
+            "mapk_mut": mapk_mut,
+            "kelim_k": kelim_k,
+            "brca_x_k": brca_mut * kelim_k,
+            "mapk_x_k": mapk_mut * kelim_k,
+            "logit_score": logit,
+            "model": "One-Hot Interaction Regression v2 (Post-Audit)",
+            "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
+            "calibration_status": "PENDING_REAL_DATA"
+        },
+        baseline_reliability=1.0
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Signal 7: MRD ctDNA (Modality-Gated)
+# ──────────────────────────────────────────────────────────────────────
+
+def detect_mrd_signal(
+    ctdna_data: Optional[Dict] = None,
+) -> Dict:
+    """
+    Detect MRD (Minimal Residual Disease) ctDNA signal.
+    
+    Modality-gated: accepts either panel_proxy or sWGS data and enforces
+    the appropriate schema constraints.
+    
+    Ground Truth Constraints (Alpha-Locked, 2026-03-01):
+      1. TF (ichorCNA sWGS) ≠ VAF (panel). Different assay, scale, biology.
+      2. PF requires BAM fragment lengths. Cannot reconstruct from panel exports.
+      3. 19q12 (CCNE1) ≠ 19q13.42 (ZNF/miR-515). Never conflate.
+    
+    Actionability gating:
+      v1 = prognostic/monitoring only (cannot alter recommendations)
+      v2 = multimodal TF+PF grouping (monitoring intensity)
+      v3 = decision-triggering (after replay validation)
+    
+    Reference: Leandersson et al. 2026; CTDNA_MRD_AUDIT.mdc
+    """
+    from api.services.resistance_prophet.mrd_contracts import (
+        MRDDataModality, MRDTier, MRDTimepoint, MRDActionability,
+        PanelProxyMRD, SWGSFullMRD, MRDSignalResult,
+        TF_CUTOFF_EXPLORATORY, PF_CUTOFF_EXPLORATORY,
+    )
+
+    # ── No data: return empty signal ──
+    if not ctdna_data:
+        return MRDSignalResult(
+            signal_type="MRD_CTDNA",
+            detected=False,
+            severity="INFO",
+            rationale="No ctDNA data available for this patient.",
+            provenance={"module": "ovarian.detect_mrd_signal", "version": "v1.0"}
+        ).model_dump()
+
+    modality = ctdna_data.get("data_modality", "panel_proxy")
+    patient_id = ctdna_data.get("patient_id", "unknown")
+    timepoint = ctdna_data.get("timepoint", "B1")
+
+    # ── Panel Proxy Path (v1) ──
+    if modality == "panel_proxy":
+        proxy_val = ctdna_data.get("panel_proxy_value")
+        trend = ctdna_data.get("trend", "unknown")
+        variant_count = ctdna_data.get("variant_count", 0)
+
+        # Construct validated record (schema enforces no TF/PF)
+        try:
+            record = PanelProxyMRD(
+                patient_id=patient_id,
+                timepoint=timepoint,
+                panel_proxy_value=proxy_val,
+                variant_count=variant_count,
+                trend=trend,
+            )
+        except Exception as e:
+            logger.error(f"MRD schema validation failed (panel_proxy): {e}")
+            return MRDSignalResult(
+                detected=False,
+                severity="INFO",
+                rationale=f"Panel proxy data failed schema validation: {e}",
+                provenance={"module": "ovarian.detect_mrd_signal", "error": str(e)}
+            ).model_dump()
+
+        # Simple detection: any detectable ctDNA above noise
+        detected = proxy_val is not None and proxy_val > 0.001
+        severity = "WARNING" if detected and trend == "rising" else "INFO"
+
+        return MRDSignalResult(
+            signal_type="MRD_CTDNA",
+            detected=detected,
+            severity=severity,
+            tier=MRDTier.INTERMEDIATE if detected else MRDTier.LOW,
+            confidence=0.50,  # Capped: panel proxy, v1 only
+            rationale=(
+                f"Panel ctDNA proxy detected (VAF={proxy_val:.4f}, "
+                f"variants={variant_count}, trend={trend}). "
+                f"Labeled as Panel ctDNA Proxy — NOT sWGS Tumor Fraction. "
+                f"Prognostic/monitoring only (v1)."
+                if detected else
+                "No detectable ctDNA from panel proxy."
+            ),
+            mrd_record=record,
+            provenance={
+                "module": "ovarian.detect_mrd_signal",
+                "modality": "panel_proxy",
+                "assay": record.provenance_assay,
+                "actionability": record.actionability.value,
+                "version": "v1.0",
+            }
+        ).model_dump()
+
+    # ── sWGS Path (v2) ──
+    elif modality == "sWGS":
+        tf = ctdna_data.get("tumor_fraction_pct")
+        pf = ctdna_data.get("proportion_fragments")
+        cnv_events = ctdna_data.get("CNV_events", [])
+
+        if tf is None:
+            return MRDSignalResult(
+                detected=False,
+                severity="INFO",
+                rationale="sWGS modality specified but tumor_fraction_pct is missing.",
+                provenance={"module": "ovarian.detect_mrd_signal", "error": "missing_tf"}
+            ).model_dump()
+
+        # Compute MRD group using exploratory cutoffs
+        tf_high = tf >= TF_CUTOFF_EXPLORATORY
+        pf_high = pf is not None and pf >= PF_CUTOFF_EXPLORATORY
+
+        if pf is not None:
+            if tf_high and pf_high:
+                mrd_group = 2
+                mrd_tier = MRDTier.HIGH
+            elif not tf_high and not pf_high:
+                mrd_group = 0
+                mrd_tier = MRDTier.LOW
+            else:
+                mrd_group = 1
+                mrd_tier = MRDTier.INTERMEDIATE
+        else:
+            # PF not available — TF-only stratification
+            mrd_group = None
+            mrd_tier = MRDTier.HIGH if tf_high else MRDTier.LOW
+
+        # Construct validated record
+        try:
+            record = SWGSFullMRD(
+                patient_id=patient_id,
+                timepoint=timepoint,
+                tumor_fraction_pct=tf,
+                proportion_fragments=pf,
+                MRD_group=mrd_group,
+                MRD_tier=mrd_tier,
+                CNV_events=cnv_events,
+            )
+        except Exception as e:
+            logger.error(f"MRD schema validation failed (sWGS): {e}")
+            return MRDSignalResult(
+                detected=False,
+                severity="INFO",
+                rationale=f"sWGS data failed schema validation: {e}",
+                provenance={"module": "ovarian.detect_mrd_signal", "error": str(e)}
+            ).model_dump()
+
+        detected = tf > TF_CUTOFF_EXPLORATORY or (pf is not None and pf > PF_CUTOFF_EXPLORATORY)
+        severity = "CRITICAL" if mrd_tier == MRDTier.HIGH else (
+            "WARNING" if mrd_tier == MRDTier.INTERMEDIATE else "INFO"
+        )
+
+        pf_str = f", PF={pf:.4f}" if pf is not None else " (PF not available — fragment data not provided)"
+        rationale = (
+            f"sWGS MRD: TF={tf:.2f}%{pf_str}. "
+            f"MRD Group {mrd_group if mrd_group is not None else 'N/A'} ({mrd_tier.value}). "
+            f"Cutoffs: TF≥{TF_CUTOFF_EXPLORATORY}%, PF≥{PF_CUTOFF_EXPLORATORY} "
+            f"(Leandersson et al. 2026, exploratory — NOT locked clinical thresholds)."
+        )
+
+        return MRDSignalResult(
+            signal_type="MRD_CTDNA",
+            detected=detected,
+            severity=severity,
+            tier=mrd_tier,
+            confidence=0.70 if pf is not None else 0.55,  # Higher with multimodal
+            rationale=rationale,
+            mrd_record=record,
+            provenance={
+                "module": "ovarian.detect_mrd_signal",
+                "modality": "sWGS",
+                "assay": record.provenance_assay,
+                "actionability": record.actionability.value,
+                "cutoff_source": "Leandersson et al. 2026 (exploratory)",
+                "version": "v1.0",
+            }
+        ).model_dump()
+
+    else:
+        return MRDSignalResult(
+            detected=False,
+            severity="INFO",
+            rationale=f"Unknown MRD data modality: {modality}",
+            provenance={"module": "ovarian.detect_mrd_signal", "error": "unknown_modality"}
+        ).model_dump()

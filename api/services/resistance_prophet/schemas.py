@@ -43,11 +43,15 @@ class ResistanceSignal(str, Enum):
     DNA_REPAIR_RESTORATION = "DNA_REPAIR_RESTORATION"  # Signal 1
     PATHWAY_ESCAPE = "PATHWAY_ESCAPE"                  # Signal 2
     CA125_KINETICS = "CA125_KINETICS"                  # Signal 3 (Phase 1b+)
+    KELIM_GENOTYPE_CONVERGENCE = "KELIM_GENOTYPE_CONVERGENCE" # Signal 3/4 Hybrid
     
     # Cross-Disease Signals (Gene/Cyto/Drug)
     GENE_LEVEL_RESISTANCE = "GENE_LEVEL_RESISTANCE"      # Signal 4 (e.g., TP53, MBD4)
     CYTOGENETIC_ABNORMALITY = "CYTOGENETIC_ABNORMALITY"  # Signal 5 (e.g., del(17p))
     DRUG_CLASS_RESISTANCE = "DRUG_CLASS_RESISTANCE"      # Signal 6 (e.g., PSMB5, CRBN)
+
+    # MRD Layer (ctDNA — modality-gated)
+    MRD_CTDNA = "MRD_CTDNA"                              # Signal 7 (sWGS TF/PF or Panel Proxy)
 
 class UrgencyLevel(str, Enum):
     """Action urgency levels"""
