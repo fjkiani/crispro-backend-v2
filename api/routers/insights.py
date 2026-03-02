@@ -152,30 +152,30 @@ async def predict_gene_essentiality(
                         {"gene": gene, "chrom": c["chrom"], "pos": c["pos"], "ref": c["ref"], "alt": c["alt"], "assembly": "GRCh38", "model_id": model_id}
                         for c in coords
                     ]
-                    api_base = str(req_ctx.base_url).rstrip("/")
-                    async with httpx.AsyncClient(timeout=60.0) as client:
-                        for c in coords:
-                            try:
-                                # score_variant_multi
-                                mreq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "model_id": model_id}
-                                mr = await client.post(f"{api_base}/api/evo/score_variant_multi", json=mreq, headers={"Content-Type": "application/json"})
-                                md = (mr.json() or {}).get("min_delta") if mr.status_code < 400 else None
-                            except Exception:
-                                md = None
-                            try:
-                                # score_variant_exon (moderate flank)
-                                ereq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "flank": 4096, "model_id": model_id}
-                                er = await client.post(f"{api_base}/api/evo/score_variant_exon", json=ereq, headers={"Content-Type": "application/json"})
-                                ed = (er.json() or {}).get("exon_delta") if er.status_code < 400 else None
-                            except Exception:
-                                ed = None
-                            evo_details.append({"min_delta": md, "exon_delta": ed})
-                            if md is not None:
-                                try: evo_mags.append(abs(float(md)))
-                                except Exception: pass
-                            if ed is not None:
-                                try: evo_mags.append(abs(float(ed)))
-                                except Exception: pass
+                api_base = str(req_ctx.base_url).rstrip("/")
+                async with httpx.AsyncClient(timeout=60.0) as client:
+                    for c in coords:
+                        try:
+                            # score_variant_multi
+                            mreq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "model_id": model_id}
+                            mr = await client.post(f"{api_base}/api/evo/score_variant_multi", json=mreq, headers={"Content-Type": "application/json"})
+                            md = (mr.json() or {}).get("min_delta") if mr.status_code < 400 else None
+                        except Exception:
+                            md = None
+                        try:
+                            # score_variant_exon (moderate flank)
+                            ereq = {"assembly": "GRCh38", **{k: c[k] for k in ["chrom","pos","ref","alt"]}, "flank": 4096, "model_id": model_id}
+                            er = await client.post(f"{api_base}/api/evo/score_variant_exon", json=ereq, headers={"Content-Type": "application/json"})
+                            ed = (er.json() or {}).get("exon_delta") if er.status_code < 400 else None
+                        except Exception:
+                            ed = None
+                        evo_details.append({"min_delta": md, "exon_delta": ed})
+                        if md is not None:
+                            try: evo_mags.append(abs(float(md)))
+                            except Exception: pass
+                        if ed is not None:
+                            try: evo_mags.append(abs(float(ed)))
+                            except Exception: pass
             except Exception:
                 pass
 
@@ -232,7 +232,6 @@ async def predict_gene_essentiality(
             return result
 
         if sf_key:
-            # 15s lock; result cached by cache_service (redis or in-memory) for its default TTL
             return await with_singleflight(sf_key, ttl_lock=15, fn=_compute)
         return await _compute()
     except HTTPException:

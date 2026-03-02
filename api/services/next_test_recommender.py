@@ -267,7 +267,7 @@ class NextTestRecommenderService:
         # Sort
         recommendations.sort(key=lambda x: x.priority)
         return recommendations
-
+    
 
     def get_top_priority_test(
         self,
