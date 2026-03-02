@@ -241,3 +241,43 @@ async def health_check():
         "mode": "active",
         "timing_engine": "restored"
     }
+
+
+# ── MRD Air Support — Publication Cohort Data ──────────────────────────────────
+
+@ayesha_router.get("/mrd-cohort")
+async def get_mrd_cohort_summary():
+    """
+    Population-level MRD summary from Leandersson/MITO16a study.
+    Powers the PostDebulkingMRD page with real publication data.
+    """
+    try:
+        from api.services.mrd_air_support import get_cohort_mrd_summary, get_publication_patients
+        summary = get_cohort_mrd_summary()
+
+        if not summary.get("available"):
+            return {"available": False, "reason": summary.get("reason", "Data not found")}
+
+        # Add patient list for cohort table
+        patients = get_publication_patients()
+        summary["patients"] = patients
+        return summary
+    except Exception as e:
+        logger.error(f"MRD cohort summary error: {e}")
+        return {"available": False, "reason": str(e)}
+
+
+@ayesha_router.get("/mrd-patient/{patient_id}")
+async def get_mrd_patient(patient_id: str):
+    """Get longitudinal MRD data for a specific publication patient."""
+    try:
+        from api.services.mrd_air_support import get_patient_mrd
+        result = get_patient_mrd(patient_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail=f"No MRD data for patient {patient_id}")
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"MRD patient lookup error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
