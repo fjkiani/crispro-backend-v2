@@ -15,11 +15,45 @@ from api.services.ayesha_fit.scenarios import L2_SCENARIOS, L3_SCENARIOS, BASELI
 from api.services.ayesha_fit.validation import validate_demo_scenarios, validate_scenario
 from api.services.ayesha_fit.utils import _infer_effective_assembly
 from api.services.ayesha_fit.precompute import compute_all_previews_async
-from api.services.therapy_fit.service import TargetedTherapyService
-from api.schemas.ayesha_target import TargetedBriefV1, CandidateQuery
-from api.services.kill_chain_policy import KillChainPolicy
-from api.services.ca125_normalizer import normalize_ca125_series
-from api.services.rss_service import rss_service as _rss_service
+
+# These imports are deferred to request-time to prevent boot failures from
+# silencing the router in main.py's try/except block (Python 3.13 compat).
+_TargetedTherapyService = None
+_TargetedBriefV1 = None
+_CandidateQuery = None
+_KillChainPolicy = None
+_normalize_ca125_series = None
+_rss_service = None
+
+def _lazy_load_services():
+    """Lazy-load heavy service imports at first request, not at module import time."""
+    global _TargetedTherapyService, _TargetedBriefV1, _CandidateQuery
+    global _KillChainPolicy, _normalize_ca125_series, _rss_service
+    if _TargetedTherapyService is None:
+        try:
+            from api.services.therapy_fit.service import TargetedTherapyService as _T
+            _TargetedTherapyService = _T
+        except Exception as e:
+            logger.warning(f"TargetedTherapyService not available: {e}")
+    if _KillChainPolicy is None:
+        try:
+            from api.services.kill_chain_policy import KillChainPolicy as _K
+            _KillChainPolicy = _K
+        except Exception as e:
+            logger.warning(f"KillChainPolicy not available: {e}")
+    if _normalize_ca125_series is None:
+        try:
+            from api.services.ca125_normalizer import normalize_ca125_series as _N
+            _normalize_ca125_series = _N
+        except Exception as e:
+            logger.warning(f"ca125_normalizer not available: {e}")
+    if _rss_service is None:
+        try:
+            from api.services.rss_service import rss_service as _R
+            _rss_service = _R
+        except Exception as e:
+            logger.warning(f"rss_service not available: {e}")
+
 
 
 class BundleRequest(BaseModel):
@@ -149,15 +183,20 @@ def _normalize_pathway_scores_with_meta(scores: Any) -> Dict[str, Any]:
 
     return {"pathway_scores": out_scores, "pathway_scores_meta": meta}
 
-@router.post("/targeted-brief", response_model=TargetedBriefV1)
-async def generate_targeted_brief(query: CandidateQuery):
+@router.post("/targeted-brief")
+async def generate_targeted_brief(query: dict):
     """
     Generate a hardened V1 Targeted Therapy Brief.
     Uses: WIWFM (Impact), SafetyService (Tox), MoA Trials (Access), ResearchIntel (Evidence).
     Strict Doctrine Compliance.
     """
-    service = TargetedTherapyService()
-    brief = await service.generate_brief(query)
+    _lazy_load_services()
+    if _TargetedTherapyService is None:
+        raise HTTPException(status_code=503, detail="TargetedTherapyService not available")
+    from api.schemas.ayesha_target import CandidateQuery
+    parsed = CandidateQuery(**query)
+    service = _TargetedTherapyService()
+    brief = await service.generate_brief(parsed)
     return brief
 
 @router.post("/bundle")
@@ -174,6 +213,7 @@ async def ayesha_analysis_bundle(
     body: BundleRequest = Body(default=BundleRequest()),
 ):
     """Canonical end-to-end bundle for Ayesha Therapy Fit."""
+    _lazy_load_services()
     lvl = (level or "all").lower()
     if lvl not in ("l1", "l2", "l3", "all"):
         raise HTTPException(status_code=400, detail=f"Invalid level: {level}")
@@ -218,48 +258,52 @@ async def ayesha_analysis_bundle(
             # — only L1 runs kill chain (others are previews)
             if lk == "l1" and body and body.ca125_history:
                 _raw_series = body.ca125_history or []
-                _normalised = normalize_ca125_series(
+                _normalised = (_normalize_ca125_series(
                     _raw_series,
                     baseline_date=body.ca125_baseline_date or "2024-01-01",
-                ) if _raw_series else []
+                ) if _normalize_ca125_series else []) if _raw_series else []
                 if _normalised:
-                    kill_chain = KillChainPolicy(patient_id="AK")
-                    for _pt in _normalised:
-                        kill_chain.add_ca125(value=_pt["value"], date=_pt["date"])
+                    kill_chain = _KillChainPolicy(patient_id="AK") if _KillChainPolicy else None
+                    if not kill_chain:
+                        logger.warning("[Bundle/KillChain] KillChainPolicy not available, skipping")
+                    if kill_chain:
+                        for _pt in _normalised:
+                            kill_chain.add_ca125(value=_pt["value"], date=_pt["date"])
 
-                    for _hrd in (body.hrd_history or []):
-                        if not isinstance(_hrd, dict):
-                            continue
-                        try:
-                            kill_chain.add_hrd_event(
-                                hrd_score=float(_hrd["hrd_score"]),
-                                repair_capacity=float(_hrd["repair_capacity"]),
-                                date=str(_hrd["date"])[:10],
-                            )
-                        except (KeyError, TypeError, ValueError) as _e:
-                            logger.warning(f"[Bundle/KillChain] hrd_history item skipped: {_e}")
+                        for _hrd in (body.hrd_history or []):
+                            if not isinstance(_hrd, dict):
+                                continue
+                            try:
+                                kill_chain.add_hrd_event(
+                                    hrd_score=float(_hrd["hrd_score"]),
+                                    repair_capacity=float(_hrd["repair_capacity"]),
+                                    date=str(_hrd["date"])[:10],
+                                )
+                            except (KeyError, TypeError, ValueError) as _e:
+                                logger.warning(f"[Bundle/KillChain] hrd_history item skipped: {_e}")
 
-                    _kc_state = kill_chain.state.value
-                    _kc_score, _kc_is_default, _ = kill_chain.get_resistance_risk_score()
-                    logger.info(
-                        f"[Bundle/KillChain] attached — "
-                        f"ca125_points={len(_normalised)} "
-                        f"state={_kc_state} "
-                        f"conclusion_is_default={_kc_is_default}"
-                    )
-                    # Merge kill chain fields into resistance_gate
-                    # (frontend KillChainStatusWidget reads these keys)
-                    resistance_gate["resistance_risk_policy_ran"]          = True
-                    resistance_gate["resistance_risk_conclusion_is_default"] = _kc_is_default
-                    resistance_gate["kill_chain_state"]                    = _kc_state
-                    resistance_gate["kill_chain_score"]                    = round(_kc_score, 4)
-                    resistance_gate["ca125_history"]                       = [
-                        {"value": pt["value"], "date": pt["date"]} for pt in _normalised
-                    ]
+                        _kc_state = kill_chain.state.value
+                        _kc_score, _kc_is_default, _ = kill_chain.get_resistance_risk_score()
+                        logger.info(
+                            f"[Bundle/KillChain] attached — "
+                            f"ca125_points={len(_normalised)} "
+                            f"state={_kc_state} "
+                            f"conclusion_is_default={_kc_is_default}"
+                        )
+                        # Merge kill chain fields into resistance_gate
+                        # (frontend KillChainStatusWidget reads these keys)
+                        resistance_gate["resistance_risk_policy_ran"]          = True
+                        resistance_gate["resistance_risk_conclusion_is_default"] = _kc_is_default
+                        resistance_gate["kill_chain_state"]                    = _kc_state
+                        resistance_gate["kill_chain_score"]                    = round(_kc_score, 4)
+                        resistance_gate["ca125_history"]                       = [
+                            {"value": pt["value"], "date": pt["date"]} for pt in _normalised
+                        ]
                 else:
                     # Series normalised to empty — mark as awaiting
                     resistance_gate.setdefault("resistance_risk_policy_ran", False)
                     resistance_gate.setdefault("kill_chain_state", "awaiting")
+
             else:
                 # No ca125_history provided — widget shows awaiting state
                 resistance_gate.setdefault("resistance_risk_policy_ran", False)
@@ -272,7 +316,7 @@ async def ayesha_analysis_bundle(
             _rss_result = None
             if body and body.rss_inputs:
                 try:
-                    _rss_result = _rss_service.compute_rss(**body.rss_inputs)
+                    _rss_result = _rss_service.compute_rss(**body.rss_inputs) if _rss_service else None
                     if _rss_result.rss is not None:
                         # Inject into mechanism vector
                         mech_vec = profile.get("sae_mechanism_vector") or {}
