@@ -41,7 +41,14 @@ class AyeshaCarePlanOrchestrator:
     """
     
     def __init__(self, api_base: Optional[str] = None):
-        self.api_base = api_base or os.getenv("API_BASE_URL", "http://localhost:8000")
+        # Priority: explicit arg → API_BASE_URL env → RENDER_EXTERNAL_URL (Render auto-injects) → localhost
+        resolved = (
+            api_base
+            or os.getenv("API_BASE_URL")
+            or os.getenv("RENDER_EXTERNAL_URL")
+            or "http://localhost:8000"
+        )
+        self.api_base = resolved.rstrip("/")
         
         # Initialize services
         self.trial_service = get_ayesha_trial_service()
@@ -173,8 +180,19 @@ class AyeshaCarePlanOrchestrator:
                         )
                     
                     if request.include_ca125:
-                        results["ca125_intelligence"] = trials_response.get("ca125_intelligence") or self.ca125_service.get_ca125_intelligence(
-                            ca125_value=request.ca125_value
+                        # ── CA-125 Intelligence (Signal 3 armed when series provided) ──
+                        # trials_response may already contain ca125 from trial_service;
+                        # if not, call directly with full kinetics args.
+                        results["ca125_intelligence"] = (
+                            trials_response.get("ca125_intelligence")
+                            or self.ca125_service.get_ca125_intelligence(
+                                ca125_value=request.ca125_value,
+                                ca125_series=getattr(request, "ca125_series", None),
+                                chemo_dates=getattr(request, "ca125_chemo_dates", None),
+                                histotype=getattr(request, "histotype", "HGSOC"),
+                                treatment_ongoing=True if request.treatment_line == "first-line" else False,
+                                baseline_value=getattr(request, "ca125_baseline", None),
+                            )
                         )
             
             # 3. Food Validator (optional)
@@ -253,6 +271,81 @@ class AyeshaCarePlanOrchestrator:
         else:
             results["sae_features"] = {"status": "awaiting_ngs"}
             results["resistance_alert"] = {"status": "awaiting_ngs"}
+
+        # ===================================================================
+        # CA-125 SAFETY ALERTS — Signal 3 (RUO, not for clinical use)
+        # Fires when trajectory kinetics or KELIM indicate emerging resistance.
+        # Alerts are appended to results["safety_alerts"] for UI display.
+        # ===================================================================
+        safety_alerts = []
+        try:
+            ca125_intel = results.get("ca125_intelligence") or {}
+            rr = ca125_intel.get("resistance_rule", {})
+            if rr:
+                kelim_score = rr.get("kelim_score")
+                trajectory = rr.get("trajectory", "unknown")
+                triggered = rr.get("triggered", False)
+                confidence = rr.get("confidence", 0.0)
+                kelim_cat = rr.get("kelim_category", "unknown")
+
+                # ALERT 1: Signal 3 triggered — rising trajectory confirmed
+                if triggered and confidence >= 0.60:
+                    safety_alerts.append({
+                        "alert_type": "ca125_kinetics_signal3",
+                        "severity": "warning",
+                        "message": (
+                            f"\u26a0\ufe0f CA-125 Signal 3: Rising trajectory detected "
+                            f"(confidence {confidence:.0%}). "
+                            f"KELIM: {f'{kelim_score:.2f}' if kelim_score else 'N/A'} ({kelim_cat}). "
+                            "Discuss with oncologist — may indicate treatment resistance."
+                        ),
+                        "detail": rr.get("classification_detail", ""),
+                        "engine": rr.get("engine", ""),
+                        "ruo_disclaimer": "RUO \u2014 not for clinical use. For physician review only.",
+                        "source_agent": "ca125_kinetics_signal3",
+                        "acknowledged": False,
+                    })
+
+                # ALERT 2: KELIM unfavorable only (engine quiet — early warning)
+                elif not triggered and kelim_score is not None and kelim_score < 1.0 and kelim_cat == "unfavorable":
+                    safety_alerts.append({
+                        "alert_type": "ca125_kelim_emerging_concern",
+                        "severity": "info",
+                        "message": (
+                            f"\U0001f4ca CA-125 KELIM watch: score {kelim_score:.2f} (unfavorable vs GOG-0218 cutoff 1.0). "
+                            "CA-125 trajectory stable, but chemosensitivity below GOG-0218 median. "
+                            "Monitor closely at next draw."
+                        ),
+                        "detail": rr.get("classification_detail", ""),
+                        "engine": rr.get("engine", ""),
+                        "ruo_disclaimer": "RUO \u2014 not for clinical use. For physician review only.",
+                        "source_agent": "ca125_kinetics_kelim",
+                        "acknowledged": False,
+                    })
+
+                # ALERT 3: Rising but low confidence (single-point fallback)
+                elif triggered and confidence < 0.60:
+                    safety_alerts.append({
+                        "alert_type": "ca125_rustin_low_confidence",
+                        "severity": "info",
+                        "message": (
+                            "\U0001f4ca CA-125 Rustin fallback: CA-125 \u22652\u00d7 baseline "
+                            f"(confidence {confidence:.0%} \u2014 single-point, no trajectory). "
+                            "Provide serial readings for trajectory-aware Signal 3."
+                        ),
+                        "detail": rr.get("classification_detail", ""),
+                        "engine": rr.get("engine", ""),
+                        "ruo_disclaimer": "RUO \u2014 not for clinical use. For physician review only.",
+                        "source_agent": "ca125_rustin_fallback",
+                        "acknowledged": False,
+                    })
+
+        except Exception as e:
+            logger.error(f"CA-125 safety alert generation failed (non-fatal): {e}", exc_info=True)
+
+        results["safety_alerts"] = safety_alerts
+        if safety_alerts:
+            logger.info(f"CA-125 safety alerts generated: {[a['alert_type'] for a in safety_alerts]}")
         
         # ===================================================================
         # RESISTANCE PROPHET (Manager-approved, Jan 14, 2025)

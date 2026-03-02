@@ -5,6 +5,7 @@ Handles WIWFM (drug efficacy predictions) for Ayesha's care plan.
 """
 
 import logging
+import os
 from typing import Dict, Any, Optional
 
 import httpx
@@ -12,11 +13,29 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
+def _resolve_api_base() -> str:
+    """Resolve the correct api_base for self-calls.
+
+    Priority:
+      1. API_BASE_URL env var (explicit override)
+      2. RENDER_EXTERNAL_URL (auto-injected by Render)
+      3. localhost:8000 (local dev)
+    """
+    explicit = os.getenv("API_BASE_URL")
+    if explicit:
+        return explicit.rstrip("/")
+    render_url = os.getenv("RENDER_EXTERNAL_URL")
+    if render_url:
+        return render_url.rstrip("/")
+    return "http://localhost:8000"
+
+
 class AyeshaDrugEfficacyService:
     """Service for drug efficacy (WIWFM)"""
     
-    def __init__(self, api_base: str = "http://localhost:8000"):
-        self.api_base = api_base
+    def __init__(self, api_base: str = None):
+        self.api_base = (api_base or _resolve_api_base()).rstrip("/")
+        logger.info(f"[AyeshaDrugEfficacyService] api_base resolved to: {self.api_base}")
     
     async def get_drug_efficacy(
         self,
@@ -185,7 +204,7 @@ class AyeshaDrugEfficacyService:
                 response = await client.post(
                     f"{self.api_base}/api/efficacy/predict",
                     json=payload,
-                    timeout=60.0,
+                    timeout=5.0,  # Fast-fail: if self-call hangs, return awaiting_ngs immediately
                 )
                 if response.status_code == 200:
                     data = response.json() or {}
@@ -248,7 +267,7 @@ class AyeshaDrugEfficacyService:
             response = await client.post(
                 f"{self.api_base}/api/efficacy/predict",
                 json=payload,
-                timeout=60.0
+                timeout=5.0,  # Fast-fail: if self-call hangs, return None immediately
             )
             
             if response.status_code == 200:
