@@ -407,6 +407,7 @@ async def ayesha_therapy_fit_analyze(
         include_synthetic_lethality=False,
         ctdna_status_override=ctdna_status_override,
         efficacy_mode=efficacy_mode,
+        body=BundleRequest(),  # Explicit default — Body() descriptor doesn't resolve when called as Python fn
     )
 
     levels_obj = bundle.get("levels") or {}
