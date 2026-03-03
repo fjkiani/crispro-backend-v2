@@ -6,7 +6,7 @@ from .panel_config import DEFAULT_MM_PANEL, DEFAULT_OVARIAN_PANEL, DEFAULT_MELAN
 
 
 def get_pathway_weights_for_drug(drug_name: str, disease: str = None) -> Dict[str, float]:
-        """Get pathway weights for a specific drug.
+        \"\"\"Get pathway weights for a specific drug.
         
         Args:
                 drug_name: Name of the drug
@@ -14,27 +14,28 @@ def get_pathway_weights_for_drug(drug_name: str, disease: str = None) -> Dict[st
                 
         Returns:
                 Dictionary of pathway weights for the drug
-        """
+        \"\"\"
+        search_name = drug_name.lower()
         # Try disease-specific panel first if provided
         if disease:
                 panel = get_panel_for_disease(disease)
                 for drug in panel:
-                        if drug["name"] == drug_name:
+                        if drug["name"].lower() == search_name:
                                 return drug.get("pathway_weights", {})
         
         # Fallback to MM panel
         for drug in DEFAULT_MM_PANEL:
-                if drug["name"] == drug_name:
+                if drug["name"].lower() == search_name:
                         return drug.get("pathway_weights", {})
         
         # Try ovarian panel
         for drug in DEFAULT_OVARIAN_PANEL:
-                if drug["name"] == drug_name:
+                if drug["name"].lower() == search_name:
                         return drug.get("pathway_weights", {})
         
         # Try melanoma panel
         for drug in DEFAULT_MELANOMA_PANEL:
-                if drug["name"] == drug_name:
+                if drug["name"].lower() == search_name:
                         return drug.get("pathway_weights", {})
         
         return {}
@@ -108,7 +109,7 @@ def get_pathway_weights_for_gene(gene_symbol: str) -> Dict[str, float]:
 
 
 def get_drug_moa(drug_name: str, disease: str = None) -> str:
-        """Get mechanism of action for a specific drug.
+        \"\"\"Get mechanism of action for a specific drug.
         
         Args:
                 drug_name: Name of the drug
@@ -116,27 +117,28 @@ def get_drug_moa(drug_name: str, disease: str = None) -> str:
                 
         Returns:
                 Mechanism of action string
-        """
+        \"\"\"
+        search_name = drug_name.lower()
         # Try disease-specific panel first if provided
         if disease:
                 panel = get_panel_for_disease(disease)
                 for drug in panel:
-                        if drug["name"] == drug_name:
+                        if drug["name"].lower() == search_name:
                                 return drug.get("moa", "")
         
         # Fallback to MM panel
         for drug in DEFAULT_MM_PANEL:
-                if drug["name"] == drug_name:
+                if drug["name"].lower() == search_name:
                         return drug.get("moa", "")
         
         # Try ovarian panel
         for drug in DEFAULT_OVARIAN_PANEL:
-                if drug["name"] == drug_name:
+                if drug["name"].lower() == search_name:
                         return drug.get("moa", "")
         
         # Try melanoma panel
         for drug in DEFAULT_MELANOMA_PANEL:
-                if drug["name"] == drug_name:
+                if drug["name"].lower() == search_name:
                         return drug.get("moa", "")
         
         return ""
