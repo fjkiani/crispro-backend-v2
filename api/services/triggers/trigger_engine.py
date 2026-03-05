@@ -228,6 +228,9 @@ class TriggerEngine:
             if state.monitoring_config:
                 baseline = state.monitoring_config.get('ca125_baseline') if isinstance(state.monitoring_config, dict) else getattr(state.monitoring_config, 'ca125_baseline', None)
             
+            # Early-warning threshold: 1.25x baseline (more sensitive than GCIG progression
+            # standard of 2x nadir, Rustin et al. 2011 Int J Gynecol Cancer).
+            # This is intentional: alert fires early, before clinical progression is declared.
             if ca125 and baseline and ca125 > baseline * 1.25:
                 return True
         

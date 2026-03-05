@@ -1,3 +1,13 @@
+"""
+Input Completeness — Conservative confidence caps for the INPUT layer.
+
+NOTE: This module applies CONSERVATIVE caps (L2=0.8) as a domain-safety margin.
+The builder.py module (bundle-level completeness) uses NO cap at L2 (None).
+This divergence is intentional:
+  - input_completeness: used for input-level validation (stricter)
+  - builder.py: used for bundle-level orchestration (more permissive)
+See debrief/12-open-gaps-mar03.mdc for the audit history.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass

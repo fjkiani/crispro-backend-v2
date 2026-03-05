@@ -256,3 +256,68 @@ class TestARIELTemporalReplay:
             "Must parse allele_fraction time series from ARIEL data "
             "and feed through add_ctdna_signal() at each timepoint."
         )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 4. G1 LONGITUDINAL PAIRED ctDNA (xfail — data exists but not yet wired)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+G1_LONGITUDINAL = os.path.join(
+    DATA_BASE, "01-ariel-reversion-lin-2019", "g1_longitudinal_paired_ctdna.json",
+)
+
+
+class TestG1LongitudinalReplay:
+    """Tests for longitudinal paired ctDNA data from G1 cohort.
+    This file was flagged in the Sprint 10 audit as 'EXISTS, UNUSED' —
+    present in-tree but not referenced by any test, creating invisible debt.
+    These tests document the gap and prevent silent regression."""
+
+    def test_g1_longitudinal_file_exists(self):
+        """The longitudinal ctDNA file must exist in the data directory."""
+        assert os.path.exists(G1_LONGITUDINAL), (
+            f"G1 longitudinal data file missing: {G1_LONGITUDINAL}"
+        )
+
+    def test_g1_longitudinal_has_data(self):
+        """The file must contain patient data, not be empty or malformed."""
+        with open(G1_LONGITUDINAL, "r") as f:
+            data = json.load(f)
+        assert isinstance(data, (list, dict)), "Expected list or dict"
+        if isinstance(data, list):
+            assert len(data) > 0, "G1 longitudinal file is empty"
+        else:
+            assert len(data.keys()) > 0, "G1 longitudinal dict is empty"
+
+    @pytest.mark.xfail(
+        reason=(
+            "G1 LONGITUDINAL ctDNA REPLAY NOT YET IMPLEMENTED. "
+            "This file contains paired tumor/ctDNA data for longitudinal monitoring. "
+            "The test will pass when this data is fed through the Kill Chain state machine "
+            "(add_ctdna_signal()) and state transitions are verified. "
+            "Flagged by Sprint 10 manager audit as invisible debt: "
+            "'file exists in-tree, implies longitudinal ctDNA data, zero test coverage.' "
+            "See: tests/resistance_prophet/kill-chain/data/01-ariel-reversion-lin-2019/"
+        ),
+        strict=True,  # Must fail — if it accidentally passes, audit it
+    )
+    def test_g1_longitudinal_replay_triggers_state_transition(self):
+        """Feed G1 longitudinal paired ctDNA data through add_ctdna_signal()
+        and verify state machine transitions. NOT YET IMPLEMENTED."""
+        with open(G1_LONGITUDINAL, "r") as f:
+            data = json.load(f)
+
+        # Planned implementation:
+        # For each patient with longitudinal ctDNA pairs:
+        #   1. Create KillChainPolicy
+        #   2. Feed each paired tumor/ctDNA sample through add_ctdna_signal()
+        #   3. Verify state transitions (BASELINE → MONITORING → DETECTED)
+        #   4. Validate that paired data produces concordant signals
+        #
+        # Currently this raises to force the xfail.
+        raise NotImplementedError(
+            "G1 longitudinal paired ctDNA replay not yet wired. "
+            "Must parse paired tumor/ctDNA data and feed through "
+            "add_ctdna_signal() at each timepoint."
+        )
+

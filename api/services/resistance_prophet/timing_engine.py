@@ -5,7 +5,7 @@ from api.services.resistance_prophet.spine import ResistanceDataSpine, SpineRegi
 from api.services.resistance_prophet.contracts import (
     PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, 
     ChemosensitivityFeatures, TimingDataQuality, TimingContextProvenance,
-    TimingContextInputsUsed, TimingContextSource
+    TimingContextInputsUsed, TimingContextSource, KelimCa125
 )
 
 class TimingChemosensitivityEngine:
@@ -49,7 +49,7 @@ class TimingChemosensitivityEngine:
                 end_date=reg.end_date,
                 is_ongoing=reg.end_date is None,
                 timing_features=tf,
-                chemosensitivity_features=ChemosensitivityFeatures(), # Placeholder KELIM
+                chemosensitivity_features=self._compute_kelim(reg, spine.ca125_series),  # KELIM (was placeholder)
                 data_quality=dq
             )
             regimen_rows.append(row)
@@ -87,3 +87,61 @@ class TimingChemosensitivityEngine:
         if pfi < 1: return "platinum_refractory"
         if pfi < 6: return "platinum_resistant"
         return "platinum_sensitive"
+
+    def _compute_kelim(
+        self,
+        reg: SpineRegimenEntry,
+        ca125_entries: list,
+    ) -> ChemosensitivityFeatures:
+        """
+        Compute KELIM chemosensitivity features for a regimen window.
+        Uses the ca125_kelim_ovarian log-linear engine.
+        """
+        try:
+            from api.services.resistance.biomarkers.therapeutic.ca125_kelim_ovarian import compute_kelim_from_measurements
+            from datetime import date
+
+            reg_start = reg.start_date  # date object
+            reg_end = reg.end_date or date.today()
+
+            measurements = []
+            for entry in ca125_entries:
+                entry_date = entry.date if hasattr(entry, "date") else None
+                if entry_date is None:
+                    continue
+                if reg_start <= entry_date <= reg_end:
+                    days = (entry_date - reg_start).days
+                    measurements.append({
+                        "days_from_start": float(days),
+                        "value": float(entry.value)
+                    })
+
+            if len(measurements) < 2:
+                return ChemosensitivityFeatures()  # insufficient data
+
+            result = compute_kelim_from_measurements(measurements)
+            if not result:
+                return ChemosensitivityFeatures()
+
+            time_window = 0
+            if len(measurements) > 1:
+                # Assuming measurements are roughly sorted chronologically
+                time_window = int(max(m["days_from_start"] for m in measurements) - min(m["days_from_start"] for m in measurements))
+
+            return ChemosensitivityFeatures(
+                kelim_ca125=KelimCa125(
+                    kelim=result.get("kelim_k_value"),
+                    category=result.get("kelim_category"),
+                    modeling_approach="kelim_api_hybrid_log_linear",
+                    time_window_days=time_window,
+                ),
+                ca125_measurements_used=result.get("num_measurements", len(measurements)),
+            )
+
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(
+                f"_compute_kelim failed for regimen starting {reg.start_date}: {e}",
+                exc_info=True
+            )
+            return ChemosensitivityFeatures()  # safe fallback — never crash the timing engine

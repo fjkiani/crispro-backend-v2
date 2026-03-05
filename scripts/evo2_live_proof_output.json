@@ -1,0 +1,53 @@
+{
+  "run_ts": "2026-02-23T00:57:18.161327",
+  "nonce": "7d07a94d-b856-4fa7-b226-a9a247004273",
+  "source_file": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/api/services/evo2_gates_service.py",
+  "source_sha256": "b23e445745348fa3d575fc6ca2901d2a1e3e005537135a5d95ae45bc17404eb4",
+  "source_size_bytes": 6123,
+  "log_line_in_source": true,
+  "module_loaded_from_py": true,
+  "scenarios": [
+    {
+      "input_mutations": [
+        "BRCA1"
+      ],
+      "input_hrd": 42,
+      "expected_code": "A_HIGH",
+      "expected_score": 0.95,
+      "actual_code": "A_HIGH",
+      "actual_score": 0.95,
+      "pass": true
+    },
+    {
+      "input_mutations": [
+        "BRCA1"
+      ],
+      "input_hrd": 20,
+      "expected_code": "B_LOW",
+      "expected_score": 0.35,
+      "actual_code": "B_LOW",
+      "actual_score": 0.35,
+      "pass": true
+    },
+    {
+      "input_mutations": [],
+      "input_hrd": 55,
+      "expected_code": "C_PHENOCOPY",
+      "expected_score": 0.75,
+      "actual_code": "C_PHENOCOPY",
+      "actual_score": 0.75,
+      "pass": true
+    },
+    {
+      "input_mutations": [],
+      "input_hrd": 0,
+      "expected_code": "D_RESISTANT",
+      "expected_score": 0.05,
+      "actual_code": "D_RESISTANT",
+      "actual_score": 0.05,
+      "pass": true
+    }
+  ],
+  "intercept_call_count": 4,
+  "verdict": "EVO2_LIVE"
+}

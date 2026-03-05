@@ -30,6 +30,36 @@ class CandidateScorer:
         patient_biomarkers = self._extract_biomarkers(context)
         candidate_name = candidate.get("drug_name") or candidate.get("name")
         
+        # --- 0. Feasibility Gate (Hard Quarantine) ---
+        from api.services.therapy_fit.feasibility_gate import compute_feasibility
+        feasibility = compute_feasibility(candidate)
+        if feasibility.get("verdict") == "FAIL_EXPOSURE_MISMATCH":
+            gates.append(GateEvent(
+                gate_name="FEASIBILITY_EXPOSURE_MISMATCH",
+                verdict="QUARANTINE",
+                impact_factor=0.0,
+                description=feasibility["reason"]
+            ))
+            result = self._create_discard(candidate, gates)
+            result.ruo_reasons = candidate.get("ruo_reasons", [])
+            result.evidence_manifest = candidate.get("evidence_manifest")
+            result.feasibility_result = feasibility
+            return result
+
+        # --- 0b. Score Floor Override (Hard Quarantine) ---
+        if candidate.get("score_floor") == 0:
+            gates.append(GateEvent(
+                gate_name="SCORE_FLOOR_OVERRIDE",
+                verdict="QUARANTINE",
+                impact_factor=0.0,
+                description="Drug quarantined: score_floor=0 (structural)"
+            ))
+            result = self._create_discard(candidate, gates)
+            result.ruo_reasons = candidate.get("ruo_reasons", [])
+            result.evidence_manifest = candidate.get("evidence_manifest")
+            result.feasibility_result = feasibility if feasibility.get("computed") else None
+            return result
+
         # --- 1. Eligibility Filter (Hard Discard) ---
         neg_markers = candidate.get("biomarkers_negative", [])
         for nm in neg_markers:

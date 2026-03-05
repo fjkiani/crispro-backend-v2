@@ -1,0 +1,59 @@
+{
+  "total_patients": 112,
+  "reversion_patients": 10,
+  "no_reversion_patients": 24,
+  "brca1_reversions": 7,
+  "brca2_reversions": 3,
+  "reversion_details": [
+    {
+      "patient": "3",
+      "brca_gene": "BRCA1",
+      "response": "Sensitive"
+    },
+    {
+      "patient": "5",
+      "brca_gene": "BRCA1",
+      "response": "Sensitive"
+    },
+    {
+      "patient": "24",
+      "brca_gene": "BRCA1",
+      "response": "Resistant"
+    },
+    {
+      "patient": "41",
+      "brca_gene": "BRCA2",
+      "response": "Sensitive"
+    },
+    {
+      "patient": "42",
+      "brca_gene": "BRCA1",
+      "response": "Resistant"
+    },
+    {
+      "patient": "50",
+      "brca_gene": "BRCA1",
+      "response": "Resistant"
+    },
+    {
+      "patient": "52",
+      "brca_gene": "BRCA2",
+      "response": "Refractory"
+    },
+    {
+      "patient": "55",
+      "brca_gene": "BRCA1",
+      "response": "Refractory"
+    },
+    {
+      "patient": "74",
+      "brca_gene": "BRCA1",
+      "response": "Sensitive"
+    },
+    {
+      "patient": "108",
+      "brca_gene": "BRCA2",
+      "response": "Sensitive"
+    }
+  ]
+}

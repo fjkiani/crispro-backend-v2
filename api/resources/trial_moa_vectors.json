@@ -7,7 +7,8 @@
       "vegf": 0.0,
       "her2": 0.95,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.95,
     "source": "manual_intelligence_report",
@@ -27,7 +28,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.95,
     "source": "manual_intelligence_report",
@@ -47,7 +49,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.9,
     "source": "manual_intelligence_report",
@@ -67,7 +70,8 @@
       "vegf": 0.9,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.9,
     "source": "manual_intelligence_report",
@@ -87,7 +91,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.95,
     "source": "manual_intelligence_report",
@@ -107,7 +112,8 @@
       "vegf": 0.9,
       "her2": 0.0,
       "io": 0.9,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.75,
     "source": "manual_keyword_matching",
@@ -130,7 +136,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.9,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -152,7 +159,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -174,7 +182,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.9,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -196,7 +205,8 @@
       "vegf": 0.9,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -218,7 +228,8 @@
       "vegf": 0.0,
       "her2": 0.9,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -240,7 +251,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -262,7 +274,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -284,7 +297,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.9,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -306,7 +320,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -328,7 +343,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -350,7 +366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -372,7 +389,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -394,7 +412,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -416,7 +435,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -438,7 +458,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.9,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -460,7 +481,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -482,7 +504,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -504,7 +527,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.75,
     "source": "manual_keyword_matching",
@@ -527,7 +551,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -549,7 +574,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -571,7 +597,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -593,7 +620,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -615,7 +643,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -637,7 +666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.9,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -659,7 +689,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -681,7 +712,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -703,7 +735,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -725,7 +758,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -747,7 +781,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -769,7 +804,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -791,7 +827,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -813,7 +850,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -835,7 +873,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -857,7 +896,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -879,7 +919,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -901,7 +942,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -923,7 +965,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -945,7 +988,8 @@
       "vegf": 0.0,
       "her2": 0.9,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -967,7 +1011,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -989,7 +1034,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -1011,7 +1057,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "manual_keyword_matching",
@@ -1033,7 +1080,8 @@
       "vegf": 0,
       "her2": 0,
       "io": 0,
-      "efflux": 0
+      "efflux": 0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "primary_moa": "Growth factor",
@@ -1053,7 +1101,8 @@
       "vegf": 0,
       "her2": 0,
       "io": 0,
-      "efflux": 0
+      "efflux": 0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "primary_moa": "Vasoconstriction",
@@ -1073,7 +1122,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1096,7 +1146,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1119,7 +1170,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1142,7 +1194,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1165,7 +1218,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1188,7 +1242,8 @@
       "vegf": 0.0,
       "her2": 0.7,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "openai_batch_tagging",
@@ -1211,7 +1266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1234,7 +1290,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1257,7 +1314,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1280,7 +1338,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "openai_batch_tagging",
@@ -1303,7 +1362,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_tagging",
@@ -1326,7 +1386,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.9,
     "source": "gemini_batch_tagging",
@@ -1349,7 +1410,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_tagging",
@@ -1372,7 +1434,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1395,7 +1458,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1418,7 +1482,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1441,7 +1506,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1464,7 +1530,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_tagging",
@@ -1487,7 +1554,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1510,7 +1578,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1533,7 +1602,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_tagging",
@@ -1556,7 +1626,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1579,7 +1650,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1602,7 +1674,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_tagging",
@@ -1625,7 +1698,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.95,
     "source": "gemini_batch_tagging",
@@ -1648,7 +1722,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1671,7 +1746,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_tagging",
@@ -1694,7 +1770,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1717,7 +1794,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.85,
     "source": "gemini_batch_tagging",
@@ -1740,7 +1818,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.9,
     "source": "gemini_batch_tagging",
@@ -1763,7 +1842,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "gemini_batch_tagging",
@@ -1786,7 +1866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.9,
     "source": "gemini_batch_tagging",
@@ -1809,7 +1890,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 1.0,
     "source": "gemini_batch_v2",
@@ -1831,7 +1913,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.95,
     "source": "gemini_batch_v2",
@@ -1853,7 +1936,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -1876,7 +1960,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -1900,7 +1985,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -1924,7 +2010,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -1948,7 +2035,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -1972,7 +2060,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -1996,7 +2085,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2020,7 +2110,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2044,7 +2135,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2068,7 +2160,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2092,7 +2185,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2116,7 +2210,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2140,7 +2235,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2164,7 +2260,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2188,7 +2285,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2212,7 +2310,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2236,7 +2335,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2260,7 +2360,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2284,7 +2385,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2308,7 +2410,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2332,7 +2435,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2356,7 +2460,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2380,7 +2485,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2404,7 +2510,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2428,7 +2535,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2452,7 +2560,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2476,7 +2585,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -2500,7 +2610,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2524,7 +2635,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2548,7 +2660,8 @@
       "vegf": 0.0,
       "her2": 0.6,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2572,7 +2685,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2596,7 +2710,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2620,7 +2735,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2644,7 +2760,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2668,7 +2785,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2692,7 +2810,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2716,7 +2835,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2740,7 +2860,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2764,7 +2885,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2788,7 +2910,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2812,7 +2935,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2836,7 +2960,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2860,7 +2985,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2884,7 +3010,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2908,7 +3035,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2932,7 +3060,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -2956,7 +3085,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -2980,7 +3110,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3004,7 +3135,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3028,7 +3160,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3052,7 +3185,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3076,7 +3210,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -3100,7 +3235,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3124,7 +3260,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3148,7 +3285,8 @@
       "vegf": 0.4,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3172,7 +3310,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -3196,7 +3335,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3220,7 +3360,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3244,7 +3385,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3268,7 +3410,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3292,7 +3435,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3316,7 +3460,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3340,7 +3485,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3364,7 +3510,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3388,7 +3535,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3412,7 +3560,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3436,7 +3585,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3460,7 +3610,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.1,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3484,7 +3635,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3508,7 +3660,8 @@
       "vegf": 0.0,
       "her2": 0.6,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3532,7 +3685,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -3556,7 +3710,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3580,7 +3735,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -3604,7 +3760,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3628,7 +3785,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -3652,7 +3810,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -3676,7 +3835,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3700,7 +3860,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3724,7 +3885,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3748,7 +3910,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3772,7 +3935,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3796,7 +3960,8 @@
       "vegf": 0.2,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3820,7 +3985,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3844,7 +4010,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3868,7 +4035,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.1,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3892,7 +4060,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3916,7 +4085,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -3940,7 +4110,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3964,7 +4135,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -3988,7 +4160,8 @@
       "vegf": 0.2,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4012,7 +4185,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4036,7 +4210,8 @@
       "vegf": 0.1,
       "her2": 0.2,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4060,7 +4235,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4084,7 +4260,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4108,7 +4285,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4132,7 +4310,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4156,7 +4335,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4180,7 +4360,8 @@
       "vegf": 0.7,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4204,7 +4385,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4228,7 +4410,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4252,7 +4435,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4276,7 +4460,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4300,7 +4485,8 @@
       "vegf": 0.0,
       "her2": 1.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4324,7 +4510,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4348,7 +4535,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4372,7 +4560,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4396,7 +4585,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4420,7 +4610,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4444,7 +4635,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4468,7 +4660,8 @@
       "vegf": 0.3,
       "her2": 0.0,
       "io": 0.1,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4492,7 +4685,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4516,7 +4710,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4540,7 +4735,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4564,7 +4760,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4588,7 +4785,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4612,7 +4810,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4636,7 +4835,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4660,7 +4860,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4684,7 +4885,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4708,7 +4910,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4732,7 +4935,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4756,7 +4960,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4780,7 +4985,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4804,7 +5010,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4828,7 +5035,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -4852,7 +5060,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4876,7 +5085,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.1,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4900,7 +5110,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4924,7 +5135,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4948,7 +5160,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -4972,7 +5185,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -4996,7 +5210,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.1,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5020,7 +5235,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5044,7 +5260,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -5068,7 +5285,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5092,7 +5310,8 @@
       "vegf": 0.4,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5116,7 +5335,8 @@
       "vegf": 0.2,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5140,7 +5360,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5158,26 +5379,32 @@
   },
   "NCT06843447": {
     "moa_vector": {
-      "ddr": 0.8,
-      "mapk": 0.2,
-      "pi3k": 0.1,
-      "vegf": 0.3,
+      "ddr": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "vegf": 0.0,
       "her2": 0.0,
-      "io": 0.5,
-      "efflux": 0.0
+      "io": 0.0,
+      "efflux": 0.0,
+      "rss": 0.0
     },
-    "confidence": 0.7,
-    "source": "cohere_batch_tagging",
-    "tagged_at": "2026-01-08T23:52:03.759090Z",
-    "reviewed_by": "TrialTaggingAgent",
+    "source": "manual_zo_correction",
+    "confidence": 0.99,
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
     "provenance": {
-      "model": "command-r7b-12-2024",
-      "provider": "cohere",
-      "version": "v1",
-      "parsed_at": "2026-01-08T23:52:03.759097Z",
-      "reviewed_by": "TrialTaggingAgent",
-      "source_checksum": "cc24265d3ac3f835472ecbe9b719fd3f",
-      "primary_moa": "Chemotherapy-induced DNA damage and subsequent immune activation"
+      "provider": "manual",
+      "corrected_from": "cohere_batch_tagging",
+      "correction_reason": "Cohere tagged comparator carboplatin arm \u2192 ddr=0.8 which is a false signal. R-DXd is CDH6-targeted ADC; CDH6 is a surface cadherin, not a DDR pathway target.",
+      "mechanism_class": "surface_antigen_adc",
+      "investigational_drug": "Raludotatug deruxtecan (R-DXd)",
+      "adc_target": "CDH6 (Cadherin-6)",
+      "payload": "DXd (deruxtecan, TOPO1 inhibitor)",
+      "phase": "Phase 2/3",
+      "btd": "Breakthrough Therapy Designation Sep 2025",
+      "orr": "50.5% in PROC (REJOICE-Ovarian01)",
+      "prevalence_hgsoc": "~65-85% CDH6 expression",
+      "air_support_date": "2026-02-23",
+      "note": "Must be surfaced via surface_antigen_eligibility layer (Layer 2), not mechanism fit ranker"
     }
   },
   "NCT06466187": {
@@ -5188,7 +5415,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5212,7 +5440,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5236,7 +5465,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5260,7 +5490,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5284,7 +5515,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5308,7 +5540,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5332,7 +5565,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5356,7 +5590,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -5380,7 +5615,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5404,7 +5640,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -5428,7 +5665,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -5452,7 +5690,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5470,26 +5709,29 @@
   },
   "NCT07213804": {
     "moa_vector": {
-      "ddr": 0.6,
-      "mapk": 0.2,
-      "pi3k": 0.3,
+      "ddr": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
-    "confidence": 0.7,
-    "source": "cohere_batch_tagging",
-    "tagged_at": "2026-01-08T23:52:54.752926Z",
-    "reviewed_by": "TrialTaggingAgent",
+    "source": "manual_zo_correction",
+    "confidence": 0.99,
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
     "provenance": {
-      "model": "command-r7b-12-2024",
-      "provider": "cohere",
-      "version": "v1",
-      "parsed_at": "2026-01-08T23:52:54.752933Z",
-      "reviewed_by": "TrialTaggingAgent",
-      "source_checksum": "723498720123a5a913474a263d104040",
-      "primary_moa": "LY4170156 is an ATR inhibitor, targeting DNA Damage Repair (DDR) pathways, with potential secondary effects on the PI3K/AKT pathway."
+      "provider": "manual",
+      "corrected_from": "cohere_batch_tagging",
+      "correction_reason": "Cohere tagged comparator platinum arm \u2192 ddr=0.6. NaPi2b (SLC34A2) is a sodium-phosphate transporter expressed on tumor surface, not a DDR pathway.",
+      "mechanism_class": "surface_antigen_adc",
+      "investigational_drug": "Sofetabart mipitecan (LY4170156)",
+      "adc_target": "NaPi2b (SLC34A2)",
+      "payload": "TOPO1 inhibitor",
+      "prevalence_hgsoc": "~59-80% expression",
+      "air_support_date": "2026-02-23",
+      "note": "Must be surfaced via Layer 2, not mechanism fit ranker"
     }
   },
   "NCT06412510": {
@@ -5500,7 +5742,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5524,7 +5767,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5548,7 +5792,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -5572,7 +5817,8 @@
       "vegf": 0.4,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5596,7 +5842,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5620,7 +5867,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5644,7 +5892,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5668,7 +5917,8 @@
       "vegf": 0.5,
       "her2": 0.1,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5692,7 +5942,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5716,7 +5967,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5740,7 +5992,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5764,7 +6017,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5788,7 +6042,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5812,7 +6067,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5836,7 +6092,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5860,7 +6117,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5884,7 +6142,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5908,7 +6167,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5932,7 +6192,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -5956,7 +6217,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -5980,7 +6242,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6004,7 +6267,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "Yes",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "IO",
@@ -6024,7 +6288,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6048,7 +6313,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6072,7 +6338,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -6096,7 +6363,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6120,7 +6388,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6144,7 +6413,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6168,7 +6438,8 @@
       "vegf": 0.0,
       "her2": 1.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6192,7 +6463,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6216,7 +6488,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6240,7 +6513,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6264,7 +6538,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6288,7 +6563,8 @@
       "vegf": 0.6,
       "her2": 0.1,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6312,7 +6588,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6336,7 +6613,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -6360,7 +6638,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6384,7 +6663,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6408,7 +6688,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6432,7 +6713,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6456,7 +6738,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -6480,7 +6763,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -6504,7 +6788,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6528,7 +6813,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6552,7 +6838,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6576,7 +6863,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6600,7 +6888,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6624,7 +6913,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6648,7 +6938,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -6672,7 +6963,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6696,7 +6988,8 @@
       "vegf": 0.0,
       "her2": 0.7,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6720,7 +7013,8 @@
       "vegf": 0.0,
       "her2": 1.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6744,7 +7038,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -6768,7 +7063,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6792,7 +7088,8 @@
       "vegf": 0.2,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6816,7 +7113,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6840,7 +7138,8 @@
       "vegf": 0.3,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.1
+      "efflux": 0.1,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6864,7 +7163,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6888,7 +7188,8 @@
       "vegf": 0.4,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6912,7 +7213,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -6936,7 +7238,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6960,7 +7263,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -6984,7 +7288,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7008,7 +7313,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7032,7 +7338,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7056,7 +7363,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7080,7 +7388,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7104,7 +7413,8 @@
       "vegf": 0.7,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7128,7 +7438,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -7152,7 +7463,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7176,7 +7488,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7200,7 +7513,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -7224,7 +7538,8 @@
       "vegf": 0.5,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7248,7 +7563,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7272,7 +7588,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7296,7 +7613,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7320,7 +7638,8 @@
       "vegf": 0.4,
       "her2": 0.0,
       "io": 0.1,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7344,7 +7663,8 @@
       "vegf": 0.0,
       "her2": 0.6,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7368,7 +7688,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -7392,7 +7713,8 @@
       "vegf": 0.4,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7416,7 +7738,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7440,7 +7763,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7464,7 +7788,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7488,7 +7813,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7512,7 +7838,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7536,7 +7863,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7560,7 +7888,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7584,7 +7913,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7608,7 +7938,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7632,7 +7963,8 @@
       "vegf": 0.0,
       "her2": 0.8,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7656,7 +7988,8 @@
       "vegf": 1.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7680,7 +8013,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7704,7 +8038,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7728,7 +8063,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7752,7 +8088,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7776,7 +8113,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -7800,7 +8138,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7824,7 +8163,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7848,7 +8188,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7872,7 +8213,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7896,7 +8238,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7920,7 +8263,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -7944,7 +8288,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -7968,20 +8313,24 @@
       "vegf": 1.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
-    "confidence": 0.7,
-    "source": "cohere_batch_tagging",
-    "tagged_at": "2026-01-08T23:59:49.672906Z",
-    "reviewed_by": "TrialTaggingAgent",
+    "source": "manual_zo_update",
+    "confidence": 0.99,
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
     "provenance": {
-      "model": "command-r7b-12-2024",
-      "provider": "cohere",
-      "version": "v1",
-      "parsed_at": "2026-01-08T23:59:49.672915Z",
-      "reviewed_by": "TrialTaggingAgent",
-      "source_checksum": "32dacdf07f95b591ec35cbeae53d3206",
-      "primary_moa": "Angiogenesis inhibition with Bevacizumab"
+      "provider": "manual",
+      "correction_reason": "VEGF=1.0 from bevacizumab component is mechanistically correct. Added ADC target metadata. Mirvetuximab component (FOLR1 ADC, DM4 payload) scores 0 on all 7D axes \u2014 it targets the surface antigen.",
+      "mechanism_class": "surface_antigen_adc_plus_antiangiogenic",
+      "investigational_drug": "Mirvetuximab soravtansine (FOLR1 ADC) + Bevacizumab (anti-VEGF)",
+      "adc_target": "FOLR1 (Folate Receptor Alpha)",
+      "adc_payload": "DM4 (maytansinoid, microtubule disruption)",
+      "vegf_component": "Bevacizumab \u2014 VEGF=1.0 is intentional and correct",
+      "phase": "Phase 3",
+      "ny_sites_confirmed": "Mount Sinai NYC, NYU Perlmutter NYC, Northwell Health Lake Success NY, Albany NY (air support Feb 23 2026)",
+      "prevalence_hgsoc": "~70.9% any FRa expression",
+      "air_support_date": "2026-02-23"
     }
   },
   "NCT05187338": {
@@ -7992,7 +8341,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.9,
     "source": "cohere_batch_tagging",
@@ -8016,7 +8366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8040,7 +8391,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8064,7 +8416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8088,7 +8441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8112,7 +8466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8136,7 +8491,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8160,7 +8516,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8184,7 +8541,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8208,7 +8566,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8232,7 +8591,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8256,7 +8616,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8280,7 +8641,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8304,7 +8666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8328,7 +8691,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8352,7 +8716,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8376,7 +8741,8 @@
       "vegf": 0.5,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8400,7 +8766,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8424,7 +8791,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.7,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8448,7 +8816,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8472,7 +8841,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8496,7 +8866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8520,7 +8891,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8544,7 +8916,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8568,7 +8941,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8592,7 +8966,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8616,7 +8991,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8640,7 +9016,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8664,7 +9041,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8688,7 +9066,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8712,7 +9091,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8736,7 +9116,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8760,7 +9141,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8784,7 +9166,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8808,7 +9191,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.7,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8832,7 +9216,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8856,7 +9241,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8880,7 +9266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8904,7 +9291,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -8928,7 +9316,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -8952,7 +9341,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -8976,7 +9366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9000,7 +9391,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -9024,7 +9416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9048,7 +9441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9072,7 +9466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9096,7 +9491,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9120,7 +9516,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9144,7 +9541,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9168,7 +9566,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9192,7 +9591,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9216,7 +9616,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9240,7 +9641,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -9264,7 +9666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9288,7 +9691,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9312,7 +9716,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9336,7 +9741,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9360,7 +9766,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9384,7 +9791,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9408,7 +9816,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9432,7 +9841,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9456,7 +9866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9480,7 +9891,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -9504,7 +9916,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9528,7 +9941,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9552,7 +9966,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9576,7 +9991,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9600,7 +10016,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9624,7 +10041,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9648,7 +10066,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9672,7 +10091,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9696,7 +10116,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9720,7 +10141,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9744,7 +10166,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9768,7 +10191,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9792,7 +10216,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -9816,7 +10241,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -9840,7 +10266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.8
+      "efflux": 0.8,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9864,7 +10291,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9888,7 +10316,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -9912,7 +10341,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9936,7 +10366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -9960,7 +10391,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -9984,7 +10416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -10008,7 +10441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10032,7 +10466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10056,7 +10491,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -10080,7 +10516,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10104,7 +10541,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10128,7 +10566,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -10152,7 +10591,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10176,7 +10616,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10200,7 +10641,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10224,7 +10666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -10248,7 +10691,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10272,7 +10716,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10296,7 +10741,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10320,7 +10766,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10344,7 +10791,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10368,7 +10816,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10392,7 +10841,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10416,7 +10866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10440,7 +10891,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10464,7 +10916,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10488,7 +10941,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10512,7 +10966,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10536,7 +10991,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10560,7 +11016,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10584,7 +11041,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10608,7 +11066,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10632,7 +11091,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10656,7 +11116,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -10680,7 +11141,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -10704,7 +11166,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10728,7 +11191,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10752,7 +11216,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10776,7 +11241,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10800,7 +11266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10824,7 +11291,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10848,7 +11316,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10872,7 +11341,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10896,7 +11366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10920,7 +11391,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10944,7 +11416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10968,7 +11441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -10992,7 +11466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11016,7 +11491,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11040,7 +11516,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11064,7 +11541,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.3
+      "efflux": 0.3,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11088,7 +11566,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11112,7 +11591,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11136,7 +11616,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11160,7 +11641,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11184,7 +11666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11208,7 +11691,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11232,7 +11716,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11256,7 +11741,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -11280,7 +11766,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11304,7 +11791,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11328,7 +11816,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -11352,7 +11841,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11376,7 +11866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11400,7 +11891,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.7
+      "efflux": 0.7,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11424,7 +11916,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11448,7 +11941,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11472,7 +11966,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.5
+      "efflux": 0.5,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11496,7 +11991,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11520,7 +12016,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11544,7 +12041,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11568,7 +12066,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11592,7 +12091,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -11616,7 +12116,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11640,7 +12141,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -11664,7 +12166,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11688,7 +12191,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11712,7 +12216,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11736,7 +12241,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11760,7 +12266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -11784,7 +12291,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11808,7 +12316,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11832,7 +12341,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11856,7 +12366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11880,7 +12391,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11904,7 +12416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11928,7 +12441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -11952,7 +12466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.2
+      "efflux": 0.2,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -11976,7 +12491,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12000,7 +12516,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -12024,7 +12541,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12048,7 +12566,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12072,7 +12591,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12096,7 +12616,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12120,7 +12641,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12144,7 +12666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12168,7 +12691,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -12192,7 +12716,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -12216,7 +12741,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -12240,7 +12766,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12264,7 +12791,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -12288,7 +12816,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12312,7 +12841,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 1.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12336,7 +12866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12360,7 +12891,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12384,7 +12916,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12408,7 +12941,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -12432,7 +12966,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12456,7 +12991,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12480,7 +13016,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12504,7 +13041,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12528,7 +13066,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12552,7 +13091,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -12576,7 +13116,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12600,7 +13141,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12624,7 +13166,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12648,7 +13191,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12672,7 +13216,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12696,7 +13241,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12720,7 +13266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12744,7 +13291,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -12768,7 +13316,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12792,7 +13341,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -12816,7 +13366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12840,7 +13391,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12864,7 +13416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12888,7 +13441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12912,7 +13466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12936,7 +13491,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12960,7 +13516,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -12984,7 +13541,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13008,7 +13566,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13032,7 +13591,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13056,7 +13616,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13080,7 +13641,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13104,7 +13666,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13128,7 +13691,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13152,7 +13716,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13176,7 +13741,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -13200,7 +13766,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.5,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13224,7 +13791,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13248,7 +13816,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -13272,7 +13841,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13296,7 +13866,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.8,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13320,7 +13891,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13344,7 +13916,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.3,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13368,7 +13941,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.4
+      "efflux": 0.4,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13392,7 +13966,8 @@
       "vegf": 0.6,
       "her2": 0.0,
       "io": 0.4,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13416,7 +13991,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13440,7 +14016,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13464,7 +14041,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -13488,7 +14066,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -13512,7 +14091,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13536,7 +14116,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.6,
     "source": "cohere_batch_tagging",
@@ -13560,7 +14141,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13584,7 +14166,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13608,7 +14191,8 @@
       "vegf": 0.1,
       "her2": 0.1,
       "io": 0.2,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -13632,7 +14216,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13656,7 +14241,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13680,7 +14266,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.6,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13704,7 +14291,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13728,7 +14316,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13752,7 +14341,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.5,
     "source": "cohere_batch_tagging",
@@ -13776,7 +14366,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13800,7 +14391,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13824,7 +14416,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.8,
     "source": "cohere_batch_tagging",
@@ -13848,7 +14441,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.7,
     "source": "cohere_batch_tagging",
@@ -13872,7 +14466,8 @@
       "vegf": 0.0,
       "her2": 0.0,
       "io": 0.0,
-      "efflux": 0.0
+      "efflux": 0.0,
+      "rss": 0.0
     },
     "confidence": 0.0,
     "source": "cohere_batch_tagging",
@@ -13896,7 +14491,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "No",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.7
     },
     "confidence": "High",
     "primary_moa": "DDR and MAPK",
@@ -13906,7 +14502,9 @@
       "parsed_at": "2026-01-11T15:37:18.173910",
       "source_checksum": "4acb5458f59c927734dd2f02da3b9f0c",
       "source": "llm_batch_tagging"
-    }
+    },
+    "rss_source": "WEE1 exploits CDK2-driven S-phase override in CCNE1-amp \u2014 RS-adjacent, slightly lower ATR-specificity than ATRi. JCO 2023 PMID: 37236033",
+    "vector_version": "8D.v1"
   },
   "NCT02264678": {
     "moa_vector": {
@@ -13916,7 +14514,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "No",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "PI3K",
@@ -13936,7 +14535,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "No",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Low",
     "primary_moa": "Not Applicable",
@@ -13956,7 +14556,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "Yes",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "High",
     "primary_moa": "IO",
@@ -13976,7 +14577,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "No",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Low",
     "primary_moa": "Not Applicable",
@@ -13996,7 +14598,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "Yes",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "IO",
@@ -14016,7 +14619,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "No",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Low",
     "primary_moa": "Not Applicable",
@@ -14036,7 +14640,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "No",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Low",
     "primary_moa": "Not Applicable",
@@ -14056,7 +14661,8 @@
       "vegf": "No",
       "her2": "No",
       "io": "Yes",
-      "efflux": "No"
+      "efflux": "No",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "IO",
@@ -14076,7 +14682,8 @@
       "vegf": "",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "High",
     "primary_moa": "DDR",
@@ -14096,7 +14703,8 @@
       "vegf": "",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "DDR",
@@ -14116,7 +14724,8 @@
       "vegf": "",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "High",
     "primary_moa": "DDR",
@@ -14136,7 +14745,8 @@
       "vegf": "Bevacizumab",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "MAPK",
@@ -14156,7 +14766,8 @@
       "vegf": "",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "High",
     "primary_moa": "DDR",
@@ -14176,7 +14787,8 @@
       "vegf": "",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "DDR",
@@ -14196,7 +14808,8 @@
       "vegf": "Ziv-aflibercept",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "MAPK",
@@ -14216,7 +14829,8 @@
       "vegf": "",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "High",
     "primary_moa": "DDR",
@@ -14236,7 +14850,8 @@
       "vegf": "Pembrolizumab",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "DDR",
@@ -14256,7 +14871,8 @@
       "vegf": "Cisplatin",
       "her2": "",
       "io": "",
-      "efflux": ""
+      "efflux": "",
+      "rss": 0.0
     },
     "confidence": "Medium",
     "primary_moa": "MAPK",
@@ -14266,6 +14882,131 @@
       "parsed_at": "2026-01-11T15:37:27.597062",
       "source_checksum": "d6cd2e33634d982895087c91ae569ad0",
       "source": "llm_batch_tagging"
+    }
+  },
+  "NCT05450692": {
+    "moa_vector": {
+      "ddr": 0.85,
+      "mapk": 0.1,
+      "pi3k": 0.0,
+      "vegf": 0.0,
+      "her2": 0.0,
+      "io": 0.75,
+      "efflux": 0.0,
+      "rss": 0.75
+    },
+    "rss_source": "ATRi exploits RS. STK11/KEAP1-loss elevates replication stress. PMID: 40645185",
+    "vector_version": "8D.v1",
+    "confidence": 0.92,
+    "source": "retroactive_validation",
+    "tagged_at": "2026-02-22T19:11:00Z",
+    "reviewed_by": "Zo/CrisPRO",
+    "provenance": {
+      "primary_moa": "ATR inhibitor (ceralasertib) + IO (durvalumab)",
+      "rss_rationale": "ATRi primary mechanism is replication stress synthetic lethality. STK11/KEAP1-loss drives RS accumulation.",
+      "note": "New entry \u2014 was not previously in trial_moa_vectors.json"
+    }
+  },
+  "NCT02595892": {
+    "moa_vector": {
+      "ddr": 0.9,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "vegf": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "efflux": 0.0,
+      "rss": 0.75
+    },
+    "rss_source": "ATRi primary mechanism is RS-dependent synthetic lethality. RS-Low/High stratification published Nature Commun 2021 PMID: 34548480",
+    "vector_version": "8D.v1",
+    "confidence": 0.92,
+    "source": "retroactive_validation",
+    "tagged_at": "2026-02-22T19:11:00Z",
+    "reviewed_by": "Zo/CrisPRO",
+    "provenance": {
+      "primary_moa": "ATR inhibitor (berzosertib/M6620) + gemcitabine",
+      "rss_rationale": "Gemcitabine + ATRi exploits replication stress. RS-Low patients showed HR 0.34 (PMID 34548480).",
+      "note": "New entry \u2014 was not previously in trial_moa_vectors.json"
+    }
+  },
+  "NCT06619236": {
+    "moa_vector": {
+      "ddr": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "vegf": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "efflux": 0.0,
+      "rss": 0.0
+    },
+    "source": "manual_zo_addition",
+    "confidence": 0.99,
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "provenance": {
+      "provider": "manual",
+      "correction_reason": "Was missing from offline store. DB moa_tags=[chemotherapy,taxane] from comparator arm. FOLR1 (folate receptor alpha) is a surface antigen, not a pathway.",
+      "mechanism_class": "surface_antigen_adc",
+      "investigational_drug": "Rinatabart sesutecan (Rina-S)",
+      "adc_target": "FOLR1 (Folate Receptor Alpha)",
+      "payload": "Exatecan (TOPO1 inhibitor)",
+      "phase": "Phase 3",
+      "sponsor": "Genmab",
+      "fda_status": "Fast Track Jan 2024",
+      "orr": "55.6% at 120mg/m2 (RAINFOL-01)",
+      "prevalence_hgsoc": "~70.9% any FRa expression (ClinicalTrials.gov NCT06619236)",
+      "trial_start": "2025-02-07",
+      "air_support_date": "2026-02-23",
+      "note": "Pinned via PINNED_TRIAL_REGISTRY. Must be surfaced via Layer 2 for mechanism-based scoring. Pin guarantees visibility."
+    }
+  },
+  "NCT06342986": {
+    "moa_vector": {
+      "ddr": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "vegf": 0.0,
+      "her2": 0.0,
+      "io": 0.3,
+      "efflux": 0.0,
+      "rss": 0.0
+    },
+    "source": "manual_zo_addition",
+    "confidence": 0.9,
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "provenance": {
+      "provider": "manual",
+      "correction_reason": "Was missing from offline store. NK cell therapy has partial IO signal (innate immune effector). Assigned io=0.3 as conservative signal \u2014 NK cells are not checkpoint inhibitors.",
+      "mechanism_class": "cell_therapy_NK",
+      "investigational_drug": "FT536 (allogeneic NK cell, iPSC-derived)",
+      "delivery": "IP (intraperitoneal)",
+      "note": "io=0.3 is a rough proxy. True benefit is IP delivery for peritoneal disease, not captured in 7D model. Pin guarantees visibility."
+    }
+  },
+  "NCT05239143": {
+    "moa_vector": {
+      "ddr": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "vegf": 0.0,
+      "her2": 0.0,
+      "io": 0.3,
+      "efflux": 0.0,
+      "rss": 0.0
+    },
+    "source": "manual_zo_addition",
+    "confidence": 0.9,
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "provenance": {
+      "provider": "manual",
+      "correction_reason": "Was missing from offline store. MUC1-C CAR-T therapy. Assigned io=0.3 as partial signal \u2014 T-cell based therapy has immune effector mechanism loosely captured by IO axis.",
+      "mechanism_class": "cell_therapy_CART",
+      "investigational_drug": "P-MUC1C-ALLO1 (allogeneic MUC1-C CAR-T)",
+      "adc_target": "MUC1-C (MUC1 ectodomain)",
+      "prevalence_hgsoc": "~90-95% MUC1 expression in advanced ovarian",
+      "delivery": "IV + IP arms",
+      "note": "io=0.3 is a rough proxy. True benefit is MUC16/MUC1-C targeting, not captured in 7D model. Pin guarantees visibility."
     }
   }
 }

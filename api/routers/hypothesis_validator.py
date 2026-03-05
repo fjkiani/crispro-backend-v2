@@ -10,6 +10,26 @@ from api.services.llm_literature_service import get_llm_service
 
 logger = logging.getLogger(__name__)
 
+# Response/SAE formatting helpers (kept in a separate module for cleanliness).
+# Import defensively so the router still boots in degraded mode if something is off.
+try:
+    from api.services.food_response_builder import build_sae_structure, build_validation_response
+except Exception as e:  # pragma: no cover
+    logger.warning(f"⚠️ hypothesis_validator: food_response_builder import failed: {e}")
+
+    def build_sae_structure(*_args: Any, **_kwargs: Any) -> Dict[str, Any]:
+        return {
+            "line_fitness": {"score": 0.6, "status": "moderate", "reason": "builder unavailable"},
+            "cross_resistance": {"risk": "LOW", "score": 0.0, "reason": "builder unavailable"},
+            "sequencing_fitness": {"score": 0.6, "optimal": False, "reason": "builder unavailable"},
+        }
+
+    def build_validation_response(*_args: Any, **_kwargs: Any) -> Dict[str, Any]:
+        return {
+            "status": "ERROR",
+            "error": "food_response_builder unavailable",
+        }
+
 # Import SAE service at top to avoid NameError
 try:
     from api.services.food_treatment_line_service import compute_food_treatment_line_features

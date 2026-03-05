@@ -181,6 +181,42 @@ async def score_drugs_in_panel(
         
         # Convert to dict and add provenance
         drug_dict = drug_result.__dict__
+
+        # -----------------------------------------------------------------
+        # Feasibility Gate (RUO) — DEPRECATED: Agent 2's evidence_artifacts
+        # injection ran AFTER the orchestrator call, wasting compute on
+        # structurally impossible drugs. Now using feasibility_gate.py which
+        # runs gate-first in therapy_fit/scoring.py.
+        #
+        # This block surfaces the evidence manifest + RUO flags from the
+        # canonical therapy_fit candidates panel for /api/efficacy/predict
+        # compatibility. The actual quarantine logic lives in scoring.py.
+        # -----------------------------------------------------------------
+        try:
+            from api.services.therapy_fit.feasibility_gate import compute_feasibility
+
+            # Check if this drug has feasibility data from the panel
+            feasibility_data = drug.get("feasibility_gate")
+            if feasibility_data:
+                feasibility_result = compute_feasibility(drug)
+                drug_dict["feasibility_result"] = feasibility_result
+
+                # Surface evidence manifest and RUO flags
+                if drug.get("evidence_manifest"):
+                    drug_dict["evidence_manifest"] = drug["evidence_manifest"]
+                if drug.get("ruo_reasons"):
+                    drug_dict["ruo_reasons"] = drug["ruo_reasons"]
+
+                # Quarantine: if feasibility FAILS, cap confidence and suppress efficacy
+                if feasibility_result.get("verdict") == "FAIL_EXPOSURE_MISMATCH":
+                    try:
+                        drug_dict["confidence"] = min(float(drug_dict.get("confidence") or 0.0), 0.15)
+                    except Exception:
+                        drug_dict["confidence"] = 0.0
+                    drug_dict["efficacy_score"] = 0.0
+        except Exception as e:
+            logger.debug(f"feasibility_gate check skipped: {e}")
+
         if treatment_line_provenance:
             drug_dict["treatment_line_provenance"] = treatment_line_provenance
         if sporadic_gates_provenance:

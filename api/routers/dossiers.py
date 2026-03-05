@@ -24,7 +24,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/dossiers", tags=["dossiers"])
 
 # Dossier storage directory
-DOSSIER_DIR = Path(__file__).parent.parent.parent / ".cursor" / "ayesha" / "dossiers"
+ROOT_DIR = Path(__file__).resolve().parents[4]
+DOSSIER_DIR = ROOT_DIR / "data" / "dossiers"
 DOSSIER_DIR.mkdir(parents=True, exist_ok=True)
 
 class PatientProfile(BaseModel):

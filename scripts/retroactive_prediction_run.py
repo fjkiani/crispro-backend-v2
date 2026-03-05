@@ -181,8 +181,9 @@ print(f"    ACCEPTANCE:   {'✅ PASS' if passed2 else '⚠️  REVIEW'}")
 TARGET_3 = "NCT02264678"
 print("\n")
 print("=" * 70)
-print("TRIAL 3: CAPRI — Ceralasertib+Olaparib — NCT02264678")
-print("  Published: Drew JCO 2022 — PARPi-naive 54% ORR, HRD+/maint <10%")
+print("TRIAL 3: CERALASERTIB+OLAPARIB (Phase I/Ib Module 2) — NCT02264678")
+print("  Note: CAPRI Phase II = NCT03462342 (Shah et al., Clin Cancer Res 2023)")
+print("  Validation: PARPi-naive vs. post-maintenance response differential")
 print("=" * 70)
 
 # BRCA1-mut, PARPi-treatment naive — fork restart mechanism intact, tumor naive

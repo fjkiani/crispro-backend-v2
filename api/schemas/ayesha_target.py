@@ -56,6 +56,11 @@ class RankedOptionV1(BaseModel):
     # Phase 4 Remediation: Calibration
     clinical_band: Optional[str] = Field(None, description="A (Preferred), B (Good), C (Consider), D (Low/VUS)")
 
+    # SPE Test Infrastructure: Feasibility & Evidence Gates
+    ruo_reasons: List[str] = Field(default_factory=list, description="Machine-readable quarantine reasons (e.g., exposure_mismatch_structural)")
+    evidence_manifest: Optional[Dict[str, Any]] = Field(None, description="Citation-backed evidence: pubmed_ids, trial_registry_ids, outcome_summaries")
+    feasibility_result: Optional[Dict[str, Any]] = Field(None, description="Feasibility gate computation: verdict, gap_ratio, ic50_um, free_cmax_um")
+
 
 # --- The Brief (The Payload) ---
 

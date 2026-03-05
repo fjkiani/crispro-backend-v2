@@ -11,27 +11,30 @@ from .config import MOA_PATHWAYS, MOA_DESCRIPTIONS
 
 def build_batch_prompt(trials: List[Trial]) -> str:
     """
-    Build a prompt to tag MULTIPLE trials at once.
-    
-    This is the KEY OPTIMIZATION - instead of 1 API call per trial,
-    we tag 5-10 trials per API call.
+    Build a prompt to tag MULTIPLE trials at once (arm-aware version).
+
+    ⚔️ CRITICAL: Only the INVESTIGATIONAL arm is classified.
+    Comparator arms (carboplatin, paclitaxel, etc.) are excluded.
+    This prevents mechanism inflation from standard-of-care control arms.
     """
-    # Build trial descriptions
+    # Build trial descriptions — use arm_investigational if available
     trial_blocks = []
     for i, trial in enumerate(trials, 1):
+        # Prefer arm_investigational (pre-extracted) over full interventions text
+        investigational_arm = getattr(trial, 'arm_investigational', None) or trial.interventions
         block = f"""
 TRIAL {i}:
 - NCT ID: {trial.nct_id}
 - Title: {trial.title}
-- Interventions: {trial.interventions}
+- INVESTIGATIONAL ARM ONLY: {investigational_arm}
 - Conditions: {trial.conditions}
 - Summary: {trial.summary[:300]}
 """
         trial_blocks.append(block)
-    
+
     # Build pathway descriptions
     pathway_desc = "\n".join([f"  - {k}: {v}" for k, v in MOA_DESCRIPTIONS.items()])
-    
+
     prompt = f"""You are a biomedical expert classifying clinical trials by mechanism of action.
 
 TASK: Classify the following {len(trials)} clinical trials into MoA vectors.
@@ -39,14 +42,16 @@ TASK: Classify the following {len(trials)} clinical trials into MoA vectors.
 PATHWAYS (7D vector, each 0.0-1.0):
 {pathway_desc}
 
+⚠️ CRITICAL RULES — READ BEFORE CLASSIFYING:
+1. Classify ONLY the INVESTIGATIONAL ARM drugs listed above.
+2. DO NOT assign scores based on comparator/control arm drugs (carboplatin, paclitaxel, gemcitabine, bevacizumab as control, PLD, topotecan, physician's choice).
+3. If the investigational drug is an ADC (antibody-drug conjugate targeting a surface antigen like FOLR1, Trop2, HER2, CDH6), set ALL pathway values to 0.0 — surface antigen targeting is NOT a pathway.
+4. Only assign values > 0.0 if there is CLEAR evidence of that mechanism in the investigational drug.
+5. If uncertain, use lower confidence (< 0.7).
+6. If no clear oncology mechanism, return all zeros with confidence 0.0.
+
 TRIALS TO CLASSIFY:
 {"".join(trial_blocks)}
-
-RULES:
-1. Only assign values > 0.0 if there is CLEAR evidence of that mechanism
-2. If multiple mechanisms, assign proportional values (e.g., 0.6 ddr + 0.4 io)
-3. If uncertain, use lower confidence (< 0.7)
-4. If no clear oncology mechanism, return all zeros with confidence 0.0
 
 Return a JSON array with one object per trial:
 ```json

@@ -232,7 +232,94 @@ OV_HIGH_RISK_GENES = {
          "mechanism": "HRD",
          "drug_classes_affected": ["parp_inhibitor"],
          "rationale": "RAD51D mutations confer deep PARP sensitivity (ARIEL3)"
-    }
+    },
+    "CDK12": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.30,
+        "confidence": 0.90,
+        "validation_source": "TCGA_OV_585+MSK_SPECTRUM_39",
+        "mechanism": "Tandem Duplicator Phenotype → IO-preferred, PARPi-ambiguous",
+        "drug_classes_affected": ["parp_inhibitor"],
+        "rationale": "CDK12 LOF creates TDP with high neoantigen burden → IO-sensitive. "
+                     "Validated: TCGA-OV 9/585 (1.5%), MSK-SPECTRUM 1/39 (2.6%). "
+                     "Wu et al. Cell 2018 (PMID:29906450)"
+    },
+    "SHLD1": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.50,
+        "confidence": 0.80,
+        "validation_source": "Dev_et_al_Science_2018",
+        "mechanism": "Shieldin complex loss → HR restoration without BRCA reversion",
+        "drug_classes_affected": ["parp_inhibitor"],
+        "rationale": "SHLD1 loss disrupts shieldin → DNA end resection restored → HR functional. "
+                     "Dev et al. Science 2018; Noordermeer et al. Nature 2018"
+    },
+    "SHLD2": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.50,
+        "confidence": 0.80,
+        "validation_source": "Dev_et_al_Science_2018",
+        "mechanism": "Shieldin complex loss → HR restoration without BRCA reversion",
+        "drug_classes_affected": ["parp_inhibitor"],
+        "rationale": "SHLD2 loss disrupts shieldin → same mechanism as SHLD1. "
+                     "Noordermeer et al. Nature 2018"
+    },
+    "MAD2L2": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.50,
+        "confidence": 0.85,
+        "validation_source": "Jaspers_et_al_Nature_2013",
+        "mechanism": "REV7 loss → shieldin destabilized → HR restoration",
+        "drug_classes_affected": ["parp_inhibitor"],
+        "rationale": "MAD2L2 (REV7) is the upstream anchor of the shieldin complex. "
+                     "Loss restores HR in BRCA1-deficient cells. "
+                     "Jaspers et al. Cancer Discov 2013 (PMID:23103855)"
+    },
+    "RB1": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.00,
+        "confidence": 0.75,
+        "validation_source": "MSK_SPECTRUM_39",
+        "mechanism": "Lineage plasticity (with TP53 co-loss) → neuroendocrine transformation",
+        "drug_classes_affected": ["parp_inhibitor", "platinum"],
+        "rationale": "RB1+TP53 co-loss enables lineage switch → standard therapies lose efficacy. "
+                     "Validated: MSK-SPECTRUM H000021 (RB1+TP53 FS), H000023 (RB1 deepdel + TP53 splice). "
+                     "Mu et al. Science 2017 (PMID:28059767)"
+    },
+    "ABCB1": {
+        "effect": "RESISTANCE",
+        "relative_risk": 3.00,
+        "confidence": 0.90,
+        "validation_source": "Patch_2015_S12.15+Christie_2019_109pt",
+        "mechanism": "Drug efflux via SLC25A40-ABCB1 fusion → PARPi/chemotherapy pumped out",
+        "drug_classes_affected": ["parp_inhibitor", "platinum", "taxane"],
+        "rationale": "ABCB1 transcriptional fusions in 4/92 relapsed HGSOC (Patch Nature 2015). "
+                     "Extended to 109-patient cohort (Christie Nat Comm 2019). "
+                     "Occurs after 3+ lines of substrate chemotherapy."
+    },
+    "B2M": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.00,
+        "confidence": 0.75,
+        "validation_source": "TCGA_OV_316+Sade_Feldman_2017",
+        "mechanism": "Antigen presentation loss → tumor invisible to CD8+ T cells",
+        "drug_classes_affected": ["immunotherapy"],
+        "rationale": "B2M LOF abolishes MHC-I surface expression → immune evasion. "
+                     "TCGA-OV: 2/316 translation_start_site mutations. "
+                     "Primarily expression-driven (methylation/LOH) in OV. "
+                     "Sade-Feldman et al. Nat Med 2017"
+    },
+    "SLFN11": {
+        "effect": "RESISTANCE",
+        "relative_risk": 2.80,
+        "confidence": 0.85,
+        "validation_source": "Murai_2016+Stewart_2017",
+        "mechanism": "SLFN11 silencing → dual PARPi + platinum resistance",
+        "drug_classes_affected": ["parp_inhibitor", "platinum"],
+        "rationale": "SLFN11 sensitizes cells to DNA-damaging agents by blocking replication fork restart. "
+                     "Promoter methylation silences SLFN11 → resistance to both PARPi and platinum. "
+                     "Murai et al. Mol Cancer Ther 2016; Stewart et al. Cancer Cell 2017"
+    },
 }
 
 MM_CYTOGENETICS = {

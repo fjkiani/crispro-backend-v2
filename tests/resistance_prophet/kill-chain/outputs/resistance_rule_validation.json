@@ -1,0 +1,34 @@
+{
+  "study": "ov_tcga_pan_can_atlas_2018",
+  "n_samples": 585,
+  "gene_panel": [
+    "CDK12",
+    "CCNE1",
+    "TP53",
+    "BRCA1",
+    "BRCA2"
+  ],
+  "kill_chain_distribution": {
+    "UNKNOWN": 443,
+    "CCNE1_AMPLIFICATION": 109,
+    "BRCA_REVERSION_WATCHLIST": 24,
+    "CDK12_TDP": 9
+  },
+  "gene_level_stats": {
+    "TP53_mut": 373,
+    "CCNE1_amp": 112,
+    "CDK12_lof": 9,
+    "BRCA1_2_lof": 24
+  },
+  "critical_p0_gap": {
+    "class": "CDK12_TDP",
+    "count": 9,
+    "prevalence_pct": 1.54,
+    "risk": "These patients score as DDR-high in current engine \u2192 wrongly recommended PARPi"
+  },
+  "rules_applied": [
+    "CDK12_LOF \u2192 TDP_POSITIVE_ICI_PREFERRED_PARP_AMBIGUOUS",
+    "CCNE1_AMP + TP53_MUT \u2192 WEE1i_SENSITIVE_LETHAL",
+    "CCNE1_AMP + TP53_WT  \u2192 WEE1i_PREDICTED_NON_RESPONDER"
+  ]
+}

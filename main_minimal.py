@@ -13,6 +13,8 @@ from api.routers import ayesha_trials
 from api.routers import efficacy
 from api.routers import care
 from api.routers import io_selection
+from api.routers import resistance as resistance_router
+from api.routers.resistance import ayesha_router as resistance_ayesha_router  # /api/ayesha/resistance/simulate
 
 app = FastAPI(
     title="CrisPRO Oncology Backend v2",
@@ -231,6 +233,24 @@ try:
     print("✅ IO selection router included successfully")
 except Exception as e:
     print(f"❌ Error including IO selection router: {e}")
+    import traceback
+    traceback.print_exc()
+
+# Include Resistance router (timing-chemo features, DDR status)
+try:
+    app.include_router(resistance_router.router)
+    print("✅ Resistance router included successfully")
+except Exception as e:
+    print(f"❌ Error including Resistance router: {e}")
+    import traceback
+    traceback.print_exc()
+
+# Include Ayesha Resistance Simulate (Evo2+Gates PARP scoring)
+try:
+    app.include_router(resistance_ayesha_router)
+    print("✅ Ayesha resistance simulate router included — /api/ayesha/resistance/simulate LIVE")
+except Exception as e:
+    print(f"❌ Error including Ayesha resistance router: {e}")
     import traceback
     traceback.print_exc()
 

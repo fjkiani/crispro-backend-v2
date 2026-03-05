@@ -1,5 +1,5 @@
 """
-Test IO Pathway Integration (GSE91061, AUC = 0.780)
+Test IO Pathway Integration (GSE91061, Bootstrap-corrected AUC=0.699)
 
 Tests pathway-based IO prediction integration into sporadic_gates.py
 Validates compute_io_pathway_scores() and logistic_regression_composite()

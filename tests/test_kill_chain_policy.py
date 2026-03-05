@@ -374,7 +374,7 @@ class TestTwoOfThreeTriggers:
         assert score < RESISTANCE_RISK_DEFAULT, (
             f"Safety score < 0.5 means high resistance risk: {score}"
         )
-        assert prov["source"] == "kill_chain_v0"
+        assert prov["source"] == "kill_chain_v1"
         assert prov["confidence"] == CONFIDENCE_HIGH
         assert SIGNAL_HRD_SHIFT in prov["triggers"], "HRD_SHIFT must appear in provenance triggers"
         assert prov["ruo"] is True

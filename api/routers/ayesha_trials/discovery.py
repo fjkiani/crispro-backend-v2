@@ -16,21 +16,40 @@ from api.services.database_connections import get_db_connections
 
 logger = logging.getLogger(__name__)
 
-# ─── Option A: Pinned Trial IDs ──────────────────────────────────
+# ─── Option A: Pinned Trial IDs ─────────────────────────────────────────────
 # Env: AYESHA_TRIALS_PINNED_NCTS=NCT04284969,NCT02655016
-# Hardcoded fallback pins — high-value trials that the keyword discovery misses
-# (FOLR1 ADC + cell therapy category gaps). Env var additive on top of these.
-_HARDCODED_PINNED_NCTS = [
-    "NCT06619236",   # Rina-S (FOLR1 ADC) Phase 3 — NY sites, RECRUITING
-    "NCT05445778",   # GLORIOSA: mirvetuximab+bev maintenance — NY/NJ, RECRUITING
-    "NCT06342986",   # FT536 IP NK — U Minnesota, RECRUITING (recurrent bucket)
-    "NCT05239143",   # P-MUC1C-ALLO1 CAR-T — multi-US, ACTIVE (recurrent bucket)
-]
+# Hardcoded fallback pins — high-value trials that keyword discovery misses.
+# Env var is ADDITIVE on top of these.
+# Provenance: {source, reason, version} per spec (Feb 22 2026).
+
+PINNED_TRIAL_REGISTRY: Dict[str, Dict[str, str]] = {
+    "NCT06619236": {
+        "source": "manual_pin_zo",
+        "reason": "FOLR1 ADC (Rina-S/Rinatabart sesutecan) Phase 3 — FRα expressed ~70.9% HGSOC any expression (ClinicalTrials.gov NCT06619236 / Genmab, start Feb 2025); global recruiting confirmed; NY sites unverified as of Feb 23 2026 air support; missed by DDR keywords; FDA Fast Track Jan 2024",
+        "version": "pins.v2",
+    },
+    "NCT05445778": {
+        "source": "manual_pin_zo",
+        "reason": "GLORIOSA: mirvetuximab soravtansine (FOLR1 ADC, DM4 payload) + bevacizumab maintenance — Phase 3 RECRUITING; NY sites confirmed: Mount Sinai NYC, NYU Perlmutter Cancer Center NYC, Northwell Health Lake Success NY, Albany NY (air support Feb 23 2026); missed by DDR keywords",
+        "version": "pins.v2",
+    },
+    "NCT06342986": {
+        "source": "manual_pin_zo",
+        "reason": "FT536 allogeneic NK cell (iPSC-derived) with IP delivery — Phase 1 RECRUITING; MUC16-targeted; peritoneal delivery for HGSOC disease; missed by DDR keywords; status unverified as of Feb 23 2026",
+        "version": "pins.v2",
+    },
+    "NCT05239143": {
+        "source": "manual_pin_zo",
+        "reason": "P-MUC1C-ALLO1 MUC1-C CAR-T — Phase 1 ACTIVE_NOT_RECRUITING; MUC1-C targeted; ~90-95% MUC16 expression in advanced OC; IV + IP delivery arms; missed by DDR keywords",
+        "version": "pins.v2",
+    },
+}
+
 
 def get_pinned_trial_ids() -> List[str]:
-    """Return list of pinned NCT IDs. Hardcoded fallbacks + env var additive."""
-    seen = set(_HARDCODED_PINNED_NCTS)
-    result = list(_HARDCODED_PINNED_NCTS)
+    """Return ordered list of pinned NCT IDs. Hardcoded fallbacks + env var additive."""
+    seen: set = set(PINNED_TRIAL_REGISTRY)
+    result: List[str] = list(PINNED_TRIAL_REGISTRY)
     raw = os.getenv("AYESHA_TRIALS_PINNED_NCTS", "").strip()
     if raw:
         for nct in raw.split(","):
@@ -39,6 +58,22 @@ def get_pinned_trial_ids() -> List[str]:
                 result.append(nct)
                 seen.add(nct)
     return result
+
+
+def get_pin_provenance(nct_id: str) -> Dict[str, str]:
+    """
+    Return structured provenance for a pinned NCT ID.
+
+    Returns the PINNED_TRIAL_REGISTRY entry if known, otherwise a generic env-pin entry.
+    Callers should attach this dict as trial["pin_provenance"].
+    """
+    if nct_id in PINNED_TRIAL_REGISTRY:
+        return dict(PINNED_TRIAL_REGISTRY[nct_id])  # copy, not reference
+    return {
+        "source": "env_pin",
+        "reason": "Manually pinned via AYESHA_TRIALS_PINNED_NCTS env var",
+        "version": "pins.v1",
+    }
 
 # ─── Option B: Mechanism Widening Keywords ───────────────────────
 # Env: AYESHA_TRIALS_WIDEN_DISCOVERY=true
@@ -50,15 +85,38 @@ DDR_DRUG_KEYWORDS = [
     "adavosertib", "prexasertib",
     "atr inhibitor", "parp inhibitor", "wee1 inhibitor",
     "chk1 inhibitor", "chk2 inhibitor",
-    # FOLR1 / ADC — overexpressed ~78% HGSOC; mirvetuximab / Rina-S pipeline
+    # FOLR1 / ADC — FRα expressed ~70.9% HGSOC any expression (ClinicalTrials.gov / air support Feb 23 2026)
     "mirvetuximab", "imgn853", "rinatabart", "rina-s",
     "folr1", "folate receptor", "elahere",
-    # TROP2 ADC — expressed 60-80% HGSOC; sacituzumab / datopotamab
+    # TROP2 ADC — expressed ~54.8% mod/high HGSOC; sacituzumab / datopotamab
     "sacituzumab", "govitecan", "datopotamab", "trop2", "trop-2",
     "upifitamab",
     # Cell therapy — CAR-T / NK / allogeneic; MUC1-C / FT536
     "car-t", "car t cell", "nk cell", "natural killer cell",
     "allogeneic", "adoptive cell", "muc1", "ft536",
+]
+
+# ─── HGSOC Indication Guard ──────────────────────────────────────
+# DB contains 34+ contaminated trials (germ cell, pediatric, testicular, multi-cancer baskets).
+# These terms in conditions → EXCLUDE. Applied to all discovery paths.
+# Audit date: Feb 23 2026. 34 contaminated trials found across 2888 total.
+HGSOC_EXCLUSION_TERMS = [
+    "germ cell",
+    "testicular",
+    "pediatric",
+    "childhood",
+    "embryonal",
+    "seminoma",
+    "wilms",
+    "neuroblastoma",
+    "sarcoma",
+    "leukemia",
+    "lymphoma",
+    "myeloma",
+    "blastoma",
+    "esophageal",
+    "anal carcinoma",
+    "bladder carcinoma",
 ]
 
 def _is_widen_discovery_enabled() -> bool:
@@ -93,6 +151,13 @@ def discover_ddr_combo_candidates(max_candidates: int = 200) -> Dict[str, Any]:
 
         keyword_filter = " OR ".join(like_clauses)
 
+        # Build exclusion clauses — block non-HGSOC indication contamination
+        excl_clauses = []
+        for term in HGSOC_EXCLUSION_TERMS:
+            excl_clauses.append("lower(coalesce(conditions,'')) NOT LIKE ?")
+            params.append(f"%{term}%")
+        exclusion_filter = " AND ".join(excl_clauses)
+
         query = f"""
         SELECT id FROM trials
         WHERE ({keyword_filter})
@@ -100,6 +165,7 @@ def discover_ddr_combo_candidates(max_candidates: int = 200) -> Dict[str, Any]:
             lower(coalesce(status,'')) LIKE '%recruiting%'
             OR lower(coalesce(status,'')) LIKE '%active%'
         )
+        AND ({exclusion_filter})
         LIMIT ?
         """
         params.append(max_candidates)
@@ -116,6 +182,7 @@ def discover_ddr_combo_candidates(max_candidates: int = 200) -> Dict[str, Any]:
                 "source": "ddr_drug_keyword_discovery",
                 "count": len(candidate_ids),
                 "keywords_used": len(DDR_DRUG_KEYWORDS),
+                "exclusion_terms": len(HGSOC_EXCLUSION_TERMS),
             }
         }
     except Exception as e:
@@ -235,7 +302,11 @@ def discover_ayesha_candidates(
             logger.info("✅ Discovery using v_discovery_all_active VIEW")
         except Exception as view_err:
             logger.warning(f"⚠️ VIEW not available ({view_err}), falling back to inline query")
-            query = """
+            # Build exclusion guard for contaminated non-HGSOC trials
+            excl_sql = " ".join(
+                [f"AND lower(coalesce(conditions,'')) NOT LIKE '%{term}%'" for term in HGSOC_EXCLUSION_TERMS]
+            )
+            query = f"""
             SELECT id FROM trials
             WHERE (
               (lower(coalesce(conditions,'')) LIKE '%ovarian%'
@@ -252,6 +323,7 @@ def discover_ayesha_candidates(
               AND lower(coalesce(conditions,'')) NOT LIKE '%cervical%'
               AND lower(coalesce(title,'')) NOT LIKE '%polycystic%'
             )
+            {excl_sql}
             AND (
               lower(coalesce(status,'')) LIKE '%recruiting%'
               OR lower(coalesce(status,'')) LIKE '%active%'

@@ -140,6 +140,14 @@ try:
 except ImportError as e:
     logger.warning(f"⚠️ Ayesha therapy fit router not available: {e}")
 
+# Include SPE Repurposing Arsenal router
+try:
+    from api.routers.therapy_fit_router import router as spe_arsenal_router
+    app.include_router(spe_arsenal_router)
+    logger.info("✅ SPE Repurposing Arsenal router registered")
+except ImportError as e:
+    logger.warning(f"⚠️ SPE Repurposing Arsenal router not available: {e}")
+
 
 
 

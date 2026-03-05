@@ -1,7 +1,7 @@
 # 🎯 THERAPY FIT VALIDATION
 
 **Status:** ✅ **ORGANIZED**  
-**Location:** `oncology-coPilot/oncology-backend-minimal/therapy_fit_validation/`  
+**Location:** `oncology-coPilot/oncology-backend-minimal/therapy_fit_validation/`
 **Master Index:** [00_MASTER_INDEX.md](00_MASTER_INDEX.md) - **START HERE**
 
 ---
