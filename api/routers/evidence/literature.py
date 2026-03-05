@@ -256,10 +256,14 @@ async def evidence_literature(request: Dict[str, Any]):
                         else:
                             syn = up.replace("P.", "").replace("VAL","V").replace("GLU","E")
                     var_q = f'("{hgvs_p}"[tiab] OR "{syn}"[tiab] OR mutation[tiab])' if (hgvs_p or syn) else 'mutation[tiab]'
-                    dis_q = '("multiple myeloma"[mh] OR "multiple myeloma"[tiab] OR myeloma[tiab])' if disease else ''
+                    if disease:
+                        clean_dis = disease.replace('_', ' ')
+                        dis_q = f'("{clean_dis}"[mh] OR "{clean_dis}"[tiab])'
+                    else:
+                        dis_q = ''
                     lang_q = 'english[lang]'
                     clauses = [q for q in [gene_q, var_q, dis_q, lang_q] if q]
-                    term = " AND ".join(clauses) or (f'"{gene}"[tiab]' if gene else 'multiple myeloma[mh]')
+                    term = " AND ".join(clauses) or (f'"{gene}"[tiab]' if gene else 'cancer[mh]')
                     esearch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
                     params = {
                         "db": "pubmed",

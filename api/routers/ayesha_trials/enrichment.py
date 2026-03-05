@@ -8,6 +8,7 @@ from typing import Dict, List, Any
 import logging
 from api.services.holistic_score_service import get_holistic_score_service
 from api.services.trial_data_enricher import extract_moa_vector_for_trial
+from api.services.mechanism_fit_ranker import PATHWAYS_7D  # canonical 7D axis ordering
 
 logger = logging.getLogger(__name__)
 
@@ -87,10 +88,9 @@ def enrich_trial_with_moa(trial: Dict[str, Any]) -> Dict[str, Any]:
         if "manual_intelligence_report" in str(metadata):
              trial["moa_confidence"] = 0.99
     else:
-        # Final fallback - should rarely happen with runtime fallback enabled
-        trial["moa_vector"] = {
-            "ddr": 0.0, "mapk": 0.0, "pi3k": 0.0, "vegf": 0.0, "her2": 0.0, "io": 0.0, "efflux": 0.0
-        }
+        # Final fallback — should rarely happen with runtime keyword fallback enabled.
+        # Uses PATHWAYS_7D constant so this dict stays in sync with the ranker's canonical order.
+        trial["moa_vector"] = {p: 0.0 for p in PATHWAYS_7D}
         trial["moa_confidence"] = 0.0
         trial["moa_source"] = "none"
         
@@ -178,9 +178,6 @@ async def compute_holistic_scores_for_trials(
                 "source": "default", "ruo": True,
                 "note": "Neutral placeholder; kill chain not attached"
             }
-            trial["resistance_risk_is_default"] = (
-                result.resistance_risk_provenance or {}
-            ).get("resistance_risk_is_default", True)
             # Explicit semantic fields (manager-requested split)
             trial["resistance_risk_policy_ran"] = result.resistance_risk_policy_ran
             trial["resistance_risk_conclusion_is_default"] = result.resistance_risk_conclusion_is_default

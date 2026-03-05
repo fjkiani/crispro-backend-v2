@@ -24,7 +24,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/dossiers/intelligence", tags=["Dossier Intelligence"])
 
 # Storage directory
-DOSSIER_STORAGE_ROOT = Path(__file__).resolve().parent.parent.parent / ".cursor" / "patients"
+ROOT_DIR = Path(__file__).resolve().parents[4]
+DOSSIER_STORAGE_ROOT = ROOT_DIR / "data" / "patients"
 DOSSIER_STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
 
 # Singleton search service

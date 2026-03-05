@@ -47,6 +47,7 @@ class ClinicalHeuristicEngine:
                 ovarian.detect_escape(current_sae_features, baseline_sae_features, current_drug_class),
                 ovarian.detect_genomic_resistance(mutations or [], current_drug_class),
                 ovarian.detect_ca125_kinetics([], timing_context=timing_context), 
+                ovarian.detect_kelim_genotype_convergence(mutations or [], timing_context=timing_context),
                 ovarian.detect_diamond_features(current_sae_features or {}),
                 ovarian.detect_transcriptomic_risk(current_sae_features or {}),
                 ovarian.detect_engine_pfi(timing_context)

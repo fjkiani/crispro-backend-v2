@@ -1,0 +1,25 @@
+{
+  "BRCA1:c.68_69delAG": {
+    "gene": "BRCA1",
+    "cds_change": "c.68_69delAG",
+    "reversion_type": "wild_type_reversion",
+    "kill_chain_flag": "BRCA_REVERSION",
+    "evidence_tier": "TIER_2",
+    "source": "Pettitt2020_PMC7611203"
+  },
+  "BRCA2:c.5946delT": {
+    "gene": "BRCA2",
+    "cds_change": "c.5946delT",
+    "reversion_type": "wild_type_reversion",
+    "kill_chain_flag": "BRCA_REVERSION",
+    "evidence_tier": "TIER_2",
+    "source": "Pettitt2020_PMC7611203"
+  },
+  "__meta__": {
+    "source": "Pettitt2020_PMC7611203",
+    "kill_chain": "BRCA_REVERSION",
+    "total_entries": 2,
+    "lookup_format": "GENE:CDS_CHANGE  (e.g. BRCA1:c.68_69delAG)",
+    "usage": "hashmap[f'{gene}:{cds_change}'] \u2192 kill_chain_metadata"
+  }
+}

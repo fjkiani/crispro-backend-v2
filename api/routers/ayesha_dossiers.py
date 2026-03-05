@@ -20,7 +20,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/ayesha/dossiers", tags=["Ayesha Dossiers"])
 
 # Dossier directory - points to generated intelligence reports
-DOSSIER_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / ".cursor" / "ayesha" / "zo_fresh_dossiers"
+ROOT_DIR = Path(__file__).resolve().parents[4]
+DOSSIER_DIR = ROOT_DIR / "data" / "dossiers"
 
 
 def _load_dossiers(
@@ -364,9 +365,10 @@ async def create_doctor_dossier(
         # The "ID" that will be passed in the URL - acting as the NCT ID
         dossier_id = f"DOCTOR_{safe_drug}_{timestamp_short}"
         
-        # New Storage Path: .cursor/patients/{patient_id}/dossiers
+        # New Storage Path: data/patients/{patient_id}/dossiers
         # This aligns with dossiers_intelligence.py
-        patient_dossier_dir = Path(__file__).resolve().parent.parent.parent / ".cursor" / "patients" / patient_id / "dossiers"
+        ROOT_DIR = Path(__file__).resolve().parents[4]
+        patient_dossier_dir = ROOT_DIR / "data" / "patients" / patient_id / "dossiers"
         patient_dossier_dir.mkdir(parents=True, exist_ok=True)
         
         # Filenames (Universal convention: {ID}_{TIMESTAMP}.md/json)

@@ -32,6 +32,9 @@ DEFAULT_OVARIAN_PANEL: List[Dict[str, Any]] = [
 
     {"name": "bevacizumab", "moa": "anti-VEGF", "pathway_weights": {"vegf": 0.9}},
     {"name": "pembrolizumab", "moa": "anti-PD-1", "pathway_weights": {"io": 0.8}},
+
+    # Repurposing / non-oncology agent (RUO): keep pathway alignment empty so it can't win by fake mechanism fit.
+    {"name": "ivermectin", "moa": "antiparasitic (repurposing hypothesis; preclinical-only in gyn/ovarian)", "pathway_weights": {}},
 ]
 
 

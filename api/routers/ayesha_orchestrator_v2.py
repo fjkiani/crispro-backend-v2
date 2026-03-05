@@ -119,6 +119,7 @@ async def health_check_v2():
 
 from typing import Dict, Any
 from api.services.ayesha_care_plan.resistance_service import get_ayesha_resistance_service
+from api.services.evo2_gates_service import get_evo2_gates_service
 
 @router.post("/resistance/simulate")
 async def simulate_resistance_lab(simulation_request: Dict[str, Any]):
@@ -129,16 +130,89 @@ async def simulate_resistance_lab(simulation_request: Dict[str, Any]):
     - simulate_germline: "positive"/"negative"
     - simulate_hrd: float (HRD Score)
     - simulate_treatment: List[str]
-    - simulate_repair_capacity: float (Optional override)
+    - gene_toggles: Dict[str, bool] (DDR gene mutation toggles)
     
     Returns:
     - prediction: Raw Prophet output
+    - evo2_prediction: Evo2+Gates PARP sensitivity score
     - recommended_tests: List of NextTestActions
-    - logic_steps: Audit trail
+    - logic_steps: Audit trail (glass box)
+    - trigger_events: TriggerEngine events (Phase N+1)
     """
     try:
+        # --- Existing Resistance Prophet ---
         service = get_ayesha_resistance_service()
-        return await service.simulate_resistance_scenarios(simulation_request)
+        prophet_result = await service.simulate_resistance_scenarios(simulation_request)
+
+        # --- Evo2+Gates PARP Sensitivity Scoring ---
+        gene_toggles = simulation_request.get("gene_toggles", {}) or {}
+        ddr_mutations = [gene for gene, is_mutated in gene_toggles.items() if is_mutated]
+
+        # Germline fallback
+        germline = (simulation_request.get("simulate_germline") or "").upper()
+        if germline and germline != "NEGATIVE" and germline not in ddr_mutations:
+            ddr_mutations.append(germline)
+
+        hrd_sum = simulation_request.get("simulate_hrd") or 0
+
+        evo2_service = get_evo2_gates_service()
+        evo2_prediction = evo2_service.score_patient(
+            ddr_mutations_found=ddr_mutations,
+            hrd_sum=hrd_sum,
+        )
+
+        # --- Glass-Box Logic Steps ---
+        is_brca = any(g in ddr_mutations for g in ["BRCA1", "BRCA2"])
+        is_hrd_high = hrd_sum >= 42
+        logic_steps = [
+            {
+                "step": "Mutation Profile",
+                "finding": f"DDR genes: {ddr_mutations or ['None detected']}",
+                "implication": "BRCA mutation present" if is_brca else "No BRCA mutation detected",
+            },
+            {
+                "step": "HRD Score Assessment",
+                "finding": f"HRD score: {hrd_sum} (cutoff: 42)",
+                "implication": "HRD-high — HR deficiency confirmed" if is_hrd_high else "HRD-low — HR pathway may be intact",
+            },
+            {
+                "step": "PARP Gate Evaluation",
+                "finding": f"Scenario: {evo2_prediction['scenario']}",
+                "implication": f"Sensitivity score: {evo2_prediction['sensitivity_score']:.2f} — {evo2_prediction['confidence']} confidence",
+            },
+            {
+                "step": "Treatment Context",
+                "finding": f"Current regimen: {', '.join(simulation_request.get('simulate_treatment') or ['Not specified'])}",
+                "implication": "Platinum-based therapy; resistance monitoring active",
+            },
+        ]
+
+        # --- Merge ---
+        # Prophet result is the base; augment with Evo2 + glass-box steps
+        if isinstance(prophet_result, dict):
+            prophet_result["evo2_prediction"] = evo2_prediction
+            prophet_result["trigger_events"] = prophet_result.get("trigger_events", [])
+            # Use our enriched logic_steps if prophet didn't provide any
+            if not prophet_result.get("logic_steps"):
+                prophet_result["logic_steps"] = logic_steps
+            else:
+                # Prepend Evo2 logic to existing steps
+                prophet_result["logic_steps"] = logic_steps + prophet_result["logic_steps"]
+            return prophet_result
+        else:
+            # Fallback if prophet returns a non-dict
+            return {
+                "prediction": {},
+                "evo2_prediction": evo2_prediction,
+                "trigger_events": [],
+                "logic_steps": logic_steps,
+                "recommended_tests": [
+                    {"test": "CA-125 serum", "frequency": "Every 3 weeks (pre-cycle)"},
+                    {"test": "HRD assay (if not done)", "frequency": "Once — baseline"},
+                ],
+            }
+
     except Exception as e:
         logger.error(f"Simulation failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+

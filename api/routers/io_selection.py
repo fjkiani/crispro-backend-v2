@@ -29,6 +29,11 @@ class IOSelectRequest(BaseModel):
     eligible_drugs_override: Optional[List[str]] = Field(default=None)
 
 
+class IOProfileRequest(BaseModel):
+    expression_data: Dict[str, float] = Field(..., description="Gene expression values (TPM or normalized counts)")
+    cancer_type: str = Field(..., description="Cancer type for domain profiling")
+
+
 @router.post("/select")
 async def select_io(req: IOSelectRequest) -> Dict[str, Any]:
     return recommend_io_regimens(
@@ -36,4 +41,14 @@ async def select_io(req: IOSelectRequest) -> Dict[str, Any]:
         tumor_context=req.tumor_context,
         germline_mutations=req.germline_mutations or [],
         eligible_drugs_override=req.eligible_drugs_override,
+    )
+
+
+@router.post("/profile-card")
+async def get_io_profile_card(req: IOProfileRequest) -> Dict[str, Any]:
+    """Generates an honest IO profile card with Zeta bands and RUO logic."""
+    from api.services.io_engine.profile_card import generate_io_profile_card
+    return generate_io_profile_card(
+        expr_data=req.expression_data,
+        cancer_type=req.cancer_type
     )

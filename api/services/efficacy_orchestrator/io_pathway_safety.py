@@ -5,8 +5,9 @@ CRITICAL: Production safety gates for IO pathway-based predictions.
 
 What We CAN Predict:
 - Pre-treatment IO response probability (0-1) for melanoma + nivolumab
-- Validated on GSE91061 (n=51, AUC=0.780)
-- Outperforms PD-L1 alone by +36%
+- Trained on GSE91061 (n=105, Apparent AUC=0.780)
+- Bootstrap-corrected AUC: 0.699, Nested CV: 0.601, Permutation p=0.191
+- TIL/Exhaustion separate R vs NR (p=0.011, p=0.009)
 
 What We CANNOT Predict (Yet):
 - Other cancer types (NSCLC, RCC, etc.) - needs validation
@@ -36,18 +37,41 @@ VALIDATED_CANCER_TYPES = {
     "melanoma": {
         "validated": True,
         "cohort": "GSE91061",
-        "n_samples": 51,
+        "n_samples": 105,
         "drug": "nivolumab",
-        "auc": 0.780,
-        "cv_auc": 0.670,
-        "cv_std": 0.192,
-        "confidence_level": "moderate"  # Small sample, high variance
+        "apparent_auc": 0.780,           # Overfit — 8 pathways, EPV=2.9
+        "bootstrap_corrected_auc": 0.699, # Honest metric
+        "nested_cv_auc": 0.601,           # Most conservative
+        "nested_cv_std": 0.071,
+        "permutation_p": 0.191,           # NOT significant by strict standards
+        "confidence_level": "directional"  # Signal exists but may not generalize
+    },
+    "ovarian": {
+        "validated": True,
+        "cohort": "GSE227666 (NeoPembrOV NACT+P)",
+        "n_samples": 32,
+        "drug": "pembrolizumab (neoadjuvant)",
+        "model_type": "hybrid",           # Paper biomarkers + TIL + Proliferation
+        "loo_cv_auc": 0.885,              # LOO-CV on n=32
+        "paper_baseline_auc": 0.838,       # Paper's 3-biomarker model
+        "pathway_only_auc": 0.611,         # 8 IO pathways alone — insufficient
+        "crosswalk_rho": 0.9997,           # RNA↔Clinical ID match quality
+        "confidence_level": "directional", # Small n, LOO-CV, no external validation
+        "caveats": "n=32, LOO-CV only, requires deconvolution + RNA-seq input"
+    },
+    "hgsoc": {  # Alias for ovarian (high-grade serous)
+        "validated": True,
+        "cohort": "GSE227666 (NeoPembrOV NACT+P)",
+        "n_samples": 32,
+        "drug": "pembrolizumab (neoadjuvant)",
+        "loo_cv_auc": 0.885,
+        "confidence_level": "directional"
     }
 }
 
 # Cancer types NOT yet validated (will degrade confidence)
 UNVALIDATED_CANCER_TYPES = {
-    "nsclc", "lung", "renal", "rcc", "bladder", "colorectal", "ovarian",
+    "nsclc", "lung", "renal", "rcc", "bladder", "colorectal",
     "breast", "gastric", "hcc", "liver", "pancreatic", "prostate"
 }
 
@@ -107,7 +131,7 @@ def compute_io_pathway_confidence(
             validation_info = VALIDATED_CANCER_TYPES[cancer_lower]
             safety_metadata["cancer_type_validated"] = True
             safety_metadata["validation_cohort"] = validation_info["cohort"]
-            safety_metadata["validation_auc"] = validation_info["auc"]
+            safety_metadata["validation_auc"] = validation_info["bootstrap_corrected_auc"]
             safety_metadata["confidence_factors"]["cancer_type"] = 1.0
         elif any(utype in cancer_lower for utype in UNVALIDATED_CANCER_TYPES):
             # Unvalidated cancer type - degrade confidence by 30%
@@ -347,7 +371,7 @@ def get_ruo_disclaimer(cancer_type: Optional[str] = None) -> str:
     """
     base_disclaimer = (
         "⚠️ RESEARCH USE ONLY (RUO): IO pathway predictions are based on "
-        "retrospective analysis of GSE91061 (n=51 melanoma samples, nivolumab). "
+        "retrospective analysis of GSE91061 (n=105 melanoma samples, nivolumab). "
         "Not validated for clinical decision-making."
     )
     

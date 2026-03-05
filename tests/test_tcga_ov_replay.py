@@ -203,3 +203,30 @@ class TestTCGAOVReplay:
         assert classes["UNKNOWN"] > len(matrix) * 0.4, (
             f"UNKNOWN should be >40% of patients, got {classes['UNKNOWN']}/{len(matrix)}"
         )
+
+    def test_classification_rate_calibration(self, matrix):
+        """Calibration evidence: what % of 586 patients are classified vs UNKNOWN.
+
+        This is the stat that turns a regression test into calibration evidence.
+        A conservative classifier assigns resistance classes to 10-35% of patients
+        (reflecting genuine BRCA/CCNE1/CDK12 prevalence in HGSOC).
+        If >50% are classified, gene→class mappings are too broad.
+        If <5% are classified, the classifier is too restrictive."""
+        total = len(matrix)
+        classified = sum(1 for r in matrix if r["kill_chain_class"] != "UNKNOWN")
+        unknown = total - classified
+        rate = classified / total if total > 0 else 0
+
+        print(f"\n{'='*60}")
+        print(f"  TCGA-OV CALIBRATION: {classified}/{total} patients classified ({rate:.1%})")
+        print(f"  UNKNOWN: {unknown}/{total} ({unknown/total:.1%})")
+        print(f"{'='*60}")
+
+        # Calibration guard: classifier should be conservative
+        assert 0.05 <= rate <= 0.50, (
+            f"Classification rate {rate:.1%} outside expected range [5%, 50%]. "
+            f"Classified: {classified}/{total}. "
+            f"If >50%: gene→class mappings are too broad. "
+            f"If <5%: classifier is too restrictive."
+        )
+

@@ -104,3 +104,17 @@ class AyeshaTrialSearchResponse(BaseModel):
     ngs_fast_track: Dict[str, Any] = Field(..., description="NGS fast-track checklist to unlock WIWFM")
     summary: Dict[str, Any] = Field(..., description="Summary statistics")
     provenance: Dict[str, Any] = Field(..., description="Data sources and calculation methods")
+
+    # Task C — Kill Chain output: always present in response; frontend renders with RUO label.
+    # Fields consumed by KillChainStatusWidget.jsx:
+    #   policy_ran, state, active_signals, ca125_history, resistance_risk_score, ruo_banner
+    # RUO: Research Use Only — never hidden even when AWAITING.
+    kill_chain_output: Optional[Dict[str, Any]] = Field(
+        None,
+        description=(
+            "Kill Chain 2-of-3 resistance policy state. Always present (AWAITING when no CA-125). "
+            "Fields: policy_ran (bool), state (str), active_signals (dict), "
+            "ca125_history ([{value,date}]), resistance_risk_score (float, safety: 1=safe/0=risk), "
+            "ruo_banner (str). RUO — not clinical guidance."
+        ),
+    )

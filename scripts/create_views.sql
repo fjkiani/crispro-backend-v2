@@ -37,6 +37,23 @@ AND (
   AND lower(coalesce(title,'')) NOT LIKE '%polycystic%'
 )
 AND (
+  -- HGSOC GUARD: Block non-ovarian cancers that slip through via 'ovarian' keyword in mixed conditions.
+  -- Audit: Feb 23 2026. 34 contaminated trials found across 2888. NCT03067181 (germ cell) confirmed bypassing.
+  lower(coalesce(conditions,'')) NOT LIKE '%germ cell%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%testicular%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%childhood%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%embryonal%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%seminoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%neuroblastoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%wilms%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%pediatric cancer%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%leukemia%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%lymphoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%myeloma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%sarcoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%blastoma%'
+)
+AND (
   -- STATUS: Recruiting only
   lower(coalesce(status,'')) LIKE '%recruiting%'
   AND lower(coalesce(status,'')) NOT LIKE '%not_yet_recruiting%'
@@ -75,6 +92,22 @@ AND (
   AND lower(coalesce(conditions,'')) NOT LIKE '%endometrial%'
   AND lower(coalesce(conditions,'')) NOT LIKE '%cervical%'
   AND lower(coalesce(title,'')) NOT LIKE '%polycystic%'
+)
+AND (
+  -- HGSOC GUARD: Same exclusion as v_discovery_recruiting. Audit: Feb 23 2026.
+  lower(coalesce(conditions,'')) NOT LIKE '%germ cell%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%testicular%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%childhood%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%embryonal%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%seminoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%neuroblastoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%wilms%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%pediatric cancer%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%leukemia%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%lymphoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%myeloma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%sarcoma%'
+  AND lower(coalesce(conditions,'')) NOT LIKE '%blastoma%'
 )
 AND (
   lower(coalesce(status,'')) LIKE '%recruiting%'

@@ -1,0 +1,27 @@
+{
+  "rule_id": "RAD51C_METHYLATION_LOSS_V1",
+  "gene": "RAD51C",
+  "mechanism": "Promoter methylation loss \u2192 HR restoration \u2192 PARPi resistance",
+  "kill_chain_class": "BRCA_REVERSION",
+  "kill_chain_tier": "TIER_1",
+  "assay_required": "EPIC/450K array or targeted methylation panel",
+  "detection_logic": {
+    "probes": [
+      "cg05214530",
+      "cg27221688"
+    ],
+    "condition": "beta < 0.2 on ANY probe",
+    "threshold": 0.2
+  },
+  "source": "GEO GSE65820",
+  "citations": [
+    "Swisher et al. JNCI 2009 (RAD51C silencing in sporadic HGSOC)",
+    "Patch et al. Nature 2015 (ICGC OV: RAD51C at platinum resistance)"
+  ],
+  "failure_mode": "No methylation data in NGS \u2014 NGS proxy not available for this signal",
+  "ngx_proxy": "None \u2014 requires dedicated methylation assay. Flag as PENDING if absent.",
+  "stats_on_gse65820": {
+    "total_samples_tested": 238,
+    "samples_with_loss": 229
+  }
+}

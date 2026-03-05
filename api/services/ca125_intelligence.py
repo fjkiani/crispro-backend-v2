@@ -17,7 +17,7 @@ Date: January 13, 2025
 Purpose: Help Ayesha's oncologist track response and detect resistance EARLY
 """
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List, Tuple
 from datetime import datetime
 import logging
 
@@ -61,7 +61,16 @@ class CA125IntelligenceService:
         current_value: float,
         baseline_value: Optional[float] = None,
         cycle: Optional[int] = None,
-        treatment_ongoing: bool = False
+        treatment_ongoing: bool = False,
+        ca125_series: Optional[List[Tuple[float, float]]] = None,
+        # ca125_series: List of (ca125_value_u_ml, timestamp_days) tuples.
+        # When provided, uses the full trajectory kinetics engine (Signal 3 live).
+        # When None, falls back to single-point Rustin threshold (Signal 3 blind).
+        histotype: str = "HGSOC",
+        chemo_dates: Optional[List[str]] = None,
+        # chemo_dates: ISO 8601 chemo cycle start dates.
+        # When provided alongside ca125_series, fires the live KELIM API.
+        # Example: ['2025-11-17', '2025-12-08', '2025-12-29']
     ) -> Dict[str, Any]:
         """
         Analyze CA-125 value and provide clinical intelligence.
@@ -133,11 +142,77 @@ class CA125IntelligenceService:
             "baseline_inferred_from_current": inferred_baseline_from_current
         }
         
+        # ── CA-125 Kinetics resistance_rule ──────────────────────────────────
+        # Signal 3 in resistance_detection_service.py reads:
+        #   ca125_intelligence.get("resistance_rule", {})
+        #   → resistance_rule.get("triggered", False)
+        #
+        # When ca125_series is provided: full trajectory kinetics (Signal 3 LIVE)
+        # When absent: single-point Rustin fallback (Signal 3 limited but honest)
+        resistance_rule: Dict[str, Any] = {}
+        try:
+            from api.services.ca125_kinetics import (
+                compute_ca125_kinetics,
+                compute_ca125_kinetics_with_kelim,
+            )
+            if ca125_series and len(ca125_series) >= 2:
+                if chemo_dates:
+                    # Full hybrid: local trajectory engine + live KELIM API
+                    hybrid = compute_ca125_kinetics_with_kelim(
+                        readings=ca125_series,
+                        chemo_dates=chemo_dates,
+                        histotype=histotype,
+                        call_live_api=True,
+                    )
+                    resistance_rule = hybrid["resistance_rule"]
+                    resistance_rule["engine"] = "kinetics_v2_kelim_hybrid"
+                else:
+                    # Trajectory-only (no KELIM API) — full kinetics, no chemo date
+                    kinetics = compute_ca125_kinetics(
+                        readings=ca125_series,
+                        histotype=histotype,
+                        apply_muc16_discount=True,
+                    )
+                    resistance_rule = kinetics.to_resistance_rule_dict()
+                    resistance_rule["engine"] = "kinetics_v2_plco_hgsoc"
+            else:
+                # Single-point fallback: Rustin criterion (2× ULN or 2× nadir)
+                # Cannot compute trajectory — honest confidence = 0.0
+                # This is why serial data matters.
+                threshold_triggered = (
+                    (baseline_value is not None and current_value >= 2.0 * baseline_value
+                     and current_value > 20)
+                    or (treatment_ongoing and effective_baseline is not None
+                        and current_value >= 2.0 * effective_baseline
+                        and current_value > 20)
+                )
+                resistance_rule = {
+                    "triggered": threshold_triggered,
+                    "trajectory": "unknown",
+                    "confidence": 0.0 if not threshold_triggered else 0.40,
+                    "classification_detail": (
+                        "Single-point Rustin fallback: no serial data. "
+                        "Trajectory cannot be computed. Provide ca125_series for full kinetics."
+                    ),
+                    "engine": "single_point_rustin_fallback",
+                    "readings_used": 1,
+                }
+        except Exception as e:
+            logger.error(f"CA-125 kinetics engine failed: {e}", exc_info=True)
+            resistance_rule = {
+                "triggered": False,
+                "trajectory": "error",
+                "confidence": 0.0,
+                "classification_detail": f"Kinetics engine error: {e}",
+                "engine": "error",
+            }
+
         return {
             "burden_class": burden_class,
             "burden_score": burden_score,
             "forecast": forecast,
             "resistance_signals": resistance_signals,
+            "resistance_rule": resistance_rule,
             "monitoring_strategy": monitoring_strategy,
             "clinical_notes": clinical_notes,
             "provenance": provenance

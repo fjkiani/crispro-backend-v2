@@ -1,18 +1,25 @@
 """
-IO Pathway Prediction Model (GSE91061, AUC = 0.780)
+IO Pathway Prediction Model (GSE91061)
 
 Modular model for pathway-based IO response prediction.
 Extracted from sporadic_gates.py for clarity and testability.
+
+HONEST METRICS (from audit):
+- Apparent AUC: 0.780 (overfit, 8 pathways, EPV=2.9)
+- Bootstrap-corrected AUC: 0.699
+- Nested CV AUC: 0.601 ± 0.071
+- Permutation p: 0.191 (not significant)
+- Response separation: TIL p=0.011, Exhaustion p=0.009, Composite LR p<0.0001
 """
 import numpy as np
 import pandas as pd
 from typing import Dict, List, Optional
 
 # ============================================================================
-# GSE91061 IO PATHWAY DEFINITIONS (Validated AUC = 0.780)
+# GSE91061 IO PATHWAY DEFINITIONS (Apparent AUC=0.780, Bootstrap-corrected=0.699)
 # ============================================================================
 # Pre-treatment IO pathway signatures predict anti-PD-1 response
-# Validated on GSE91061 (n=51 melanoma samples, nivolumab)
+# Validated on GSE91061 (n=105 melanoma samples, nivolumab)
 # ============================================================================
 
 IO_PATHWAYS = {

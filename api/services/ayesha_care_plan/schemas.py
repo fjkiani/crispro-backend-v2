@@ -63,6 +63,34 @@ class CompleteCareV2Request(BaseModel):
         description="Current CA-125 value in U/mL (optional; omit if not available)",
         example=2842.0
     )
+    ca125_series: Optional[List[List[float]]] = Field(
+        None,
+        description=(
+            "Serial CA-125 readings as [[value_u_ml, timestamp_days], ...] tuples. "
+            "When provided, activates full trajectory kinetics engine (Signal 3 live). "
+            "timestamp_days=0 is treatment start. Example: [[2842, 0], [1200, 21], [480, 42]]. "
+            "Minimum 2 readings required for trajectory computation."
+        ),
+        example=[[2842.0, 0], [1200.0, 21], [480.0, 42]]
+    )
+    ca125_baseline: Optional[float] = Field(
+        None,
+        description="CA-125 baseline before treatment. If omitted, first reading in ca125_series is used.",
+        example=2842.0
+    )
+    ca125_chemo_dates: Optional[List[str]] = Field(
+        None,
+        description=(
+            "ISO 8601 chemo cycle start dates for KELIM API call. "
+            "Example: ['2025-11-17', '2025-12-08', '2025-12-29']. "
+            "Required for live KELIM API scoring; falls back to local engine if omitted."
+        ),
+        example=["2025-11-17", "2025-12-08", "2025-12-29"]
+    )
+    histotype: str = Field(
+        default="HGSOC",
+        description="Cancer histotype for KELIM calibration. HGSOC applies MUC16 confidence discount."
+    )
     
     @compat_field_validator('ca125_value', mode='before')
     @classmethod

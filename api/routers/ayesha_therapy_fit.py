@@ -24,11 +24,15 @@ _CandidateQuery = None
 _KillChainPolicy = None
 _normalize_ca125_series = None
 _rss_service = None
+_io_risk_benefit_gate = None
+_io_profile_card = None
+_io_pathway_safety = None
 
 def _lazy_load_services():
     """Lazy-load heavy service imports at first request, not at module import time."""
     global _TargetedTherapyService, _TargetedBriefV1, _CandidateQuery
     global _KillChainPolicy, _normalize_ca125_series, _rss_service
+    global _io_risk_benefit_gate, _io_profile_card, _io_pathway_safety
     if _TargetedTherapyService is None:
         try:
             from api.services.therapy_fit.service import TargetedTherapyService as _T
@@ -53,6 +57,26 @@ def _lazy_load_services():
             _rss_service = _R
         except Exception as e:
             logger.warning(f"rss_service not available: {e}")
+    if _io_risk_benefit_gate is None:
+        try:
+            from api.services.io_engine.io_risk_benefit_gate import evaluate_io_risk_benefit as _IO_RBG
+            _io_risk_benefit_gate = _IO_RBG
+        except Exception as e:
+            logger.warning(f"IO risk_benefit_gate not available: {e}")
+    if _io_profile_card is None:
+        try:
+            from api.services.io_engine.profile_card import generate_io_profile_card as _IO_PC
+            _io_profile_card = _IO_PC
+        except Exception as e:
+            logger.warning(f"IO profile_card not available: {e}")
+    if _io_pathway_safety is None:
+        try:
+            from api.services.efficacy_orchestrator.io_pathway_safety import (
+                compute_io_pathway_confidence as _IO_PS,
+            )
+            _io_pathway_safety = _IO_PS
+        except Exception as e:
+            logger.warning(f"IO pathway_safety not available: {e}")
 
 
 
@@ -84,6 +108,37 @@ class BundleRequest(BaseModel):
     rss_inputs: Optional[Dict[str, Any]] = Field(
         default=None,
         description="NGS alteration flags for RSS (8th vector axis) computation.",
+    )
+    # ── Kill Chain Signal Inputs (Sprint 6 — Phase 6 Plumbing) ───────────
+    # ctDNA / MRD monitoring data from liquid biopsy (Guardant360, etc.)
+    ctdna_data: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="ctDNA detection: {detected: bool, tier: HIGH|LOW, trend: rising|stable|falling}",
+    )
+    # Somatic variant genes from NGS panel (Foundation/Tempus report)
+    variant_genes: Optional[List[Dict[str, str]]] = Field(
+        default=None,
+        description="List of {gene: str, variant_type: str} from NGS report.",
+    )
+    # SLFN11 promoter methylation β value (0-1), from HM450K/EPIC array
+    slfn11_methylation_beta: Optional[float] = Field(
+        default=None,
+        description="SLFN11 methylation β (0-1). >0.5 = silenced.",
+    )
+    # Gene expression log2FC values (from RNA-seq or expression panel)
+    expression_data: Optional[Dict[str, float]] = Field(
+        default=None,
+        description="Gene expression log2FC values: {SLC31A1: float, ...}",
+    )
+    # NRF2 pathway activation flag (from CNA or expression analysis)
+    nrf2_pathway_active: Optional[bool] = Field(
+        default=None,
+        description="True if KEAP1/CUL3/RBX1 CN loss or NRF2 target overexpression detected.",
+    )
+    # Serial repair capacity observations (from functional assay or SAE)
+    repair_capacity_history: Optional[List[Dict[str, Any]]] = Field(
+        default=None,
+        description="Serial repair capacity: [{value: float, date: str}]",
     )
 
 logger = logging.getLogger(__name__)
@@ -282,6 +337,55 @@ async def ayesha_analysis_bundle(
                             except (KeyError, TypeError, ValueError) as _e:
                                 logger.warning(f"[Bundle/KillChain] hrd_history item skipped: {_e}")
 
+                        # ── SLFN11: patient methylation β OR population prior ──
+                        if body.slfn11_methylation_beta is not None:
+                            kill_chain.set_slfn11_prior(
+                                methylation_beta=body.slfn11_methylation_beta,
+                            )
+                        else:
+                            # Auto-apply 33.6% population prior for all OV patients
+                            # Source: GSE65820 cg18608055
+                            kill_chain.set_slfn11_prior(use_population_prior=True)
+
+                        # ── ctDNA / MRD signal ──
+                        if body.ctdna_data and isinstance(body.ctdna_data, dict):
+                            kill_chain.add_ctdna_signal(
+                                detected=body.ctdna_data.get("detected", False),
+                                tier=str(body.ctdna_data.get("tier", "LOW")),
+                                trend=str(body.ctdna_data.get("trend", "stable")),
+                            )
+
+                        # ── Variant genes → resistance classification ──
+                        if body.variant_genes:
+                            _rc = kill_chain.get_resistance_class(body.variant_genes)
+                            if _rc != "UNKNOWN":
+                                logger.info(f"[Bundle/KillChain] resistance_class={_rc}")
+
+                        # ── NRF2 pathway activation ──
+                        if body.nrf2_pathway_active is not None:
+                            kill_chain.add_nrf2_signal(triggered=body.nrf2_pathway_active)
+
+                        # ── SLC31A1 expression (drug uptake loss) ──
+                        if body.expression_data and "SLC31A1" in body.expression_data:
+                            try:
+                                kill_chain.add_slc31a1_signal(
+                                    log2fc=float(body.expression_data["SLC31A1"]),
+                                )
+                            except (TypeError, ValueError) as _e:
+                                logger.warning(f"[Bundle/KillChain] SLC31A1 expression skipped: {_e}")
+
+                        # ── Repair capacity history ──
+                        for _rc_entry in (body.repair_capacity_history or []):
+                            if not isinstance(_rc_entry, dict):
+                                continue
+                            try:
+                                kill_chain.add_repair_shift(
+                                    repair_capacity=float(_rc_entry["value"]),
+                                    date=str(_rc_entry["date"])[:10],
+                                )
+                            except (KeyError, TypeError, ValueError) as _e:
+                                logger.warning(f"[Bundle/KillChain] repair_capacity item skipped: {_e}")
+
                         _kc_state = kill_chain.state.value
                         _kc_score, _kc_is_default, _ = kill_chain.get_resistance_risk_score()
                         logger.info(
@@ -329,6 +433,18 @@ async def ayesha_analysis_bundle(
                 except TypeError as _e:
                     logger.warning(f"[Bundle/RSS] compute_rss failed (bad inputs): {_e}")
 
+            # ── IO Harm Prevention: compute gate decision for L1 ──────────
+            _io_harm_data = None
+            if lk == "l1":
+                try:
+                    _io_harm_data = _compute_io_harm_prevention(profile, efficacy)
+                    if _io_harm_data:
+                        logger.info(
+                            f"[Bundle/IO] decision={_io_harm_data.get('decision_result', {}).get('decision', 'N/A')}"
+                        )
+                except Exception as _io_e:
+                    logger.warning(f"[Bundle/IO] io_harm_prevention failed: {_io_e}")
+
             # REAL TWIN: Apply resistance modifier to drug scores
             raw_drugs = efficacy.get("drugs", [])
             drugs_with_fit = _apply_therapy_fit_adjustment(raw_drugs, resistance_gate)
@@ -336,7 +452,7 @@ async def ayesha_analysis_bundle(
             mutations_used = efficacy.get("mutations_used") or []
             tumor_context_used = efficacy.get("tumor_context_used") or {}
             
-            out[lk.upper()] = {
+            _level_out = {
                 "is_preview": bool(lk != "l1"),
                 "effective_assembly": _infer_effective_assembly(profile, mutations_used, tumor_context_used),
                 "inputs_used": {"mutations": mutations_used, "tumor_context": tumor_context_used},
@@ -355,6 +471,10 @@ async def ayesha_analysis_bundle(
                     "triggers": _rss_result.triggers if _rss_result else [],
                 } if lk == "l1" else None,
             }
+            # Attach IO Harm Prevention if computed
+            if _io_harm_data is not None:
+                _level_out["io_harm_prevention"] = _io_harm_data
+            out[lk.upper()] = _level_out
         except Exception as e:
             logger.error(f"Bundle level {lk} failed: {e}")
             continue
@@ -715,6 +835,147 @@ def _apply_therapy_fit_adjustment(
     # Re-sort by final_score (descending)
     out.sort(key=lambda d: d.get("final_score", 0), reverse=True)
     return out
+
+
+# =============================================================================
+# IO HARM PREVENTION: Compute gate decision for therapy fit bundle
+# Reads patient expression data and tumor context from the profile,
+# calls the IO engine's risk-benefit gate + profile card generator.
+# Returns the data structure consumed by IOHarmPreventionPanel.jsx
+# =============================================================================
+
+def _compute_io_harm_prevention(
+    profile: Dict[str, Any],
+    efficacy: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    """
+    Compute IO harm prevention data for the therapy fit bundle.
+
+    Frontend reads: bundle.io_harm_prevention with keys:
+      - decision_result: {decision, p_resp, rationale, regimen_name, ...}
+      - biomarker_drivers: {cd8b_foxp3: {...}, monocytes: {...}, endothelial: {...}}
+      - checkpoint_expression: {pd_l1: {...}, ...}
+      - io_profile_card: {overall_classification, pathway_profiles, ...}
+      - safety_gate: {active: bool, tmb_h: bool, msi_h: bool}
+
+    Returns None if IO engine modules are not loaded or if insufficient data.
+    """
+    if not _io_risk_benefit_gate:
+        return None
+
+    tumor_ctx = profile.get("tumor_context") or {}
+    cancer_type = tumor_ctx.get("cancer_type", "").lower()
+    tmb = tumor_ctx.get("tmb")
+    msi_status = tumor_ctx.get("msi_status")
+
+    # Determine if IO should even be considered (conservative gating)
+    tmb_h = tmb is not None and float(tmb) >= 20
+    msi_h = msi_status and str(msi_status).upper() in ("MSI-H", "MSI-HIGH")
+
+    # IO pathway scores from the efficacy computation
+    pathway_scores = efficacy.get("pathway_scores") or {}
+    io_score = pathway_scores.get("io") or pathway_scores.get("IO")
+
+    # Default p_resp from IO pathway score (simple mapping for now)
+    # If we have RNA expression data in the profile, the io_pathway_safety module
+    # will have already contributed to the io_score.
+    # For the risk-benefit gate, we use the io_score directly as p_resp (0-1 scale).
+    p_resp = float(io_score) if io_score is not None else None
+
+    # Pick regimen based on cancer type
+    regimen_key = "neopembrov_nactp"  # default for HGSOC
+    if "melanoma" in cancer_type:
+        regimen_key = "nivo_monotherapy_melanoma"
+    elif "ovarian" in cancer_type or "hgsoc" in cancer_type:
+        regimen_key = "pembro_monotherapy_ovarian"
+
+    # If no p_resp available, return a minimal "awaiting data" result
+    if p_resp is None:
+        return {
+            "decision_result": {
+                "decision": "AWAITING_DATA",
+                "p_resp": None,
+                "rationale": "Insufficient data for IO response prediction. RNA sequencing data required.",
+                "regimen_name": None,
+            },
+            "biomarker_drivers": None,
+            "checkpoint_expression": None,
+            "io_profile_card": None,
+            "safety_gate": {
+                "active": True,
+                "tmb_h": tmb_h,
+                "msi_h": msi_h,
+                "io_boost_allowed": tmb_h or msi_h,
+                "reason": "Conservative gating active — IO boost requires TMB-H (≥20 mut/Mb) or MSI-H.",
+            },
+        }
+
+    # Run the risk-benefit gate
+    try:
+        decision = _io_risk_benefit_gate(
+            p_resp=p_resp,
+            regimen_key=regimen_key,
+        )
+        decision_dict = {
+            "decision": decision.decision,
+            "p_resp": decision.p_resp,
+            "p_resp_ci": decision.p_resp_ci,
+            "ncb_score": decision.ncb_score,
+            "regimen_name": decision.regimen,
+            "thresholds_used": decision.thresholds_used,
+            "rationale": decision.rationale,
+            "provenance": decision.provenance,
+        }
+    except Exception as e:
+        logger.warning(f"[IO/Gate] evaluate_io_risk_benefit failed: {e}")
+        decision_dict = {
+            "decision": "ERROR",
+            "p_resp": p_resp,
+            "rationale": f"Gate computation failed: {str(e)}",
+            "regimen_name": regimen_key,
+        }
+
+    # Generate IO profile card if profile_card module is loaded
+    io_profile = None
+    expression_data = profile.get("expression_data")
+    if _io_profile_card and expression_data and isinstance(expression_data, dict):
+        try:
+            ct_label = tumor_ctx.get("cancer_type", "Unknown")
+            io_profile = _io_profile_card(
+                expr_data=expression_data,
+                cancer_type=ct_label,
+            )
+        except Exception as e:
+            logger.warning(f"[IO/ProfileCard] generate_io_profile_card failed: {e}")
+
+    # Build biomarker drivers stub (populated when RNA data available)
+    biomarker_drivers = None
+    if p_resp is not None:
+        biomarker_drivers = {
+            "io_pathway_score": {
+                "value": p_resp,
+                "label": "IO Pathway Composite",
+                "description": "Composite score from tumor immune microenvironment profiling",
+            },
+        }
+
+    return {
+        "decision_result": decision_dict,
+        "biomarker_drivers": biomarker_drivers,
+        "checkpoint_expression": None,  # Populated when specific checkpoint genes available
+        "io_profile_card": io_profile,
+        "safety_gate": {
+            "active": True,
+            "tmb_h": tmb_h,
+            "msi_h": msi_h,
+            "io_boost_allowed": tmb_h or msi_h,
+            "reason": (
+                "IO boost unlocked — TMB-H detected." if tmb_h
+                else "IO boost unlocked — MSI-H detected." if msi_h
+                else "Conservative gating active — IO boost requires TMB-H (≥20 mut/Mb) or MSI-H."
+            ),
+        },
+    }
 
 
 # =============================================================================

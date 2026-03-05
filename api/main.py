@@ -44,7 +44,11 @@ from .routers import trials as trials_router  # NEW: Search and refresh endpoint
 from .routers import trials_graph as trials_graph_router  # NEW: Graph-optimized search
 from .routers import trials_agent as trials_agent_router  # NEW: Autonomous trial agent
 from .routers import advanced_trial_queries as advanced_trial_queries_router  # NEW: Advanced multi-criteria query endpoint
+from .routers import trials_simulator as trials_simulator_router  # NEW: Autonomous Trial Simulator socket
 from .routers import resistance as resistance_router
+from .routers import resistance_predict as resistance_predict_router
+from .routers import resistance_metadata as resistance_metadata_router  # Sprint 3: Kill Chain metadata endpoint
+from .routers.resistance import ayesha_router as resistance_ayesha_router  # /api/ayesha/resistance/simulate
 from .routers import nccn as nccn_router
 from .routers import clinical_genomics as clinical_genomics_router
 from .routers import llm as llm_router
@@ -66,6 +70,11 @@ try:
 except ImportError:
     ayesha_therapy_fit_router = None
     logger.warning("⚠️ ayesha_therapy_fit router not available - skipping")
+try:
+    from .routers import therapy_fit_router as spe_arsenal_router  # SPE Repurposing Arsenal (Mar 2026)
+except ImportError:
+    spe_arsenal_router = None
+    logger.warning("⚠️ therapy_fit_router (SPE Arsenal) not available - skipping")
 try:
     from .routers import ayesha_l1 as ayesha_l1_router  # NEW: Ayesha L1 simplified endpoint (Jan 27, 2026)
 except ImportError:
@@ -273,7 +282,11 @@ app.include_router(trials_router.router)  # NEW: /api/search-trials and /api/tri
 app.include_router(trials_graph_router.router)  # NEW: /api/trials/search-optimized (hybrid graph search)
 app.include_router(trials_agent_router.router)  # NEW: /api/trials/agent/search (autonomous agent)
 app.include_router(advanced_trial_queries_router.router)  # NEW: /api/trials/advanced-query (complex multi-criteria queries)
+app.include_router(trials_simulator_router.router)  # NEW: /api/trials/simulator
 app.include_router(resistance_router.router)
+app.include_router(resistance_predict_router.router)  # NEW: /api/resistance/predict (disease-agnostic)
+app.include_router(resistance_metadata_router.router)  # Sprint 3: /api/resistance/metadata (static Kill Chain constants)
+app.include_router(resistance_ayesha_router)  # /api/ayesha/resistance/simulate — Evo2+Gates wired
 app.include_router(nccn_router.router)
 app.include_router(clinical_genomics_router.router)
 app.include_router(llm_router.router)  # LLM endpoints for AI explanations
@@ -289,6 +302,8 @@ if ayesha_trials_router and hasattr(ayesha_trials_router, 'router'):
     app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
 if ayesha_therapy_fit_router and hasattr(ayesha_therapy_fit_router, 'router'):
     app.include_router(ayesha_therapy_fit_router.router)  # NEW: Ayesha Therapy Fit - Drug recommendations & completeness (Jan 25, 2026)
+if spe_arsenal_router and hasattr(spe_arsenal_router, 'router'):
+    app.include_router(spe_arsenal_router.router)  # SPE Repurposing Arsenal - Mars verdicts & PK gating (Mar 2026)
 if ayesha_l1_router and hasattr(ayesha_l1_router, 'router'):
     app.include_router(ayesha_l1_router.router)  # NEW: Ayesha L1 simplified - Validated S/P/E scores (Jan 27, 2026)
 app.include_router(patient_router.router)  # NEW: Patient session & context management - FOR AYESHA (Jan 13, 2025)

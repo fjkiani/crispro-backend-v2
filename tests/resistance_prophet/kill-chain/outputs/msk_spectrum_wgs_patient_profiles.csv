@@ -1,0 +1,40 @@
+patient_id,n_samples,escape_genes,kill_chain_classes,TP53,RB1,CDK12,BRCA,CCNE1,lineage_risk,cdk12_tdp
+H000222,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000705,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000041,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000214,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000706,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000708,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000707,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000149,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000020,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000005,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000031,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000039,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000006,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000013,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000022,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000038,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000037,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000024,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000036,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000034,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000033,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000021,1,"['RB1', 'TP53']","['UNKNOWN', 'LINEAGE_PLASTICITY']",True,True,False,False,False,True,False
+H000019,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000011,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000004,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000180,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000339,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000342,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000340,1,"['TP53', 'CDK12']","['CDK12_TDP', 'UNKNOWN']",True,False,True,False,False,False,True
+H000213,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H001750,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H001749,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H001753,1,"['TP53', 'BRCA1']","['BRCA_REVERSION', 'UNKNOWN']",True,False,False,True,False,False,False
+H000181,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000338,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000009,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000025,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000035,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False
+H000026,1,['TP53'],['UNKNOWN'],True,False,False,False,False,False,False

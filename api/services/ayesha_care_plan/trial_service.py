@@ -8,6 +8,8 @@ Uses intent-gated ranking with fallback to mechanism-fit ranking.
 import logging
 from typing import Dict, List, Any, Optional
 
+from api.services.kill_chain.factory import build_kill_chain_from_profile
+
 from api.services.ayesha_care_plan.eligibility_adapter import EligibilityAssessmentAdapter
 from api.services.personalized_outreach.intelligence_extractor import IntelligenceExtractor
 
@@ -335,6 +337,36 @@ class AyeshaTrialService:
         
         # Location (NY for Ayesha)
         profile["location"] = {"state": getattr(request, 'location_state', None) or "NY"}
+        
+        # ── Kill Chain Policy (activates resistance_risk.py primary path) ─────
+        # Without this, resistance scoring always falls to Resistance Prophet.
+        try:
+            patient_data_for_kc = {
+                "labs": {
+                    "ca125_value": getattr(request, 'ca125_value', None),
+                    "ca125_values": getattr(request, 'ca125_series', None),
+                },
+                "tumor_context": request.tumor_context or {},
+                "germline": {
+                    "mutations": [
+                        {"gene": gv.get("gene", "")} 
+                        for gv in (getattr(request, 'germline_variants', None) or germline_variants)
+                    ],
+                    "panel": bool(request.germline_status),
+                },
+            }
+            kc = build_kill_chain_from_profile(
+                patient_data_for_kc,
+                patient_id=getattr(request, 'patient_id', 'AYESHA'),
+            )
+            if kc is not None:
+                profile["kill_chain"] = kc
+                logger.info(
+                    f"[TrialService] Kill Chain hydrated: state={kc.state.value}, "
+                    f"active_signals={sum(1 for v in kc._active_signals.values() if v)}"
+                )
+        except Exception as e:
+            logger.warning(f"[TrialService] Kill Chain factory failed (non-fatal): {e}")
         
         return profile
     

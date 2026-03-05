@@ -12,6 +12,8 @@ from typing import Dict, Any, Optional, List
 
 import httpx
 
+from api.services.kill_chain.factory import build_kill_chain_from_profile
+
 from .schemas import CompleteCareV2Request, CompleteCareV2Response
 from .trial_service import get_ayesha_trial_service
 from .soc_service import get_ayesha_soc_service
@@ -250,12 +252,41 @@ class AyeshaCarePlanOrchestrator:
             # NOTE: We are outside the earlier `async with httpx.AsyncClient() as client:` block.
             # Create a fresh client here to avoid "Cannot send a request, as the client has been closed."
             async with httpx.AsyncClient() as client2:
+                # Build patient profile with Kill Chain for phenotype-gated vector override
+                patient_profile_for_sae = {
+                    "labs": {
+                        "ca125_value": request.ca125_value,
+                        "ca125_values": getattr(request, 'ca125_series', None),
+                    },
+                    "tumor_context": request.tumor_context or {},
+                    "germline": {
+                        "mutations": [
+                            {"gene": gv.get("gene", "")}
+                            for gv in (request.germline_variants or [])
+                        ],
+                        "panel": bool(request.germline_status),
+                    },
+                }
+                try:
+                    kc_for_sae = build_kill_chain_from_profile(
+                        patient_profile_for_sae,
+                        patient_id=getattr(request, 'patient_id', 'AYESHA'),
+                    )
+                    if kc_for_sae:
+                        patient_profile_for_sae["kill_chain"] = kc_for_sae
+                        logger.info(
+                            f"[Orchestrator] Kill Chain for SAE: state={kc_for_sae.state.value}"
+                        )
+                except Exception as e:
+                    logger.warning(f"[Orchestrator] Kill Chain factory for SAE failed: {e}")
+
                 results["sae_features"] = await self.sae_service.compute_sae_features(
                     client2,
                     request.tumor_context,
                     results.get("wiwfm"),
                     results["ca125_intelligence"],
-                    request.treatment_history or []
+                    request.treatment_history or [],
+                    patient_profile=patient_profile_for_sae,
                 )
             
             # 10. Resistance Alert

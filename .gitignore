@@ -59,3 +59,8 @@ complete_care_response.json
 publication/figures/
 figures/
 sae_validation_roc_curve.png
+tests/resistance_prophet/kill-chain/outputs/geo_cache/
+tests/resistance_prophet/kill-chain/outputs/synapse_cache/
+*.soft.gz
+scripts/data_acquisition/
+venv/

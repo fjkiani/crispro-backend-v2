@@ -23,7 +23,7 @@ from api.services.ayesha_care_plan.soc_service import get_ayesha_soc_service
 from .schemas import AyeshaTrialSearchRequest, AyeshaTrialSearchResponse
 from .discovery import (
     discover_ayesha_candidates, enrich_sqlite_candidates,
-    fetch_pinned_from_ctgov, get_pinned_trial_ids
+    fetch_pinned_from_ctgov, get_pinned_trial_ids, get_pin_provenance
 )
 from .enrichment import (
     enrich_trial_with_moa,
@@ -84,13 +84,15 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             fetched_pinned = fetch_pinned_from_ctgov(missing_pinned)
             raw_trials.extend(fetched_pinned)
         
-        # Tag inclusion_reason for provenance
+        # Tag inclusion_reason + structured pin_provenance for provenance
         pinned_set = set(pinned_ids)
         ddr_widened = set(candidate_discovery.get("provenance", {}).get("ddr_widened_ncts", []))
         for trial in raw_trials:
             nct = trial.get("nct_id", "")
             if nct in pinned_set:
                 trial.setdefault("inclusion_reason", "pinned")
+                # Task A: structured pin provenance {source, reason, version}
+                trial.setdefault("pin_provenance", get_pin_provenance(nct))
             elif nct in ddr_widened:
                 trial.setdefault("inclusion_reason", "ddr_intervention_match")
             else:
@@ -193,7 +195,7 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             filtered_trials.append(trial)
 
         ranked_trials = filtered_trials
-
+        
         # 5. Mechanism Fit Ranking (P0 Fix #4)
         # ⚔️ Ported from Monolith: Apply alpha/beta ranking if vector provided
         if request.sae_mechanism_vector and ranked_trials:
@@ -249,7 +251,10 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 logger.warning(f"⚠️ Mechanism fit ranking failed (non-critical): {e}")
 
         # 6. Holistic Scoring (if requested)
-        # If user provided a vector, compute matches
+        # kill_chain is hoisted here so kill_chain_output (Task C) can always reference it
+        # regardless of whether sae_mechanism_vector was supplied.
+        kill_chain: Optional[KillChainPolicy] = None
+
         if request.sae_mechanism_vector:
              # Extract biomarker status for scoring
              tumor_ctx = request.tumor_context or {}
@@ -275,7 +280,6 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
              # ── Kill Chain: build from ca125_history when series present ──────
              # Guardrail: only attach when sae_mechanism_vector is ALSO present
              # (no vector = no holistic scoring = kill_chain unused anyway).
-             kill_chain: Optional[KillChainPolicy] = None
              _raw_series = request.ca125_history or []
              if _raw_series:
                  _normalised = normalize_ca125_series(
@@ -304,12 +308,24 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                          except (KeyError, TypeError, ValueError) as _e:
                              logger.warning(f"[KillChain] hrd_history item skipped: {_e}")
 
+                     for _rep in (request.repair_shift_events or []):
+                         if not isinstance(_rep, dict):
+                             continue
+                         try:
+                             kill_chain.add_repair_shift(
+                                 repair_capacity=float(_rep["repair_capacity"]),
+                                 date=str(_rep["date"])[:10],
+                             )
+                         except (KeyError, TypeError, ValueError) as _e:
+                             logger.warning(f"[KillChain] repair_shift item skipped: {_e}")
+
                      _kc_state = kill_chain.state.value
                      _kc_score, _kc_is_default, _ = kill_chain.get_resistance_risk_score()
                      logger.info(
                          f"[KillChain] attached — "
                          f"ca125_points={len(_normalised)} "
                          f"hrd_points={len(request.hrd_history or [])} "
+                         f"repair_points={len(request.repair_shift_events or [])} "
                          f"state={_kc_state} "
                          f"resistance_risk_score={_kc_score} "
                          f"conclusion_is_default={_kc_is_default}"
@@ -351,8 +367,23 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 
             ranked_trials.sort(key=get_conf_score, reverse=True)
 
-        # 6. Pagination / Limit
+        # 6. Pagination / Limit + Pin Guarantee
+        # Step 6a: take the top N by score
         top_trials = ranked_trials[:request.max_results]
+        top_ncts = {t.get("nct_id") for t in top_trials if t.get("nct_id")}
+
+        # Step 6b: guarantee all pinned NCTs appear — regardless of score.
+        # Pinned trials are surfaced for clinical relevance (ADC targets, cell therapy),
+        # NOT because they scored high on the 7D pathway model. Without this guarantee,
+        # mis-tagged discovery trials can crowd out the highest-evidence options.
+        pinned_registry_ids = set(get_pinned_trial_ids())
+        for ranked_trial in ranked_trials:
+            nct = ranked_trial.get("nct_id")
+            if nct and nct in pinned_registry_ids and nct not in top_ncts:
+                top_trials.append(ranked_trial)
+                top_ncts.add(nct)
+                logger.info(f"📌 Pin guarantee: inserted {nct} beyond max_results cutoff")
+
         top_ids = [t.get("nct_id") for t in top_trials if t.get("nct_id")]
         
         # 7. Refresh Check (Bounded)
@@ -376,7 +407,7 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 rd = refreshed_data[trial.get("nct_id")]
                 trial["status"] = rd.get("status", trial.get("status"))
                 trial["last_refreshed_at"] = rd.get("last_updated")
-
+                
             # Deterministic source_url — always populate per TrialCardRenderContract
             nct = trial.get("nct_id", "")
             trial.setdefault("source_url", f"https://clinicaltrials.gov/study/{nct}" if nct else None)
@@ -394,7 +425,7 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             # (only set by mechanism ranker + holistic scorer — not fabricated when absent)
             trial.setdefault("combined_score", trial.get("holistic_score"))
 
-
+            
             # Generate Basic Reasoning (Honest)
             # Replaces the deleted "reasoning.py" hallucination generator
             eligibility_notes = []
@@ -430,8 +461,6 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                 "mechanism_rank_score": mechanism_rank_score,                  # Path B: 0.7×elig + 0.3×mech
                 "pgx_safety_score": trial.get("pgx_safety_score"),
                 "resistance_risk_score": trial.get("resistance_risk_score"),
-                # Deprecated alias — prefer the two explicit fields below
-                "resistance_risk_is_default": trial.get("resistance_risk_is_default", True),
                 # Explicit semantic fields (manager-requested split, 2026-02-20)
                 "resistance_risk_policy_ran": trial.get("resistance_risk_policy_ran", False),
                 "resistance_risk_conclusion_is_default": trial.get("resistance_risk_conclusion_is_default", True),
@@ -526,13 +555,45 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             }
         }
 
+        # ── Task C: Build kill_chain_output for trials response ─────────────
+        # Frontend KillChainStatusWidget consumes: policy_ran, state, active_signals,
+        # ca125_history, resistance_risk_score, ruo_banner.
+        # Always present — shows AWAITING when no CA-125 supplied (never hidden).
+        _kc_policy_ran = kill_chain is not None
+        _kc_state = kill_chain.state.value if kill_chain else "baseline"
+        _kc_active_signals = dict(kill_chain._active_signals) if kill_chain else {}
+        _kc_ca125_history = (
+            [{"value": e.value, "date": e.date} for e in kill_chain.ca125_history]
+            if kill_chain else []
+        )
+        _kc_rr_score, _kc_rr_is_default, _kc_rr_prov = (
+            kill_chain.get_resistance_risk_score() if kill_chain
+            else (0.5, True, {"source": "default", "ruo": True, "note": "No CA-125 supplied"})
+        )
+        kill_chain_output = {
+            "policy_ran": _kc_policy_ran,
+            "state": _kc_state,
+            "active_signals": _kc_active_signals,
+            "ca125_history": _kc_ca125_history,
+            "resistance_risk_score": _kc_rr_score,
+            "resistance_risk_conclusion_is_default": _kc_rr_is_default,  # KillChainStatusWidget compat
+            "resistance_risk_provenance": _kc_rr_prov,
+            "kill_chain_state": _kc_state,  # KillChainStatusWidget.jsx field alias
+            "ruo_banner": (
+                "Research Use Only — not clinical guidance. "
+                "Resistance signals based on CA-125 kinetics (≥3 readings) + genomic shifts (HRD/REPAIR). "
+                "2-of-3 policy. Median lead-time 82d (n=5, gated analysis, RUO gated ≤365d pre-recurrence)."
+            ),
+        }
+
         response = AyeshaTrialSearchResponse(
             trials=top_trials,
             soc_recommendation=soc,
             ca125_intelligence=ca125_result,
             ngs_fast_track=ngs_service.generate_ngs_checklist({"stage": request.stage}),
             summary=summary,
-            provenance=provenance
+            provenance=provenance,
+            kill_chain_output=kill_chain_output,
         )
         # ─── Cache the result ─────────────────────────────────────────────────
         try:
