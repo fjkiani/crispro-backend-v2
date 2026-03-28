@@ -1,0 +1,26 @@
+{
+  "test_1_brca1": {
+    "status": "failed",
+    "error": "score_variant_multi() got an unexpected keyword argument 'gene'"
+  },
+  "test_2_exon_intron": {
+    "status": "failed",
+    "error": "score_variant_exon() got an unexpected keyword argument 'gene'"
+  },
+  "test_3_generation": {
+    "status": "failed",
+    "error": "generate_guide_rna() got an unexpected keyword argument 'target_sequence'"
+  },
+  "test_4_cross_domain": {
+    "status": "failed",
+    "error": "score_variant_multi() got an unexpected keyword argument 'gene'"
+  },
+  "test_5_frameshift": {
+    "status": "failed",
+    "error": "score_variant_multi() got an unexpected keyword argument 'gene'"
+  },
+  "test_6_noncoding": {
+    "status": "failed",
+    "error": "score_variant_multi() got an unexpected keyword argument 'gene'"
+  }
+}

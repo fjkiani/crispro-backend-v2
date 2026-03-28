@@ -4,10 +4,14 @@ Holistic Score Utilities
 Helper functions for vector operations and normalization.
 """
 
-from typing import Dict, List
+from typing import Dict, List, Optional, Union, Tuple
 
 
-def dict_to_vector(moa_dict: Dict[str, float]) -> List[float]:
+def dict_to_vector(
+    moa_dict: Dict[str, float], 
+    tested_axes: Optional[List[str]] = None,
+    return_missingness: bool = False
+) -> Union[List[float], Tuple[List[float], List[str], List[str]]]:
     """Convert MoA dict to 8D array in canonical order.
 
     Axes:
@@ -20,12 +24,27 @@ def dict_to_vector(moa_dict: Dict[str, float]) -> List[float]:
     """
     order = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"]
     out: List[float] = []
+    observed: List[str] = []
+    missing: List[str] = []
+    
+    # If tested_axes is None, legacy mode assumes everything is observed (danger!)
+    effective_tested = tested_axes if tested_axes is not None else order
+
     for k in order:
-        v = moa_dict.get(k, moa_dict.get(k.upper(), 0.0))
-        try:
-            out.append(float(v))
-        except (TypeError, ValueError):
+        if k not in effective_tested:
             out.append(0.0)
+            missing.append(k)
+        else:
+            v = moa_dict.get(k, moa_dict.get(k.upper(), 0.0))
+            try:
+                out.append(float(v))
+                observed.append(k)
+            except (TypeError, ValueError):
+                out.append(0.0)
+                observed.append(k)
+                
+    if return_missingness:
+        return out, observed, missing
     return out
 
 

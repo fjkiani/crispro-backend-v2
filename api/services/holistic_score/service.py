@@ -147,7 +147,8 @@ class HolisticScoreService:
             pharmacogenes = patient_profile.get("germline_variants", [])
 
         # 1. Mechanism Fit Score (0.4 weight)
-        mechanism_fit_score, mechanism_alignment = compute_mechanism_fit(
+        from .mechanism_fit import compute_mechanism_fit_with_missingness
+        mechanism_fit_score, mechanism_alignment, observed, missing = compute_mechanism_fit_with_missingness(
             patient_profile, trial
         )
         if mechanism_fit_score is None:
@@ -272,7 +273,10 @@ class HolisticScoreService:
                 "formula": "Strict Hard Gates → 0.0 | (0.4×mech + 0.3×elig + 0.15×pgx + 0.15×res)",
                 "ruo": "Research Use Only"
             },
-            ranking_trace=trace
+            ranking_trace=trace,
+            missingness_tracking_active=(patient_profile.get("tested_axes") is not None),
+            vector_inputs_observed=observed,
+            vector_inputs_missing=missing
         )
 
     async def compute_batch(
@@ -323,7 +327,7 @@ class HolisticScoreService:
 
             results.append({
                 "nct_id": trial.get("nct_id", trial.get("nctId")),
-                "title": trial.get("title", trial.get("brief_title")),
+                "title": trial.get("title", trial.get("brief_title", "Unknown Title")),
                 "holistic_score": result.holistic_score,
                 "mechanism_fit_score": result.mechanism_fit_score,
                 "eligibility_score": result.eligibility_score,
@@ -335,7 +339,11 @@ class HolisticScoreService:
                 "eligibility_breakdown": getattr(result, "eligibility_breakdown", None),
                 "pgx_details": getattr(result, "pgx_details", None),
                 "mechanism_alignment": getattr(result, "mechanism_alignment", None),
+                "provenance": getattr(result, "provenance", {}),
                 "ranking_trace": asdict(result.ranking_trace) if result.ranking_trace else None,
+                "missingness_tracking_active": getattr(result, "missingness_tracking_active", False),
+                "vector_inputs_observed": getattr(result, "vector_inputs_observed", []),
+                "vector_inputs_missing": getattr(result, "vector_inputs_missing", []),
             })
 
         results.sort(key=lambda x: x.get("holistic_score", 0), reverse=True)

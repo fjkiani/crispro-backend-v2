@@ -388,17 +388,8 @@ class Orchestrator:
 
         except Exception as e:
             execution.fail(str(e))
-            logger.warning(f"Nutrition agent failed: {e}, returning placeholder")
-            return {
-                'patient_id': state.patient_id,
-                'treatment': 'unknown',
-                'supplements': [],
-                'foods_to_prioritize': [],
-                'foods_to_avoid': [],
-                'drug_food_interactions': [],
-                'timing_rules': {},
-                'provenance': {'method': 'error_fallback', 'error': str(e)}
-            }
+            logger.error(f"Nutrition agent failed: {e}. Refusing to return placeholder nutrition plan per Zeta doctrine.")
+            raise
 
     # ========================================================================
     # STATE QUERIES

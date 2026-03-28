@@ -1,0 +1,60 @@
+version: 1
+
+# Minimal seed registry. The harvester will:
+# - try PMC first (if pmc_url is present)
+# - also scrape publisher_url for supplemental links
+# - always download any known_urls provided (anchors / hard receipts)
+#
+# Add new seeds by copying a block and filling: key, citation, and at least one URL.
+
+sources:
+  - key: npj_precision_oncology_2022_mbd4_cytidine_sl
+    topic: mbd4_cytidine_analog_synthetic_lethality
+    citation:
+      doi: "10.1038/s41698-022-00326-z"
+      pmid: "36323843"
+      title_hint: "Cytidine analogs are synthetic lethal with base excision repair defect due to MBD4 deficiency"
+    publisher_url: "https://www.nature.com/articles/s41698-022-00326-z"
+    # Hard anchors already identified (these often exist even if HTML scraping fails).
+    known_urls:
+      - "https://www.nature.com/articles/s41698-022-00326-z.pdf"
+      - "https://static-content.springer.com/esm/art%3A10.1038%2Fs41698-022-00326-z/MediaObjects/41698_2022_326_MOESM1_ESM.pdf"
+    include_all_rows: false
+
+  - key: nature_communications_2018_um_mbd4_hypermutator
+    topic: mbd4_um_hypermutator_io
+    citation:
+      pmcid: "PMC5951831"
+      title_hint: "hypermutated uveal melanoma MBD4"
+    pmc_url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5951831/"
+    # NCBI 'bin' attachments are discoverable via scraping, but keep one anchor pattern here.
+    known_urls:
+      - "https://pmc.ncbi.nlm.nih.gov/articles/PMC5951831/bin/41467_2018_4322_MOESM4_ESM.xlsx"
+    include_all_rows: false
+
+  - key: ajhg_2022_germline_mbd4_multitumor_predisposition
+    topic: germline_mbd4_multitumor_predisposition
+    citation:
+      pmcid: "PMC9118112"
+      title_hint: "Germline MBD4 deficiency causes a multi-tumor predisposition syndrome"
+    pmc_url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9118112/"
+    include_all_rows: true
+
+  - key: oncotarget_2017_rnf144a_targets_parp1
+    topic: rnf144a_parp1_olaparib
+    citation:
+      pmcid: "PMC5706891"
+      title_hint: "RNF144A targets PARP1 for ubiquitination and degradation"
+    pmc_url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5706891/"
+    include_all_rows: false
+
+  - key: ejca_2022_mbd4_ici_metastatic_uveal_melanoma
+    topic: mbd4_ici_response_mum
+    citation:
+      doi: "10.1016/j.ejca.2022.06.033"
+      pmid: "35863105"
+      title_hint: "MBD4 deficiency is predictive of response to immune checkpoint inhibitors in metastatic uveal melanoma patients"
+    publisher_url: "http://dx.doi.org/10.1016/j.ejca.2022.06.033"
+    # Elsevier/ScienceDirect sometimes exposes supplement links (e.g., .xlsx, .docx, .pdf) even when article is paywalled.
+    include_all_rows: true
+

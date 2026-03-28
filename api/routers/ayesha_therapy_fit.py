@@ -27,12 +27,15 @@ _rss_service = None
 _io_risk_benefit_gate = None
 _io_profile_card = None
 _io_pathway_safety = None
+_spe_score_patient = None
+_SPEContext = None
 
 def _lazy_load_services():
     """Lazy-load heavy service imports at first request, not at module import time."""
     global _TargetedTherapyService, _TargetedBriefV1, _CandidateQuery
     global _KillChainPolicy, _normalize_ca125_series, _rss_service
     global _io_risk_benefit_gate, _io_profile_card, _io_pathway_safety
+    global _spe_score_patient, _SPEContext
     if _TargetedTherapyService is None:
         try:
             from api.services.therapy_fit.service import TargetedTherapyService as _T
@@ -77,6 +80,14 @@ def _lazy_load_services():
             _io_pathway_safety = _IO_PS
         except Exception as e:
             logger.warning(f"IO pathway_safety not available: {e}")
+    if _spe_score_patient is None:
+        try:
+            from api.services.spe_engine.scorer import score_patient as _SPE_SP
+            from api.services.io_engine.io_risk_benefit_gate import SPEContext as _SPE_CTX
+            _spe_score_patient = _SPE_SP
+            _SPEContext = _SPE_CTX
+        except Exception as e:
+            logger.warning(f"SPE engine not available: {e}")
 
 
 
@@ -912,9 +923,57 @@ def _compute_io_harm_prevention(
 
     # Run the risk-benefit gate
     try:
+        # ── SPE enrichment: construct context from patient profile ──
+        spe_ctx = None
+        if _spe_score_patient and _SPEContext:
+            try:
+                # For Ayesha: no expression data, but MBD4 germline is known
+                germline = profile.get("germline") or {}
+                germline_mutations = germline.get("mutations") or []
+                mbd4_silent = any(
+                    m.get("gene", "").upper() == "MBD4"
+                    and m.get("classification", "").lower() == "pathogenic"
+                    for m in germline_mutations
+                )
+                # Check for CCNE1 amplification in tumor context
+                ccne1_amp = False  # Not available without CNA data
+
+                # Expression data for SPE scoring
+                expr_data = profile.get("expression_data")
+                if expr_data and isinstance(expr_data, dict):
+                    spe_result = _spe_score_patient(
+                        expr=expr_data,
+                        ccne1_amp=ccne1_amp,
+                        mbd4_silent=mbd4_silent,
+                    )
+                else:
+                    spe_result = _spe_score_patient(
+                        expr=None,
+                        ccne1_amp=ccne1_amp,
+                        mbd4_silent=mbd4_silent,
+                    )
+
+                spe_ctx = _SPEContext(
+                    spe_tier=spe_result.tier,
+                    spe_composite=spe_result.spe_composite,
+                    m2_risk_score=spe_result.m2_risk_score,
+                    metformin_score=spe_result.metformin_score,
+                    mbd4_silent=spe_result.mbd4_silent,
+                    ccne1_amp=spe_result.ccne1_amp,
+                    gate_status=spe_result.gate_status,
+                )
+                logger.info(
+                    f"[IO/SPE] tier={spe_result.tier} "
+                    f"composite={spe_result.spe_composite:.3f} "
+                    f"gate={spe_result.gate_status}"
+                )
+            except Exception as spe_e:
+                logger.warning(f"[IO/SPE] SPE scoring failed: {spe_e}")
+
         decision = _io_risk_benefit_gate(
             p_resp=p_resp,
             regimen_key=regimen_key,
+            spe_context=spe_ctx,
         )
         decision_dict = {
             "decision": decision.decision,
@@ -925,6 +984,11 @@ def _compute_io_harm_prevention(
             "thresholds_used": decision.thresholds_used,
             "rationale": decision.rationale,
             "provenance": decision.provenance,
+            # SPE enrichment (v1.1)
+            "spe_tier": decision.spe_tier,
+            "spe_gate_status": decision.spe_gate_status,
+            "tme_explanation": decision.tme_explanation,
+            "combination_hypothesis": decision.combination_hypothesis,
         }
     except Exception as e:
         logger.warning(f"[IO/Gate] evaluate_io_risk_benefit failed: {e}")
