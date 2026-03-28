@@ -318,14 +318,8 @@ class TherapeuticOptimizer:
         For now, returns mock sequence for testing.
         """
         
-        # TODO: Call actual Evo2 generation endpoint
-        # POST /api/evo/generate with prompt
-        
-        # STUB: Return mock sequence for testing
-        mock_sequence = "ATCGATCGATCGATCGATCG" * 10  # 200bp mock
-        
-        self.logger.debug(f"Generated sequence (STUB): {len(mock_sequence)}bp")
-        return mock_sequence
+        # Ensure we never return fake sequences
+        raise RuntimeError("Evo2 generation endpoint is not connected. Refusing to generate fake structural biology per Zeta doctrine.")
     
     async def _score_candidate(
         self,
@@ -383,10 +377,8 @@ class TherapeuticOptimizer:
         metrics["length"] = len(sequence)
         length_score = 1.0 if 15 <= len(sequence) <= 300 else 0.5
         
-        # 4. Evo2 delta score (STUB - would call actual Evo2)
-        # TODO: Implement real Evo2 delta scoring
-        evo2_score = 0.75  # Mock score
-        metrics["evo2_delta"] = evo2_score
+        # Evo2 delta score (Requires real Evo2 endpoint)
+        raise RuntimeError("Evo2 scoring endpoint is not connected. Refusing to hallucinate delta scores per Zeta doctrine.")
         
         # 5. Composite score
         composite_score = (

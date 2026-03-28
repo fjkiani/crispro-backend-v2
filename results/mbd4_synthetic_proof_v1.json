@@ -1,0 +1,3903 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-03-15T21:42:33.709516+00:00",
+    "seed": 42,
+    "n_patients": 100,
+    "mbd4_lof_rate": 0.1,
+    "ruo": true,
+    "receipts_pmids": {
+      "cytidine_sl": "36323843",
+      "io_benefit_um": "35863105",
+      "rnf144a_parp1": "29212245"
+    }
+  },
+  "by_genotype": {
+    "MBD4_DEFICIENT": {
+      "n": 10,
+      "cytidine_sl_flagged": 8,
+      "io_flagged": 7,
+      "parp_experimental_flagged": 4
+    },
+    "MBD4_WT": {
+      "n": 90,
+      "cytidine_sl_flagged": 0,
+      "io_flagged": 0,
+      "parp_experimental_flagged": 0,
+      "misflag_any_axis": 0
+    }
+  },
+  "patient_rows": [
+    {
+      "patient": {
+        "patient_id": "PT-LOF-001",
+        "tumor_type": "AML",
+        "mbd4_status": "GERMLINE_LOF",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT"
+      ],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "GERMLINE_LOF",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": [
+          "Axis A not fired: prior gemcitabine/cytarabine at MTD present."
+        ]
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-002",
+        "tumor_type": "UM",
+        "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-003",
+        "tumor_type": "UM",
+        "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-004",
+        "tumor_type": "CRC",
+        "mbd4_status": "GERMLINE_LOF",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO",
+        "MBD4_PARP_EXPERIMENTAL"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)",
+        "PARPi experimental branch: consider olaparib as N-of-1 only (PARP1 high + RNF144A low; BRCA-WT sensitization shown) [PMID:29212245] (RUO; not SoC)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "GERMLINE_LOF",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-005",
+        "tumor_type": "AML",
+        "mbd4_status": "GERMLINE_LOF",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [
+        "MBD4_DEFICIENT"
+      ],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "GERMLINE_LOF",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": [
+          "Axis A not fired: prior gemcitabine/cytarabine at MTD present."
+        ]
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-006",
+        "tumor_type": "AML",
+        "mbd4_status": "GERMLINE_LOF",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO",
+        "MBD4_PARP_EXPERIMENTAL"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)",
+        "PARPi experimental branch: consider olaparib as N-of-1 only (PARP1 high + RNF144A low; BRCA-WT sensitization shown) [PMID:29212245] (RUO; not SoC)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "GERMLINE_LOF",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-007",
+        "tumor_type": "CRC",
+        "mbd4_status": "GERMLINE_LOF",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_PARP_EXPERIMENTAL"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PARPi experimental branch: consider olaparib as N-of-1 only (PARP1 high + RNF144A low; BRCA-WT sensitization shown) [PMID:29212245] (RUO; not SoC)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "GERMLINE_LOF",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": false,
+          "C": true
+        },
+        "notes": [
+          "Axis B not fired: io_eligible=False."
+        ]
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-008",
+        "tumor_type": "UM",
+        "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-009",
+        "tumor_type": "UM",
+        "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "SOMATIC_BIALLELIC_LOF",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-LOF-010",
+        "tumor_type": "UM",
+        "mbd4_status": "GERMLINE_LOF",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [
+        "MBD4_DEFICIENT",
+        "MBD4_CYTIDINE_SL",
+        "MBD4_HYPERMUTATOR_IO",
+        "MBD4_PARP_EXPERIMENTAL"
+      ],
+      "recommendations": [
+        "Cytidine analog synthetic-lethal window: gemcitabine or cytarabine (primary) [PMID:36323843] (RUO mechanistic routing)",
+        "PD-1 / PD-L1 ICI co-priority (MBD4 hypermutator phenotype; exceptional responses in metastatic UM) [PMID:35863105] (RUO mechanistic routing)",
+        "PARPi experimental branch: consider olaparib as N-of-1 only (PARP1 high + RNF144A low; BRCA-WT sensitization shown) [PMID:29212245] (RUO; not SoC)"
+      ],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "GERMLINE_LOF",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": true,
+          "B": true,
+          "C": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-001",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-002",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-003",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-004",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-005",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-006",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-007",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-008",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-009",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-010",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-011",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-012",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-013",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-014",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-015",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-016",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-017",
+        "tumor_type": "UM",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": true,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": true,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-018",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-019",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-020",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-021",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-022",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-023",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": true,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": true,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-024",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-025",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-026",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-027",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-028",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-029",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-030",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-031",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-032",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-033",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-034",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-035",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-036",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-037",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-038",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": true,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": true,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-039",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-040",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": true,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": true,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-041",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-042",
+        "tumor_type": "UM",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-043",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-044",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-045",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-046",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-047",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-048",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-049",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-050",
+        "tumor_type": "UM",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-051",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-052",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-053",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-054",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-055",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-056",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-057",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-058",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-059",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": true,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": true,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-060",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-061",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-062",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-063",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-064",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-065",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-066",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-067",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-068",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-069",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-070",
+        "tumor_type": "UM",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-071",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-072",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-073",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-074",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-075",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-076",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-077",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-078",
+        "tumor_type": "UM",
+        "mbd4_status": "WT",
+        "parp1_expression": "LOW",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "UM",
+          "mbd4_status": "WT",
+          "parp1_expression": "LOW",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-079",
+        "tumor_type": "CRC",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "CRC",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-080",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-081",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": true
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": true
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-082",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-083",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": true,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": true,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-084",
+        "tumor_type": "AML",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "AML",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-085",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "HIGH",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "HIGH",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-086",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "HIGH",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "HIGH",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-087",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-088",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-089",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "NORMAL",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "NORMAL",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    },
+    {
+      "patient": {
+        "patient_id": "PT-WT-090",
+        "tumor_type": "OTHER",
+        "mbd4_status": "WT",
+        "parp1_expression": "NORMAL",
+        "rnf144a_expression": "LOW",
+        "prior_gemcitabine_mtd": false,
+        "prior_cytarabine_mtd": false,
+        "io_eligible": false
+      },
+      "flags": [],
+      "recommendations": [],
+      "provenance": {
+        "ruo": true,
+        "engine": "mbd4_minimal_rule_v1",
+        "inputs": {
+          "tumor_type": "OTHER",
+          "mbd4_status": "WT",
+          "parp1_expression": "NORMAL",
+          "rnf144a_expression": "LOW",
+          "prior_gemcitabine_mtd": false,
+          "prior_cytarabine_mtd": false,
+          "io_eligible": false
+        },
+        "receipts": {
+          "axis_A_cytidine_SL_pmid": "36323843",
+          "axis_B_io_benefit_pmid": "35863105",
+          "axis_C_rnf144a_parp1_pmid": "29212245"
+        },
+        "axes_fired": {
+          "A": false,
+          "B": false,
+          "C": false
+        },
+        "notes": []
+      }
+    }
+  ]
+}

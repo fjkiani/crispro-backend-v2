@@ -26,14 +26,21 @@ async def run_biomarker_agent(state) -> Dict:
     try:
         mutations = state.mutations
 
-        # ── TMB (non-silent variants per Mb) ──────────────────────────────
-        exome_size = 38.0  # Mb
-        nonsilent_mutations = [
-            m for m in mutations
-            if m.get('consequence') and 'synonymous' not in m.get('consequence', '').lower()
-        ]
-        tmb = len(nonsilent_mutations) / exome_size if nonsilent_mutations else 0
-
+        # ── STRIC ZETA DOCTRINE: No hallucinating biomarkers ──────────────────
+        # TMB and HRD require dedicated assays (e.g., FoundationOne, Myriad).
+        # We will not guess them by dividing 3 prompt mutations by 38.0 Mb.
+        
+        patient_profile = getattr(state, 'patient_profile', {}) or {}
+        tumor_context = patient_profile.get('tumor_context', {})
+        
+        # ── TMB ───────────────────────────────────────────────────────────
+        tmb_value = tumor_context.get('tmb_score')
+        tmb_classification = 'UNAVAILABLE (Requires Large Panel NGS)'
+        if tmb_value is not None:
+            tmb_classification = 'TMB-H' if tmb_value >= 10 else ('TMB-M' if tmb_value >= 5 else 'TMB-L')
+        else:
+            tmb_value = 0.0
+            
         # ── MSI (dMMR gene panel, includes EPCAM) ─────────────────────────
         dmmr_genes = {'MLH1', 'MSH2', 'MSH6', 'PMS2', 'EPCAM'}
         mutated_dmmr = [m['gene'] for m in mutations if m.get('gene', '').upper() in dmmr_genes]
@@ -42,37 +49,25 @@ async def run_biomarker_agent(state) -> Dict:
             for m in mutations if m.get('gene', '').upper() in dmmr_genes
         )) else 'MSS'
 
-        # ── HRD (comprehensive DDR panel) ─────────────────────────────────
-        hrd_genes = {
-            'BRCA1', 'BRCA2', 'ATM', 'ATR', 'PALB2', 'RAD51C', 'RAD51D',
-            'CHEK1', 'CHEK2', 'FANCA', 'FANCD2', 'FANCL', 'BRIP1', 'BARD1'
-        }
-        mutated_hrd = [m['gene'] for m in mutations if m.get('gene', '').upper() in hrd_genes]
-        hrd_high_impact = any(
-            m.get('consequence', '').lower() in ['frameshift', 'nonsense', 'splice', 'stop_gained']
-            for m in mutations
-            if m.get('gene', '').upper() in hrd_genes
-        )
-        hrd_status = 'HRD+' if (mutated_hrd and hrd_high_impact) else (
-            'HRD-' if not mutated_hrd else 'HRD-uncertain'
-        )
-
+        # ── HRD ───────────────────────────────────────────────────────────
+        hrd_score = tumor_context.get('hrd_score')
+        hrd_status = 'UNAVAILABLE (Requires HRD Assay)'
+        if hrd_score is not None:
+            hrd_status = 'HRD+' if hrd_score >= 42 else 'HRD-'
+            
         # ── Eligibility Flags ─────────────────────────────────────────────
-        io_eligible = tmb >= 10 or msi_status == 'MSI-H'
-        parp_eligible = hrd_status == 'HRD+' or any(
+        io_eligible = (tmb_value >= 10) or (msi_status == 'MSI-H')
+        parp_eligible = (hrd_status == 'HRD+') or any(
             m.get('gene', '').upper() in {'BRCA1', 'BRCA2'}
             for m in mutations
         )
 
         result = {
             'tmb': {
-                'value': round(tmb, 2),
-                'classification': 'TMB-H' if tmb >= 10 else ('TMB-M' if tmb >= 5 else 'TMB-L'),
+                'value': round(tmb_value, 2),
+                'classification': tmb_classification,
                 'threshold_used': 10.0,
-                'mutation_count': len(nonsilent_mutations),
-                'total_mutations': len(mutations),
-                'exome_size_mb': exome_size,
-                'method': 'nonsilent_variants_per_mb'
+                'method': 'clinical_assay_direct' if tmb_value > 0 else 'none'
             },
             'msi': {
                 'status': msi_status,
@@ -82,10 +77,9 @@ async def run_biomarker_agent(state) -> Dict:
             },
             'hrd': {
                 'status': hrd_status,
-                'genes_mutated': mutated_hrd,
-                'method': 'comprehensive_ddr_panel',
-                'high_impact_detected': hrd_high_impact,
-                'confidence': 'high' if hrd_high_impact else 'moderate'
+                'score': hrd_score,
+                'method': 'clinical_assay_direct' if hrd_score is not None else 'none',
+                'confidence': 'high' if hrd_score is not None else 'none'
             },
             'io_eligible': io_eligible,
             'parp_eligible': parp_eligible,

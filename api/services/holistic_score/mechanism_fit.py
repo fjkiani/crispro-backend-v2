@@ -65,3 +65,49 @@ def compute_mechanism_fit(
         alignment[name] = round(patient_norm[i] * trial_norm[i], 3)
     
     return round(score, 3), alignment
+
+
+def compute_mechanism_fit_with_missingness(
+    patient_profile: Dict[str, Any],
+    trial: Dict[str, Any]
+) -> Tuple[Optional[float], Dict[str, float], List[str], List[str]]:
+    """
+    Phase 2B Missingness variant of compute_mechanism_fit.
+    Returns (score, alignment, observed_axes, missing_axes).
+    """
+    patient_vector = patient_profile.get("mechanism_vector")
+    trial_moa = trial.get("moa_vector")
+    tested_axes = patient_profile.get("tested_axes")
+    
+    if not patient_vector or not trial_moa:
+        return None, {}, [], []
+    
+    if isinstance(trial_moa, dict):
+        trial_moa = dict_to_vector(trial_moa)
+        
+    observed = []
+    missing = []
+    if isinstance(patient_vector, dict):
+        patient_vector, observed, missing = dict_to_vector(
+            patient_vector, tested_axes=tested_axes, return_missingness=True
+        )
+    
+    if len(patient_vector) != len(trial_moa):
+        logger.warning(
+            f"Vector length mismatch: patient={len(patient_vector)}, "
+            f"trial={len(trial_moa)}"
+        )
+        return None, {}, observed, missing
+    
+    patient_norm = l2_normalize(patient_vector)
+    trial_norm = l2_normalize(trial_moa)
+    
+    score = sum(p * t for p, t in zip(patient_norm, trial_norm))
+    score = max(0.0, min(1.0, score))
+    
+    pathway_names = ["DDR", "MAPK", "PI3K", "VEGF", "HER2", "IO", "Efflux", "RSS"]
+    alignment = {}
+    for i, name in enumerate(pathway_names[:len(patient_vector)]):
+        alignment[name] = round(patient_norm[i] * trial_norm[i], 3)
+    
+    return round(score, 3), alignment, observed, missing

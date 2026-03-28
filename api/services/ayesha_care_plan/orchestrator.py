@@ -280,6 +280,46 @@ class AyeshaCarePlanOrchestrator:
                 except Exception as e:
                     logger.warning(f"[Orchestrator] Kill Chain factory for SAE failed: {e}")
 
+                # ── Zo Wire 1 (Mar 14 2026): Inject Evo2 score into tumor_context ──────
+                # sae_service.py L216 reads evo2_score = tumor_context.get("evo2_sensitivity_score")
+                # but schema never had this field → score was always None → DDR bias never fired.
+                # Fix: run evo2_gates_service here and inject before SAE call.
+                # This activates sae_service.py L264-304 (confidence-weighted DDR penalty).
+                try:
+                    from api.services.evo2_gates_service import get_evo2_gates_service as _get_evo2
+                    _evo2_svc = _get_evo2()
+
+                    # Extract BRCA status: prefer germline_variants list, fall back to germline_status
+                    _brca_muts: list = []
+                    for _gv in (request.germline_variants or []):
+                        _gene = (_gv.get("gene") or "") if isinstance(_gv, dict) else str(_gv)
+                        if _gene.upper() in ("BRCA1", "BRCA2"):
+                            _brca_muts.append(_gene.upper())
+                    if not _brca_muts and getattr(request, "germline_status", None) == "positive":
+                        _brca_muts = ["BRCA1"]  # conservative fallback
+
+                    _hrd = float((request.tumor_context or {}).get("hrd_score") or 0.0)
+                    _evo2_result = _evo2_svc.score_patient(
+                        ddr_mutations_found=_brca_muts,
+                        hrd_sum=_hrd,
+                    )
+                    _evo2_sensitivity = _evo2_result.get("sensitivity_score", 0.5)
+
+                    # Inject into tumor_context so sae_service.py picks it up at L216
+                    if request.tumor_context is not None:
+                        request.tumor_context["evo2_sensitivity_score"]  = _evo2_sensitivity
+                        request.tumor_context["evo2_scenario_code"]      = _evo2_result.get("scenario_code")
+                        request.tumor_context["evo2_recommended_pivot"]  = _evo2_result.get("recommended_pivot")
+
+                    logger.info(
+                        f"[Orch/EVO2] Injected evo2_sensitivity_score={_evo2_sensitivity:.2f} "
+                        f"scenario={_evo2_result.get('scenario_code')} "
+                        f"brca={_brca_muts} hrd={_hrd}"
+                    )
+                except Exception as _evo2_err:
+                    # Non-fatal — sae_service falls back to evo2_score=None (AMBIGUOUS phenotype, no penalty)
+                    logger.warning(f"[Orch/EVO2] Evo2 injection failed (non-fatal): {_evo2_err}")
+
                 results["sae_features"] = await self.sae_service.compute_sae_features(
                     client2,
                     request.tumor_context,

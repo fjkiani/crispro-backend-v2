@@ -65,33 +65,7 @@ async def clinvar_prior(api_base: str, gene: str, variant: Dict[str, Any]) -> Cl
                 result.provenance["review_status"] = review
             else:
                 result.provenance["clinvar_error"] = f"HTTP {r.status_code}"
-        # Research-mode canonical hotspot fallback when ClinVar returns empty
-        try:
-            if (not result.deep_analysis or not (result.deep_analysis.get("clinvar") or {}).get("classification")) and \
-               os.getenv("RESEARCH_USE_CLINVAR_CANONICAL", "0") == "1":
-                gene_u = (gene or "").upper()
-                hgvs_p_u = str(variant.get("hgvs_p") or "").upper()
-                canonical = {
-                    ("BRAF", "V600E"), ("BRAF", "V600K"),
-                    ("KRAS", "G12D"), ("KRAS", "G12V"),
-                    ("NRAS", "Q61K"),
-                }
-                if (gene_u, hgvs_p_u) in canonical:
-                    fake = {
-                        "clinvar": {
-                            "classification": "pathogenic",
-                            "review_status": "expert_panel",
-                            "url": f"https://www.ncbi.nlm.nih.gov/clinvar/?term={payload['chrom']}%3A{payload['pos']}%20{payload['ref']}%3E{payload['alt']}",
-                            "source": "research_canonical_fallback",
-                        }
-                    }
-                    result.deep_analysis = fake
-                    result.prior = 0.2
-                    result.provenance["clinvar_method"] = "research_canonical_fallback"
-                    result.provenance["classification"] = "pathogenic"
-                    result.provenance["review_status"] = "expert_panel"
-        except Exception:
-            pass
+        # Removed fake research canonical fallback per Zeta doctrine
 
     except Exception as e:
         result.provenance["clinvar_error"] = str(e)

@@ -81,6 +81,11 @@ class HolisticScoreResult:
     # Optional structured gate outputs
     eligibility_gate_results: Optional[List[Dict[str, Any]]] = None
 
+    # Phase 2B Missingness Safety Tracking
+    missingness_tracking_active: bool = False
+    vector_inputs_observed: List[str] = field(default_factory=list)
+    vector_inputs_missing: List[str] = field(default_factory=list)
+
     # Phase 4 Auditability
     ranking_trace: Optional[RankingTrace] = None
 

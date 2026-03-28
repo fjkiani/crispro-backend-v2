@@ -1,13 +1,20 @@
 """
-IO Risk-Benefit Gate — Deterministic Policy Layer v1.0
+IO Risk-Benefit Gate — Deterministic Policy Layer v1.1
 ======================================================
 Consumes p_resp (predicted response probability) and produces a
 three-tier decision: RULE_OUT / INDETERMINATE / JUSTIFIED.
+
+v1.1: Enriched with optional SPE subgroup context.
+When SPE data is available, the decision includes:
+- Tier assignment (TIER_1_TRIPLE, TIER_2_DUAL, TIER_3_NONE)
+- TME explanation (why IO is gated)
+- Combination hypothesis for TIER_1 patients
 
 This is a POLICY layer, not a model. It composes:
 - Model-predicted response probability (+ optional uncertainty)
 - Regimen-specific toxicity rates (versioned, cited)
 - Baseline IO response rate prior
+- SPE subgroup biology (optional)
 
 Scoped to NeoPembrOV (neoadjuvant pembro + carboplatin in HGSOC) first.
 Extensible to other checkpoint inhibitor regimens via the registry.
@@ -94,6 +101,21 @@ REGIMEN_REGISTRY = {
 
 
 # ============================================================================
+# SPE CONTEXT (optional enrichment from ARTISTRY-7 subgroup engine)
+# ============================================================================
+@dataclass
+class SPEContext:
+    """SPE subgroup context — provided when patient has expression or genomic data."""
+    spe_tier: str               # TIER_1_TRIPLE | TIER_2_DUAL | TIER_3_NONE | UNSCORED
+    spe_composite: float        # Continuous score
+    m2_risk_score: float        # M2 macrophage immunosuppression score
+    metformin_score: float      # Metformin sensitivity composite
+    mbd4_silent: bool = False   # MBD4 silencing detected
+    ccne1_amp: bool = False     # CCNE1 amplification detected
+    gate_status: str = "LOCKED_NO_EXPRESSION"  # SCORED | PARTIAL | LOCKED_NO_EXPRESSION
+
+
+# ============================================================================
 # GATE OUTPUT
 # ============================================================================
 @dataclass
@@ -107,6 +129,11 @@ class RiskBenefitDecision:
     thresholds_used: Dict[str, float]  # p_low, p_high applied
     rationale: str             # Human-readable explanation
     provenance: Dict[str, Any]  # Audit trail
+    # SPE enrichment fields (v1.1)
+    spe_tier: Optional[str] = None              # TIER_1_TRIPLE etc.
+    spe_gate_status: Optional[str] = None       # SCORED | PARTIAL | LOCKED_NO_EXPRESSION
+    tme_explanation: Optional[str] = None       # Why IO is gated (mechanistic)
+    combination_hypothesis: Optional[str] = None  # What to try instead
 
 
 # ============================================================================
@@ -116,6 +143,7 @@ def evaluate_io_risk_benefit(
     p_resp: float,
     regimen_key: str = "neopembrov_nactp",
     p_resp_ci: Optional[Tuple[float, float]] = None,
+    spe_context: Optional[SPEContext] = None,
 ) -> RiskBenefitDecision:
     """
     Evaluate whether IO is justified, indeterminate, or should be ruled out.
@@ -196,6 +224,71 @@ def evaluate_io_risk_benefit(
                 f"patient may be eligible with better-quality data."
             )
 
+    # ---- SPE enrichment (v1.1) ----
+    spe_tier = None
+    spe_gate_status = None
+    tme_explanation = None
+    combination_hypothesis = None
+
+    if spe_context is not None:
+        spe_tier = spe_context.spe_tier
+        spe_gate_status = spe_context.gate_status
+
+        if spe_context.gate_status == "SCORED" or spe_context.gate_status == "PARTIAL":
+            # Mechanistic TME explanation
+            if spe_context.spe_tier == "TIER_1_TRIPLE":
+                tme_explanation = (
+                    "SPE subgroup analysis: TIER_1_TRIPLE — this tumor shows concurrent "
+                    "M2 macrophage immunosuppression and mTOR hyperactivation. "
+                    f"M2 Risk Score: {spe_context.m2_risk_score:.3f}, "
+                    f"Metformin Score: {spe_context.metformin_score:.3f}. "
+                    "This biology is associated with worse outcomes under current "
+                    "standard of care (discovery: median OS 25.0 vs 38.3 months, p=0.0038)."
+                )
+                if decision == "RULE_OUT":
+                    combination_hypothesis = (
+                        "TIER_1 biology + IO RULE_OUT: The M2-dominant immunosuppression explains "
+                        "why checkpoint blockade alone is insufficient. The combination hypothesis "
+                        "(mTOR inhibition + anti-IL4/13 immunomodulation + checkpoint blockade) "
+                        "targets both escape routes. Prospective validation warranted."
+                    )
+                elif decision == "JUSTIFIED":
+                    combination_hypothesis = (
+                        "TIER_1 biology + IO JUSTIFIED: Patient carries aggressive biology "
+                        "but is predicted to respond to IO. Consider combination strategy to "
+                        "address underlying M2+mTOR resistance biology and improve durability."
+                    )
+            elif spe_context.spe_tier == "TIER_2_DUAL":
+                tme_explanation = (
+                    "SPE subgroup analysis: TIER_2_DUAL — moderate M2/mTOR signal. "
+                    f"M2 Risk Score: {spe_context.m2_risk_score:.3f}, "
+                    f"Metformin Score: {spe_context.metformin_score:.3f}."
+                )
+            elif spe_context.spe_tier == "TIER_3_NONE":
+                tme_explanation = (
+                    "SPE subgroup analysis: TIER_3_NONE — low M2/mTOR signal. "
+                    "This patient's tumor does not exhibit the high-risk metabolic-immunologic "
+                    "biology targeted by the combination hypothesis."
+                )
+        elif spe_context.gate_status == "LOCKED_NO_EXPRESSION":
+            # Partial signal from genomic boosts only
+            parts = []
+            if spe_context.mbd4_silent:
+                parts.append("MBD4 silencing detected (germline)")
+            if spe_context.ccne1_amp:
+                parts.append("CCNE1 amplification detected")
+            if parts:
+                tme_explanation = (
+                    f"SPE partial signal: {'; '.join(parts)}. "
+                    f"Partial SPE composite: {spe_context.spe_composite:.3f}. "
+                    "Full subgroup stratification requires tumor RNA-seq."
+                )
+            else:
+                tme_explanation = (
+                    "SPE subgroup analysis requires tumor RNA-seq data. "
+                    "No partial signal available."
+                )
+
     return RiskBenefitDecision(
         decision=decision,
         p_resp=p_resp,
@@ -219,6 +312,10 @@ def evaluate_io_risk_benefit(
                 "clinical predictor."
             ),
         },
+        spe_tier=spe_tier,
+        spe_gate_status=spe_gate_status,
+        tme_explanation=tme_explanation,
+        combination_hypothesis=combination_hypothesis,
     )
 
 
