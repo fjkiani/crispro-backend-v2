@@ -59,6 +59,19 @@ _LIT_CACHE: Dict[str, Dict[str, Any]] = {}
 _LIT_CACHE_TTL_S: int = 24 * 60 * 60
 _LIT_CACHE_LOCK = threading.Lock()
 
+
+def _ncbi_eutils_base(extra: Dict[str, Any]) -> Dict[str, Any]:
+    """E-utilities query params; omit empty api_key/email (NCBI returns 400 for api_key=)."""
+    out = dict(extra)
+    _ak = (os.getenv("NCBI_API_KEY") or "").strip()
+    _em = (os.getenv("NCBI_EMAIL") or "").strip()
+    if _ak:
+        out["api_key"] = _ak
+    if _em:
+        out["email"] = _em
+    return out
+
+
 def _lit_cache_key(payload: Dict[str, Any]) -> str:
     # Cache key based on query params that materially affect results
     parts = [
@@ -573,22 +586,20 @@ async def evidence_literature(request: Dict[str, Any]):
                 clauses = [q for q in [gene_q, var_q, dis_q, lang_q] if q]
                 term = " AND ".join(clauses) or (f'"{gene}"[tiab]' if gene else 'multiple myeloma[mh]')
                 esearch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
-                params = {
+                params = _ncbi_eutils_base({
                     "db": "pubmed",
                     "retmode": "json",
                     "retmax": str(max(25, max_results)),
                     "term": term,
-                    "api_key": os.getenv("NCBI_API_KEY", ""),
-                    "email": os.getenv("NCBI_EMAIL", ""),
                     "tool": "crispro",
-                }
+                })
                 with httpx.Client(timeout=20) as client:
                     rs = client.get(esearch_url, params=params)
                     js = rs.json() if rs.status_code == 200 else {}
                     idlist = ((js.get("esearchresult") or {}).get("idlist") or [])[:max_results]
                     if idlist:
                         esummary_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
-                        ps = {"db": "pubmed", "retmode": "json", "id": ",".join(idlist), "api_key": os.getenv("NCBI_API_KEY", ""), "email": os.getenv("NCBI_EMAIL", ""), "tool": "crispro"}
+                        ps = _ncbi_eutils_base({"db": "pubmed", "retmode": "json", "id": ",".join(idlist), "tool": "crispro"})
                         rr = client.get(esummary_url, params=ps)
                         sj = rr.json() if rr.status_code == 200 else {}
                         recs = (sj.get("result") or {})
@@ -622,22 +633,20 @@ async def evidence_literature(request: Dict[str, Any]):
                 else:
                     term2 = 'multiple myeloma[mh] AND english[lang]'
                 esearch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
-                params2 = {
+                params2 = _ncbi_eutils_base({
                     "db": "pubmed",
                     "retmode": "json",
                     "retmax": "25",
                     "term": term2,
-                    "api_key": os.getenv("NCBI_API_KEY", ""),
-                    "email": os.getenv("NCBI_EMAIL", ""),
                     "tool": "crispro",
-                }
+                })
                 with httpx.Client(timeout=20) as client:
                     rs2 = client.get(esearch_url, params=params2)
                     js2 = rs2.json() if rs2.status_code == 200 else {}
                     idlist2 = ((js2.get("esearchresult") or {}).get("idlist") or [])[:max(10, max_results)]
                     if idlist2:
                         esummary_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
-                        ps2 = {"db": "pubmed", "retmode": "json", "id": ",".join(idlist2), "api_key": os.getenv("NCBI_API_KEY", ""), "email": os.getenv("NCBI_EMAIL", ""), "tool": "crispro"}
+                        ps2 = _ncbi_eutils_base({"db": "pubmed", "retmode": "json", "id": ",".join(idlist2), "tool": "crispro"})
                         rr2 = client.get(esummary_url, params=ps2)
                         sj2 = rr2.json() if rr2.status_code == 200 else {}
                         recs2 = (sj2.get("result") or {})
@@ -671,15 +680,13 @@ async def evidence_literature(request: Dict[str, Any]):
                     queries.append(gene)
                 for term3 in queries:
                     esearch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
-                    params3 = {
+                    params3 = _ncbi_eutils_base({
                         "db": "pubmed",
                         "retmode": "json",
                         "retmax": str(max(25, max_results)),
                         "term": term3,
-                        "api_key": os.getenv("NCBI_API_KEY", ""),
-                        "email": os.getenv("NCBI_EMAIL", ""),
                         "tool": "crispro",
-                    }
+                    })
                     with httpx.Client(timeout=20) as client:
                         rs3 = client.get(esearch_url, params=params3)
                         js3 = rs3.json() if rs3.status_code == 200 else {}
@@ -687,7 +694,7 @@ async def evidence_literature(request: Dict[str, Any]):
                         if not idlist3:
                             continue
                         esummary_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
-                        ps3 = {"db": "pubmed", "retmode": "json", "id": ",".join(idlist3), "api_key": os.getenv("NCBI_API_KEY", ""), "email": os.getenv("NCBI_EMAIL", ""), "tool": "crispro"}
+                        ps3 = _ncbi_eutils_base({"db": "pubmed", "retmode": "json", "id": ",".join(idlist3), "tool": "crispro"})
                         rr3 = client.get(esummary_url, params=ps3)
                         sj3 = rr3.json() if rr3.status_code == 200 else {}
                         recs3 = (sj3.get("result") or {})

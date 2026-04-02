@@ -4,10 +4,12 @@ Guidance router: minimal facade over efficacy orchestrator with clinical gating.
 from fastapi import APIRouter, HTTPException
 import os
 from typing import Dict, Any, List
+
+from api.orchestrator_runtime import get_self_service_api_base
 from api.services.synthetic_lethality.models import (
     SyntheticLethalityRequest, MutationInput, SLOptions
 )
-from api.services.synthetic_lethality.sl_agent import SyntheticLethalityAgent
+from api.services.synthetic_lethality import SyntheticLethalityAgent
 
 router = APIRouter(prefix="/api/guidance", tags=["guidance"])
 
@@ -186,7 +188,7 @@ async def guidance_chemo(request: Dict[str, Any]):
         drug_or_class = (request or {}).get("drug_or_class") or ""
         mutations = (request or {}).get("mutations") or []
         options = (request or {}).get("options") or {"adaptive": True, "ensemble": True}
-        api_base = (request or {}).get("api_base") or "http://127.0.0.1:8000"
+        api_base = (request or {}).get("api_base") or get_self_service_api_base()
         moa_terms = (request or {}).get("moa_terms")
         if not (disease and drug_or_class and isinstance(mutations, list) and mutations):
             raise HTTPException(status_code=400, detail="disease, drug_or_class, and mutations[] required")
@@ -342,7 +344,7 @@ async def guidance_radonc(request: Dict[str, Any]):
         disease = (request or {}).get("disease") or ""
         mutations = (request or {}).get("mutations") or []
         options = (request or {}).get("options") or {"adaptive": True, "ensemble": True}
-        api_base = (request or {}).get("api_base") or "http://127.0.0.1:8000"
+        api_base = (request or {}).get("api_base") or get_self_service_api_base()
         if not (isinstance(mutations, list) and mutations):
             raise HTTPException(status_code=400, detail="mutations[] required")
 
@@ -405,7 +407,7 @@ async def guidance_synthetic_lethality(request: Dict[str, Any]):
     try:
         disease = (request or {}).get("disease") or ""
         mutations_data = (request or {}).get("mutations") or []
-        api_base = (request or {}).get("api_base") or "http://127.0.0.1:8000"
+        api_base = (request or {}).get("api_base") or get_self_service_api_base()
         options_data = (request or {}).get("options") or {}
         
         if not (isinstance(mutations_data, list) and mutations_data):

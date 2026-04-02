@@ -15,7 +15,7 @@ jobs:
         run: |
           echo "🏓 Pinging backend at $(date -u)"
           START=$(date +%s)
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://crispro-backend-v2.onrender.com/)
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://crispro-backend-v2-1.onrender.com/)
           END=$(date +%s)
           ELAPSED=$((END - START))
           echo "HTTP status: $STATUS | Response time: ${ELAPSED}s"

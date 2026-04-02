@@ -14,10 +14,19 @@ HIPAA_MODE = os.getenv("HIPAA_MODE", "false").lower() == "true"
 AUDIT_ENABLED = os.getenv("AUDIT_ENABLED", "false").lower() == "true"
 LOG_JSON = os.getenv("LOG_JSON", "false").lower() == "true"
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
-ALLOWED_ORIGINS = os.getenv(
-    "ALLOWED_ORIGINS",
-    "http://localhost:3000,http://localhost:5173,https://crispro-front-end-22.onrender.com,https://crispro-front-end-22.onrender.com"
-).split(",")
+# Comma-separated list; Render should set ALLOWED_ORIGINS for each production frontend hostname.
+# Defaults include known Render frontends (add new deploy URLs here or via env).
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://localhost:5173,"
+        "http://127.0.0.1:3000,http://127.0.0.1:5173,"
+        "https://crispro-front-end-22.onrender.com,"
+        "https://crispro-front-end-lubq.onrender.com",
+    ).split(",")
+    if o.strip()
+]
 
 # Database configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL")

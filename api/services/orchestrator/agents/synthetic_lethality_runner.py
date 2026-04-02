@@ -8,6 +8,8 @@ _convert_sl_result_to_dict() (Feb 23 2026).
 import logging
 from typing import Dict
 
+from api.orchestrator_runtime import get_self_service_api_base
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,7 +54,8 @@ async def run_synthetic_lethality_agent(state) -> Dict:
         )
     )
 
-    agent = SyntheticLethalityAgent()
+    _sl_api_base = get_self_service_api_base()
+    agent = SyntheticLethalityAgent(api_base=_sl_api_base)
     result = await agent.analyze(request)
     return _sl_result_to_dict(result)
 

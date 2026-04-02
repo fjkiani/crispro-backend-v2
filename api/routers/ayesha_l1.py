@@ -19,6 +19,9 @@ from typing import Dict, List, Any, Optional, Literal, Set, Tuple
 from datetime import datetime
 import logging
 import asyncio
+import os
+
+from ..orchestrator_runtime import get_self_service_api_base
 
 logger = logging.getLogger(__name__)
 
@@ -260,7 +263,7 @@ async def _run_sl_agent(disease: str, mutations: List[Dict[str, Any]]) -> Dict[s
     Run SL agent directly (no HTTP) and return JSON-like dict.
     NOTE: SL is annotate-only in L1; do not let it change actionability.
     """
-    from api.services.synthetic_lethality.sl_agent import SyntheticLethalityAgent
+    from api.services.synthetic_lethality import SyntheticLethalityAgent
     from api.services.synthetic_lethality.models import SyntheticLethalityRequest, MutationInput as SLMutationInput, SLOptions
 
     sl_mutations = [
@@ -281,7 +284,8 @@ async def _run_sl_agent(disease: str, mutations: List[Dict[str, Any]]) -> Dict[s
         mutations=sl_mutations,
         options=SLOptions(model_id="evo2_7b", include_explanations=False, explanation_audience="clinician"),
     )
-    agent = SyntheticLethalityAgent()
+    _sl_api_base = get_self_service_api_base()
+    agent = SyntheticLethalityAgent(api_base=_sl_api_base)
     res = await agent.analyze(req)
 
     # Minimal canonical dict for consumption

@@ -2,38 +2,38 @@
 Synthetic Lethality & Essentiality Agent - Module 14
 
 Identifies double-hit vulnerabilities and scores gene essentiality for precision drug targeting.
+Synthetic Lethality & Essentiality Agent — Module 14
 
-Owner: AI Agent (Synthetic Lethality Specialist)
-Status: ⏳ PENDING → Implementation in progress
+v3 engine (Sprint 4S hardened) is active via adapter.
+Public API is unchanged from v2.
 """
-
-from .sl_agent import SyntheticLethalityAgent
-from .heuristic_controller import HeuristicController
+# v3_adapter provides SyntheticLethalityAgent and HeuristicController
+# as drop-in replacements. All downstream importers are unaffected.
+from .v3_adapter import SyntheticLethalityAgent, HeuristicController
 from .models import (
     SyntheticLethalityRequest,
     SyntheticLethalityResult,
+    MutationInput,
+    SLOptions,
     GeneEssentialityScore,
     PathwayAnalysis,
     DrugRecommendation,
     AIExplanation,
     EssentialityLevel,
     PathwayStatus,
-    MutationInput,
-    SLOptions
 )
 
 __all__ = [
-    'SyntheticLethalityAgent',
-    'HeuristicController',
-    'SyntheticLethalityRequest',
-    'SyntheticLethalityResult',
-    'GeneEssentialityScore',
-    'PathwayAnalysis',
-    'DrugRecommendation',
-    'AIExplanation',
-    'EssentialityLevel',
-    'PathwayStatus',
-    'MutationInput',
-    'SLOptions'
+    "SyntheticLethalityAgent",
+    "HeuristicController",
+    "SyntheticLethalityRequest",
+    "SyntheticLethalityResult",
+    "MutationInput",
+    "SLOptions",
+    "GeneEssentialityScore",
+    "PathwayAnalysis",
+    "DrugRecommendation",
+    "AIExplanation",
+    "EssentialityLevel",
+    "PathwayStatus",
 ]
-

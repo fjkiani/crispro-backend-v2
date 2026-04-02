@@ -3,12 +3,14 @@ Literature Module - PubMed literature search with E-utilities fallbacks and cach
 """
 from fastapi import APIRouter, HTTPException
 from typing import Dict, Any, List
+import logging
 import httpx
 import time
 import json
 import asyncio
 from pathlib import Path
 import sys
+import os
 
 from ...config import (
     DIFFBOT_TOKEN, SUPABASE_URL, SUPABASE_KEY
@@ -23,6 +25,43 @@ except Exception:
     genai = None  # type: ignore
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+def _row_has_usable_pmid(t: Any) -> bool:
+    """PubMed IDs are numeric; reject '', whitespace, or placeholder strings."""
+    if not isinstance(t, dict):
+        return False
+    p = t.get("pmid")
+    if p is None:
+        return False
+    s = str(p).strip()
+    return bool(s) and s.isdigit()
+
+
+def _literature_use_cached(cached: Any) -> bool:
+    """Treat cached empty searches as misses so poisoned cache entries are not served forever."""
+    if not isinstance(cached, dict):
+        return False
+    if cached.get("disabled"):
+        return True
+    tops = cached.get("top_results") or []
+    if not isinstance(tops, list):
+        return False
+    # Require real PMIDs — do not trust returned_count alone (legacy poisoned rows).
+    return any(_row_has_usable_pmid(t) for t in tops)
+
+
+def _literature_should_store(result: Any) -> bool:
+    """Do not persist empty result sets (transient failures / agent gaps used to poison cache)."""
+    if not isinstance(result, dict):
+        return False
+    if result.get("disabled"):
+        return True
+    tops = result.get("top_results") or []
+    if not isinstance(tops, list):
+        return False
+    return any(_row_has_usable_pmid(t) for t in tops)
 
 def _extract_year(year_field: Any) -> int:
     try:
@@ -152,13 +191,16 @@ async def evidence_literature(request: Dict[str, Any]):
         hgvs_p = (request.get("hgvs_p") or "").strip()
         disease = (request.get("disease") or "").strip()
         moa_terms = request.get("moa_terms") or []
+        if not isinstance(moa_terms, list):
+            moa_terms = []
         time_window = (request.get("time_window") or "since 2015").strip()
         max_results = int(request.get("max_results") or 10)
         include_abstracts = bool(request.get("include_abstracts", False))
         synthesize = bool(request.get("synthesize", False))
-        
-        # Use cache service for literature searches
-        cache_key = literature_cache_key(gene, hgvs_p, disease, max_results)
+        nocache = bool(request.get("nocache") or request.get("skip_cache"))
+
+        # Use cache service for literature searches (per drug / MoA — not shared across panel)
+        cache_key = literature_cache_key(gene, hgvs_p, disease, max_results, moa_terms)
         
         async def _search_literature():
             # Import enhanced agent
@@ -229,6 +271,8 @@ async def evidence_literature(request: Dict[str, Any]):
                     "publication_types": pub_types,
                     "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else None,
                 })
+            # Agent may return rows without PMIDs; treat as empty so E-utilities fallback runs.
+            tops = [t for t in tops if _row_has_usable_pmid(t)]
             query_str = (
                 result.get("natural_query")
                 or (result.get("search_metadata") or {}).get("natural_query")
@@ -256,31 +300,62 @@ async def evidence_literature(request: Dict[str, Any]):
                         else:
                             syn = up.replace("P.", "").replace("VAL","V").replace("GLU","E")
                     var_q = f'("{hgvs_p}"[tiab] OR "{syn}"[tiab] OR mutation[tiab])' if (hgvs_p or syn) else 'mutation[tiab]'
+                    drug_q = ""
+                    if moa_terms:
+                        dn = str(moa_terms[0]).strip()
+                        if dn and len(dn) >= 3:
+                            drug_q = f'"{dn}"[tiab]'
                     if disease:
                         clean_dis = disease.replace('_', ' ')
                         dis_q = f'("{clean_dis}"[mh] OR "{clean_dis}"[tiab])'
                     else:
                         dis_q = ''
                     lang_q = 'english[lang]'
-                    clauses = [q for q in [gene_q, var_q, dis_q, lang_q] if q]
+                    clauses = [q for q in [gene_q, var_q, drug_q, dis_q, lang_q] if q]
                     term = " AND ".join(clauses) or (f'"{gene}"[tiab]' if gene else 'cancer[mh]')
                     esearch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
+                    # NCBI returns HTTP 400 if api_key= or email= are sent empty; omit unless set.
+                    _ak = (os.getenv("NCBI_API_KEY") or "").strip()
+                    _em = (os.getenv("NCBI_EMAIL") or "").strip()
                     params = {
                         "db": "pubmed",
                         "retmode": "json",
                         "retmax": str(max(25, max_results)),
                         "term": term,
-                        "api_key": os.getenv("NCBI_API_KEY", ""),
-                        "email": os.getenv("NCBI_EMAIL", ""),
                         "tool": "crispro",
                     }
+                    if _ak:
+                        params["api_key"] = _ak
+                    if _em:
+                        params["email"] = _em
                     with httpx.Client(timeout=20) as client:
                         rs = client.get(esearch_url, params=params)
                         js = rs.json() if rs.status_code == 200 else {}
                         idlist = ((js.get("esearchresult") or {}).get("idlist") or [])[:max_results]
+                        # Strict AND (gene+variant+drug+disease) often returns zero; retry drug-focused query.
+                        if not idlist and drug_q and disease:
+                            clean_dis = disease.replace("_", " ")
+                            relaxed = f'{drug_q} AND ("{clean_dis}"[tiab] OR cancer[tiab]) AND {lang_q}'
+                            params_relaxed = dict(params)
+                            params_relaxed["term"] = relaxed
+                            params_relaxed["retmax"] = str(max(25, max_results))
+                            r2 = client.get(esearch_url, params=params_relaxed)
+                            j2 = r2.json() if r2.status_code == 200 else {}
+                            idlist = ((j2.get("esearchresult") or {}).get("idlist") or [])[:max_results]
+                            if idlist:
+                                term = relaxed
                         if idlist:
                             esummary_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
-                            ps = {"db": "pubmed", "retmode": "json", "id": ",".join(idlist), "api_key": os.getenv("NCBI_API_KEY", ""), "email": os.getenv("NCBI_EMAIL", ""), "tool": "crispro"}
+                            ps = {
+                                "db": "pubmed",
+                                "retmode": "json",
+                                "id": ",".join(idlist),
+                                "tool": "crispro",
+                            }
+                            if _ak:
+                                ps["api_key"] = _ak
+                            if _em:
+                                ps["email"] = _em
                             rr = client.get(esummary_url, params=ps)
                             sj = rr.json() if rr.status_code == 200 else {}
                             recs = (sj.get("result") or {})
@@ -302,7 +377,7 @@ async def evidence_literature(request: Dict[str, Any]):
                                 payload["returned_count"] = len(payload["top_results"]) 
                                 payload["pubmed_query"] = term
                 except Exception:
-                    pass
+                    logger.exception("literature: E-utilities fallback failed")
 
             # Optional LLM synthesis over titles/abstracts (use fallback results if present)
             tops_for_synthesis = payload.get("top_results") or tops
@@ -348,17 +423,18 @@ async def evidence_literature(request: Dict[str, Any]):
             try:
                 if SUPABASE_URL and SUPABASE_KEY:
                     ts = int(time.time())
+                    _persist_results = payload.get("top_results") or []
                     literature_row = {
                         "run_signature": f"{gene}_{hgvs_p}_lit_{ts}",
                         "gene": gene,
                         "hgvs_p": hgvs_p,
                         "disease": disease,
                         "query": query_str,
-                        "pubmed_query": result.get("pubmed_query"),
+                        "pubmed_query": payload.get("pubmed_query") or result.get("pubmed_query"),
                         "total_found": result.get("total_found"),
-                        "returned_count": len(tops),
+                        "returned_count": len(_persist_results),
                         "synthesis": payload.get("evidence_synthesis"),
-                        "results_json": json.dumps(tops)[:8000],
+                        "results_json": json.dumps(_persist_results)[:8000],
                         "created_at": ts,
                     }
                     asyncio.create_task(_supabase_insert("mdt_literature_searches", [literature_row]))
@@ -366,9 +442,28 @@ async def evidence_literature(request: Dict[str, Any]):
                 pass
             
             return payload
-        
-        # Use single-flight caching for literature searches
-        result = await with_singleflight(cache_key, 30, _search_literature)
+
+        if nocache:
+            out = await _search_literature()
+            if isinstance(out, dict):
+                out = dict(out)
+                prov = dict(out.get("provenance") or {})
+                prov.update({"cache_hit": False, "cache_layer": "bypass"})
+                out["provenance"] = prov
+            return out
+
+        # Single-flight cache: never store or serve empty hits as canonical (see cache_service predicates).
+        result = await with_singleflight(
+            cache_key,
+            30,
+            _search_literature,
+            use_cached=_literature_use_cached,
+            should_store=_literature_should_store,
+            store_ttl=LITERATURE_TTL,
+        )
+        if isinstance(result, dict) and not result.get("provenance"):
+            result = dict(result)
+            result["provenance"] = {"cache_hit": False, "cache_layer": "miss"}
         return result
         
     except HTTPException:

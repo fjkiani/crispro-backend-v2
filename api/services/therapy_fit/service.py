@@ -128,15 +128,11 @@ class TargetedTherapyService:
                     # Safest: Check value magnitude.
                     fs = result.final_score
                     norm_score = fs / 100.0 if fs > 1.0 else fs
-                    
-                    if norm_score >= 0.80:
-                        result.clinical_band = "A (Preferred)"
-                    elif norm_score >= 0.60:
-                        result.clinical_band = "B (Good)"
-                    elif norm_score >= 0.40:
-                        result.clinical_band = "C (Consider)"
-                    else:
+                    score = result.total_score
+                    if score >= 0.60:
                         result.clinical_band = "D (Low/VUS)"
+                    else:
+                        result.clinical_band = "E (Theoretical)"
                         
                     # 2. Resistance Wiring (PARP check)
                     if "PARP" in result.drug_class.upper() or "OLAPARIB" in result.drug_name.upper():

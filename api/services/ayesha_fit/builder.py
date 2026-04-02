@@ -208,6 +208,7 @@ def build_mutations_for_api(
                 "hgvs_c": hgvs_c,
                 "consequence": mut.get("consequence"),
                 "classification": mut.get("classification"),
+                "origin": "germline",
             })
         else:
             dropped.append({
@@ -227,6 +228,7 @@ def build_mutations_for_api(
                 "hgvs_p": hgvs_p,
                 "hgvs_c": hgvs_c,
                 "consequence": mut.get("consequence"),
+                "origin": "somatic",
             }
             if mut.get("data_origin"):
                 mut_dict["data_origin"] = mut["data_origin"]

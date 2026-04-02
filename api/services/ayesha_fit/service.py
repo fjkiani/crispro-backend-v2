@@ -9,6 +9,7 @@ import asyncio
 import time
 import sys
 
+from api.orchestrator_runtime import get_self_service_api_base
 from api.services.efficacy_orchestrator.orchestrator import EfficacyOrchestrator
 from api.services.synthetic_lethality import SyntheticLethalityAgent
 from api.services.synthetic_lethality.models import SyntheticLethalityRequest, MutationInput, SLOptions
@@ -219,15 +220,17 @@ async def run_therapy_fit_analysis(
                 drug["ruo_reason"] = reasons[0] if reasons else None
 
             score = drug.get("efficacy_score", 0.0)
-            if score >= 0.80:
-                drug["clinical_band"] = "A (Preferred)"
-            elif score >= 0.60:
-                drug["clinical_band"] = "B (Good)"
-            elif score >= 0.40:
-                drug["clinical_band"] = "C (Consider)"
+            if evidence_tier in ["1a", "1b"]:
+                drug["clinical_band"] = "A (Approved/Companion Dx)"
+            elif evidence_tier in ["2a", "2b", "phase2_human"]:
+                drug["clinical_band"] = "B (Standard/Emerging)"
+            elif evidence_tier in ["3a", "3b", "phase1_adjacent_strong_preclinical"]:
+                drug["clinical_band"] = "C (Emerging Evidence)"
             else:
-                drug["clinical_band"] = "D (Low/VUS)"
-                
+                if score >= 0.60:
+                    drug["clinical_band"] = "D (Low/VUS)"
+                else:
+                    drug["clinical_band"] = "E (Theoretical)"
         # 2. Resistance Wiring (The "Prophet" Connection)
         # Explicit check for longitudinal escape signals
         # NOTE: Resistance Prophet wiring is allowed only in explicit debug/validation mode.
@@ -325,7 +328,7 @@ async def _run_sl_bundle(profile: Dict[str, Any], include_explanations: bool) ->
             resolve_hgvs_to_grch38=True,
         )
     )
-    api_base = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+    api_base = get_self_service_api_base()
     agent = SyntheticLethalityAgent(api_base=api_base)
     res = await agent.analyze(req)
     out = _as_dict(res)

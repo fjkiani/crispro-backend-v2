@@ -596,6 +596,10 @@ async def ayesha_therapy_fit_drug_query(
     scenario_id: Optional[str] = Query(None, description="L2 scenario ID"),
     l3_scenario_id: Optional[str] = Query(None, description="L3 scenario ID"),
     ctdna_status_override: Optional[str] = Query(None, description="Force ctDNA status (e.g. RISING) for validation"),
+    efficacy_mode: Optional[str] = Query(
+        "comprehensive",
+        description="Efficacy: 'fast' (no PubMed) or 'comprehensive' (literature / citations). Drug detail defaults to comprehensive.",
+    ),
 ):
     """
     Strict "is drug X a fit?" endpoint.
@@ -608,6 +612,13 @@ async def ayesha_therapy_fit_drug_query(
     if lvl not in ("l1", "l2", "l3", "all"):
         raise HTTPException(status_code=400, detail=f"Invalid level: {level}")
 
+    mode = str(efficacy_mode or "comprehensive").strip().lower()
+    if mode not in ("fast", "comprehensive"):
+        raise HTTPException(status_code=400, detail=f"Invalid efficacy_mode: {efficacy_mode}")
+    efficacy_options_override: Dict[str, Any] = {}
+    if mode == "comprehensive":
+        efficacy_options_override = {"fast": False, "include_evidence": True, "include_insights": True}
+
     levels = ["l1", "l2", "l3"] if lvl == "all" else [lvl]
     query_norm = _norm_drug_name(drugname)
     out: Dict[str, Any] = {"drug_query": drugname}
@@ -617,7 +628,12 @@ async def ayesha_therapy_fit_drug_query(
         if ctdna_status_override and profile.get("tumor_context"):
             profile["tumor_context"]["ctdna_status"] = ctdna_status_override
 
-        efficacy = await run_therapy_fit_analysis(profile, lk.upper(), is_preview=(lk != "l1"))
+        efficacy = await run_therapy_fit_analysis(
+            profile,
+            lk.upper(),
+            is_preview=(lk != "l1"),
+            efficacy_options_override=efficacy_options_override if efficacy_options_override else None,
+        )
         drugs = efficacy.get("drugs") or []
         if not isinstance(drugs, list):
             drugs = []

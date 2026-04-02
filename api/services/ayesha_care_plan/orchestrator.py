@@ -98,8 +98,25 @@ class AyeshaCarePlanOrchestrator:
             "resistance_prediction": None
         }
         
-        # Create async HTTP client
+        # 1. Initialize mechanism_vector from request if provided
+        # CRITICAL: This vector activates holistic scoring in trial_service._add_holistic_scores().
+        # Without it, ranked_trials skip holistic scoring and holistic_score stays None.
+        # Priority: request.sae_mechanism_vector (dict) → WIWFM extraction → None (offline fallback)
         mechanism_vector = None
+        if getattr(request, "sae_mechanism_vector", None):
+            # Convert named-axis dict to ordered 8D list [ddr, mapk, pi3k, vegf, her2, io, efflux, rss]
+            _v = request.sae_mechanism_vector
+            mechanism_vector = [
+                float(_v.get("ddr", 0.0)),
+                float(_v.get("mapk", 0.0)),
+                float(_v.get("pi3k", 0.0)),
+                float(_v.get("vegf", 0.0)),
+                float(_v.get("her2", 0.0)),
+                float(_v.get("io", 0.0)),
+                float(_v.get("efflux", 0.0)),
+                float(_v.get("rss", 0.0)),
+            ]
+            logger.info(f"✅ Mechanism vector seeded from request.sae_mechanism_vector: {mechanism_vector}")
         async with httpx.AsyncClient() as client:
             
             # 1. Drug Efficacy (WIWFM) - Called before trials to extract mechanism vector
@@ -128,14 +145,14 @@ class AyeshaCarePlanOrchestrator:
                 if request.include_io_selection:
                     results["io_selection"] = self.io_service.get_io_selection(request)
                 
-                # Extract mechanism vector from drug efficacy response
+                # Extract mechanism vector from drug efficacy response (overrides request vector if richer)
                 mechanism_vector_result = self.sae_service.extract_mechanism_vector(
                     wiwfm_response,
                     request.tumor_context
                 )
                 if mechanism_vector_result:
                     mechanism_vector, dimension_used = mechanism_vector_result
-                    logger.info(f"✅ Extracted {dimension_used} mechanism vector from drug efficacy: {mechanism_vector}")
+                    logger.info(f"✅ Mechanism vector upgraded from WIWFM drug efficacy ({dimension_used}D): {mechanism_vector}")
             
             # 2. Trials (includes SOC + CA-125)
             if request.include_trials or request.include_soc or request.include_ca125:
@@ -431,7 +448,7 @@ class AyeshaCarePlanOrchestrator:
                 baseline_sae = {
                     "dna_repair_deficiency": 0.70,  # High deficiency = sensitive
                     "dna_repair_capacity": 0.30,    # Derived
-                    "mechanism_vector": [0.88, 0.12, 0.15, 0.10, 0.05, 0.2, 0.0],
+                    "mechanism_vector": [0.88, 0.12, 0.15, 0.10, 0.05, 0.30, 0.05, 0.00],  # 8D canonical
                     "is_population_average": False,
                     "baseline_source": "germline_inferred"
                 }

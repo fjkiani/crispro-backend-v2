@@ -5,7 +5,8 @@ import json
 import time
 import asyncio
 import sqlite3
-from typing import Any, Optional, Callable, Dict
+from typing import Any, List, Optional, Callable, Dict, Awaitable
+import hashlib
 import os
 from pathlib import Path
 try:
@@ -180,14 +181,41 @@ async def set_cache(key: str, value: Any, ttl: int = 3600) -> bool:
         print(f"Cache set error: {e}")
         return False
 
-async def with_singleflight(key: str, ttl_lock: int, fn: Callable) -> Any:
-    """Execute function with single-flight protection"""
+def _accept_cached(
+    cached: Any,
+    use_cached: Optional[Callable[[Any], bool]],
+) -> bool:
+    if cached is None:
+        return False
+    if use_cached is None:
+        return True
+    try:
+        return bool(use_cached(cached))
+    except Exception:
+        # Never treat predicate failures as "cache is good" — avoids serving poisoned entries.
+        return False
+
+
+async def with_singleflight(
+    key: str,
+    ttl_lock: int,
+    fn: Callable[[], Awaitable[Any]],
+    *,
+    use_cached: Optional[Callable[[Any], bool]] = None,
+    should_store: Optional[Callable[[Any], bool]] = None,
+    store_ttl: int = 3600,
+) -> Any:
+    """Execute function with single-flight protection.
+
+    use_cached: if set, return cached value only when this predicate is True (else treat as miss).
+    should_store: if set, persist result only when predicate is True (avoids caching poisoned empties).
+    """
     client = get_redis_client()
     if not client:
         # Memory-only singleflight + caching fallback
         cache_key = f"cache:{key}"
         cached = await get_cache(cache_key)
-        if cached is not None:
+        if _accept_cached(cached, use_cached):
             return cached
 
         inflight = _mem_inflight.get(cache_key)
@@ -198,44 +226,37 @@ async def with_singleflight(key: str, ttl_lock: int, fn: Callable) -> Any:
         _mem_inflight[cache_key] = task
         try:
             result = await task
-            await set_cache(cache_key, result, ttl=3600)
+            if should_store is None or should_store(result):
+                await set_cache(cache_key, result, ttl=store_ttl)
             return result
         finally:
             _mem_inflight.pop(cache_key, None)
-    
+
     lock_key = f"lock:{key}"
     cache_key = f"cache:{key}"
-    
-    # Try to get cached result first
+
     cached = await get_cache(cache_key)
-    if cached is not None:
+    if _accept_cached(cached, use_cached):
         return cached
-    
-    # Try to acquire lock
+
     lock_acquired = False
     try:
-        # Try to set lock with expiration
         lock_acquired = await client.set(lock_key, "1", nx=True, ex=ttl_lock)
-        
+
         if lock_acquired:
-            # We got the lock, execute function
             result = await fn()
-            # Cache the result
-            await set_cache(cache_key, result, ttl=3600)
+            if should_store is None or should_store(result):
+                await set_cache(cache_key, result, ttl=store_ttl)
             return result
         else:
-            # Someone else has the lock, wait and retry
             await asyncio.sleep(0.1)
-            # Try to get cached result again
             cached = await get_cache(cache_key)
-            if cached is not None:
+            if _accept_cached(cached, use_cached):
                 return cached
-            # If still no cache, wait a bit more and try again
             await asyncio.sleep(0.5)
             cached = await get_cache(cache_key)
-            if cached is not None:
+            if _accept_cached(cached, use_cached):
                 return cached
-            # Last resort: execute function anyway
             return await fn()
     finally:
         if lock_acquired:
@@ -257,9 +278,30 @@ def datasets_cache_key(study_hash: str, profile: str) -> str:
     """Generate cache key for datasets"""
     return f"datasets:{study_hash}:{profile}"
 
-def literature_cache_key(gene: str, hgvs_p: str, disease: str, max_results: int) -> str:
-    """Generate cache key for literature searches"""
-    key_parts = [gene or "", hgvs_p or "", disease or "", str(max_results)]
+def literature_cache_key(
+    gene: str,
+    hgvs_p: str,
+    disease: str,
+    max_results: int,
+    moa_terms: Optional[List[Any]] = None,
+) -> str:
+    """Generate cache key for literature searches.
+
+    v6: bump after stricter PMID validation + nocache bypass (invalidate stale mem/sqlite rows).
+    v5: require numeric PMID rows for accept/store.
+    v4: bump to drop in-process memory entries from pre-reload dev servers; same semantics as v3.
+    v3: include MoA / drug fingerprint — v2 keyed only gene+variant+disease so every drug
+    in a panel shared one entry (first empty result poisoned paclitaxel, etc.).
+    """
+    moa_fp = ""
+    if moa_terms:
+        try:
+            norm = [str(x).strip().lower() for x in moa_terms if x][:32]
+            raw = "|".join(sorted(norm))
+            moa_fp = hashlib.sha256(raw.encode("utf-8", errors="ignore")).hexdigest()[:16]
+        except Exception:
+            moa_fp = "na"
+    key_parts = ["v6", gene or "", hgvs_p or "", disease or "", str(max_results), moa_fp]
     return f"literature:{':'.join(key_parts)}"
 
 # TTL constants
