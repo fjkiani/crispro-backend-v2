@@ -373,22 +373,35 @@ async def _on_startup():
     # ─── Cache Pre-Warm (background, non-blocking) ────────────────────────────
     # Seeds the SQLite cache.db 5s after startup so the first user request is
     # instant instead of waiting 60-90s for the orchestrator to run cold.
+    # Ayesha's canonical 8D mechanism vector — activates live ranking in both prewarms
+    # Prevents "offline ranking fallback" from being seeded into cache.db on startup.
+    _AYESHA_SAE_VECTOR = {
+        "ddr": 0.88, "mapk": 0.12, "pi3k": 0.15, "vegf": 0.10,
+        "her2": 0.05, "io": 0.30, "efflux": 0.05, "rss": 0.00,
+    }
+
     async def _prewarm_cache():
         await asyncio.sleep(5)  # Let uvicorn finish starting up
         try:
-            logger.info("🔥 Pre-warming complete_care_v2 cache (stage IVB, control)...")
+            logger.info("🔥 Pre-warming complete_care_v2 cache (stage IVB, with mechanism vector)...")
             from .services.ayesha_care_plan.schemas import CompleteCareV2Request
             from .services.ayesha_care_plan.orchestrator import get_ayesha_care_plan_orchestrator
             from .services.persistent_cache import persistent_cache
-            req = CompleteCareV2Request(stage="IVB", scenario_key="control", max_trials=5)
+            req = CompleteCareV2Request(
+                stage="IVB",
+                scenario_key="control",
+                max_trials=5,
+            )
             cache_key = f"care_plan_{hash(str(req.dict()))}"
-            if not persistent_cache.get(cache_key):
-                orchestrator = get_ayesha_care_plan_orchestrator()
-                result = await orchestrator.get_complete_care_plan(req)
-                persistent_cache.set(cache_key, result.dict(), ttl_seconds=900)
-                logger.info("✅ Cache pre-warm complete — stage IVB/control seeded in cache.db")
-            else:
-                logger.info("⚡ Cache already warm — skipping pre-warm")
+            # Always flush stale entries (offline-ranked) before seeding fresh ones
+            try:
+                persistent_cache.delete(cache_key)
+            except Exception:
+                pass
+            orchestrator = get_ayesha_care_plan_orchestrator()
+            result = await orchestrator.get_complete_care_plan(req)
+            persistent_cache.set(cache_key, result.dict(), ttl_seconds=900)
+            logger.info("✅ Cache pre-warm complete — stage IVB/mechanism-vector seeded in cache.db")
         except Exception as e:
             logger.warning(f"⚠️ Cache pre-warm failed (non-critical): {e}")
 
@@ -397,18 +410,19 @@ async def _on_startup():
     async def _prewarm_trials_cache():
         await asyncio.sleep(10)  # After complete_care_v2 pre-warm (5s)
         try:
-            logger.info("🔥 Pre-warming trials/search cache (stage IVB, NY, first-line)...")
+            logger.info("🔥 Pre-warming trials/search cache (stage IVB, NY, with mechanism vector)...")
             from .routers.ayesha_trials.routes import search_ayesha_trials
             from .routers.ayesha_trials.schemas import AyeshaTrialSearchRequest
             req = AyeshaTrialSearchRequest(
                 stage="IVB",
-                germline_status="BRCA_wildtype",
+                germline_status="positive",
                 location_state="NY",
-                treatment_line="first-line",
-                max_results=20
+                treatment_line="either",
+                max_results=20,
+                sae_mechanism_vector=_AYESHA_SAE_VECTOR,
             )
             await search_ayesha_trials(req)
-            logger.info("✅ Trials cache pre-warm complete — IVB/NY/first-line seeded in cache.db")
+            logger.info("✅ Trials cache pre-warm complete — IVB/NY/mechanism-vector seeded in cache.db")
         except Exception as e:
             logger.warning(f"⚠️ Trials cache pre-warm failed (non-critical): {e}")
 

@@ -34,8 +34,30 @@ async def gather_evidence(
     """
     provenance = {}
     
+    # Prefer first somatic variant for PubMed queries when present (tumor-context evidence).
+    # Therapy-fit profiles list germline before somatic; using only the first variant skews
+    # literature to germline genes (e.g. MBD4) instead of tumor drivers (e.g. TP53).
+    lit_gene = primary_gene or ""
+    lit_hgvs_p = (primary_variant.get("hgvs_p") if primary_variant else "") or ""
+    try:
+        for m in request.mutations or []:
+            if not isinstance(m, dict):
+                continue
+            if m.get("origin") == "somatic" and m.get("hgvs_p"):
+                lit_gene = str(m.get("gene") or lit_gene)
+                lit_hgvs_p = str(m.get("hgvs_p") or lit_hgvs_p)
+                break
+    except Exception:
+        pass
+    if lit_gene and lit_hgvs_p and lit_gene != primary_gene:
+        provenance["literature_locus"] = {
+            "gene": lit_gene,
+            "hgvs_p": lit_hgvs_p,
+            "note": "somatic_first_for_pubmed",
+        }
+
     # 4) Evidence gathering (parallel) — gated by feature flags and fast mode
-    gather_evidence = (not fast_mode) and evidence_enabled_flag and primary_gene and primary_variant.get("hgvs_p")
+    gather_evidence = (not fast_mode) and evidence_enabled_flag and lit_gene and lit_hgvs_p
 
     evidence_tasks = []
     if gather_evidence:
@@ -43,7 +65,7 @@ async def gather_evidence(
         for drug in panel:
             evidence_tasks.append(
                 literature(
-                    request.api_base, primary_gene, primary_variant.get("hgvs_p", ""),
+                    request.api_base, lit_gene, lit_hgvs_p,
                     drug["name"], drug["moa"],
                     disease=request.disease or ""
                 )

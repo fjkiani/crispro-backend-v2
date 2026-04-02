@@ -12,6 +12,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import Dict, List, Optional, Any
 from pydantic import BaseModel, Field
 import logging
+import asyncio
+import os
+from ..services.supabase_service import SupabaseService
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +33,7 @@ except ImportError:
     get_agent_executor = None
     logger.warning("⚠️ agent_executor service not available - agent execution endpoints will return 501")
 
+from ..orchestrator_runtime import get_self_service_api_base
 from ..services.synthetic_lethality import (
     SyntheticLethalityAgent,
     SyntheticLethalityRequest,
@@ -567,7 +571,10 @@ async def mark_alert_read(
 # ============================================================================
 
 @router.post("/synthetic_lethality")
-async def synthetic_lethality_agent(request: Dict[str, Any]):
+async def synthetic_lethality_agent(
+    request: Dict[str, Any],
+    user=Depends(get_optional_user)
+):
     """
     Synthetic Lethality & Essentiality Agent endpoint.
     
@@ -636,11 +643,13 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
             for m in mutations_raw
         ]
         
-        # Build options
+        # Build options — pass through all fields the frontend sends
         options = SLOptions(
             model_id=options_raw.get("model_id", "evo2_7b"),
             include_explanations=options_raw.get("include_explanations", True),
-            explanation_audience=options_raw.get("explanation_audience", "clinician")
+            explanation_audience=options_raw.get("explanation_audience", "clinician"),
+            resolve_hgvs_to_grch38=options_raw.get("resolve_hgvs_to_grch38", True),
+            true_scoring_required=options_raw.get("true_scoring_required", False),
         )
         
         # Build request
@@ -650,9 +659,13 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
             options=options
         )
         
-        # Run agent
-        agent = SyntheticLethalityAgent()
+        # Loopback must use Render PORT / RENDER_EXTERNAL_URL when API_BASE_URL unset.
+        _sl_api_base = get_self_service_api_base()
+        agent = SyntheticLethalityAgent(api_base=_sl_api_base)
         result = await agent.analyze(sl_request)
+        
+        if user:
+            asyncio.create_task(_write_sl_audit(user, request, result))
         
         # Convert to dict for JSON response
         return {
@@ -680,7 +693,8 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
                     "status": p.status.value,
                     "genes_affected": p.genes_affected,
                     "disruption_score": p.disruption_score,
-                    "description": p.description
+                    "description": p.description,
+                    "essentiality_metadata": p.essentiality_metadata
                 }
                 for p in result.broken_pathways
             ],
@@ -689,7 +703,8 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
                     "pathway_name": p.pathway_name,
                     "pathway_id": p.pathway_id,
                     "status": p.status.value,
-                    "description": p.description
+                    "description": p.description,
+                    "essentiality_metadata": p.essentiality_metadata
                 }
                 for p in result.essential_pathways
             ],
@@ -702,7 +717,9 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
                     "mechanism": d.mechanism,
                     "fda_approved": d.fda_approved,
                     "evidence_tier": d.evidence_tier,
-                    "rationale": d.rationale
+                    "rationale": d.rationale,
+                    "approval_status": getattr(d, "approval_status", "Investigational" if not d.fda_approved else "FDA-approved"),
+                    "clinical_context": getattr(d, "clinical_context", None),
                 }
                 for d in result.recommended_drugs
             ],
@@ -712,7 +729,7 @@ async def synthetic_lethality_agent(request: Dict[str, Any]):
                 "summary": result.explanation.summary,
                 "full_explanation": result.explanation.full_explanation,
                 "key_points": result.explanation.key_points,
-                "generated_at": result.explanation.generated_at.isoformat(),
+                "generated_at": result.explanation.generated_at.isoformat() if result.explanation.generated_at else None,
                 "provider": result.explanation.provider
             } if result.explanation else None,
             "calculation_time_ms": result.calculation_time_ms,
@@ -733,5 +750,27 @@ async def synthetic_lethality_health():
     return {
         "status": "healthy",
         "agent": "SyntheticLethalityAgent",
-        "version": "2.1"
+        "version": "4.3.1_sprint4s"
     }
+
+async def _write_sl_audit(user: dict, request: dict, result) -> None:
+    """Fire-and-forget audit write to Supabase sl_audit_queue."""
+    try:
+        svc = SupabaseService()
+        await svc.insert("sl_audit_queue", {
+            "user_id": user.get("sub") or user.get("id"),
+            "session_id": request.get("session_id"),
+            "disease": request.get("disease", "unknown"),
+            "mutations": request.get("mutations", []),
+            "options": request.get("options"),
+            "synthetic_lethality_detected": result.synthetic_lethality_detected,
+            "essentiality_scores": [e.dict() if hasattr(e, "dict") else e for e in result.essentiality_scores],
+            "recommended_drugs": [d.dict() if hasattr(d, "dict") else d for d in result.recommended_drugs],
+            "suggested_therapy": result.suggested_therapy,
+            "evo2_used": result.evo2_used,
+            "provenance": result.provenance,
+            "engine_version": "sl_agent_v4.3.1_sprint4s",
+            "calculation_time_ms": result.calculation_time_ms,
+        })
+    except Exception as e:
+        logger.warning(f"SL audit write failed (non-fatal): {e}")

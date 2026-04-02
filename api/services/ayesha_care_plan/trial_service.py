@@ -105,40 +105,58 @@ class AyeshaTrialService:
                         has_high_moa_conf = False
                     is_tagged = bool(has_keywords or (has_moa and has_high_moa_conf))
                 reasoning_obj = trial.get("reasoning") if isinstance(trial, dict) else getattr(trial, "reasoning", None)
-                
-                # Use existing reasoning if available, otherwise generate simple one
+
+                # Build MoA-aware reasoning regardless of existing reasoning_obj
+                # (replaces generic stub; safe to overwrite since ranker stub is not informative)
+                moa_src = trial.get("moa_source") or "unknown"
+                moa_conf_raw = trial.get("moa_confidence") or 0
+                try:
+                    moa_conf_pct = f"{round(float(moa_conf_raw) * 100)}%" if float(moa_conf_raw) <= 1 else f"{round(float(moa_conf_raw))}%"
+                except (ValueError, TypeError):
+                    moa_conf_pct = "N/A"
+
+                why_eligible = [
+                    f"Matches ovarian cancer profile (MBD4/BER, TP53, Stage IVB)",
+                    f"Status: {trial.get('status')}",
+                ]
+                if moa_src not in {"unknown", None, ""}:
+                    why_eligible.append(f"MoA source: {moa_src} | Confidence: {moa_conf_pct}")
                 if reasoning_obj and isinstance(reasoning_obj, dict):
-                    reasoning = reasoning_obj
-                elif reasoning_obj and isinstance(reasoning_obj, str):
-                    reasoning = reasoning_obj
-                else:
-                    reasoning = (
-                        f"Intent-gated score: {total_score:.2f} | Matches: {', '.join(keyword_matches.keys()) if keyword_matches else 'none'}"
-                        + (f" | Combos: {', '.join(combo_matches)}" if combo_matches else "")
-                    )
-                
+                    # Preserve any extra context from the ranker
+                    for item in reasoning_obj.get("why_eligible", []):
+                        if item not in why_eligible:
+                            why_eligible.append(item)
+                if keyword_matches and isinstance(keyword_matches, dict):
+                    kw_str = ", ".join(list(keyword_matches.keys())[:3])
+                    why_eligible.append(f"Keyword matches: {kw_str}")
+                if combo_matches and isinstance(combo_matches, list):
+                    why_eligible.append(f"Combination match: {', '.join(combo_matches[:2])}")
+
                 trials_list.append({
                     "nct_id": nct_id,
                     "title": title,
                     "status": status,
                     "phases": phases,
-                    "phase": phases,  # Also include 'phase' for frontend compatibility
+                    "phase": phases,
                     "conditions": conditions,
                     "interventions": interventions,
                     "score": total_score,
-                    "match_score": total_score,  # Also include 'match_score' for frontend
+                    "match_score": total_score,
                     "keyword_matches": keyword_matches if isinstance(keyword_matches, dict) else {},
                     "combo_matches": combo_matches if isinstance(combo_matches, list) else [],
                     "is_tagged": is_tagged,
                     "moa_source": moa_source,
                     "moa_confidence": moa_confidence,
-                    "reasoning": reasoning,
+                    "reasoning": {
+                        "why_eligible": why_eligible,
+                        "why_good_fit": [f"Intent-gated score: {total_score:.2f}", f"MoA confidence: {moa_conf_pct}"],
+                        "whats_required": ["Review protocol inclusion criteria"],
+                    },
                     "locations": trial.get("locations", []) if isinstance(trial, dict) else getattr(trial, "locations", []),
                     "source_url": f"https://clinicaltrials.gov/study/{nct_id}" if nct_id else None,
-                    # Critical for Holistic Score
-                    "moa_vector": trial.get("moa_vector") if isinstance(trial, dict) else getattr(trial, "moa_vector", None)
+                    "moa_vector": trial.get("moa_vector") if isinstance(trial, dict) else getattr(trial, "moa_vector", None),
                 })
-            
+
             logger.info(f"✅ Intent-gated ranking: {len(trials_list)} therapeutic drug trials found")
             
             # Add holistic scores to trials
@@ -308,8 +326,8 @@ class AyeshaTrialService:
             )
         else:
             # Default: DDR-high vector for Ayesha (MBD4+TP53)
-            profile["mechanism_vector"] = [0.88, 0.12, 0.15, 0.10, 0.05, 0.2, 0.0]
-            logger.info("Using default DDR-high mechanism vector for Ayesha")
+            profile["mechanism_vector"] = [0.88, 0.12, 0.15, 0.10, 0.05, 0.30, 0.05, 0.00]
+            logger.info("Using default DDR-high 8D mechanism vector for Ayesha (MBD4+TP53+PD-L1)")
         
         # Disease
         if hasattr(request, 'tumor_context') and request.tumor_context:

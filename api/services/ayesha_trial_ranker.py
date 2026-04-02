@@ -53,25 +53,33 @@ class AyeshaTrialRanker:
             
             # 3. Apply Runtime Tagging
             enriched_trials = []
+            # Get pinned NCT IDs so we can bypass the drug filter for them
+            from api.routers.ayesha_trials.discovery import get_pinned_trial_ids
+            _pinned_ncts = set(get_pinned_trial_ids())
+
             for trial in raw_trials:
                 enrich_trial_with_moa(trial)
                 parse_interventions_for_drug_names(trial)
 
+                nct_id = trial.get("nct_id", "")
+
                 # Deterministic filter: require at least one DRUG/BIOLOGICAL intervention entry.
-                # This prevents non-therapeutic "testing-only" studies from being labeled as treatment options.
+                # EXCEPTION: Pinned trials always pass (their inclusion in the registry
+                # guarantees therapeutic intent). Also, if the DB has minimal schema
+                # (no interventions_json column), we can't filter — let them through.
                 interventions = trial.get("interventions") or []
                 has_drug = False
                 if isinstance(interventions, list):
                     for it in interventions:
                         if isinstance(it, dict):
-                            # parse_interventions_for_drug_names only emits DRUG/BIOLOGICAL entries.
                             has_drug = True
                             break
                         if isinstance(it, str) and it.strip():
-                            # If the sqlite row is already normalized as strings, keep it but mark as likely drug-like.
                             has_drug = True
                             break
-                if not has_drug:
+                
+                is_pinned = nct_id in _pinned_ncts
+                if not has_drug and not is_pinned:
                     continue
                 
                 # Basic Reasoning Stub (Honest)

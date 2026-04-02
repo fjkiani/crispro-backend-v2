@@ -128,12 +128,25 @@ class CompleteCareV2Request(BaseModel):
     
     # Optional NGS data (when available)
     tumor_context: Optional[Dict[str, Any]] = Field(None, description="Tumor NGS data (somatic mutations, HRD, TMB, MSI)")
-    
+
+    # SAE mechanism vector — activates holistic scoring + mechanism-fit ranking in trial_service.
+    # Named-axis dict: {ddr, mapk, pi3k, vegf, her2, io, efflux, rss} all 0.0-1.0.
+    # Without this field, trials are ranked by MoA-confidence only (offline fallback).
+    sae_mechanism_vector: Optional[Dict[str, float]] = Field(
+        None,
+        description=(
+            "8D SAE mechanism vector (ddr/mapk/pi3k/vegf/her2/io/efflux/rss). "
+            "Activates mechanism-fit ranking and holistic scoring. "
+            "If omitted, offline MoA-confidence sort is used."
+        )
+    )
+
     # Optional drug query (for WIWFM)
     drug_query: Optional[str] = Field(None, description="Specific drug to evaluate (e.g., 'Olaparib')")
     
     # Optional food query
     food_query: Optional[str] = Field(None, description="Food/supplement to validate (e.g., 'curcumin')")
+
     
     # Flags
     include_trials: bool = Field(default=True, description="Include clinical trials")

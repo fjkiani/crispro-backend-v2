@@ -142,32 +142,56 @@ def discover_ddr_combo_candidates(max_candidates: int = 200) -> Dict[str, Any]:
 
         cur = conn.cursor()
 
-        # Build OR clauses for DDR keywords across interventions and title
+        # Detect available columns
+        try:
+            _cols_cur = conn.cursor()
+            _cols_cur.execute("PRAGMA table_info(trials)")
+            _available_cols = {row[1] for row in _cols_cur.fetchall()}
+        except Exception:
+            _available_cols = {"id", "title", "moa_tags"}
+
+        has_full_schema = "interventions_json" in _available_cols and "conditions" in _available_cols and "status" in _available_cols
+        
         like_clauses = []
         params = []
-        for kw in DDR_DRUG_KEYWORDS:
-            like_clauses.append("lower(coalesce(interventions_json,'') || ' ' || coalesce(title,'')) LIKE ?")
-            params.append(f"%{kw}%")
+        
+        if has_full_schema:
+            # Build OR clauses for DDR keywords across interventions and title
+            for kw in DDR_DRUG_KEYWORDS:
+                like_clauses.append("lower(coalesce(interventions_json,'') || ' ' || coalesce(title,'')) LIKE ?")
+                params.append(f"%{kw}%")
+            keyword_filter = " OR ".join(like_clauses)
 
-        keyword_filter = " OR ".join(like_clauses)
+            # Build exclusion clauses — block non-HGSOC indication contamination
+            excl_clauses = []
+            for term in HGSOC_EXCLUSION_TERMS:
+                excl_clauses.append("lower(coalesce(conditions,'')) NOT LIKE ?")
+                params.append(f"%{term}%")
+            exclusion_filter = " AND ".join(excl_clauses)
 
-        # Build exclusion clauses — block non-HGSOC indication contamination
-        excl_clauses = []
-        for term in HGSOC_EXCLUSION_TERMS:
-            excl_clauses.append("lower(coalesce(conditions,'')) NOT LIKE ?")
-            params.append(f"%{term}%")
-        exclusion_filter = " AND ".join(excl_clauses)
-
-        query = f"""
-        SELECT id FROM trials
-        WHERE ({keyword_filter})
-        AND (
-            lower(coalesce(status,'')) LIKE '%recruiting%'
-            OR lower(coalesce(status,'')) LIKE '%active%'
-        )
-        AND ({exclusion_filter})
-        LIMIT ?
-        """
+            query = f"""
+            SELECT id FROM trials
+            WHERE ({keyword_filter})
+            AND (
+                lower(coalesce(status,'')) LIKE '%recruiting%'
+                OR lower(coalesce(status,'')) LIKE '%active%'
+            )
+            AND ({exclusion_filter})
+            LIMIT ?
+            """
+        else:
+            # Minimal Schema support
+            for kw in DDR_DRUG_KEYWORDS:
+                like_clauses.append("lower(coalesce(title,'') || ' ' || coalesce(moa_tags,'')) LIKE ?")
+                params.append(f"%{kw}%")
+            keyword_filter = " OR ".join(like_clauses)
+            
+            query = f"""
+            SELECT id FROM trials
+            WHERE ({keyword_filter})
+            LIMIT ?
+            """
+            
         params.append(max_candidates)
 
         cur.execute(query, params)
@@ -302,39 +326,69 @@ def discover_ayesha_candidates(
             logger.info("✅ Discovery using v_discovery_all_active VIEW")
         except Exception as view_err:
             logger.warning(f"⚠️ VIEW not available ({view_err}), falling back to inline query")
-            # Build exclusion guard for contaminated non-HGSOC trials
-            excl_sql = " ".join(
-                [f"AND lower(coalesce(conditions,'')) NOT LIKE '%{term}%'" for term in HGSOC_EXCLUSION_TERMS]
-            )
-            query = f"""
-            SELECT id FROM trials
-            WHERE (
-              (lower(coalesce(conditions,'')) LIKE '%ovarian%'
-               AND lower(coalesce(conditions,'')) NOT LIKE '%polycystic%'
-               AND lower(coalesce(conditions,'')) NOT LIKE '%insufficiency%')
-              OR lower(coalesce(conditions,'')) LIKE '%fallopian%'
-              OR lower(coalesce(conditions,'')) LIKE '%peritoneal%'
-              OR lower(coalesce(title,'')) LIKE '%ovarian cancer%'
-              OR lower(coalesce(title,'')) LIKE '%high grade serous%'
-            )
-            AND (
-              lower(coalesce(conditions,'')) NOT LIKE '%infertility%'
-              AND lower(coalesce(conditions,'')) NOT LIKE '%endometrial%'
-              AND lower(coalesce(conditions,'')) NOT LIKE '%cervical%'
-              AND lower(coalesce(title,'')) NOT LIKE '%polycystic%'
-            )
-            {excl_sql}
-            AND (
-              lower(coalesce(status,'')) LIKE '%recruiting%'
-              OR lower(coalesce(status,'')) LIKE '%active%'
-            )
-            ORDER BY 
-              CASE WHEN lower(coalesce(status,'')) LIKE '%recruiting%' THEN 0 ELSE 1 END,
-              CASE WHEN lower(coalesce(phases,'')) LIKE '%phase 3%' THEN 0
-                   WHEN lower(coalesce(phases,'')) LIKE '%phase 2%' THEN 1
-                   ELSE 2 END
-            LIMIT ?
-            """
+            # Detect available columns to handle both full and minimal schemas
+            try:
+                _cols_cur = conn.cursor()
+                _cols_cur.execute("PRAGMA table_info(trials)")
+                _available_cols = {row[1] for row in _cols_cur.fetchall()}
+            except Exception:
+                _available_cols = {"id", "title", "moa_tags"}
+
+            has_full_schema = "conditions" in _available_cols and "status" in _available_cols
+
+            if has_full_schema:
+                # Full schema: use rich conditions/status/phases filtering
+                excl_sql = " ".join(
+                    [f"AND lower(coalesce(conditions,'')) NOT LIKE '%{term}%'" for term in HGSOC_EXCLUSION_TERMS]
+                )
+                query = f"""
+                SELECT id FROM trials
+                WHERE (
+                  (lower(coalesce(conditions,'')) LIKE '%ovarian%'
+                   AND lower(coalesce(conditions,'')) NOT LIKE '%polycystic%'
+                   AND lower(coalesce(conditions,'')) NOT LIKE '%insufficiency%')
+                  OR lower(coalesce(conditions,'')) LIKE '%fallopian%'
+                  OR lower(coalesce(conditions,'')) LIKE '%peritoneal%'
+                  OR lower(coalesce(title,'')) LIKE '%ovarian cancer%'
+                  OR lower(coalesce(title,'')) LIKE '%high grade serous%'
+                )
+                AND (
+                  lower(coalesce(conditions,'')) NOT LIKE '%infertility%'
+                  AND lower(coalesce(conditions,'')) NOT LIKE '%endometrial%'
+                  AND lower(coalesce(conditions,'')) NOT LIKE '%cervical%'
+                  AND lower(coalesce(title,'')) NOT LIKE '%polycystic%'
+                )
+                {excl_sql}
+                AND (
+                  lower(coalesce(status,'')) LIKE '%recruiting%'
+                  OR lower(coalesce(status,'')) LIKE '%active%'
+                )
+                ORDER BY 
+                  CASE WHEN lower(coalesce(status,'')) LIKE '%recruiting%' THEN 0 ELSE 1 END,
+                  CASE WHEN lower(coalesce(phases,'')) LIKE '%phase 3%' THEN 0
+                       WHEN lower(coalesce(phases,'')) LIKE '%phase 2%' THEN 1
+                       ELSE 2 END
+                LIMIT ?
+                """
+            else:
+                # Minimal schema (id, title, moa_tags): filter by title only
+                # Pinned NCTs (appended below) guarantee the highest-evidence trials
+                logger.warning(
+                    f"⚠️ Minimal schema detected ({_available_cols}). "
+                    "Using title-only discovery — run seed_trials_table.py to hydrate full schema."
+                )
+                query = """
+                SELECT id FROM trials
+                WHERE (
+                  lower(coalesce(title,'')) LIKE '%ovarian%'
+                  OR lower(coalesce(title,'')) LIKE '%fallopian%'
+                  OR lower(coalesce(title,'')) LIKE '%peritoneal%'
+                  OR lower(coalesce(title,'')) LIKE '%high grade serous%'
+                  OR lower(coalesce(title,'')) LIKE '%hgsoc%'
+                )
+                AND lower(coalesce(title,'')) NOT LIKE '%polycystic%'
+                LIMIT ?
+                """
             cur.execute(query, (max_candidates,))
         rows = cur.fetchall()
         
@@ -403,57 +457,79 @@ def enrich_sqlite_candidates(candidate_ids: List[str], max_trials: int = 100) ->
             
         cur = conn.cursor()
         
-        # Batch query
+        # Batch query — detect available columns for schema resilience
         target_ids = list(candidate_ids)[:max_trials]
         placeholders = ','.join(['?'] * len(target_ids))
-        
-        query = f"""
-            SELECT id, title, status, phases, conditions, interventions_json, 
-                   locations_full_json, inclusion_criteria, summary,
-                   moa_tags, moa_tag_version
-            FROM trials
-            WHERE id IN ({placeholders})
-        """
-        
+
+        # Check schema
+        try:
+            _info_cur = conn.cursor()
+            _info_cur.execute("PRAGMA table_info(trials)")
+            _available_cols = {row[1] for row in _info_cur.fetchall()}
+        except Exception:
+            _available_cols = {"id", "title", "moa_tags"}
+
+        # Full schema columns we'd like to have
+        _full_cols = ["id", "title", "status", "phases", "conditions", "interventions_json",
+                      "locations_full_json", "inclusion_criteria", "summary", "moa_tags", "moa_tag_version"]
+        # Only select columns that exist
+        _select_cols = [c for c in _full_cols if c in _available_cols]
+        if "id" not in _select_cols:
+            _select_cols.insert(0, "id")
+        if "title" not in _select_cols:
+            _select_cols.append("title")
+
+        select_clause = ", ".join(_select_cols)
+        query = f"SELECT {select_clause} FROM trials WHERE id IN ({placeholders})"
+
         cur.execute(query, target_ids)
         rows = cur.fetchall()
         
         enriched_trials = []
         for row in rows:
+            # Safe accessor: returns None for missing columns
+            def _col(name, default=None):
+                try:
+                    return row[name]
+                except (IndexError, KeyError):
+                    return default
+
             # Parse JSON fields safely
             interventions = []
-            if row['interventions_json']:
+            raw_intv = _col('interventions_json')
+            if raw_intv:
                 try:
-                    loaded = json.loads(row['interventions_json'])
+                    loaded = json.loads(raw_intv)
                     interventions = loaded if isinstance(loaded, list) else []
                 except:
                     interventions = []
             
             locations = []
-            if row['locations_full_json']:
+            raw_loc = _col('locations_full_json')
+            if raw_loc:
                 try:
-                    loaded = json.loads(row['locations_full_json'])
+                    loaded = json.loads(raw_loc)
                     locations = loaded if isinstance(loaded, list) else []
                 except:
                     locations = []
 
             # Parse moa_tags (comma-separated string → list)
-            raw_moa = row['moa_tags'] if 'moa_tags' in row.keys() else None
+            raw_moa = _col('moa_tags')
             moa_tags_list = [t.strip() for t in raw_moa.split(',')] if raw_moa else []
 
             enriched_trials.append({
-                "nct_id": row['id'],
-                "title": row['title'] or "Unknown",
-                "status": row['status'] or "Unknown",
-                "phase": row['phases'] or "Unknown",
-                "conditions": row['conditions'] or "Ovarian Cancer",
+                "nct_id": _col('id'),
+                "title": _col('title') or "Unknown",
+                "status": _col('status') or "Unknown",
+                "phase": _col('phases') or "Unknown",
+                "conditions": _col('conditions') or "Ovarian Cancer",
                 "interventions": interventions,
                 "locations": locations,
-                "eligibility": row['inclusion_criteria'] or "",
-                "inclusion_criteria": row['inclusion_criteria'] or "",
-                "summary": row['summary'] or "",
+                "eligibility": _col('inclusion_criteria') or "",
+                "inclusion_criteria": _col('inclusion_criteria') or "",
+                "summary": _col('summary') or "",
                 "moa_tags": moa_tags_list,
-                "moa_tag_version": row['moa_tag_version'] if 'moa_tag_version' in row.keys() else None,
+                "moa_tag_version": _col('moa_tag_version'),
                 "source": "sqlite_db"
             })
             

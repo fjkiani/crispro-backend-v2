@@ -107,92 +107,89 @@ async def literature(api_base: str, gene: str, hgvs_p: str, drug_name: str,
                 moa_terms.extend(platinum_terms)
                 result.provenance["platinum_enhanced"] = True
         
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            lr = await client.post(
-                f"{api_base}/api/evidence/literature",
-                json={
-                    "gene": gene,
-                    "hgvs_p": hgvs_p,
-                    "disease": disease,
-                    "time_window": "since 2015",
-                    "max_results": 8,
-                    "include_abstracts": True,
-                    "synthesize": True,
-                    "moa_terms": moa_terms,
-                },
-                headers={"Content-Type": "application/json"}
-            )
+        from api.routers.evidence.literature import evidence_literature
+        req_dict = {
+            "gene": gene,
+            "hgvs_p": hgvs_p,
+            "disease": disease,
+            "time_window": "since 2015",
+            "max_results": 8,
+            "include_abstracts": True,
+            "synthesize": True,
+            "moa_terms": moa_terms,
+        }
+        
+        try:
+            res = await evidence_literature(req_dict)
+            tops = res.get("top_results") or []
             
-            if lr.status_code < 400:
-                res = lr.json() or {}
-                tops = res.get("top_results") or []
-                
-                # Prefer results that reference the drug name or MoA in title/abstract
-                dn = _safe_lower(drug_name)
-                dm = _safe_lower(drug_moa)
-                filtered = []
-                
+            # Prefer results that reference the drug name or MoA in title/abstract
+            dn = _safe_lower(drug_name)
+            dm = _safe_lower(drug_moa)
+            filtered = []
+            
+            for t in tops:
+                title_l = _safe_lower(t.get("title"))
+                abstr_l = _safe_lower(t.get("abstract"))
+                if ((dn and (dn in title_l or dn in abstr_l)) or 
+                    (dm and (dm in title_l or dm in abstr_l))):
+                    filtered.append(t)
+            
+            if not filtered:
+                # Fallback: prefer gene+disease matches, keep top N
+                filtered = tops[:5]
+            
+            # Boost if MoA reference appears in title/abstract
+            moa_hits = 0
+            if dm:
                 for t in tops:
-                    title_l = _safe_lower(t.get("title"))
-                    abstr_l = _safe_lower(t.get("abstract"))
-                    if ((dn and (dn in title_l or dn in abstr_l)) or 
-                        (dm and (dm in title_l or dm in abstr_l))):
-                        filtered.append(t)
+                    if (dm in _safe_lower(t.get("title")) or 
+                        dm in _safe_lower(t.get("abstract"))):
+                        moa_hits += 1
+            
+            base_strength = _score_evidence_from_results(filtered or tops)
+            # Increase MoA weighting to lift evidence strength
+            strength = float(min(1.0, base_strength + 0.10 * moa_hits))
+            
+            # Phase 1.2: Strength boost for BRCA1/BRCA2 truncating mutations
+            # Boost +0.2 for BRCA truncating mutations with PARP inhibitors or platinum
+            gene_upper = gene.upper() if gene else ""
+            hgvs_p_str = str(hgvs_p or "")
+            truncating_boost = 0.0
+            
+            if gene_upper in {"BRCA1", "BRCA2"}:
+                # Check for truncating mutation (stop codon, frameshift)
+                is_truncating = (
+                    "*" in hgvs_p_str or
+                    "fs" in hgvs_p_str.lower() or
+                    "frameshift" in hgvs_p_str.lower()
+                )
                 
-                if not filtered:
-                    # Fallback: prefer gene+disease matches, keep top N
-                    filtered = tops[:5]
+                if is_truncating:
+                    # Boost for PARP inhibitors or platinum in ovarian cancer
+                    if ("parp" in drug_moa_lower or "parp" in drug_name_lower or
+                        "platinum" in drug_name_lower or "carboplatin" in drug_name_lower or
+                        "cisplatin" in drug_name_lower):
+                        if "ovarian" in disease_lower:
+                            truncating_boost = 0.2
+                            result.provenance["brca_truncating_boost"] = truncating_boost
+            
+            strength = float(min(1.0, strength + truncating_boost))
+            
+            result.top_results = tops
+            result.filtered = filtered
+            result.strength = strength
+            result.pubmed_query = res.get("pubmed_query")
+            result.moa_hits = moa_hits
+            result.provenance["literature_method"] = "api/evidence/literature"
+            result.provenance["moa_boost"] = moa_hits * 0.10
                 
-                # Boost if MoA reference appears in title/abstract
-                moa_hits = 0
-                if dm:
-                    for t in tops:
-                        if (dm in _safe_lower(t.get("title")) or 
-                            dm in _safe_lower(t.get("abstract"))):
-                            moa_hits += 1
-                
-                base_strength = _score_evidence_from_results(filtered or tops)
-                # Increase MoA weighting to lift evidence strength
-                strength = float(min(1.0, base_strength + 0.10 * moa_hits))
-                
-                # Phase 1.2: Strength boost for BRCA1/BRCA2 truncating mutations
-                # Boost +0.2 for BRCA truncating mutations with PARP inhibitors or platinum
-                gene_upper = gene.upper() if gene else ""
-                hgvs_p_str = str(hgvs_p or "")
-                truncating_boost = 0.0
-                
-                if gene_upper in {"BRCA1", "BRCA2"}:
-                    # Check for truncating mutation (stop codon, frameshift)
-                    is_truncating = (
-                        "*" in hgvs_p_str or
-                        "fs" in hgvs_p_str.lower() or
-                        "frameshift" in hgvs_p_str.lower()
-                    )
-                    
-                    if is_truncating:
-                        # Boost for PARP inhibitors or platinum in ovarian cancer
-                        if ("parp" in drug_moa_lower or "parp" in drug_name_lower or
-                            "platinum" in drug_name_lower or "carboplatin" in drug_name_lower or
-                            "cisplatin" in drug_name_lower):
-                            if "ovarian" in disease_lower:
-                                truncating_boost = 0.2
-                                result.provenance["brca_truncating_boost"] = truncating_boost
-                
-                strength = float(min(1.0, strength + truncating_boost))
-                
-                result.top_results = tops
-                result.filtered = filtered
-                result.strength = strength
-                result.pubmed_query = res.get("pubmed_query")
-                result.moa_hits = moa_hits
-                result.provenance["literature_method"] = "api/evidence/literature"
-                result.provenance["moa_boost"] = moa_hits * 0.10
-            else:
-                result.provenance["literature_error"] = f"HTTP {lr.status_code}"
-                
+        except Exception as e:
+            result.provenance["literature_api_error"] = str(e)
+            
     except Exception as e:
         result.provenance["literature_error"] = str(e)
-    
+        
     return result
 
 

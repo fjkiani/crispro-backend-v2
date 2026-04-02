@@ -89,6 +89,8 @@ class PathwayAnalysis:
     genes_affected: List[str]              # Genes in this pathway that are mutated
     disruption_score: float                # 0.0 - 1.0
     description: str                       # Human-readable explanation
+    essentiality_metadata: Optional[Dict[str, Any]] = field(default_factory=dict)
+
 
 
 @dataclass

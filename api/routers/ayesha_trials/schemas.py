@@ -3,7 +3,7 @@ Ayesha Trials Router - Schemas
 
 Request and Response models for Ayesha trial search.
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Dict, List, Any, Optional
 
 
@@ -38,6 +38,17 @@ class AyeshaTrialSearchRequest(BaseModel):
         None, 
         description="SAE mechanism vector (7D: DDR/MAPK/PI3K/VEGF/HER2/IO/Efflux) for mechanism fit ranking"
     )
+
+    @field_validator("sae_mechanism_vector", mode="before")
+    @classmethod
+    def _strip_null_mechanism_components(cls, v):
+        """JSON often sends null per axis; Dict[str, float] rejects None values → 422."""
+        if v is None:
+            return None
+        if not isinstance(v, dict):
+            return v
+        out = {k: x for k, x in v.items() if x is not None}
+        return out or None
 
     # Optional but important: enables PGx Safety term in holistic scoring
     germline_variants: Optional[List[Dict[str, str]]] = Field(
