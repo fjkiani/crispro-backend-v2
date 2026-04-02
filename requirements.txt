@@ -66,6 +66,6 @@ lxml>=4.9.0
 aiosqlite>=0.19.0
 pyarrow>=16
 statsmodels>=0.14.2
-depmap-downloader>=0.1.5
+# depmap-downloader: not used (v3/data/depmap_loader uses httpx+pandas). PyPI only has 0.0.x; do not pin fake >=0.1.5.
 chembl-webresource-client>=0.10.9
 diskcache>=5.6.3
