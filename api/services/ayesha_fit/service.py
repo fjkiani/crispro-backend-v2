@@ -328,9 +328,26 @@ async def _run_sl_bundle(profile: Dict[str, Any], include_explanations: bool) ->
             resolve_hgvs_to_grch38=True,
         )
     )
+    from api.services.synthetic_lethality import DepMapDataUnavailableError
+
     api_base = get_self_service_api_base()
     agent = SyntheticLethalityAgent(api_base=api_base)
-    res = await agent.analyze(req)
+    try:
+        res = await agent.analyze(req)
+    except DepMapDataUnavailableError as e:
+        return {
+            "synthetic_lethality_detected": False,
+            "recommended_drugs": [],
+            "essential_pathways": [],
+            "broken_pathways": [],
+            "error": str(e),
+            "code": getattr(e, "code", "data_not_hydrated"),
+            "provenance": {
+                "status": "data_not_hydrated",
+                "code": getattr(e, "code", "data_not_hydrated"),
+                "message": str(e),
+            },
+        }
     out = _as_dict(res)
 
     # If strict "true_scoring_required" fails, rerun in degraded mode so the UI can still

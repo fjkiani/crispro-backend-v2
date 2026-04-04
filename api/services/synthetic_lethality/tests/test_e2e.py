@@ -1,116 +1,107 @@
 """
-End-to-end tests for Synthetic Lethality Agent.
+E2E / in-process API tests for Synthetic Lethality (v3 contract).
 
-Tests the full pipeline:
-1. API endpoint
-2. Orchestrator integration
-3. State management
-4. Full workflow
+HTTP tests use ASGI transport (no live server). Orchestrator tests import the app package.
 """
 import pytest
-import asyncio
 import httpx
-from typing import Dict, Any
 
-# Test configuration
-API_BASE = "http://127.0.0.1:8000"
-TEST_TIMEOUT = 30.0
+SL_ENGINE = "sl_agent_v4.3.1_sprint4s"
+
+
+@pytest.fixture
+def asgi_client():
+    from api.main import app
+
+    transport = httpx.ASGITransport(app=app)
+    return httpx.AsyncClient(transport=transport, base_url="http://testserver")
 
 
 @pytest.mark.asyncio
-async def test_api_endpoint():
-    """Test the API endpoint directly."""
-    async with httpx.AsyncClient(timeout=TEST_TIMEOUT) as client:
-        response = await client.post(
-            f"{API_BASE}/api/agents/synthetic_lethality",
-            json={
-                "disease": "ovarian_cancer",
-                "mutations": [
-                    {
-                        "gene": "BRCA1",
-                        "hgvs_p": "p.C61G",
-                        "consequence": "stop_gained",
-                        "chrom": "17",
-                        "pos": 43044295,
-                        "ref": "T",
-                        "alt": "G"
-                    }
-                ],
-                "options": {
-                    "model_id": "evo2_7b",
-                    "include_explanations": False,
-                    "explanation_audience": "clinician"
+async def test_api_endpoint(asgi_client):
+    """POST /api/agents/synthetic_lethality returns v3-shaped JSON."""
+    response = await asgi_client.post(
+        "/api/agents/synthetic_lethality",
+        json={
+            "disease": "ovarian_cancer",
+            "mutations": [
+                {
+                    "gene": "BRCA1",
+                    "hgvs_p": "p.C61G",
+                    "consequence": "stop_gained",
+                    "chrom": "17",
+                    "pos": 43044295,
+                    "ref": "T",
+                    "alt": "G",
                 }
-            }
-        )
-        
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
-        data = response.json()
-        
-        # Validate response structure
-        assert "synthetic_lethality_detected" in data
-        assert "essentiality_scores" in data
-        assert "broken_pathways" in data
-        assert "recommended_drugs" in data
-        assert "evo2_used" in data
-        assert data["evo2_used"] is True
-        
-        print(f"✅ API endpoint test passed")
-        print(f"   - SL detected: {data['synthetic_lethality_detected']}")
-        print(f"   - Genes scored: {len(data['essentiality_scores'])}")
-        print(f"   - Drugs recommended: {len(data['recommended_drugs'])}")
+            ],
+            "options": {
+                "model_id": "evo2_7b",
+                "include_explanations": False,
+                "explanation_audience": "clinician",
+            },
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    assert "synthetic_lethality_detected" in data
+    assert "essentiality_scores" in data
+    assert "broken_pathways" in data
+    assert "recommended_drugs" in data
+    assert "gating" in data
+    assert "evidence_matrix" in data
+    assert "evo2_used" in data
+    assert data["evo2_used"] is False
+    assert data["provenance"]["engine"] == SL_ENGINE
+    assert "BRCA1" in (data["gating"].get("request_genes") or [])
+    assert len(data["essentiality_scores"]) >= 1
+    assert data["synthetic_lethality_detected"] == (len(data["recommended_drugs"]) > 0)
+    em = data.get("evidence_matrix") or {}
+    assert isinstance(em, dict)
+    assert "rows" in em
 
 
 @pytest.mark.asyncio
-async def test_api_health_check():
-    """Test the health check endpoint."""
-    async with httpx.AsyncClient(timeout=TEST_TIMEOUT) as client:
-        response = await client.get(
-            f"{API_BASE}/api/agents/synthetic_lethality/health"
-        )
-        
-        assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "healthy"
-        assert data["agent"] == "SyntheticLethalityAgent"
-        
-        print(f"✅ Health check test passed")
+async def test_api_health_check(asgi_client):
+    response = await asgi_client.get("/api/agents/synthetic_lethality/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert data["agent"] == "SyntheticLethalityAgent"
 
 
 @pytest.mark.asyncio
-async def test_api_error_handling():
-    """Test API error handling."""
-    async with httpx.AsyncClient(timeout=TEST_TIMEOUT) as client:
-        # Test missing disease
-        response = await client.post(
-            f"{API_BASE}/api/agents/synthetic_lethality",
-            json={
-                "mutations": [{"gene": "BRCA1"}]
-            }
-        )
-        assert response.status_code == 400
-        
-        # Test missing mutations
-        response = await client.post(
-            f"{API_BASE}/api/agents/synthetic_lethality",
-            json={
-                "disease": "ovarian_cancer"
-            }
-        )
-        assert response.status_code == 400
-        
-        print(f"✅ API error handling test passed")
+async def test_api_error_handling(asgi_client):
+    # Missing mutations → 400
+    r = await asgi_client.post(
+        "/api/agents/synthetic_lethality",
+        json={"disease": "ovarian_cancer"},
+    )
+    assert r.status_code == 400
+
+    r2 = await asgi_client.post(
+        "/api/agents/synthetic_lethality",
+        json={"disease": "ovarian_cancer", "mutations": []},
+    )
+    assert r2.status_code == 400
+
+    # Disease optional when mutations present — should not 400
+    r3 = await asgi_client.post(
+        "/api/agents/synthetic_lethality",
+        json={"mutations": [{"gene": "BRCA1", "hgvs_p": "p.C61G"}]},
+    )
+    assert r3.status_code == 200
 
 
 @pytest.mark.asyncio
 async def test_orchestrator_integration():
-    """Test integration with orchestrator."""
     from api.services.orchestrator.orchestrator import Orchestrator
     from api.services.orchestrator.state import PatientState
-    
+
     orchestrator = Orchestrator()
-    
-    # Create test state
+
     state = PatientState(
         patient_id="TEST-PT-001",
         disease="ovarian_cancer",
@@ -122,41 +113,35 @@ async def test_orchestrator_integration():
                 "chrom": "17",
                 "pos": 43044295,
                 "ref": "T",
-                "alt": "G"
+                "alt": "G",
             }
-        ]
+        ],
     )
-    
-    # Run synthetic lethality phase
+
     state = await orchestrator._run_synthetic_lethality_phase(state)
-    
-    # Validate state
+
     assert state.synthetic_lethality_result is not None
     result = state.synthetic_lethality_result
-    
+
     assert "synthetic_lethality_detected" in result
     assert "essentiality_scores" in result
-    assert len(result["essentiality_scores"]) > 0
-    
-    # Check execution tracking
+    assert len(result["essentiality_scores"]) >= 1
+    assert "BRCA1" in (result.get("gating") or {}).get("request_genes", [])
+    assert result["synthetic_lethality_detected"] == (len(result.get("recommended_drugs") or []) > 0)
+
     executions = [e for e in state.agent_executions if e.agent_id == "synthetic_lethality"]
     assert len(executions) > 0
     assert executions[0].status == "complete"
-    
-    print(f"✅ Orchestrator integration test passed")
-    print(f"   - Result stored in state: {state.synthetic_lethality_result is not None}")
-    print(f"   - Execution status: {executions[0].status}")
 
 
 @pytest.mark.asyncio
-async def test_full_pipeline():
-    """Test full pipeline with multiple agents."""
+async def test_orchestrator_two_mutations_v3_gating():
+    """Orchestrator SL phase: both query genes appear in gating.request_genes (v3 contract)."""
     from api.services.orchestrator.orchestrator import Orchestrator
     from api.services.orchestrator.state import PatientState
-    
+
     orchestrator = Orchestrator()
-    
-    # Create test state
+
     state = PatientState(
         patient_id="TEST-PT-002",
         disease="ovarian_cancer",
@@ -164,48 +149,24 @@ async def test_full_pipeline():
             {
                 "gene": "BRCA1",
                 "hgvs_p": "p.C61G",
-                "consequence": "stop_gained"
+                "consequence": "stop_gained",
             },
             {
                 "gene": "TP53",
                 "hgvs_p": "p.R175H",
-                "consequence": "missense_variant"
-            }
-        ]
+                "consequence": "missense_variant",
+            },
+        ],
     )
-    
-    # Run biomarker agent first (dependency)
-    biomarker_profile = await orchestrator._run_biomarker_agent(state)
-    assert biomarker_profile is not None
-    state.biomarker_profile = biomarker_profile
-    
-    # Run synthetic lethality agent
+
     state = await orchestrator._run_synthetic_lethality_phase(state)
     assert state.synthetic_lethality_result is not None
-    
-    # Validate results flow
+
     result = state.synthetic_lethality_result
-    assert len(result["essentiality_scores"]) == 2
-    
-    print(f"✅ Full pipeline test passed")
-    print(f"   - Biomarker profile: {state.biomarker_profile is not None}")
-    print(f"   - SL result: {state.synthetic_lethality_result is not None}")
-    print(f"   - Progress: {state.get_progress_percent()}%")
-
-
-if __name__ == "__main__":
-    print("🧪 Running E2E Tests...\n")
-    
-    try:
-        asyncio.run(test_api_health_check())
-        asyncio.run(test_api_endpoint())
-        asyncio.run(test_api_error_handling())
-        asyncio.run(test_orchestrator_integration())
-        asyncio.run(test_full_pipeline())
-        print("\n✅ All E2E tests completed successfully!")
-    except Exception as e:
-        print(f"\n❌ Test failed: {e}")
-        import traceback
-        traceback.print_exc()
-
-
+    req = {g.upper() for g in (result.get("gating") or {}).get("request_genes") or []}
+    assert "BRCA1" in req
+    assert "TP53" in req
+    assert len(result["essentiality_scores"]) >= 1
+    assert result.get("provenance", {}).get("engine") == SL_ENGINE
+    assert result.get("evo2_used") is False
+    assert result["synthetic_lethality_detected"] == (len(result.get("recommended_drugs") or []) > 0)

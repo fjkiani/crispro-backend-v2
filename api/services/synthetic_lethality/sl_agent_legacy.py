@@ -202,7 +202,8 @@ class SyntheticLethalityAgent:
                 broken_pathways=broken_pathways,
                 essential_pathways=essential_pathways,
                 recommended_drugs=recommended_drugs,
-                audience=getattr(options, "explanation_audience", "clinician")
+                audience=getattr(options, "explanation_audience", "clinician"),
+                provider=getattr(options, "explanation_provider", "gemini"),
             )
         
         # Build result

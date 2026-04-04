@@ -9,6 +9,10 @@ Public API is unchanged from v2.
 """
 # v3_adapter provides SyntheticLethalityAgent and HeuristicController
 # as drop-in replacements. All downstream importers are unaffected.
+from .v3.data.depmap_loader import (
+    DepMapDataUnavailableError,
+    collect_depmap_cache_status,
+)
 from .v3_adapter import SyntheticLethalityAgent, HeuristicController
 from .models import (
     SyntheticLethalityRequest,
@@ -24,6 +28,8 @@ from .models import (
 )
 
 __all__ = [
+    "DepMapDataUnavailableError",
+    "collect_depmap_cache_status",
     "SyntheticLethalityAgent",
     "HeuristicController",
     "SyntheticLethalityRequest",
