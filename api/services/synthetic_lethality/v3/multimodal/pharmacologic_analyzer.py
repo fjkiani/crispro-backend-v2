@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -48,6 +48,8 @@ _DRUG_TO_AXIS: Dict[str, str] = {
     "vx-970": "atr_wee1",
     "vx970": "atr_wee1",
     "berzosertib": "atr_wee1",
+    "azd6738": "atr_wee1",
+    "azd-6738": "atr_wee1",
     "elimusertib": "atr_wee1",
     "adavosertib": "atr_wee1",
     "azd1775": "atr_wee1",
@@ -73,6 +75,45 @@ _MSI_COLS = ("msi_status", "microsatellite_instability_status", "mss_msi")
 _MMR_COLS = ("mmr_status", "mlh1_methylated", "mmr_deficient")
 
 MIN_N_PER_GROUP = 5   # minimum cell lines per group for any test
+
+
+def _gdsc_match_index_key(x) -> str:
+    """
+    Normalize GDSC row index keys for overlap with mutant/wt ID lists.
+
+    - DepMap ``ACH-*`` IDs: uppercase, preserve hyphenated form.
+    - Numeric COSMIC-style IDs: stable string of int (no ``.0``).
+    """
+    if x is None:
+        return ""
+    try:
+        if pd.isna(x):
+            return ""
+    except (TypeError, ValueError):
+        pass
+    if isinstance(x, str):
+        s = x.strip()
+        if not s or s.lower() == "nan":
+            return ""
+        ul = s.upper()
+        if ul.startswith("ACH-"):
+            return ul
+        try:
+            fv = float(s)
+            if np.isfinite(fv) and fv == int(fv):
+                return str(int(fv))
+        except ValueError:
+            pass
+        return s
+    if isinstance(x, (int, np.integer)):
+        return str(int(x))
+    if isinstance(x, float):
+        if not np.isfinite(x):
+            return ""
+        if x == int(x):
+            return str(int(x))
+        return str(x)
+    return str(x).strip()
 
 
 @dataclass
@@ -301,6 +342,71 @@ def _analyze_prism(
     return results
 
 
+def _pick_gdsc_cell_id_col(columns) -> Optional[str]:
+    """Prefer DepMap ``model_id`` (post COSMIC join) over CCLE / name columns."""
+    by_lower = {str(c).lower(): c for c in columns}
+    for pref in ("model_id", "cell_line_name", "ccle_name"):
+        if pref in by_lower:
+            return by_lower[pref]
+    return None
+
+
+def _pick_gdsc_response_col(columns) -> Optional[str]:
+    """Prefer LN_IC50, then Z_SCORE, then AUC (case-insensitive)."""
+    by_lower = {str(c).lower(): c for c in columns}
+    for pref in ("ln_ic50", "z_score", "auc"):
+        if pref in by_lower:
+            return by_lower[pref]
+    for c in columns:
+        cl = str(c).lower()
+        if "ln_ic50" in cl or cl.replace(" ", "") == "lnic50":
+            return c
+        if "z_score" in cl or "z score" in cl:
+            return c
+        if cl == "auc" or cl.endswith("_auc"):
+            return c
+    return None
+
+
+def _sample_info_cosmic_col(sample_info: Optional[pd.DataFrame]) -> Optional[str]:
+    if sample_info is None or sample_info.empty:
+        return None
+    return next(
+        (
+            c
+            for c in sample_info.columns
+            if "cosmic" in c.lower() or "sanger" in c.lower()
+        ),
+        None,
+    )
+
+
+def _gdsc_cosmic_id_col(gdsc_df: pd.DataFrame) -> Optional[str]:
+    return next(
+        (c for c in gdsc_df.columns if "cosmic" in str(c).lower()),
+        None,
+    )
+
+
+def _depmap_ids_to_cosmic_ints(
+    depmap_ids: List[str],
+    sample_info: pd.DataFrame,
+    cosmic_col: str,
+) -> List[int]:
+    si = sample_info
+    try:
+        sub = si.loc[si.index.isin(depmap_ids), cosmic_col]
+    except Exception:
+        return []
+    out: List[int] = []
+    for v in sub.dropna():
+        try:
+            out.append(int(float(v)))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def _analyze_gdsc(
     gene: str,
     mutant_ids: List[str],
@@ -315,21 +421,61 @@ def _analyze_gdsc(
     drug_name_col = next(
         (c for c in gdsc_df.columns if c.lower() in ("drug_name", "compound", "drug")), None
     )
-    cell_id_col = next(
-        (c for c in gdsc_df.columns if c.lower() in ("cell_line_name", "model_id", "ccle_name")), None
-    )
-    response_col = next(
-        (c for c in gdsc_df.columns if c.lower() in ("ln_ic50", "auc", "z_score")), None
-    )
-    if not all([drug_name_col, cell_id_col, response_col]):
-        logger.warning("GDSC DataFrame missing required columns; skipping GDSC analysis")
+    response_col = _pick_gdsc_response_col(gdsc_df.columns)
+    if not drug_name_col or not response_col:
+        logger.warning("GDSC DataFrame missing drug or response column; skipping GDSC analysis")
         return results
 
-    all_gdsc_ids = set(gdsc_df[cell_id_col].dropna().tolist())
-    mut_in_gdsc = [m for m in mutant_ids if m in all_gdsc_ids]
-    wt_in_gdsc  = [w for w in wt_ids      if w in all_gdsc_ids]
+    model_id_col = _pick_gdsc_cell_id_col(gdsc_df.columns)
+    cosmic_gdsc_col = _gdsc_cosmic_id_col(gdsc_df)
+    si_cosmic = _sample_info_cosmic_col(sample_info)
 
-    if len(mut_in_gdsc) < MIN_N_PER_GROUP or len(wt_in_gdsc) < MIN_N_PER_GROUP:
+    mut_norm = [_gdsc_match_index_key(m) for m in mutant_ids]
+    mut_norm = [m for m in mut_norm if m]
+    wt_norm = [_gdsc_match_index_key(w) for w in wt_ids]
+    wt_norm = [w for w in wt_norm if w]
+
+    use_model_id = bool(model_id_col and "model_id" in str(model_id_col).lower())
+    mut_in_gdsc: List[str] = []
+    wt_in_gdsc: List[str] = []
+    cell_id_col: Optional[str] = None
+
+    if use_model_id and model_id_col:
+        cell_id_col = model_id_col
+        all_gdsc_ids = {
+            k
+            for k in (
+                _gdsc_match_index_key(v) for v in gdsc_df[cell_id_col].dropna()
+            )
+            if k
+        }
+        mut_in_gdsc = [m for m in mut_norm if m in all_gdsc_ids]
+        wt_in_gdsc = [w for w in wt_norm if w in all_gdsc_ids]
+
+    if (
+        (len(mut_in_gdsc) < MIN_N_PER_GROUP or len(wt_in_gdsc) < MIN_N_PER_GROUP)
+        and cosmic_gdsc_col
+        and sample_info is not None
+        and si_cosmic
+    ):
+        mut_cosmic = _depmap_ids_to_cosmic_ints(mutant_ids, sample_info, si_cosmic)
+        wt_cosmic = _depmap_ids_to_cosmic_ints(wt_ids, sample_info, si_cosmic)
+        cosmic_in_gdsc = (
+            pd.to_numeric(gdsc_df[cosmic_gdsc_col], errors="coerce").dropna().astype(int)
+        )
+        cosmic_set = {str(int(c)) for c in cosmic_in_gdsc.tolist()}
+        mut_in_gdsc = [str(c) for c in mut_cosmic if str(c) in cosmic_set]
+        wt_in_gdsc = [str(c) for c in wt_cosmic if str(c) in cosmic_set]
+        cell_id_col = cosmic_gdsc_col
+
+    if not cell_id_col or len(mut_in_gdsc) < MIN_N_PER_GROUP or len(wt_in_gdsc) < MIN_N_PER_GROUP:
+        logger.info(
+            "GDSC: insufficient overlap for gene=%s (mut=%d, wt=%d, cell_id=%s)",
+            gene,
+            len(mut_in_gdsc),
+            len(wt_in_gdsc),
+            cell_id_col,
+        )
         return results
 
     for drug_name, group in gdsc_df.groupby(drug_name_col):
@@ -339,9 +485,14 @@ def _analyze_gdsc(
         if target_axes and axis not in target_axes:
             continue
 
-        sub = group.set_index(cell_id_col)[response_col].dropna()
-        mut_vals = sub.reindex(mut_in_gdsc).dropna().values
-        wt_vals  = sub.reindex(wt_in_gdsc).dropna().values
+        g = group.dropna(subset=[cell_id_col]).drop_duplicates(
+            subset=[cell_id_col], keep="first"
+        )
+        sub = g.set_index(cell_id_col)[response_col].dropna()
+        sub.index = sub.index.map(_gdsc_match_index_key)
+        sub = sub[sub.index != ""]
+        mut_vals = sub.reindex(mut_in_gdsc).dropna().values.astype(float)
+        wt_vals = sub.reindex(wt_in_gdsc).dropna().values.astype(float)
 
         if len(mut_vals) < MIN_N_PER_GROUP or len(wt_vals) < MIN_N_PER_GROUP:
             continue
@@ -377,9 +528,13 @@ def _match_drug_to_axis(drug_name_lower: str) -> Optional[str]:
 def aggregate_by_axis(
     results: List[StratifiedDrugResult],
     stratifier: str = "MBD4_LOF_vs_WT",
+    dataset_predicate: Optional[Callable[[StratifiedDrugResult], bool]] = None,
 ) -> Dict[str, ModalityEvidence]:
     """
     Collapse individual drug results into one ModalityEvidence per axis/dataset.
+
+    When ``dataset_predicate`` is set, only results matching it are grouped (e.g.
+    PRISM-only vs GDSC-only) so PRISM and GDSC do not overwrite each other.
 
     Returns dict: axis_name → ModalityEvidence for the pharmacologic modality.
     """
@@ -388,10 +543,14 @@ def aggregate_by_axis(
     for r in results:
         if r.stratifier != stratifier:
             continue
+        if dataset_predicate is not None and not dataset_predicate(r):
+            continue
         by_axis.setdefault(r.axis, []).append(r)
 
     aggregated: Dict[str, ModalityEvidence] = {}
     for axis, drug_results in by_axis.items():
+        if not drug_results:
+            continue
         # Summarise: use most significant result per axis
         sig_results = [r for r in drug_results if r.is_significant]
         best = min(drug_results, key=lambda r: r.p_value)
@@ -425,10 +584,9 @@ def aggregate_by_axis(
                 f"d={r.effect_size:.2f}, p={r.p_value:.3f}"
             )
 
+        ds0 = drug_results[0].dataset or ""
         modality = (
-            Modality.PRISM_PHARMACOLOGIC
-            if "PRISM" in (drug_results[0].dataset if drug_results else "")
-            else Modality.GDSC_PHARMACOLOGIC
+            Modality.PRISM_PHARMACOLOGIC if "PRISM" in ds0 else Modality.GDSC_PHARMACOLOGIC
         )
 
         aggregated[axis] = ModalityEvidence(

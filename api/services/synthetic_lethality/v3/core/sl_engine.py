@@ -139,6 +139,36 @@ class SLEngine:
             note,
         )
 
+    def _input_context_and_empty_partners(
+        self,
+        query: SLQueryInput,
+        mutant_ids: List[str],
+        wt_ids: List[str],
+        mut_dep: pd.DataFrame,
+        wt_dep: pd.DataFrame,
+        scope: AnalysisScope,
+        note: str,
+        warnings: List[str],
+    ) -> Tuple[InputContext, List[SLPartner], str]:
+        mut_freq = (
+            round(len(mutant_ids) / (len(mutant_ids) + len(wt_ids)), 3)
+            if (mutant_ids or wt_ids)
+            else None
+        )
+        ctx = InputContext(
+            query_gene=query.gene,
+            mutation_type=query.mutation_type,
+            cancer_type=query.cancer_type,
+            scope=scope,
+            n_total_lines=len(mut_dep) + len(wt_dep),
+            n_mut_lines=len(mut_dep),
+            n_wt_lines=len(wt_dep),
+            depmap_release=self.release,
+            mutation_frequency_depmap=mut_freq,
+            notes=note or None,
+        )
+        return ctx, [], "\n".join(warnings)
+
     # ── Statistical tests ──────────────────────────────────────────────────
 
     @staticmethod
@@ -229,9 +259,13 @@ class SLEngine:
             warnings.append(note)
 
         if len(mut_dep) < MIN_GROUP_SIZE:
-            raise ValueError(
-                f"Not enough mutant lines ({len(mut_dep)}) even in pan-cancer mode. "
-                "Consider relaxing mutation_type or checking gene name."
+            warnings.append(
+                f"Insufficient mutant DepMap lines ({len(mut_dep)}) for cohort SL statistics "
+                f"(minimum {MIN_GROUP_SIZE}). Core SL partners omitted; multimodal evidence "
+                "matrix still computed."
+            )
+            return self._input_context_and_empty_partners(
+                query, mutant_ids, wt_ids, mut_dep, wt_dep, scope, note, warnings
             )
 
         # Candidate genes: columns present in CRISPR, not the query gene itself
@@ -250,7 +284,13 @@ class SLEngine:
                 raw_results.append(res)
 
         if not raw_results:
-            raise ValueError("No candidate genes passed minimum group-size threshold.")
+            warnings.append(
+                "No candidate genes passed minimum group-size threshold after statistical tests. "
+                "Core SL partners omitted; multimodal evidence matrix still computed."
+            )
+            return self._input_context_and_empty_partners(
+                query, mutant_ids, wt_ids, mut_dep, wt_dep, scope, note, warnings
+            )
 
         # Multiple testing correction (BH)
         p_vals = [r["p_value"] for r in raw_results]

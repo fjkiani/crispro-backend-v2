@@ -37,6 +37,23 @@ _RS_SENSITIVE_AXES = {CandidateAxis.ATR_WEE1, CandidateAxis.PKMYT1}
 
 logger = logging.getLogger(__name__)
 
+# KEEP IN SYNC: synthetic_lethality/v3_contract/constants.py → MATRIX_POSITIVE_TIERS
+# (sl_agent package root cannot import v3_contract; duplicate frozen here.)
+_MATRIX_BRIDGE_POSITIVE_TIERS = frozenset(
+    {
+        "Validated SL therapeutic lever",
+        "Strong candidate dependency axis",
+        "Mechanistic candidate only",
+    }
+)
+
+_BRIDGE_DRUG_GATE_EXPLAINER = (
+    "Drug bridge: `recommended_drugs` is gated by "
+    "`synthetic_lethality.v3_contract.matrix.tier_allows_drug_recommendation` "
+    "(tier must be in `v3_contract.constants.MATRIX_POSITIVE_TIERS`). "
+    "Mechanistic plausibility in `mechanism` or prose summaries is not sufficient."
+)
+
 # ── Evidence-level scoring ────────────────────────────────────────────────────
 
 # Weight map: how much does each modality contribute to the overall score?
@@ -79,14 +96,15 @@ def _assign_evidence_level(score: float, n_positive: int) -> str:
         return "Negative"
 
 
-def _assign_recommendation_tier(
+def _assign_recommendation_tier_meta(
     row: EvidenceRow,
     score: float,
     n_positive: int,
     rs_score: Optional[RSScore] = None,
-) -> str:
+) -> Tuple[str, str, str]:
     """
     Apply the 4-tier recommendation logic from the spec guardrails.
+    Returns (tier, rule_id, detail) for wire consistency with interpretation + drug bridge.
 
     RS modulation is applied AFTER the base logic for ATR/WEE1 and PKMYT1 only.
     Constraints:
@@ -97,12 +115,10 @@ def _assign_recommendation_tier(
     """
     cells = row.cells()
 
-    # CRISPR status
-    crispr_pos  = cells["crispr"].status == ModalityStatus.POSITIVE
-    crispr_neg  = cells["crispr"].status == ModalityStatus.NEGATIVE
+    crispr_pos = cells["crispr"].status == ModalityStatus.POSITIVE
+    crispr_neg = cells["crispr"].status == ModalityStatus.NEGATIVE
     crispr_miss = cells["crispr"].status == ModalityStatus.MISSING
 
-    # Pharmacologic status
     pharma_pos = (
         cells["prism"].status == ModalityStatus.POSITIVE
         or cells["gdsc"].status == ModalityStatus.POSITIVE
@@ -112,48 +128,63 @@ def _assign_recommendation_tier(
         and cells["gdsc"].status == ModalityStatus.MISSING
     )
 
-    # Clinical/in-vivo strong signal
     strong_clinical = (
         cells["clinical"].status == ModalityStatus.POSITIVE
         or cells["in_vivo"].status == ModalityStatus.POSITIVE
     )
 
-    # ── Base tier logic (UNCHANGED from v4.0.0) ───────────────────────────────
+    def _status_snapshot() -> str:
+        parts = []
+        for k in ("crispr", "prism", "gdsc", "expression", "in_vitro", "clinical", "in_vivo"):
+            c = cells[k]
+            parts.append(f"{k}={c.status.value}")
+        return ", ".join(parts)
 
-    # "Validated SL therapeutic lever" — multiple modalities, including clinical/in-vivo
+    detail_prefix = (
+        f"n_positive_modalities={n_positive} (only ModalityStatus.POSITIVE counts; "
+        f"MISSING/MIXED/NEGATIVE do not). weighted_modality_score={score:.2f}. "
+        f"{_status_snapshot()}."
+    )
+
     if strong_clinical and n_positive >= 3:
-        return "Validated SL therapeutic lever"
+        return (
+            "Validated SL therapeutic lever",
+            "base_validated_strong_clinical_n_pos_ge_3",
+            f"{detail_prefix} Branch: strong_clinical and n_positive≥3.",
+        )
 
-    # "Strong candidate dependency axis" — CRISPR + pharma + mechanism (no clinical req'd)
     if (crispr_pos or pharma_pos) and n_positive >= 2 and not crispr_neg:
-        return "Strong candidate dependency axis"
+        return (
+            "Strong candidate dependency axis",
+            "base_strong_crispr_or_pharma_multi_positive",
+            f"{detail_prefix} Branch: (crispr_pos or pharma_pos) and n_positive≥2 and not crispr_neg.",
+        )
 
-    # Pharmacologic only (CRISPR neg/missing but pharma positive + mechanism)
     if pharma_pos and (crispr_neg or crispr_miss) and cells["expression"].status in (
-        ModalityStatus.POSITIVE, ModalityStatus.MIXED
+        ModalityStatus.POSITIVE,
+        ModalityStatus.MIXED,
     ):
         base_tier = "Mechanistic candidate only"
+        rule_id = "base_mechanistic_pharma_pos_with_expression_crispr_neg_or_miss"
     elif (
         cells["expression"].status == ModalityStatus.POSITIVE
         and not pharma_pos
         and not crispr_pos
     ):
-        # Expression / pathway only
         base_tier = "Mechanistic candidate only"
+        rule_id = "base_mechanistic_expression_only_no_crispr_pharma_pos"
     elif crispr_neg and pharma_miss:
-        # Guardrail: CRISPR negative BUT we haven't checked pharma — can't call "negative"
-        base_tier = "Mechanistic candidate only"  # NOT "not supported" — pharma unexamined
+        base_tier = "Mechanistic candidate only"
+        rule_id = "base_guardrail_crispr_negative_pharma_unexamined"
     elif n_positive == 0 and score <= 0:
         base_tier = "Not supported / negative"
+        rule_id = "base_zero_positive_modalities_and_non_positive_weighted_score"
     else:
         base_tier = "Mechanistic candidate only"
+        rule_id = "base_fallback_mechanistic_candidate_else_branch"
 
-    # ── RS modulation (ADDITIVE — runs AFTER base logic) ─────────────────────
-    # Applies ONLY to ATR/WEE1 and PKMYT1 axes.
-    # Promotes Mechanistic → Strong only when:
-    #   (a) RS level is "high"
-    #   (b) CRISPR or pharma evidence already exists (RS is co-factor, not standalone)
-    #   (c) Base tier was Mechanistic (never promotes from lower tiers or overrides Validated)
+    base_detail = f"{detail_prefix} Applied rule_id={rule_id} → base_tier={base_tier}."
+
     if (
         rs_score is not None
         and row.axis in _RS_SENSITIVE_AXES
@@ -161,13 +192,41 @@ def _assign_recommendation_tier(
     ):
         has_independent_evidence = crispr_pos or pharma_pos
         if rs_is_high(rs_score) and has_independent_evidence:
-            # High RS + independent evidence → promote to Strong
-            return "Strong candidate dependency axis"
-        # rs_moderate: no tier change (noted in interpretation only)
-        # rs_low: no tier change
-        # rs_high but no independent evidence: no tier change (RS alone is insufficient)
+            return (
+                "Strong candidate dependency axis",
+                "rs_high_promote_mechanistic_to_strong_atr_pkmyt",
+                base_detail
+                + " RS modulation: high replication stress + independent crispr/pharma evidence → promote to Strong.",
+            )
+        base_detail += (
+            f" RS modulation (ATR_WEE1/PKMYT1): no promotion — "
+            f"rs_high={rs_is_high(rs_score)}, has_independent_crispr_or_pharma={has_independent_evidence}."
+        )
 
-    return base_tier
+    return (base_tier, rule_id, base_detail)
+
+
+def _assign_recommendation_tier(
+    row: EvidenceRow,
+    score: float,
+    n_positive: int,
+    rs_score: Optional[RSScore] = None,
+) -> str:
+    return _assign_recommendation_tier_meta(row, score, n_positive, rs_score)[0]
+
+
+def _mechanistic_hypothesis_note(row: EvidenceRow) -> str:
+    parts = [
+        "Differentiation: `mechanism` and narrative `summary` fields describe biology or literature; "
+        "they do not imply ModalityStatus.POSITIVE unless the corresponding modality cell is `positive`."
+    ]
+    iv = row.in_vitro
+    if iv.summary and iv.status == ModalityStatus.MISSING:
+        parts.append(
+            "`in_vitro.summary` may read as mechanistically plausible while status is `missing` — "
+            "it does not increment n_positive_modalities."
+        )
+    return " ".join(parts)
 
 
 def _crispr_pharma_agreement(row: EvidenceRow) -> str:
@@ -214,9 +273,20 @@ def fuse_matrix(
     for row in matrix.rows:
         score = _weighted_score(row)
         n_pos = len(row.positive_modalities())
+        tier, rule_id, rule_detail = _assign_recommendation_tier_meta(
+            row, score, n_pos, rs_score
+        )
 
         row.overall_evidence_level = _assign_evidence_level(score, n_pos)
-        row.recommendation_tier = _assign_recommendation_tier(row, score, n_pos, rs_score)
+        row.recommendation_tier = tier
+        row.tier_fusion_rule_id = rule_id
+        row.tier_fusion_rule_detail = rule_detail
+        row.bridge_recommended_drugs_policy = (
+            "eligible_matrix_positive_tier"
+            if tier in _MATRIX_BRIDGE_POSITIVE_TIERS
+            else "excluded_negative_tier"
+        )
+        row.mechanistic_hypothesis_note = _mechanistic_hypothesis_note(row)
         row.crispr_pharmacologic_agreement = _crispr_pharma_agreement(row)
         row.interpretation = _build_interpretation(row, rs_score)
 
@@ -226,7 +296,7 @@ def fuse_matrix(
 def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) -> str:
     """
     Generate an interpretation statement for one axis.
-    Follows the exact doc templates from Section D of the spec.
+    Tier-first for `Not supported / negative` so copy never contradicts fuse + drug bridge.
     """
     cells = row.cells()
     crispr_cell = cells["crispr"]
@@ -241,17 +311,51 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
         and cells["gdsc"].status == ModalityStatus.MISSING
     )
     tier = row.recommendation_tier or "Unknown"
+    detail = (row.tier_fusion_rule_detail or "").strip()
+    rule_id = row.tier_fusion_rule_id or ""
+    fuse_tail = f" Fuse: rule_id=`{rule_id}`. {detail}" if detail or rule_id else ""
+    bridge_tail = f" {_BRIDGE_DRUG_GATE_EXPLAINER}"
 
-    # Spec Section D — Case 1: CRISPR neg AND pharma flat/missing
-    if crispr_neg and not pharma_pos and tier == "Not supported / negative":
+    rs_atr_note = ""
+    if rs_score is not None and row.axis in _RS_SENSITIVE_AXES:
+        rs_atr_note = (
+            " ATR/WEE1 tier is not upgraded by replication stress alone: promotion requires "
+            "base tier Mechanistic + high RS + at least one POSITIVE CRISPR or PRISM/GDSC modality."
+        )
+
+    # ── Negative tier first (no “cannot classify” / no contradiction with mechanism text)
+    if tier == "Not supported / negative":
+        if crispr_cell.status == ModalityStatus.MISSING and pharma_missing:
+            return (
+                f"{row.axis_label}: `Not supported / negative` — no modality has POSITIVE status "
+                f"and weighted modality score ≤ 0 (see `tier_fusion_rule_detail`). "
+                f"Checkpoint / TP53-context narrative in `mechanism` or summaries is mechanistic "
+                f"hypothesis only, not a positive modality.{rs_atr_note}{fuse_tail}{bridge_tail}"
+            )
+        if crispr_cell.status == ModalityStatus.MISSING and not pharma_missing and not pharma_pos:
+            prs, gds = cells["prism"].status.value, cells["gdsc"].status.value
+            return (
+                f"{row.axis_label}: `Not supported / negative` — CRISPR unexamined (`missing`) and "
+                f"pharmacologic modalities were examined without a sensitizing POSITIVE "
+                f"(PRISM={prs}, GDSC={gds}), so n_positive_modalities=0 with non-positive score. "
+                f"Prose that reads ‘plausible’ is not equivalent to recommendable.{rs_atr_note}"
+                f"{fuse_tail}{bridge_tail}"
+            )
+        if crispr_neg and not pharma_pos:
+            dep_msg = (
+                f"flat (Δdep={crispr_cell.delta_dep:+.2f})"
+                if crispr_cell.delta_dep is not None
+                else "negative"
+            )
+            return (
+                f"{row.axis_label}: `Not supported / negative`. CRISPR dependency is {dep_msg}; "
+                f"pharmacologic screens show no consistent POSITIVE sensitization. "
+                f"This axis is not in `recommended_drugs` because the tier is outside "
+                f"MATRIX_POSITIVE_TIERS.{rs_atr_note}{fuse_tail}{bridge_tail}"
+            )
         return (
-            f"No robust SL signal detected for {row.axis_label}. CRISPR dependency is "
-            f"flat (Δdep={crispr_cell.delta_dep:+.2f} "
-            if crispr_cell.delta_dep is not None
-            else f"No robust SL signal detected for {row.axis_label}. CRISPR dependency is "
-            f"negative" +
-            " and pharmacologic screens show no consistent sensitivity shift. "
-            "This axis is currently unsupported in MBD4 LOF context beyond cytidine analogs."
+            f"{row.axis_label}: `Not supported / negative`. {detail or 'See tier_fusion fields.'}"
+            f"{rs_atr_note}{bridge_tail}"
         )
 
     # Spec Section D — Case 2: CRISPR neg BUT pharma positive
@@ -264,12 +368,12 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
             "'Mechanistic candidate only' — not a full SL axis without functional validation."
         )
 
-    # CRISPR missing, pharma also not run
+    # CRISPR missing, pharma also not run — tier is not negative (e.g. expression-only mechanistic)
     if crispr_cell.status == ModalityStatus.MISSING and pharma_missing:
         return (
-            f"No CRISPR or pharmacologic data available for {row.axis_label}. "
-            "Mechanistic rationale exists but no quantitative evidence. "
-            "Cannot classify based on current data."
+            f"No CRISPR or pharmacologic screen data for {row.axis_label}. "
+            f"`recommendation_tier` is `{tier}` from other modalities (see fuse detail). "
+            f"Mechanistic text remains hypothesis until quantitative modalities are positive.{fuse_tail}"
         )
 
     # CRISPR neg, pharma not examined (guardrail)
@@ -281,7 +385,6 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
             "pending pharmacologic interrogation."
         )
 
-    # Validated / strong
     if tier == "Validated SL therapeutic lever":
         return (
             f"{row.axis_label}: Validated across multiple modalities including clinical "
@@ -296,12 +399,11 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
             "Warrants experimental prioritization."
         )
 
-    # Generic
     n_pos = len(row.positive_modalities())
     return (
         f"{row.axis_label}: {n_pos} positive modalities detected. "
         f"Overall evidence: {row.overall_evidence_level}. "
-        f"Tier: {row.recommendation_tier}."
+        f"Tier: {row.recommendation_tier}.{fuse_tail}"
     )
 
 

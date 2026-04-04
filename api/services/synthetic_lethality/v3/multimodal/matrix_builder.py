@@ -46,10 +46,12 @@ _AXIS_META: Dict[CandidateAxis, Dict] = {
     CandidateAxis.PARP_INHIBITORS: {
         "label": "PARP Inhibitors (olaparib, niraparib, talazoparib, rucaparib)",
         "mechanism": (
-            "BER strand-break accumulation → compensatory PARP1 upregulation. "
-            "RNF144A–PARP1 axis: low RNF144A → elevated PARP1 → trapping substrate. "
-            "Theoretical SSB → DSB conversion under PARP trapping. "
-            "Context-dependent: only in MBD4-LOF tumors with high PARP1 / low RNF144A."
+            "Pan-cancer screens and expression–sensitivity correlates link PARP pathway "
+            "activity or PARP1 levels to drug response in HRD/DDR contexts; those signals "
+            "are not MBD4-specific. Separately, some preclinical work discusses BER load "
+            "or RNF144A–PARP1 routing as a hypothetical sensitization narrative in "
+            "MBD4-deficient models — a distinct layer, not interchangeable with "
+            "pan-tumor PARP1 biomarker claims."
         ),
     },
     CandidateAxis.ATR_WEE1: {
@@ -172,8 +174,11 @@ def build_evidence_matrix(
         warnings.append("CRISPR analysis not provided; CRISPR cells are all MISSING.")
 
     # ── Step 3: Fill pharmacologic cells ─────────────────────────────────────
+    strat_ran = bool(
+        query.include_pharmacologic_stratification and mutant_ids and wt_ids
+    )
     pharma_results = []
-    if query.include_pharmacologic_stratification and mutant_ids and wt_ids:
+    if strat_ran:
         target_axes_str = [row.axis.value for row in rows]
         try:
             pharma_results = analyze_drug_screen(
@@ -191,18 +196,42 @@ def build_evidence_matrix(
             logger.warning("Pharmacologic analysis failed: %s", e)
             warnings.append(f"Pharmacologic analysis error: {e}")
 
-    prism_by_axis = aggregate_by_axis(pharma_results, stratifier="MBD4_LOF_vs_WT")
-    gdsc_by_axis: Dict[str, ModalityEvidence] = {}  # separate GDSC pass if needed
+    prism_by_axis = aggregate_by_axis(
+        pharma_results,
+        stratifier="MBD4_LOF_vs_WT",
+        dataset_predicate=lambda r: bool(r.dataset and "PRISM" in r.dataset),
+    )
+    gdsc_by_axis = aggregate_by_axis(
+        pharma_results,
+        stratifier="MBD4_LOF_vs_WT",
+        dataset_predicate=lambda r: bool(r.dataset and "GDSC" in r.dataset),
+    )
+
+    _gdsc_loaded = gdsc_df is not None and (
+        not hasattr(gdsc_df, "empty") or not gdsc_df.empty
+    )
+    _prism_loaded = prism_df is not None and (
+        not hasattr(prism_df, "empty") or not prism_df.empty
+    )
 
     for row in rows:
         axis_key = row.axis.value
         if axis_key in prism_by_axis:
             row.prism = prism_by_axis[axis_key]
-        elif prism_df is None:
+        elif not _prism_loaded:
             row.prism = ModalityEvidence(
                 modality=Modality.PRISM_PHARMACOLOGIC,
                 status=ModalityStatus.MISSING,
                 summary="PRISM data not loaded (data not available in this deployment).",
+            )
+        elif not strat_ran:
+            row.prism = ModalityEvidence(
+                modality=Modality.PRISM_PHARMACOLOGIC,
+                status=ModalityStatus.MIXED,
+                summary=(
+                    "PRISM is available but MBD4-LOF vs WT pharmacologic stratification "
+                    "was not executed (missing mutant/WT cohort assignment or stratification disabled)."
+                ),
             )
         else:
             row.prism = ModalityEvidence(
@@ -213,11 +242,26 @@ def build_evidence_matrix(
 
         if axis_key in gdsc_by_axis:
             row.gdsc = gdsc_by_axis[axis_key]
-        else:
+        elif not _gdsc_loaded:
             row.gdsc = ModalityEvidence(
                 modality=Modality.GDSC_PHARMACOLOGIC,
                 status=ModalityStatus.MISSING,
-                summary="GDSC not loaded (optional enrichment — see orchestrator.py).",
+                summary="GDSC data not loaded (data not available in this deployment).",
+            )
+        elif not strat_ran:
+            row.gdsc = ModalityEvidence(
+                modality=Modality.GDSC_PHARMACOLOGIC,
+                status=ModalityStatus.MIXED,
+                summary=(
+                    "GDSC is available but MBD4-LOF vs WT pharmacologic stratification "
+                    "was not executed (missing mutant/WT cohort assignment or stratification disabled)."
+                ),
+            )
+        else:
+            row.gdsc = ModalityEvidence(
+                modality=Modality.GDSC_PHARMACOLOGIC,
+                status=ModalityStatus.NEGATIVE,
+                summary=f"No significant GDSC signal for {row.axis_label} in MBD4-LOF vs WT.",
             )
 
     # ── Step 4: Fill literature receipts ─────────────────────────────────────

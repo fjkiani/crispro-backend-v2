@@ -195,7 +195,7 @@
   "calculation_time_ms": 21568,
   "evo2_used": false,
   "provenance": {
-    "engine": "sl_agent_v4.3.1_sprint4s",
+    "engine": "sl_v3_five_layer_matrix_bridge:v4.3.1",
     "ruo": true,
     "disclaimer": "Research use only. Not validated for clinical decision-making.",
     "status": "success"

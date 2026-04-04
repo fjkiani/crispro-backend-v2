@@ -113,3 +113,80 @@ def test_parse_rs_features_partial_valid():
     obj = _parse_rs_features_for_multimodal({"mbd4_lof": True})
     assert obj is not None
     assert getattr(obj, "mbd4_lof", None) is True
+
+
+def _parp_pair() -> dict:
+    return {
+        "drug_name": "Olaparib",
+        "drug_class": "parp_inhibitor",
+        "external_evidence": {"primary_targets": ["PARP1"], "max_phase": 4},
+    }
+
+
+@pytest.mark.parametrize(
+    "negative_tier",
+    [
+        "Negative",
+        "Not supported negative",
+        "not supported / negative",
+        NEGATIVE_TIER,
+    ],
+)
+def test_negative_matrix_tier_alias_blocks_parp_pair(negative_tier: str):
+    """Hard-fail contract: negative axis (any canonical alias) must not emit mapped PARP drugs."""
+    r_dict = {
+        "sl_partners": [],
+        "gene_drug_pairs": [_parp_pair()],
+        "core_sl_empty": False,
+        "multimodal_fallback_reason": None,
+        "evidence_matrix": {
+            "rows": [
+                {
+                    "axis": "parp_inhibitors",
+                    "axis_label": "PARP",
+                    "mechanism": "PARP trap",
+                    "interpretation": "Not indicated for this context (matrix).",
+                    "recommendation_tier": negative_tier,
+                }
+            ],
+            "combination_vulnerabilities": [],
+        },
+    }
+    req = _minimal_request()
+    res = _translate_to_v2_single(r_dict, req, "TP53", "ovary", 1)
+    assert res.recommended_drugs == [], (
+        f"expected no drugs for tier={negative_tier!r}, got {[d.drug_name for d in res.recommended_drugs]}"
+    )
+    assert res.synthetic_lethality_detected is False
+
+
+def test_negative_parp_axis_combinatorial_override_emits_drug():
+    """Matrix-documented combinatorial positive tier overrides negative single-axis tier."""
+    r_dict = {
+        "sl_partners": [],
+        "gene_drug_pairs": [_parp_pair()],
+        "core_sl_empty": False,
+        "evidence_matrix": {
+            "rows": [
+                {
+                    "axis": "parp_inhibitors",
+                    "axis_label": "PARP",
+                    "mechanism": "PARP",
+                    "interpretation": "Negative alone.",
+                    "recommendation_tier": "Negative",
+                }
+            ],
+            "combination_vulnerabilities": [
+                {
+                    "combined_tier": "Strong candidate dependency axis",
+                    "pathway_b_targets": ["PARP"],
+                    "rationale": "Matrix combo row allows PARP when B-target present.",
+                }
+            ],
+        },
+    }
+    req = _minimal_request()
+    res = _translate_to_v2_single(r_dict, req, "TP53", "ovary", 1)
+    assert len(res.recommended_drugs) == 1
+    assert res.recommended_drugs[0].drug_name == "Olaparib"
+    assert res.recommended_drugs[0].override_reason is not None

@@ -4,11 +4,16 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from .models import SyntheticLethalityResult
+from .v3_contract.wire_finalize import finalize_synthetic_lethality_wire
 
 
 def build_synthetic_lethality_api_dict(result: SyntheticLethalityResult) -> Dict[str, Any]:
     """v2-shaped outer contract with v3 gating, evidence_matrix, and auditable Evo2 state."""
-    gating_out = getattr(result, "gating", None) or {}
+    finalize_synthetic_lethality_wire(result)
+    gating_out = dict(getattr(result, "gating", None) or {})
+    psg = gating_out.get("primary_sl_gene")
+    if psg is not None:
+        gating_out["primaryslgene"] = psg
     prov = result.provenance or {}
     return {
         "patient_id": result.patient_id,

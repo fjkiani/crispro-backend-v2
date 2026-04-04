@@ -586,8 +586,10 @@ async def synthetic_lethality_agent(
     matrix `cancer_type`; `recommended_drugs` and `suggested_therapy` are gated by
     the evidence matrix (negative axes never surface as positive drugs unless
     `override_reason` is set); `synthetic_lethality_detected` matches whether any
-    gated drug remains. On the v3 path, `evo2_used` is false with auditable
-    `provenance.evo2`; root `evidence_matrix` mirrors `provenance.evidence_matrix`.
+    gated drug remains. On the v3 path, `evo2_used` reflects successful patient-variant
+    Evo proxy scoring when allele-complete; `provenance.evo2` always carries
+    `patient_variant_scoring_attempts` when `mutations[]` is non-empty; root
+    `evidence_matrix` mirrors `provenance.evidence_matrix`.
 
     Input (mutations required; disease optional if matrix supplies cancer context):
     {
@@ -676,10 +678,28 @@ async def synthetic_lethality_agent(
 @router.get("/synthetic_lethality/health")
 async def synthetic_lethality_health():
     """Health check for synthetic lethality agent."""
+    import inspect
+
+    from ..services.synthetic_lethality import SyntheticLethalityAgent as _SLAgentPackage
+    from ..services.synthetic_lethality.v3_contract.agent import SyntheticLethalityAgent as _SLAgent
+    from ..services.synthetic_lethality.v3_contract.constants import BRIDGE_ENGINE_ID
+    from ..services.synthetic_lethality.v3_contract.merge import merge_patient_variant_essentiality
+    from ..services.synthetic_lethality.v3_contract.translate import translate_to_v2_single
+    from ..services.synthetic_lethality.v3_contract.wire_finalize import finalize_synthetic_lethality_wire
+
     return {
         "status": "healthy",
         "agent": "SyntheticLethalityAgent",
-        "version": "4.3.1_sprint4s"
+        "version": "4.3.1_sprint4s",
+        "bridge_engine": BRIDGE_ENGINE_ID,
+        "implementation": {
+            "agent_class_file": inspect.getfile(_SLAgent),
+            "agent_same_as_package_export": _SLAgent is _SLAgentPackage,
+            "package_agent_file": inspect.getfile(_SLAgentPackage),
+            "translate_file": inspect.getfile(translate_to_v2_single),
+            "merge_file": inspect.getfile(merge_patient_variant_essentiality),
+            "wire_finalize_file": inspect.getfile(finalize_synthetic_lethality_wire),
+        },
     }
 
 
@@ -710,7 +730,7 @@ async def _write_sl_audit(user: dict, request: dict, result) -> None:
             "suggested_therapy": result.suggested_therapy,
             "evo2_used": result.evo2_used,
             "provenance": result.provenance,
-            "engine_version": "sl_agent_v4.3.1_sprint4s",
+            "engine_version": "sl_v3_five_layer_matrix_bridge:v4.3.1",
             "calculation_time_ms": result.calculation_time_ms,
         })
     except Exception as e:

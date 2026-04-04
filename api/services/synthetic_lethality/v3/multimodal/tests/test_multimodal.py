@@ -130,7 +130,10 @@ def crispr_neg_pharma_missing_row():
     row = EvidenceRow(
         axis=CandidateAxis.PARP_INHIBITORS,
         axis_label="PARP Inhibitors",
-        mechanism="BER stress → PARP1 upregulation",
+        mechanism=(
+            "Pan-cancer screens link PARP pathway / PARP1 to response in HRD/DDR; "
+            "not MBD4-specific. BER/RNF144A–PARP1 narratives are a separate hypothesis."
+        ),
     )
     row.crispr = ModalityEvidence(
         modality=Modality.CRISPR_DEPENDENCY, status=ModalityStatus.NEGATIVE,
@@ -146,7 +149,9 @@ def crispr_neg_pharma_pos_row():
     row = EvidenceRow(
         axis=CandidateAxis.PARP_INHIBITORS,
         axis_label="PARP Inhibitors",
-        mechanism="PARP trapping via BER substrate",
+        mechanism=(
+            "Pan-cancer PARP correlates vs MBD4-specific BER-adjunct hypotheses are distinct."
+        ),
     )
     row.crispr = ModalityEvidence(
         modality=Modality.CRISPR_DEPENDENCY, status=ModalityStatus.NEGATIVE,
@@ -374,7 +379,11 @@ def test_fuse_matrix_updates_tiers(mbd4_query):
     """Full fuse_matrix call on a simple 2-row matrix."""
     rows = [
         EvidenceRow(axis=CandidateAxis.CYTIDINE_ANALOGS, axis_label="Cytidine", mechanism="BER"),
-        EvidenceRow(axis=CandidateAxis.PARP_INHIBITORS,  axis_label="PARP",     mechanism="BER→PARP1"),
+        EvidenceRow(
+            axis=CandidateAxis.PARP_INHIBITORS,
+            axis_label="PARP",
+            mechanism="Pan-cancer PARP1 signal decoupled from MBD4-only mechanism.",
+        ),
     ]
     matrix = EvidenceMatrix(query_gene="MBD4", rows=rows)
     fused = fuse_matrix(matrix)
@@ -489,3 +498,20 @@ def test_guardrails_collected_for_crispr_neg_pharma_missing():
     # PARP CRISPR is MISSING (no sl_partners), pharma is MISSING → guardrail
     # This is softer — only check that guardrails list exists
     assert isinstance(result.guardrails_applied, list)
+
+
+def test_gdsc_prism_mixed_when_frames_loaded_but_stratification_off(mbd4_query):
+    """Non-empty PRISM/GDSC without MBD4-LOF vs WT strat → MIXED, not MISSING."""
+    gdsc_df = pd.DataFrame({"model_id": ["ACH-000001"], "DRUG_ID": [1], "AUC": [0.5]})
+    prism_df = pd.DataFrame({"ACH-000001": [0.1]})
+    matrix = build_evidence_matrix(
+        mbd4_query,
+        gdsc_df=gdsc_df,
+        prism_df=prism_df,
+    )
+    parp = matrix.get_row(CandidateAxis.PARP_INHIBITORS)
+    assert parp is not None
+    assert parp.gdsc.status == ModalityStatus.MIXED
+    assert "stratification" in (parp.gdsc.summary or "").lower()
+    assert parp.prism.status == ModalityStatus.MIXED
+    assert "stratification" in (parp.prism.summary or "").lower()
