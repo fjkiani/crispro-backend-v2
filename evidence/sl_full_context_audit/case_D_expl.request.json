@@ -1,0 +1,18 @@
+{
+  "disease": "ovarian_cancer",
+  "mutations": [
+    {
+      "gene": "ZZZFAKE",
+      "consequence": "missense_variant",
+      "chrom": "99",
+      "pos": 1,
+      "ref": "A",
+      "alt": "T",
+      "hgvs_p": "p.X1Y"
+    }
+  ],
+  "options": {
+    "model_id": "evo2_1b",
+    "include_explanations": true
+  }
+}

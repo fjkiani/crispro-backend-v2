@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 import httpx
 
-SL_ENGINE = "sl_agent_v4.3.1_sprint4s"
+SL_ENGINE = "sl_v3_five_layer_matrix_bridge:v4.3.1"
 _FIXTURE = Path(__file__).resolve().parent / "fixtures" / "case_a_v3_bridge_contract.json"
 CASE_A_BODY = {
     "disease": "ovarian_cancer",

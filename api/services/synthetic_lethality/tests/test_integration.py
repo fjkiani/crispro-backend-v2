@@ -9,7 +9,7 @@ import pytest
 from .. import SyntheticLethalityAgent
 from ..models import SyntheticLethalityRequest, MutationInput, SLOptions
 
-SL_ENGINE = "sl_agent_v4.3.1_sprint4s"
+SL_ENGINE = "sl_v3_five_layer_matrix_bridge:v4.3.1"
 
 
 def _assert_v3_core(result, *, primary_gene: str):

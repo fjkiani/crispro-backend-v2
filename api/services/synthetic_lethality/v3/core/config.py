@@ -31,28 +31,28 @@ class Settings(BaseSettings):
     depmap_cache_dir: Path = Path(".cache/depmap")
     audit_db_path: Path = Path(".cache/audit_queue.db")
 
-    # Figshare / S3 direct download URLs (updated each DepMap quarter)
-    # These are the stable Figshare URLs from the 24Q4 public release.
+    # Figshare → S3 via ndownloader (not figshare.com/ndownloader — AWS WAF blocks script clients).
+    # DepMap 24Q4 Public — file IDs from Figshare article 27993248 (verify on upgrade).
     depmap_crispr_url: str = (
-        "https://figshare.com/ndownloader/files/47596327"  # CRISPRGeneEffect.csv
+        "https://ndownloader.figshare.com/files/51064667"  # CRISPRGeneEffect.csv
     )
     depmap_mutation_url: str = (
-        "https://figshare.com/ndownloader/files/47596516"  # OmicsSomaticMutations.csv
+        "https://ndownloader.figshare.com/files/51065732"  # OmicsSomaticMutations.csv
     )
     depmap_cna_url: str = (
-        "https://figshare.com/ndownloader/files/47596471"  # OmicsCNGene.csv
+        "https://ndownloader.figshare.com/files/51065324"  # OmicsCNGene.csv
     )
     depmap_expression_url: str = (
-        "https://figshare.com/ndownloader/files/47596480"  # OmicsExpressionProteinCodingGenesTPMLogp1.csv
+        "https://ndownloader.figshare.com/files/51065489"  # OmicsExpressionProteinCodingGenesTPMLogp1.csv
     )
     depmap_sample_info_url: str = (
-        "https://figshare.com/ndownloader/files/47596612"  # Model.csv
+        "https://ndownloader.figshare.com/files/51065297"  # Model.csv
     )
     depmap_prism_url: str = (
-        "https://figshare.com/ndownloader/files/20237786"  # PRISM Repurposing secondary (2020)
+        "https://ndownloader.figshare.com/files/20237786"  # PRISM Repurposing secondary (2020)
     )
     depmap_prism_meta_url: str = (
-        "https://figshare.com/ndownloader/files/20237777"  # PRISM Repurposing compound meta
+        "https://ndownloader.figshare.com/files/20237777"  # PRISM Repurposing compound meta
     )
     # Set True on deploy (or once) to delete local *.parquet under depmap_cache_dir and
     # re-download on next SL request. Render: SL_DEPMAP_FORCE_REFRESH=1 then redeploy / restart.

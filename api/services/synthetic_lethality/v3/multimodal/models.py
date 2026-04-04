@@ -127,6 +127,22 @@ class EvidenceRow(BaseModel):
         None,
         description="Validated SL lever / Strong candidate / Mechanistic candidate / Not supported",
     )
+    tier_fusion_rule_id: Optional[str] = Field(
+        None,
+        description="Stable branch id from modality_fuser tier assignment (audit).",
+    )
+    tier_fusion_rule_detail: Optional[str] = Field(
+        None,
+        description="n_positive, weighted score, modality statuses, and branch rationale.",
+    )
+    mechanistic_hypothesis_note: Optional[str] = Field(
+        None,
+        description="Explicit: pathway text / summaries ≠ ModalityStatus.POSITIVE.",
+    )
+    bridge_recommended_drugs_policy: Optional[str] = Field(
+        None,
+        description="eligible_matrix_positive_tier | excluded_negative_tier (v3_contract drug gate).",
+    )
     interpretation: Optional[str] = None
     crispr_pharmacologic_agreement: Optional[str] = Field(
         None,

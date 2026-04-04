@@ -94,19 +94,20 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
     },
 
     # ── MBD4 + PARP Inhibitors ────────────────────────────────────────────────
-    # Mechanistic signal via RNF144A–PARP1 axis; CRISPR negative.
-    # Sources: Ohashi 2022 (PMID 35428381) + RNF144A-PARP1 paper
+    # Decouple: pan-cancer PARP1 / screen correlates ≠ MBD4-specific mechanism.
+    # Sources: Ohashi 2022 (PMID 35428381); RNF144A–PARP1 cited where relevant for adjunct models.
     ("MBD4", CandidateAxis.PARP_INHIBITORS): {
 
         "expression": ModalityEvidence(
             modality=Modality.EXPRESSION_ASSOC,
-            status=ModalityStatus.POSITIVE,
+            status=ModalityStatus.MIXED,
             summary=(
-                "MBD4 LOF → BER strand-break accumulation → compensatory PARP1 "
-                "upregulation observed in some MBD4-deficient models. RNF144A "
-                "ubiquitinates PARP1 for degradation; low RNF144A (seen in subset "
-                "of MBD4-LOF tumors) → elevated PARP1 → theoretical trapping substrate. "
-                "This creates an expression-level hook, not a dependency-level hook."
+                "Large-scale and pan-tumor analyses associate PARP1 expression or PARP "
+                "inhibitor sensitivity with DDR/HRD-related contexts; those patterns are "
+                "not defined as MBD4-specific biomarkers. For MBD4-deficient tumors, "
+                "literature discusses BER stress and (in some models) PARP1 or "
+                "RNF144A–PARP1 regulation as a separate, context-dependent hypothesis — "
+                "orthogonal to generic PARP1-as-pan-cancer-predictor framing."
             ),
             pmids=["35428381"],
         ),
@@ -115,10 +116,10 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
             modality=Modality.IN_VITRO_FUNCTIONAL,
             status=ModalityStatus.MIXED,
             summary=(
-                "No robust isogenic KO/WT SL validated for PARP inhibitors in MBD4-deficient "
-                "cells as of current literature. RNF144A knockdown in MDA-MB-231 (BRCA-WT) "
-                "sensitizes to olaparib, but this is PARP1 upregulation effect, not MBD4 "
-                "direct SL. MBD4-specific PARP inhibitor in vitro data absent."
+                "No robust MBD4 isogenic KO/WT synthetic lethality with PARP inhibitors "
+                "is established in the reviewed literature. RNF144A perturbation models "
+                "(e.g. BRCA-WT backgrounds) report olaparib sensitization via distinct "
+                "circuitry; those findings are not receipts for MBD4-isogenic PARP SL."
             ),
             pmids=["35428381"],
         ),
@@ -331,7 +332,10 @@ def get_calibration_narrative(gene: str = "MBD4") -> str:
         "  • At least one patient-level clinical receipt",
         "  • Mechanistically coherent (not MSI confound alone)",
         "",
-        "PARP inhibitors for MBD4 do NOT yet meet this bar.",
+        "PARP inhibitors: treat pan-cancer PARP1 expression and broad screen–sensitivity "
+        "correlates (often HRD/DDR–framed) as a separate evidence layer from any "
+        "MBD4-only BER-adjunct or RNF144A–PARP1 hypothesis; do not merge them into one "
+        "biomarker story. MBD4-isogenic PARP SL does NOT yet meet the Validated bar.",
         "ATR/WEE1 inhibitors for MBD4 are mechanistically plausible but lack in vitro/in vivo receipts.",
         "WRN inhibitors are MSI-H context-dependent and should NOT be declared MBD4-direct SL.",
     ]

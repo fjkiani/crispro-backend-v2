@@ -51,7 +51,8 @@ class EssentialityScorer:
     async def score(
         self,
         mutation: MutationInput,
-        disease: str
+        disease: str,
+        model_id: Optional[str] = None,
     ) -> GeneEssentialityScore:
         """
         Score essentiality for a single gene mutation.
@@ -66,7 +67,9 @@ class EssentialityScorer:
         gene = mutation.gene.upper()
         
         # Step 1: Get Evo2 sequence disruption score
-        evo2_delta, evo2_window, evo2_receipt = await self._get_evo2_score(mutation)
+        evo2_delta, evo2_window, evo2_receipt = await self._get_evo2_score(
+            mutation, model_id=model_id
+        )
         
         # Step 2: Normalize Evo2 delta to 0-1 range
         # Higher delta = more disruption = higher essentiality
@@ -126,10 +129,17 @@ class EssentialityScorer:
             confidence=round(confidence, 3)
         )
     
-    async def _get_evo2_score(self, mutation: MutationInput) -> Tuple[float, int]:
+    async def _get_evo2_score(
+        self,
+        mutation: MutationInput,
+        model_id: Optional[str] = None,
+    ) -> Tuple[float, int, Dict[str, Any]]:
         """
         Call Evo2 API for sequence disruption score.
-        
+
+        Requests an explicit ~1kb context first (then larger fallbacks) so the proxy
+        does not return a meaningless 0.0 min_delta from default tiny/wrong windows.
+
         Returns:
             Tuple of (delta_score_abs, window_size, receipt)
             window_size=0 indicates Evo2 window is unknown/not provided for this path.
@@ -164,7 +174,7 @@ class EssentialityScorer:
         
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                # Call multi-window Evo2 endpoint
+                # Call multi-window Evo2 endpoint — prefer 1000bp-class context first.
                 req_payload = {
                     "chrom": mutation.chrom,
                     "pos": mutation.pos,
@@ -172,7 +182,10 @@ class EssentialityScorer:
                     "alt": mutation.alt,
                     # NOTE: evo proxy expects "assembly" (not "build").
                     "assembly": "GRCh38",
+                    "windows": [1000, 2048, 4096],
                 }
+                if model_id:
+                    req_payload["model_id"] = model_id
                 response = await client.post(
                     f"{self.api_base}/api/evo/score_variant_multi",
                     json=req_payload

@@ -1,0 +1,27 @@
+{
+  "disease": "ovarian_cancer",
+  "mutations": [
+    {
+      "gene": "MBD4",
+      "consequence": "frameshift_variant",
+      "chrom": "3",
+      "pos": 129433949,
+      "ref": "AT",
+      "alt": "A",
+      "hgvs_p": "p.K431Nfs*54"
+    },
+    {
+      "gene": "TP53",
+      "consequence": "missense_variant",
+      "chrom": "17",
+      "pos": 7577120,
+      "ref": "G",
+      "alt": "A",
+      "hgvs_p": "p.R248Q"
+    }
+  ],
+  "options": {
+    "model_id": "evo2_1b",
+    "include_explanations": false
+  }
+}

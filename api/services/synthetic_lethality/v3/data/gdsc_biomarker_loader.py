@@ -332,3 +332,84 @@ def _compute_gdsc_result(
             )
 
     return best
+
+
+def attach_depmap_model_ids_to_gdsc(
+    gdsc_df: pd.DataFrame,
+    sample_info: Optional[pd.DataFrame],
+) -> pd.DataFrame:
+    """
+    Join DepMap ``model_id`` (ACH-*) onto GDSC rows via COSMIC / Sanger ID in sample_info.
+
+    GDSC dose-response tables key lines by COSMIC_ID; multimodal pharmacologic stratification
+    uses DepMap Model IDs from ``get_mutant_wt_lines``.
+    """
+    if gdsc_df is None or gdsc_df.empty:
+        return gdsc_df
+    if sample_info is None or sample_info.empty:
+        return gdsc_df
+    if "COSMIC_ID" not in gdsc_df.columns:
+        return gdsc_df
+
+    cosmic_col = next(
+        (c for c in sample_info.columns if "cosmic" in c.lower() or "sanger" in c.lower()),
+        None,
+    )
+    if cosmic_col is None:
+        logger.warning("GDSC multimodal: sample_info has no COSMIC/Sanger column; skipping DepMap join")
+        return gdsc_df
+
+    si = sample_info[[cosmic_col]].copy()
+    si["model_id"] = si.index.astype(str)
+    si = si.dropna(subset=[cosmic_col, "model_id"])
+    si[cosmic_col] = pd.to_numeric(si[cosmic_col], errors="coerce")
+    si = si.dropna(subset=[cosmic_col])
+    si = si.drop_duplicates(subset=[cosmic_col], keep="first")
+    join_key = "_gdsc_cosmic_join"
+    map_tbl = si.rename(columns={cosmic_col: join_key})
+
+    out = gdsc_df.copy()
+    out["COSMIC_ID"] = pd.to_numeric(out["COSMIC_ID"], errors="coerce")
+    out = out.dropna(subset=["COSMIC_ID"])
+    merged = out.merge(map_tbl, left_on="COSMIC_ID", right_on=join_key, how="left")
+    merged = merged.drop(columns=[join_key], errors="ignore")
+
+    drug_col = next(
+        (c for c in merged.columns if c.upper() == "DRUG_NAME"),
+        None,
+    )
+    # Deduplicate only rows that successfully joined DepMap model_id; keep COSMIC-only
+    # rows so pharmacologic_analyzer can stratify via COSMIC_ID when model_id is sparse.
+    if "model_id" in merged.columns and drug_col:
+        has_mid = merged["model_id"].notna()
+        merged_joined = merged.loc[has_mid].drop_duplicates(
+            subset=["model_id", drug_col], keep="first"
+        )
+        merged_cosmic_only = merged.loc[~has_mid]
+        merged = pd.concat([merged_joined, merged_cosmic_only], ignore_index=True)
+
+    return merged
+
+
+def prepare_gdsc_for_pharmacologic_analysis(
+    sample_info: Optional[pd.DataFrame],
+) -> Optional[pd.DataFrame]:
+    """
+    Load GDSC1+2, attach DepMap model IDs, and return a DataFrame suitable for
+    ``pharmacologic_analyzer.analyze_drug_screen`` (or None if unavailable).
+    """
+    try:
+        g1, g2 = load_gdsc1(), load_gdsc2()
+        parts = [df for df in (g1, g2) if df is not None and not df.empty]
+        if not parts:
+            return None
+        df = pd.concat(parts, ignore_index=True)
+        df = attach_depmap_model_ids_to_gdsc(df, sample_info)
+        if "model_id" in df.columns and df["model_id"].isna().all():
+            logger.info(
+                "GDSC multimodal: model_id join empty; pharmacologic path will use COSMIC_ID"
+            )
+        return df
+    except Exception as e:
+        logger.warning("prepare_gdsc_for_pharmacologic_analysis failed: %s", e)
+        return None

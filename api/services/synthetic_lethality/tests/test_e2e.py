@@ -6,7 +6,7 @@ HTTP tests use ASGI transport (no live server). Orchestrator tests import the ap
 import pytest
 import httpx
 
-SL_ENGINE = "sl_agent_v4.3.1_sprint4s"
+SL_ENGINE = "sl_v3_five_layer_matrix_bridge:v4.3.1"
 
 
 @pytest.fixture
@@ -53,8 +53,16 @@ async def test_api_endpoint(asgi_client):
     assert "gating" in data
     assert "evidence_matrix" in data
     assert "evo2_used" in data
-    assert data["evo2_used"] is False
-    assert data["provenance"]["engine"] == SL_ENGINE
+    assert isinstance(data["evo2_used"], bool)
+    prov = data.get("provenance") or {}
+    if data["evo2_used"] is True:
+        evo2 = prov.get("evo2")
+        assert isinstance(evo2, dict), "evo2_used True requires provenance.evo2 dict"
+        assert (
+            "patient_variant_scoring_attempts" in evo2
+            or "patientVariantScoringAttempts" in evo2
+        )
+    assert prov.get("engine") == SL_ENGINE
     assert "BRCA1" in (data["gating"].get("request_genes") or [])
     assert len(data["essentiality_scores"]) >= 1
     assert data["synthetic_lethality_detected"] == (len(data["recommended_drugs"]) > 0)
