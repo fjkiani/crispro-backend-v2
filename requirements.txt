@@ -37,6 +37,7 @@ loguru>=0.7.0
 
 # AI / LLM
 openai>=1.0.0
+groq>=0.11.0
 cohere>=4.0.0
 anthropic>=0.20.0
 google-generativeai>=0.8.0

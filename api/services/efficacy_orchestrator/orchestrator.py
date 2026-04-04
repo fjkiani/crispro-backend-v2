@@ -145,13 +145,19 @@ class EfficacyOrchestrator:
                 try:
                     sl_result = await self._run_synthetic_lethality_analysis(request)
                     if sl_result:
-                        response.provenance["synthetic_lethality"] = {
+                        sl_prov = {
                             "detected": sl_result.get("synthetic_lethality_detected", False),
                             "double_hit": sl_result.get("double_hit_description"),
                             "essential_pathways": [p.get("pathway_id") for p in sl_result.get("essential_pathways", [])],
                             "recommended_drugs": [d.get("drug_name") for d in sl_result.get("recommended_drugs", [])],
-                            "calculation_time_ms": sl_result.get("calculation_time_ms", 0)
+                            "calculation_time_ms": sl_result.get("calculation_time_ms", 0),
                         }
+                        inner = sl_result.get("provenance") or {}
+                        if inner.get("status") == "data_not_hydrated":
+                            sl_prov["status"] = "data_not_hydrated"
+                            sl_prov["code"] = inner.get("code", "data_not_hydrated")
+                            sl_prov["message"] = inner.get("message")
+                        response.provenance["synthetic_lethality"] = sl_prov
                 except Exception as e:
                     logger.warning(f"Synthetic lethality analysis failed: {e}")
                     sl_result = None
@@ -213,7 +219,10 @@ class EfficacyOrchestrator:
             SL result dict or None if analysis fails
         """
         try:
-            from ..synthetic_lethality.sl_agent import SyntheticLethalityAgent
+            from ..synthetic_lethality import (
+                DepMapDataUnavailableError,
+                SyntheticLethalityAgent,
+            )
             from ..synthetic_lethality.models import SyntheticLethalityRequest, MutationInput, SLOptions
             
             # Extract mutations from request (germline + somatic)
@@ -266,6 +275,7 @@ class EfficacyOrchestrator:
             sl_request = SyntheticLethalityRequest(
                 disease=request.disease or "ovarian_cancer",
                 mutations=mutations,
+                patient_id=getattr(request, "patient_id", None),
                 options=SLOptions(
                     model_id=request.model_id or "evo2_1b",
                     include_explanations=False,  # Skip LLM for speed
@@ -279,14 +289,42 @@ class EfficacyOrchestrator:
             
             # Convert to dict for passing to drug scorer
             return self._convert_sl_result_to_dict(sl_result)
-            
+
+        except DepMapDataUnavailableError as e:
+            logger.error("Synthetic lethality: DepMap data not hydrated: %s", e)
+            return {
+                "patient_id": getattr(request, "patient_id", None),
+                "disease": request.disease or "ovarian_cancer",
+                "gating": {},
+                "evidence_matrix": None,
+                "synthetic_lethality_detected": False,
+                "double_hit_description": None,
+                "essentiality_scores": [],
+                "broken_pathways": [],
+                "essential_pathways": [],
+                "recommended_drugs": [],
+                "suggested_therapy": None,
+                "calculation_time_ms": 0,
+                "evo2_used": False,
+                "provenance": {
+                    "status": "data_not_hydrated",
+                    "code": getattr(e, "code", "data_not_hydrated"),
+                    "message": str(e),
+                },
+            }
+
         except Exception as e:
             logger.error(f"Synthetic lethality analysis failed: {e}", exc_info=True)
             return None
     
     def _convert_sl_result_to_dict(self, sl_result) -> Dict[str, Any]:
         """Convert SyntheticLethalityResult dataclass to dict."""
+        prov = sl_result.provenance or {}
         return {
+            "patient_id": sl_result.patient_id,
+            "disease": sl_result.disease,
+            "gating": getattr(sl_result, "gating", None) or {},
+            "evidence_matrix": prov.get("evidence_matrix"),
             "synthetic_lethality_detected": sl_result.synthetic_lethality_detected,
             "double_hit_description": sl_result.double_hit_description,
             "essentiality_scores": [
@@ -331,7 +369,9 @@ class EfficacyOrchestrator:
                     "mechanism": d.mechanism,
                     "fda_approved": d.fda_approved,
                     "evidence_tier": d.evidence_tier,
-                    "rationale": d.rationale
+                    "rationale": d.rationale,
+                    "matrix_axis": getattr(d, "matrix_axis", None),
+                    "override_reason": getattr(d, "override_reason", None),
                 }
                 for d in sl_result.recommended_drugs
             ],

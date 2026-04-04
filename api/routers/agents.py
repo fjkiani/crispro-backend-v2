@@ -10,6 +10,7 @@ Provides:
 
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Dict, List, Optional, Any
+from dataclasses import asdict
 from pydantic import BaseModel, Field
 import logging
 import asyncio
@@ -35,11 +36,14 @@ except ImportError:
 
 from ..orchestrator_runtime import get_self_service_api_base
 from ..services.synthetic_lethality import (
+    DepMapDataUnavailableError,
     SyntheticLethalityAgent,
     SyntheticLethalityRequest,
     MutationInput,
-    SLOptions
+    SLOptions,
+    collect_depmap_cache_status,
 )
+from ..services.synthetic_lethality.api_response import build_synthetic_lethality_api_dict
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
@@ -576,55 +580,30 @@ async def synthetic_lethality_agent(
     user=Depends(get_optional_user)
 ):
     """
-    Synthetic Lethality & Essentiality Agent endpoint.
-    
-    Provides direct access to the synthetic lethality agent for testing and integration.
-    This is a MOAT orchestration agent (Module 14).
-    
-    Input:
+    Synthetic Lethality & Essentiality Agent (v3 bridge → v2-shaped JSON).
+
+    Coherence rules: `patient_id` / `disease` are filled from request or derived from
+    matrix `cancer_type`; `recommended_drugs` and `suggested_therapy` are gated by
+    the evidence matrix (negative axes never surface as positive drugs unless
+    `override_reason` is set); `synthetic_lethality_detected` matches whether any
+    gated drug remains. On the v3 path, `evo2_used` is false with auditable
+    `provenance.evo2`; root `evidence_matrix` mirrors `provenance.evidence_matrix`.
+
+    Input (mutations required; disease optional if matrix supplies cancer context):
     {
+        "patient_id": "PT-001",
         "disease": "ovarian_cancer",
-        "mutations": [
-            {
-                "gene": "BRCA1",
-                "hgvs_p": "p.C61G",
-                "consequence": "stop_gained",
-                "chrom": "17",
-                "pos": 43044295,
-                "ref": "T",
-                "alt": "G"
-            }
-        ],
-        "options": {
-            "model_id": "evo2_7b",
-            "include_explanations": true,
-            "explanation_audience": "clinician"
-        }
-    }
-    
-    Output:
-    {
-        "synthetic_lethality_detected": true,
-        "double_hit_description": "HR + checkpoint loss",
-        "essentiality_scores": [...],
-        "broken_pathways": [...],
-        "essential_pathways": [...],
-        "recommended_drugs": [...],
-        "suggested_therapy": "Olaparib",
-        "explanation": {...},
-        "calculation_time_ms": 1234,
-        "evo2_used": true
+        "mutations": [{"gene": "TP53", "hgvs_p": "p.R273H", ...}],
+        "options": {"primary_sl_gene": "TP53", "include_explanations": true, ...}
     }
     """
     try:
         # Extract request data
-        disease = request.get("disease", "")
+        disease = (request.get("disease") or "").strip()
         mutations_raw = request.get("mutations", [])
         options_raw = request.get("options", {})
-        
-        if not disease:
-            raise HTTPException(status_code=400, detail="disease required")
-        
+        patient_id = request.get("patient_id")
+
         if not isinstance(mutations_raw, list) or not mutations_raw:
             raise HTTPException(status_code=400, detail="mutations[] required (non-empty)")
         
@@ -644,19 +623,27 @@ async def synthetic_lethality_agent(
         ]
         
         # Build options — pass through all fields the frontend sends
+        primary_sl = options_raw.get("primary_sl_gene")
+        if primary_sl and isinstance(primary_sl, str):
+            primary_sl = primary_sl.strip() or None
+        else:
+            primary_sl = None
+
         options = SLOptions(
             model_id=options_raw.get("model_id", "evo2_7b"),
             include_explanations=options_raw.get("include_explanations", True),
             explanation_audience=options_raw.get("explanation_audience", "clinician"),
+            explanation_provider=str(options_raw.get("explanation_provider", "gemini") or "gemini"),
             resolve_hgvs_to_grch38=options_raw.get("resolve_hgvs_to_grch38", True),
             true_scoring_required=options_raw.get("true_scoring_required", False),
+            primary_sl_gene=primary_sl,
         )
-        
-        # Build request
+
         sl_request = SyntheticLethalityRequest(
-            disease=disease,
             mutations=mutations,
-            options=options
+            disease=disease,
+            patient_id=patient_id if isinstance(patient_id, str) else None,
+            options=options,
         )
         
         # Loopback must use Render PORT / RENDER_EXTERNAL_URL when API_BASE_URL unset.
@@ -666,77 +653,19 @@ async def synthetic_lethality_agent(
         
         if user:
             asyncio.create_task(_write_sl_audit(user, request, result))
-        
-        # Convert to dict for JSON response
-        return {
-            "synthetic_lethality_detected": result.synthetic_lethality_detected,
-            "double_hit_description": result.double_hit_description,
-            "essentiality_scores": [
-                {
-                    "gene": s.gene,
-                    "essentiality_score": s.essentiality_score,
-                    "essentiality_level": s.essentiality_level.value,
-                    "sequence_disruption": s.sequence_disruption,
-                    "pathway_impact": s.pathway_impact,
-                    "functional_consequence": s.functional_consequence,
-                    "flags": s.flags,
-                    "evo2_raw_delta": s.evo2_raw_delta,
-                    "evo2_window_used": s.evo2_window_used,
-                    "confidence": s.confidence
-                }
-                for s in result.essentiality_scores
-            ],
-            "broken_pathways": [
-                {
-                    "pathway_name": p.pathway_name,
-                    "pathway_id": p.pathway_id,
-                    "status": p.status.value,
-                    "genes_affected": p.genes_affected,
-                    "disruption_score": p.disruption_score,
-                    "description": p.description,
-                    "essentiality_metadata": p.essentiality_metadata
-                }
-                for p in result.broken_pathways
-            ],
-            "essential_pathways": [
-                {
-                    "pathway_name": p.pathway_name,
-                    "pathway_id": p.pathway_id,
-                    "status": p.status.value,
-                    "description": p.description,
-                    "essentiality_metadata": p.essentiality_metadata
-                }
-                for p in result.essential_pathways
-            ],
-            "recommended_drugs": [
-                {
-                    "drug_name": d.drug_name,
-                    "drug_class": d.drug_class,
-                    "target_pathway": d.target_pathway,
-                    "confidence": d.confidence,
-                    "mechanism": d.mechanism,
-                    "fda_approved": d.fda_approved,
-                    "evidence_tier": d.evidence_tier,
-                    "rationale": d.rationale,
-                    "approval_status": getattr(d, "approval_status", "Investigational" if not d.fda_approved else "FDA-approved"),
-                    "clinical_context": getattr(d, "clinical_context", None),
-                }
-                for d in result.recommended_drugs
-            ],
-            "suggested_therapy": result.suggested_therapy,
-            "explanation": {
-                "audience": result.explanation.audience,
-                "summary": result.explanation.summary,
-                "full_explanation": result.explanation.full_explanation,
-                "key_points": result.explanation.key_points,
-                "generated_at": result.explanation.generated_at.isoformat() if result.explanation.generated_at else None,
-                "provider": result.explanation.provider
-            } if result.explanation else None,
-            "calculation_time_ms": result.calculation_time_ms,
-            "evo2_used": result.evo2_used,
-            "provenance": result.provenance
-        }
-    
+
+        return build_synthetic_lethality_api_dict(result)
+
+    except DepMapDataUnavailableError as e:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": getattr(e, "code", "data_not_hydrated"),
+                "message": str(e),
+                "hint": "Set SL_DEPMAP_FORCE_REFRESH=1 and restart, or run scripts/hydrate_depmap_cache.py on the host.",
+            },
+        )
+
     except HTTPException:
         raise
     except Exception as e:
@@ -753,6 +682,18 @@ async def synthetic_lethality_health():
         "version": "4.3.1_sprint4s"
     }
 
+
+@router.get("/synthetic_lethality/depmap-status")
+async def synthetic_lethality_depmap_status():
+    """
+    DepMap parquet cache inspection (Render / ops).
+
+    Returns per-file size, row/col counts from Parquet metadata, minimum shape checks,
+    last hydration record from hydrate script, and overall VALID when the SL core
+    trio (crispr_gene_effect, mutations, sample_info) passes.
+    """
+    return collect_depmap_cache_status()
+
 async def _write_sl_audit(user: dict, request: dict, result) -> None:
     """Fire-and-forget audit write to Supabase sl_audit_queue."""
     try:
@@ -764,8 +705,8 @@ async def _write_sl_audit(user: dict, request: dict, result) -> None:
             "mutations": request.get("mutations", []),
             "options": request.get("options"),
             "synthetic_lethality_detected": result.synthetic_lethality_detected,
-            "essentiality_scores": [e.dict() if hasattr(e, "dict") else e for e in result.essentiality_scores],
-            "recommended_drugs": [d.dict() if hasattr(d, "dict") else d for d in result.recommended_drugs],
+            "essentiality_scores": [asdict(e) for e in result.essentiality_scores],
+            "recommended_drugs": [asdict(d) for d in result.recommended_drugs],
             "suggested_therapy": result.suggested_therapy,
             "evo2_used": result.evo2_used,
             "provenance": result.provenance,

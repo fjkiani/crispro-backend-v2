@@ -7,9 +7,16 @@ from typing import Dict, Any, List
 
 from api.orchestrator_runtime import get_self_service_api_base
 from api.services.synthetic_lethality.models import (
-    SyntheticLethalityRequest, MutationInput, SLOptions
+    SyntheticLethalityRequest,
+    MutationInput,
+    SLOptions,
 )
-from api.services.synthetic_lethality import SyntheticLethalityAgent
+from api.services.synthetic_lethality import (
+    DepMapDataUnavailableError,
+    SyntheticLethalityAgent,
+    collect_depmap_cache_status,
+)
+from api.services.synthetic_lethality.api_response import build_synthetic_lethality_api_dict
 
 router = APIRouter(prefix="/api/guidance", tags=["guidance"])
 
@@ -400,15 +407,14 @@ async def guidance_radonc(request: Dict[str, Any]):
 
 @router.post("/synthetic_lethality")
 async def guidance_synthetic_lethality(request: Dict[str, Any]):
-    """Suggest therapy based on damage + dependency (synthetic lethality heuristic).
-    Input: { disease, mutations:[{ gene, hgvs_p?, ... }], api_base? }
-    Output: SyntheticLethalityResult hierarchy (rich schema)
-    """
+    """Synthetic lethality (v3 bridge → v2-shaped JSON). Same wire shape as POST /api/agents/synthetic_lethality."""
     try:
-        disease = (request or {}).get("disease") or ""
+        disease = ((request or {}).get("disease") or "").strip()
         mutations_data = (request or {}).get("mutations") or []
         api_base = (request or {}).get("api_base") or get_self_service_api_base()
         options_data = (request or {}).get("options") or {}
+        patient_id_raw = (request or {}).get("patient_id")
+        patient_id = patient_id_raw if isinstance(patient_id_raw, str) else None
         
         if not (isinstance(mutations_data, list) and mutations_data):
             # If no mutations, return minimal valid empty result or error
@@ -431,24 +437,53 @@ async def guidance_synthetic_lethality(request: Dict[str, Any]):
             if m.get("gene")  # Filter empty genes
         ]
         
+        primary_sl = options_data.get("primary_sl_gene")
+        if primary_sl and isinstance(primary_sl, str):
+            primary_sl = primary_sl.strip() or None
+        else:
+            primary_sl = None
+
+        options = SLOptions(
+            model_id=options_data.get("model_id", "evo2_7b"),
+            include_explanations=options_data.get("include_explanations", True),
+            explanation_audience=options_data.get("explanation_audience", "clinician"),
+            explanation_provider=str(options_data.get("explanation_provider", "gemini") or "gemini"),
+            resolve_hgvs_to_grch38=options_data.get("resolve_hgvs_to_grch38", True),
+            true_scoring_required=options_data.get("true_scoring_required", False),
+            primary_sl_gene=primary_sl,
+        )
+
         sl_request = SyntheticLethalityRequest(
             mutations=mutations,
             disease=disease,
-            options=SLOptions(
-                include_explanations=options_data.get("include_explanations", True),
-                explanation_audience=options_data.get("explanation_audience", "oncologist")
-            )
+            patient_id=patient_id,
+            options=options,
         )
-        
-        # 2. Instantiate and run Agent
+
         agent = SyntheticLethalityAgent(api_base=api_base)
         result = await agent.analyze(sl_request)
-        
-        return result
-        
+
+        return build_synthetic_lethality_api_dict(result)
+
+    except DepMapDataUnavailableError as e:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": getattr(e, "code", "data_not_hydrated"),
+                "message": str(e),
+                "hint": "Set SL_DEPMAP_FORCE_REFRESH=1 and restart, or run scripts/hydrate_depmap_cache.py on the host.",
+            },
+        )
+
     except HTTPException:
         raise
     except Exception as e:
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"guidance synthetic_lethality failed: {e}")
+
+
+@router.get("/synthetic_lethality/depmap-status")
+async def guidance_synthetic_lethality_depmap_status():
+    """Same payload as GET /api/agents/synthetic_lethality/depmap-status."""
+    return collect_depmap_cache_status()

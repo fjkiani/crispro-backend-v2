@@ -24,23 +24,25 @@ from api.services.llm_service import generate_explanation
 async def explain_results(request: Dict[str, Any]):
     """
     Generate LLM explanation for synthetic lethality analysis results.
-    Uses direct Gemini Async client (No subprocess).
+    Providers: gemini (default), openai, llama / ollama (Groq only; GROQ_API_KEY required unless SL_OLLAMA_FALLBACK=1).
     """
     try:
         prompt = request.get("prompt", "")
-        provider = request.get("provider", "gemini")
+        raw = str(request.get("provider", "gemini") or "gemini").strip().lower()
         context = request.get("context", "synthetic_lethality")
-        
+
         if not prompt:
             raise HTTPException(status_code=400, detail="prompt required")
-        
-        # Use new Async Service
-        response = await generate_explanation(prompt, provider=provider)
-        
+
+        internal = "llama" if raw in ("llama", "ollama") else raw
+        response_text = await generate_explanation(prompt, provider=internal)
+
+        display = "llama" if raw in ("llama", "ollama") else ("openai" if raw in ("openai", "gpt", "gpt4") else "gemini")
+
         return {
-            "explanation": response,
-            "provider": provider,
-            "context": context
+            "explanation": response_text,
+            "provider": display,
+            "context": context,
         }
     except Exception as e:
         raise HTTPException(

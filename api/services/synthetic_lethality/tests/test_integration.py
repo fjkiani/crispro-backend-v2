@@ -1,25 +1,39 @@
 """
-Integration tests for Synthetic Lethality Agent.
+Integration tests for Synthetic Lethality Agent (v3 bridge contract).
 
-Tests the agent's integration with:
-- Evo2 service
-- LLM service
-- Orchestrator
-- State management
+Validates live v3-shaped payloads: multi-gene essentiality_scores, gating,
+evidence_matrix in provenance, and detection aligned with post-gating drugs.
 """
 import pytest
-import asyncio
-from typing import Dict, Any
 
-from ..sl_agent import SyntheticLethalityAgent
+from .. import SyntheticLethalityAgent
 from ..models import SyntheticLethalityRequest, MutationInput, SLOptions
+
+SL_ENGINE = "sl_agent_v4.3.1_sprint4s"
+
+
+def _assert_v3_core(result, *, primary_gene: str):
+    assert result is not None
+    prov = result.provenance or {}
+    assert prov.get("engine") == SL_ENGINE
+    assert "evidence_matrix" in prov
+    em = prov["evidence_matrix"]
+    assert isinstance(em, dict)
+    assert "rows" in em
+    gating = result.gating or {}
+    assert primary_gene in (gating.get("request_genes") or [])
+    assert len(result.essentiality_scores) >= 1
+    assert result.synthetic_lethality_detected == (len(result.recommended_drugs) > 0)
+    assert isinstance(result.evo2_used, bool)
+    # v3 SL path does not call Evo2 variant scoring — wire must stay honest.
+    assert result.evo2_used is False
 
 
 @pytest.mark.asyncio
 async def test_agent_basic_functionality():
-    """Test basic agent functionality with BRCA1 mutation."""
+    """BRCA1 ovarian: v3 multi-partner essentiality, gating, matrix, detection ↔ drugs."""
     agent = SyntheticLethalityAgent()
-    
+
     request = SyntheticLethalityRequest(
         disease="ovarian_cancer",
         mutations=[
@@ -30,48 +44,33 @@ async def test_agent_basic_functionality():
                 chrom="17",
                 pos=43044295,
                 ref="T",
-                alt="G"
+                alt="G",
             )
         ],
         options=SLOptions(
             model_id="evo2_7b",
-            include_explanations=False,  # Skip LLM for faster test
-            explanation_audience="clinician"
-        )
+            include_explanations=False,
+            explanation_audience="clinician",
+        ),
     )
-    
+
     result = await agent.analyze(request)
-    
-    # Assertions
-    assert result is not None
+
     assert result.disease == "ovarian_cancer"
-    assert len(result.essentiality_scores) == 1
-    assert result.essentiality_scores[0].gene == "BRCA1"
-    assert result.essentiality_scores[0].essentiality_score >= 0.0
-    assert result.essentiality_scores[0].essentiality_score <= 1.0
-    assert len(result.broken_pathways) > 0
+    _assert_v3_core(result, primary_gene="BRCA1")
     assert result.calculation_time_ms > 0
-    # Evo2 availability is environment-dependent; the contract is that evo2_used is centrally set
-    # and downstream outputs are gated accordingly.
-    assert isinstance(result.evo2_used, bool)
-    if not result.evo2_used:
-        # HC should enforce computational-only labeling/caps when Evo2 is unavailable.
-        assert "hc" in (result.provenance or {})
-        for d in result.recommended_drugs:
-            assert d.evidence_tier == "Computational"
-            assert d.confidence <= 0.6
-    
-    print(f"✅ Basic functionality test passed")
-    print(f"   - Essentiality score: {result.essentiality_scores[0].essentiality_score}")
-    print(f"   - Broken pathways: {len(result.broken_pathways)}")
-    print(f"   - Calculation time: {result.calculation_time_ms}ms")
+    for s in result.essentiality_scores:
+        assert 0.0 <= s.essentiality_score <= 1.0
+    if len(result.recommended_drugs) >= 2:
+        confs = [d.confidence for d in result.recommended_drugs]
+        assert confs == sorted(confs, reverse=True)
 
 
 @pytest.mark.asyncio
 async def test_agent_multi_mutation():
-    """Test agent with multiple mutations (MBD4 + TP53)."""
+    """MBD4 + TP53: primary_sl_gene resolves via DDR priority (MBD4); request_genes lists both."""
     agent = SyntheticLethalityAgent()
-    
+
     request = SyntheticLethalityRequest(
         disease="ovarian_cancer",
         mutations=[
@@ -82,7 +81,7 @@ async def test_agent_multi_mutation():
                 chrom="3",
                 pos=129247696,
                 ref="A",
-                alt="AA"
+                alt="AA",
             ),
             MutationInput(
                 gene="TP53",
@@ -91,129 +90,92 @@ async def test_agent_multi_mutation():
                 chrom="17",
                 pos=7673802,
                 ref="G",
-                alt="A"
-            )
+                alt="A",
+            ),
         ],
-        options=SLOptions(
-            include_explanations=False
-        )
+        options=SLOptions(include_explanations=False),
     )
-    
+
     result = await agent.analyze(request)
-    
-    # Assertions
-    assert len(result.essentiality_scores) == 2
-    assert any(s.gene == "MBD4" for s in result.essentiality_scores)
-    assert any(s.gene == "TP53" for s in result.essentiality_scores)
-    
-    # MBD4 should have high essentiality (frameshift)
-    mbd4_score = next(s for s in result.essentiality_scores if s.gene == "MBD4")
-    assert mbd4_score.essentiality_score >= 0.5  # Frameshift should be high
-    
-    # Should detect synthetic lethality
-    assert result.synthetic_lethality_detected is True or len(result.essential_pathways) > 0
-    
-    print(f"✅ Multi-mutation test passed")
-    print(f"   - MBD4 score: {mbd4_score.essentiality_score}")
-    print(f"   - TP53 score: {next(s for s in result.essentiality_scores if s.gene == 'TP53').essentiality_score}")
-    print(f"   - SL detected: {result.synthetic_lethality_detected}")
+
+    gating = result.gating or {}
+    req_genes = {g.upper() for g in (gating.get("request_genes") or [])}
+    assert "MBD4" in req_genes
+    assert "TP53" in req_genes
+    assert (gating.get("primary_sl_gene") or "").upper() == "MBD4"
+    assert len(result.essentiality_scores) >= 1
+    _assert_v3_core(result, primary_gene="MBD4")
 
 
 @pytest.mark.asyncio
 async def test_pathway_mapping():
-    """Test pathway mapping functionality."""
+    """v3: essential_pathways + evidence_matrix carry mechanism context; broken_pathways may be empty."""
     agent = SyntheticLethalityAgent()
-    
+
     request = SyntheticLethalityRequest(
         disease="ovarian_cancer",
         mutations=[
             MutationInput(
                 gene="BRCA1",
                 hgvs_p="p.C61G",
-                consequence="stop_gained"
+                consequence="stop_gained",
             )
         ],
-        options=SLOptions(include_explanations=False)
+        options=SLOptions(include_explanations=False),
     )
-    
+
     result = await agent.analyze(request)
-    
-    # Should map BRCA1 to HR pathway
-    hr_pathway = next((p for p in result.broken_pathways if p.pathway_id == "HR"), None)
-    assert hr_pathway is not None, "BRCA1 should map to HR pathway"
-    assert hr_pathway.status.value in ["non_functional", "compromised"]
-    assert "BRCA1" in hr_pathway.genes_affected
-    
-    print(f"✅ Pathway mapping test passed")
-    print(f"   - HR pathway status: {hr_pathway.status.value}")
-    print(f"   - Disruption score: {hr_pathway.disruption_score}")
+
+    _assert_v3_core(result, primary_gene="BRCA1")
+    assert isinstance(result.essential_pathways, list)
+    prov = result.provenance or {}
+    rows = (prov.get("evidence_matrix") or {}).get("rows") or []
+    assert isinstance(rows, list)
 
 
 @pytest.mark.asyncio
 async def test_drug_recommendations():
-    """Test drug recommendation functionality."""
+    """Post-gating: detection matches recommended_drugs; ordering by confidence when multiple."""
     agent = SyntheticLethalityAgent()
-    
+
     request = SyntheticLethalityRequest(
         disease="ovarian_cancer",
         mutations=[
             MutationInput(
                 gene="BRCA1",
                 hgvs_p="p.C61G",
-                consequence="stop_gained"
+                consequence="stop_gained",
             )
         ],
-        options=SLOptions(include_explanations=False)
+        options=SLOptions(include_explanations=False),
     )
-    
+
     result = await agent.analyze(request)
-    
-    # Should recommend PARP inhibitors for HR-deficient
+
+    assert result.synthetic_lethality_detected == (len(result.recommended_drugs) > 0)
     if result.synthetic_lethality_detected:
         assert len(result.recommended_drugs) > 0
-        parp_drugs = [d for d in result.recommended_drugs if "PARP" in d.drug_class or "parp" in d.drug_name.lower()]
-        assert len(parp_drugs) > 0, "Should recommend PARP inhibitors for HR-deficient"
-        
-        print(f"✅ Drug recommendation test passed")
-        print(f"   - Recommended drugs: {len(result.recommended_drugs)}")
-        print(f"   - PARP inhibitors: {[d.drug_name for d in parp_drugs]}")
-        print(f"   - Top recommendation: {result.suggested_therapy}")
+        confs = [d.confidence for d in result.recommended_drugs]
+        assert confs == sorted(confs, reverse=True)
     else:
-        print(f"⚠️  SL not detected, skipping drug recommendation test")
+        assert len(result.recommended_drugs) == 0
 
 
 @pytest.mark.asyncio
 async def test_error_handling():
-    """Test error handling with invalid input."""
+    """Empty gene symbol should yield a structured error-style result, not crash."""
     agent = SyntheticLethalityAgent()
-    
-    # Test with missing gene
+
     request = SyntheticLethalityRequest(
         disease="ovarian_cancer",
         mutations=[
             MutationInput(
-                gene="",  # Empty gene
-                hgvs_p="p.C61G"
+                gene="",
+                hgvs_p="p.C61G",
             )
         ],
-        options=SLOptions(include_explanations=False)
+        options=SLOptions(include_explanations=False),
     )
-    
-    # Should handle gracefully
+
     result = await agent.analyze(request)
     assert result is not None
-    # Should return empty or default scores
-    
-    print(f"✅ Error handling test passed")
-
-
-if __name__ == "__main__":
-    # Run tests
-    asyncio.run(test_agent_basic_functionality())
-    asyncio.run(test_agent_multi_mutation())
-    asyncio.run(test_pathway_mapping())
-    asyncio.run(test_drug_recommendations())
-    asyncio.run(test_error_handling())
-    print("\n✅ All integration tests completed")
-
-

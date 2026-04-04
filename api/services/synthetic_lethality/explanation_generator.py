@@ -3,8 +3,9 @@ AI Explanation Generator - Generates audience-appropriate explanations.
 """
 from typing import List, Optional
 from datetime import datetime
-import httpx
 import logging
+
+from ..llm_service import generate_explanation
 
 from .models import (
     GeneEssentialityScore,
@@ -35,7 +36,10 @@ class ExplanationGenerator:
         broken_pathways: List[PathwayAnalysis],
         essential_pathways: List[PathwayAnalysis],
         recommended_drugs: List[DrugRecommendation],
-        audience: str = "clinician"
+        audience: str = "clinician",
+        provider: str = "gemini",
+        matrix_verdict_summary: str = "",
+        evo2_used_on_wire: bool = False,
     ) -> Optional[AIExplanation]:
         """
         Generate AI explanation for results.
@@ -56,34 +60,29 @@ class ExplanationGenerator:
                 broken_pathways=broken_pathways,
                 essential_pathways=essential_pathways,
                 recommended_drugs=recommended_drugs,
-                audience=audience
+                audience=audience,
+                matrix_verdict_summary=matrix_verdict_summary,
+                evo2_used_on_wire=evo2_used_on_wire,
             )
             
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                response = await client.post(
-                    f"{self.api_base}/api/llm/explain",
-                    json={
-                        'prompt': prompt,
-                        'provider': 'gemini',
-                        'context': 'synthetic_lethality'
-                    }
-                )
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    explanation_text = data.get('explanation', '')
-                    
-                    return AIExplanation(
-                        audience=audience,
-                        summary=self._extract_summary(explanation_text),
-                        full_explanation=explanation_text,
-                        key_points=self._extract_key_points(explanation_text),
-                        generated_at=datetime.utcnow(),
-                        provider='gemini'
-                    )
-                else:
-                    logger.warning(f"LLM API returned {response.status_code}")
-                    return None
+            llm_provider = (provider or "gemini").strip().lower()
+            if llm_provider in ("ollama",):
+                llm_provider = "llama"
+            # Call LLM in-process (same env as GROQ/Gemini keys); avoids HTTP loopback to /api/llm/explain.
+            internal = "llama" if llm_provider in ("llama", "ollama") else llm_provider
+            explanation_text = await generate_explanation(prompt, provider=internal)
+            display_provider = (
+                "llama" if llm_provider in ("llama", "ollama") else ("openai" if llm_provider in ("openai", "gpt", "gpt4") else "gemini")
+            )
+
+            return AIExplanation(
+                audience=audience,
+                summary=self._extract_summary(explanation_text),
+                full_explanation=explanation_text,
+                key_points=self._extract_key_points(explanation_text),
+                generated_at=datetime.utcnow(),
+                provider=str(display_provider),
+            )
         
         except Exception as e:
             logger.error(f"Explanation generation failed: {e}")
@@ -95,16 +94,39 @@ class ExplanationGenerator:
         broken_pathways: List[PathwayAnalysis],
         essential_pathways: List[PathwayAnalysis],
         recommended_drugs: List[DrugRecommendation],
-        audience: str
+        audience: str,
+        matrix_verdict_summary: str = "",
+        evo2_used_on_wire: bool = False,
     ) -> str:
         """Build audience-appropriate prompt."""
+        evo2_line = (
+            "Evo2 variant scoring **was** used for this response (see essentiality flags / provenance)."
+            if evo2_used_on_wire
+            else (
+                "Evo2 variant scoring **was not** used on this wire path. Essentiality reflects "
+                "v3/DepMap-style signals and matrix gating — do **not** claim Evo2 deltas drove the verdict."
+            )
+        )
+        matrix_block = (matrix_verdict_summary or "").strip() or "(matrix summary not attached)"
         # Build context section
         context = f"""
 ## Synthetic Lethality Analysis Results
 
+### Evidence matrix verdicts (AUTHORITATIVE — do not contradict):
+{matrix_block}
+
+### Evo2 on this response (auditable):
+- evo2_used_on_wire={evo2_used_on_wire}
+- {evo2_line}
+
+### Hard rules for your narrative:
+1. Discuss **only** drugs listed under "Recommended Therapies" below. Do **not** name or promote drug classes whose matrix axis is "Not supported / negative" unless that exact drug appears with an explicit override in the list.
+2. If "Recommended Therapies" is empty, state that **no matrix-gated therapeutic hypothesis** was emitted and **do not** recommend specific agents (PARP, ATR, etc.) as if supported.
+3. Align opening summary with matrix tiers above and with synthetic_lethality_detected implied by the drug list (empty list = no positive SL drug hypothesis).
+
 ### Important interpretation note (RUO):
-- Synthetic lethality detection is **triggered by deterministic LoF/hotspot pathway rules** (e.g., frameshift/truncation/hotspot flags + pathway mapping) and dependency mapping (e.g., `SYNTHETIC_LETHALITY_MAP`).
-- Evo2 deltas (e.g., min_delta/exon_delta) are **diagnostic** signals and are **not the primary SL trigger** when a LoF gate is present.
+- When the v3 engine is used, drug recommendations are **gated by the evidence matrix**; pathway/essentiality tables support context but do not override negative matrix axes.
+- Evo2 deltas are relevant **only** when evo2_used_on_wire is true and flags indicate Evo2 receipts.
 
 ### Gene Essentiality Scores:
 {self._format_scores(essentiality_scores)}
@@ -115,7 +137,7 @@ class ExplanationGenerator:
 ### Essential Backup Pathways (Cancer Dependencies):
 {self._format_pathways(essential_pathways)}
 
-### Recommended Therapies:
+### Recommended Therapies (only these may be promoted as actionable hypotheses):
 {self._format_drugs(recommended_drugs)}
 """
         
@@ -153,7 +175,11 @@ Include pathway-level detail and mechanistic insights.
         """Format essentiality scores for prompt."""
         lines = []
         for s in scores:
-            lines.append(f"- {s.gene}: {s.essentiality_score:.2f} ({s.essentiality_level.value}) - {s.pathway_impact}")
+            evo2_flag = (s.flags or {}).get("evo2_used")
+            evo2_note = f" evo2_used={evo2_flag}" if evo2_flag is not None else ""
+            lines.append(
+                f"- {s.gene}: {s.essentiality_score:.2f} ({s.essentiality_level.value}) - {s.pathway_impact}{evo2_note}"
+            )
         return '\n'.join(lines)
     
     def _format_pathways(self, pathways: List[PathwayAnalysis]) -> str:
@@ -165,10 +191,17 @@ Include pathway-level detail and mechanistic insights.
     
     def _format_drugs(self, drugs: List[DrugRecommendation]) -> str:
         """Format drugs for prompt."""
+        if not drugs:
+            return "(none — matrix gating produced no positive drug hypotheses)"
         lines = []
-        for i, d in enumerate(drugs[:5], 1):
+        for i, d in enumerate(drugs[:10], 1):
             fda = "FDA ✓" if d.fda_approved else "Clinical"
-            lines.append(f"{i}. {d.drug_name} ({d.drug_class}) - {d.confidence*100:.0f}% confidence [{fda}]")
+            ax = getattr(d, "matrix_axis", None) or "?"
+            ov = getattr(d, "override_reason", None)
+            ov_s = f" | OVERRIDE: {ov}" if ov else ""
+            lines.append(
+                f"{i}. {d.drug_name} ({d.drug_class}) axis={ax} - {d.confidence*100:.0f}% [{fda}]{ov_s}"
+            )
         return '\n'.join(lines)
     
     def _extract_summary(self, text: str) -> str:

@@ -24,9 +24,12 @@ async def run_synthetic_lethality_agent(state) -> Dict:
         Dict with synthetic_lethality_detected, essentiality_scores,
         broken_pathways, recommended_drugs, etc.
     """
-    from ..synthetic_lethality import (
-        SyntheticLethalityAgent, SyntheticLethalityRequest,
-        MutationInput, SLOptions
+    from ...synthetic_lethality import (
+        DepMapDataUnavailableError,
+        SyntheticLethalityAgent,
+        SyntheticLethalityRequest,
+        MutationInput,
+        SLOptions,
     )
 
     # ── Build Mutation Inputs ─────────────────────────────────────────────
@@ -47,6 +50,7 @@ async def run_synthetic_lethality_agent(state) -> Dict:
     request = SyntheticLethalityRequest(
         disease=state.disease or 'unknown',
         mutations=mutations,
+        patient_id=getattr(state, 'patient_id', None),
         options=SLOptions(
             model_id='evo2_7b',
             include_explanations=True,
@@ -56,15 +60,42 @@ async def run_synthetic_lethality_agent(state) -> Dict:
 
     _sl_api_base = get_self_service_api_base()
     agent = SyntheticLethalityAgent(api_base=_sl_api_base)
-    result = await agent.analyze(request)
+    try:
+        result = await agent.analyze(request)
+    except DepMapDataUnavailableError as e:
+        return {
+            "patient_id": getattr(state, "patient_id", None),
+            "disease": state.disease or "unknown",
+            "gating": {},
+            "evidence_matrix": None,
+            "synthetic_lethality_detected": False,
+            "double_hit_description": None,
+            "essentiality_scores": [],
+            "broken_pathways": [],
+            "essential_pathways": [],
+            "recommended_drugs": [],
+            "suggested_therapy": None,
+            "explanation": None,
+            "calculation_time_ms": 0,
+            "evo2_used": False,
+            "provenance": {
+                "status": "data_not_hydrated",
+                "code": getattr(e, "code", "data_not_hydrated"),
+                "message": str(e),
+            },
+            "sl_lane_skipped": True,
+        }
     return _sl_result_to_dict(result)
 
 
 def _sl_result_to_dict(result) -> Dict:
     """Convert SyntheticLethalityResult dataclass to a JSON-serializable dict."""
+    prov = result.provenance or {}
     return {
         'patient_id': result.patient_id,
         'disease': result.disease,
+        'gating': getattr(result, 'gating', None) or {},
+        'evidence_matrix': prov.get('evidence_matrix'),
         'synthetic_lethality_detected': result.synthetic_lethality_detected,
         'double_hit_description': result.double_hit_description,
         'essentiality_scores': [
@@ -109,7 +140,9 @@ def _sl_result_to_dict(result) -> Dict:
                 'mechanism': d.mechanism,
                 'fda_approved': d.fda_approved,
                 'evidence_tier': d.evidence_tier,
-                'rationale': d.rationale
+                'rationale': d.rationale,
+                'matrix_axis': getattr(d, 'matrix_axis', None),
+                'override_reason': getattr(d, 'override_reason', None),
             }
             for d in result.recommended_drugs
         ],

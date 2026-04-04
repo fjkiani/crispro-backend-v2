@@ -19,10 +19,10 @@ from typing import Optional
 import pandas as pd
 
 from ..data.depmap_loader import (
+    clear_depmap_cache_files,
     get_mutant_wt_lines,
     load_cna,
     load_crispr_gene_effect,
-    load_expression,
     load_mutations,
     load_prism_meta,
     load_prism_viability,
@@ -54,18 +54,36 @@ class DataStore:
     _sample_info: Optional[pd.DataFrame] = None
     _prism: Optional[pd.DataFrame] = None
     _prism_meta: Optional[pd.DataFrame] = None
+    _force_refresh_applied: bool = False
+
+    @classmethod
+    def _reset_memory(cls) -> None:
+        cls._crispr = None
+        cls._mutations = None
+        cls._cna = None
+        cls._expression = None
+        cls._sample_info = None
+        cls._prism = None
+        cls._prism_meta = None
 
     @classmethod
     def ensure_loaded(cls, require_prism: bool = True) -> None:
+        settings = get_settings()
+        if settings.sl_depmap_force_refresh and not cls._force_refresh_applied:
+            n = clear_depmap_cache_files()
+            logger.warning(
+                "SL_DEPMAP_FORCE_REFRESH: removed %d DepMap parquet file(s); reloading from source",
+                n,
+            )
+            cls._reset_memory()
+            cls._force_refresh_applied = True
+
         if cls._crispr is None:
             logger.info("Loading DepMap CRISPR matrix …")
             cls._crispr = load_crispr_gene_effect()
         if cls._mutations is None:
             logger.info("Loading mutation calls …")
-            try:
-                cls._mutations = load_mutations()
-            except Exception as e:
-                logger.warning("Mutation load failed: %s", e)
+            cls._mutations = load_mutations()
         if cls._cna is None:
             logger.info("Loading CNA matrix …")
             try:

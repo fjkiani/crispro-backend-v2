@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     depmap_prism_meta_url: str = (
         "https://figshare.com/ndownloader/files/20237777"  # PRISM Repurposing compound meta
     )
+    # Set True on deploy (or once) to delete local *.parquet under depmap_cache_dir and
+    # re-download on next SL request. Render: SL_DEPMAP_FORCE_REFRESH=1 then redeploy / restart.
+    sl_depmap_force_refresh: bool = Field(default=False, validation_alias="SL_DEPMAP_FORCE_REFRESH")
 
     # ── Analysis thresholds ───────────────────────────────────────────────────
     min_cell_lines_cancer_specific: int = 30   # minimum lines for cancer-type analysis

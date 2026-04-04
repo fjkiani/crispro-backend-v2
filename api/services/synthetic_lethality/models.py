@@ -42,6 +42,10 @@ class SLOptions:
     model_id: str = "evo2_7b"
     include_explanations: bool = True
     explanation_audience: str = "clinician"  # clinician/patient/researcher
+    # LLM backend for Step 6 explanations: gemini | openai | llama (Groq; optional Ollama if SL_OLLAMA_FALLBACK=1).
+    explanation_provider: str = "gemini"
+    # If set, v3 runs once for this gene (must appear in mutations). Otherwise primary gene is chosen heuristically.
+    primary_sl_gene: Optional[str] = None
     # If true, the agent must only return SL results when Evo2 receipts exist for the
     # genes used in the SL decision (no "computational" fallback to a boolean SL verdict).
     true_scoring_required: bool = False
@@ -54,9 +58,12 @@ class SLOptions:
 @dataclass
 class SyntheticLethalityRequest:
     """Request for synthetic lethality analysis."""
-    disease: str
     mutations: List[MutationInput]
+    disease: str = ""
+    patient_id: Optional[str] = None
     options: Optional[SLOptions] = None
+    # Optional replication-stress feature dict for v3 multimodal (RSFeatureSet fields).
+    rs_features: Optional[Dict[str, Any]] = None
 
 
 @dataclass
@@ -109,6 +116,10 @@ class DrugRecommendation:
     clinical_context: Optional[str] = None
     evidence_tier: str = "Research"        # I, II, III, Research
     rationale: List[str] = field(default_factory=list)  # Supporting reasons
+    # Evidence-matrix axis key (e.g. parp_inhibitors) used for gating; RUO audit trail.
+    matrix_axis: Optional[str] = None
+    # Set when a negative matrix axis is overridden by an auditable combinatorial vulnerability only.
+    override_reason: Optional[str] = None
 
 
 @dataclass
@@ -141,14 +152,14 @@ class SyntheticLethalityResult:
     
     # Drug Recommendations
     recommended_drugs: List[DrugRecommendation] = field(default_factory=list)
-    suggested_therapy: str = "platinum"    # Top recommendation
+    suggested_therapy: Optional[str] = None  # Top gated recommendation; None if none
     
     # AI Explanation
     explanation: Optional[AIExplanation] = None
     
     # Metadata
     calculation_time_ms: int = 0
-    evo2_used: bool = True
+    evo2_used: bool = False
     provenance: Dict[str, Any] = field(default_factory=dict)
     # Optional UI helper: explicit gating requirements to prevent frontend guessing.
     gating: Dict[str, Any] = field(default_factory=dict)

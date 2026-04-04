@@ -263,7 +263,10 @@ async def _run_sl_agent(disease: str, mutations: List[Dict[str, Any]]) -> Dict[s
     Run SL agent directly (no HTTP) and return JSON-like dict.
     NOTE: SL is annotate-only in L1; do not let it change actionability.
     """
-    from api.services.synthetic_lethality import SyntheticLethalityAgent
+    from api.services.synthetic_lethality import (
+        DepMapDataUnavailableError,
+        SyntheticLethalityAgent,
+    )
     from api.services.synthetic_lethality.models import SyntheticLethalityRequest, MutationInput as SLMutationInput, SLOptions
 
     sl_mutations = [
@@ -286,7 +289,24 @@ async def _run_sl_agent(disease: str, mutations: List[Dict[str, Any]]) -> Dict[s
     )
     _sl_api_base = get_self_service_api_base()
     agent = SyntheticLethalityAgent(api_base=_sl_api_base)
-    res = await agent.analyze(req)
+    try:
+        res = await agent.analyze(req)
+    except DepMapDataUnavailableError as e:
+        return {
+            "synthetic_lethality_detected": False,
+            "double_hit_description": None,
+            "broken_pathways": [],
+            "essential_pathways": [],
+            "recommended_drugs": [],
+            "suggested_therapy": None,
+            "evo2_used": False,
+            "provenance": {
+                "status": "data_not_hydrated",
+                "code": getattr(e, "code", "data_not_hydrated"),
+                "message": str(e),
+            },
+            "sl_lane_skipped": True,
+        }
 
     # Minimal canonical dict for consumption
     return {
