@@ -8,6 +8,9 @@
 # These contain research datasets, clinical trial DBs, and source repos
 # that far exceed GitHub's 100MB file limit
 data/
+# SL v3 Python package is named `data/` — must not be ignored (see Render import api.services.synthetic_lethality.v3.data)
+!api/services/synthetic_lethality/v3/data/
+!api/services/synthetic_lethality/v3/data/**
 !data/calibration_cache/
 !data/calibration_cache/**
 # Production SQLite DBs tracked via Git LFS (clinical data + cache)
