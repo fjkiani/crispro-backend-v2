@@ -1,0 +1,219 @@
+{
+  "status": "SUCCESS",
+  "compound": "Selenium",
+  "alignment_score": 0.368,
+  "overall_score": 0.368,
+  "confidence": 0.461,
+  "verdict": "NOT_SUPPORTED",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.178,
+    "evidence": 0.6
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.65,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.8,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "Glutathione",
+    "PI3K",
+    "TNF",
+    "IL-6"
+  ],
+  "pathways": [
+    "PI3K/AKT",
+    "NF-\u03baB signaling",
+    "Warburg effect",
+    "Glucose metabolism",
+    "mTOR signaling",
+    "Glycolysis",
+    "Glutathione metabolism",
+    "Oxidative stress response",
+    "Inflammatory response",
+    "NRF2 signaling",
+    "Prostaglandin synthesis",
+    "COX pathway",
+    "Antioxidant response",
+    "JAK-STAT"
+  ],
+  "mechanisms": [
+    "inflammation",
+    "metabolism",
+    "oxidative_stress"
+  ],
+  "mechanism_scores": {
+    "inflammation": 0.1,
+    "metabolism": 0.09090909090909091,
+    "oxidative_stress": 0.125
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "30732891",
+        "title": "Evaluation of trace elements associated with antioxidant enzymes in blood of primary epithelial ovarian cancer patients.",
+        "abstract": "Epithelial ovarian cancer (EOC) has been associated with oxidative stress (OS) due to epithelial inflammation which makes ovaries more vulnerable to the deleterious effects of reactive oxygen species (ROS). However, antioxidant enzymes (AOEs) such as manganese-superoxide dismutase (Mn-SOD), copper,zinc-superoxide dismutase (Cu,Zn-SOD) and glutathione peroxidase (GPx1) protect cells against the biological damage of ROS-induced OS and support cancer prevention by maintaining normal cell cycle progression, inhibiting proliferation, tumor invasion, angiogenesis, inflammation or inducing apoptosis. In the present study, we aimed to measure the levels of trace elements [manganese (Mn), copper (Cu), zinc (Zn) and selenium (Se)] which are structurally and/or functionally associated with the AOEs by inductively coupled plasma/mass-spectrometry (ICP/MS) in blood samples of patients with EOC (M, n\u2009=\u200926) and compare the data with healthy subjects (C, n\u2009=\u200946). Serous EOC (M1, n\u2009=\u200918) data were also evaluated according to the tumor grading [well or moderately well differentiated (G 1-2) vs. poorly differentiated or undifferentiated (G3)] and staging of disease [stage I-II (SI-II) vs. stage III (SIII)]. We obtained; i) The Mn and Se levels of M were significantly lower than C, ii) only Mn levels were changed [(G3",
+        "authors": [
+          "Caglayan",
+          "Katlan",
+          "Tuncer"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "22656322",
+        "title": "Total and individual antioxidant intake and risk of epithelial ovarian cancer.",
+        "abstract": "Limiting oxidative stress to the ovarian epithelium has been proposed as a first-line defense against ovarian cancer. Although evidence for an association between individual dietary antioxidant intake and ovarian cancer risk is conflicting, the combined evidence suggests a modest inverse association. Our study aimed to evaluate the association between total antioxidant capacity (TAC) and individual antioxidant intakes (vitamin C, vitamin E, beta-carotene, selenium, lutein, and lycopene) and ovarian cancer risk. We conducted a population-based case-control study in New Jersey. Cases were women ages 21 years and older with newly diagnosed epithelial ovarian cancer who resided in six counties of New Jersey. Controls were women in the same age range who resided in the same geographic area. A total of 205 ovarian cancer cases and 390 controls were included. Dietary intake was ascertained using the Block food frequency questionnaire (FFQ), and TAC indices were constructed by linking FFQ-derived estimates to two standardized antioxidant capacity databases, the USDA Oxygen Radical Absorbance Capacity (ORAC) Database, and the University of Olso's Antioxidant Food Database. Multivariate logistic regression models were used to calculate odds ratios and 95 % confidence intervals while controlling for major ovarian cancer risk factors. We found a strong inverse association with selenium from food sources (OR: 0.41; 95 % CI: 0.20-0.85, for the highest vs. lowest tertile of dietary selenium intake). However, there was little evidence of an association with dietary TAC or the others individual antioxidants. In contrast, compared to non-users, supplement users had significant increased risk for all micronutrients, but no statistically significant increased risk was observed for combined intake from foods and supplements of any of these antioxidants. This study found an inverse association between selenium consumption from food sources and ovarian cancer risk, while there was little evidence of an association with TAC or any of the other individual antioxidants. Additional research is needed to confirm these findings.",
+        "authors": [
+          "Gifkins",
+          "Olson",
+          "Paddock"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "22128327",
+        "title": "Methylseleninic acid is a novel suppressor of aromatase expression.",
+        "abstract": "Elevated circulating estrogen levels, as a result of increased peripheral aromatization of androgens by aromatase, have been indicated to underlie the association between obesity and a higher risk of breast cancer in postmenopausal women. Although aromatase inhibitors have been used as a first-line therapy for estrogen receptor-positive breast cancer in postmenopausal women, their potential as breast cancer chemopreventive agents has been limited due to toxicities and high costs. It is therefore imperative to develop new aromatase-inhibiting/suppressing agents with lower toxicities and lower costs for breast cancer chemoprevention, especially in obese postmenopausal women. The expression of the aromatase gene, CYP19, is controlled in a tissue-specific manner by the alternate use of different promoters. In obese postmenopausal women, increased peripheral aromatase is primarily attributed to the activity of the glucocorticoid-stimulated promoter, PI.4, and the cAMP-stimulated promoter, PII. In the present study, we show that methylseleninic acid (MSA), a second-generation selenium compound, can effectively suppress aromatase activation by dexamethasone, a synthetic glucocorticoid, and forskolin, a specific activator of adenylate cyclase. Unlike the action of aromatase inhibitors, MSA suppression of aromatase activation is not mediated via direct inhibition of aromatase enzymatic activity. Rather, it is attributable to a marked downregulation of promoters PI.4- and PII-specific aromatase mRNA expression, and thereby a reduction of aromatase protein. Considering the low-cost and low-toxicity nature of MSA, our findings provide a strong rationale for the further development of MSA as a breast cancer chemopreventive agent for obese postmenopausal women.",
+        "authors": [
+          "Gao",
+          "Zhao",
+          "Liu"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "19896693",
+        "title": "Progressive loss of selenium-binding protein 1 expression correlates with increasing epithelial proliferation and papillary complexity in ovarian serous borderline tumor and low-grade serous carcinoma.",
+        "abstract": "Ovarian serous borderline tumor, micropapillary serous borderline tumor, and low-grade serous carcinoma often show a spectrum of histologic components with increasing epithelial proliferation and papillary complexity from flat cyst wall, hierarchical structures (with primary papillae branching into secondary papillae), micropapillae, and invasive carcinoma. Although tremendous research has been carried out to elucidate the causes of these tumors, the pathogenesis remains unclear. Literature has described a relationship between insufficient selenium intake and increased risk of cancer. The anticancer action of selenium has been suggested to be mediated by selenium-binding protein 1 as selenium-binding protein 1 is decreased in several cancers. The aim of the study was to examine by immunohistochemistry the expression of selenium-binding protein 1 in the various histologic components within ovarian serous borderline tumor, micropapillary serous borderline tumor, and low-grade serous carcinoma. Our study consisted of 62 cases of ovarian serous borderline tumor, 11 of micropapillary serous borderline tumor, and 7 of low-grade serous carcinoma. Review of archival slides showed flat cyst wall in 69 cases, primary and secondary papillae of hierarchical structures in 75 cases, micropapillae in 26 cases, microinvasion in 1 case, and frankly invasive carcinoma in 7 cases. The strongest immunoreactivity of selenium-binding protein 1 was seen in epithelial cells of flat cyst wall and primary papillae, followed by secondary papillae of the hierarchical structures. Micropapillae and invasive carcinoma (including microinvasion) exhibited a near complete loss of selenium-binding protein 1 expression. Selenium-binding protein 1 immunoreactivity remained the same regardless of the size of the micropapillae. Similar selenium-binding protein 1 expression was seen in the same histologic components from either ovarian serous borderline tumor or micropapillary serous borderline tumor. The gradual loss of selenium-binding protein 1 associated with increasing epithelial proliferation and papillary complexity indicates that selenium-binding protein 1 is involved in tumorigenesis of ovarian serous borderline tumor, micropapillary serous borderline tumor, and low-grade serous carcinoma. Our findings may provide a basis for future studies concerning the molecular mechanisms of selenium-binding protein 1 in tumorigenesis as well as a possible role of selenium in chemoprevention and treatment of ovarian serous borderline tumor, micropapillary serous borderline tumor, and low-grade serous carcinoma.",
+        "authors": [
+          "Zhang",
+          "Wang",
+          "Zhang"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "16791483",
+        "title": "Serum selenium measurements in women with early-stage breast cancer with and without chemotherapy-induced ovarian failure.",
+        "abstract": "Blood selenium has been shown to decline as breast cancer progresses and fluctuate with estrogen. The objective of this study was to determine the effect of estrogen depletion resulting from chemotherapy-induced ovarian failure on serum selenium and selenoproteins in stage I/II premenopausal breast cancer patients. Serum selenium, glutathione peroxidase (GPx) activity, and selenoprotein P (SelP) were measured and a dietary questionnaire was completed at baseline (before chemotherapy) and 6, 12, and 24 months after start of chemotherapy. Twelve months after the start of adjuvant chemotherapy 33 (75%) patients developed ovarian failure (OF) and 11 (25%) retained menstrual function (non-OF). Dietary selenium intake was 30-58% above the Recommended Dietary Allowance for both groups. By six months the mean estradiol (pg/ml) was lower in the OF group than in the non-OF group (32+/-5 versus 140+/-62 pg/ml, p=0.01) and this difference was maintained at 12 and 24 months. However, there was no differences in serum selenium, GPx activity, or SelP in the OF and non-OF groups at 6, 12, and 24 months. Selenium status in premenopausal breast cancer patients, as measured by serum selenium, GPx and SelP, was within the normal range before and following adjuvant chemotherapy, and was not affected by chemotherapy-induced ovarian failure.",
+        "authors": [
+          "Breedlove",
+          "Smith",
+          "Burk"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "MODERATE",
+    "total_papers": 5,
+    "rct_count": 0,
+    "mechanisms": [
+      "Selenium's role in selenoproteins"
+    ],
+    "query_used": "Selenium AND ovarian cancer AND (metabolism OR mTOR OR glycolysis OR Warburg OR metabolism) AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Selenium",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [],
+      "monitoring_rationale": "Monitor Selenium levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Selenium As directed"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "keyword_matching_literature",
+  "provenance": {
+    "run_id": "32a45601-d338-4e9b-9a00-c71673e0d163",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "keyword_matching_literature",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:54:15.051396",
+    "compound_resolution": {
+      "original": "Selenium",
+      "canonical": "SELENIUM",
+      "source": "pubchem"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 2,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": null
+  },
+  "safety_policy": {
+    "rule_id": "antioxidants_active_chemotherapy",
+    "action": "WARN",
+    "safety_flag": "ANTIOXIDANT_DURING_CHEMOTHERAPY",
+    "message": "High-dose antioxidant supplements during cytotoxic chemotherapy are controversial; platform caps support (RUO) \u2014 discuss with oncology team. (NAC is excluded from this rule.)"
+  }
+}

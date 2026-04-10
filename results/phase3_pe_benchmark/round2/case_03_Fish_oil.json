@@ -1,0 +1,164 @@
+{
+  "status": "SUCCESS",
+  "compound": "Fish oil",
+  "alignment_score": 0.185,
+  "overall_score": 0.185,
+  "confidence": 0.242,
+  "verdict": "NOT_SUPPORTED",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.254,
+    "evidence": 0.1
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.6,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.7,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "Caspase-3",
+    "VDR",
+    "p27"
+  ],
+  "pathways": [
+    "Extrinsic apoptosis",
+    "Cell cycle progression",
+    "Estrogen signaling",
+    "Programmed cell death",
+    "CDK signaling",
+    "Cell division",
+    "Vitamin D signaling",
+    "Intrinsic apoptosis",
+    "Retinoblastoma pathway",
+    "p53 signaling",
+    "Hormone receptor",
+    "Androgen signaling",
+    "Apoptosis",
+    "G1/S checkpoint"
+  ],
+  "mechanisms": [
+    "cell_cycle",
+    "apoptosis",
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "cell_cycle": 0.1,
+    "apoptosis": 0.09090909090909091,
+    "hormone_signaling": 0.1111111111111111
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "15382055",
+        "title": "Enhancement of arsenic trioxide-mediated apoptosis using docosahexaenoic acid in arsenic trioxide-resistant solid tumor cells.",
+        "abstract": "It has been shown that the polyunsaturated fatty acid docosahexaenoic acid (DHA) can sensitize various tumor cells to reactive oxygen species (ROS)-inducing anticancer agents. Recently, we demonstrated that DHA also enhances the apoptotic effect of clinically achievable concentrations (1-2 microM) of arsenic trioxide (As2O3) in several As2O3-resistant human leukemic cell lines via a ROS-dependent mechanism. The aim of the present study was to evaluate whether this combined effect of As2O3 and DHA is also applicable to As2O3-resistant solid tumor cells. We have tested 12 different tumor cell lines, including MDA-MB-468, SK-BR-3, MCF-7 (breast cancer), ES-2, SKOV-3 (ovarian cancer), HT-29, SW-620, LS-174T (colon cancer), PC-3 (prostate cancer), HeLa (cervical cancer), PANC-1 (pancreatic cancer) and one primary melanoma cell line. With the exception of MDA-MB-468 and ES-2, all cells were resistant to treatment with either As2O3 or DHA alone. However, combined treatment with As2O3 and DHA significantly reduced viability in 7 of the 10 As2O3-resistant solid tumors tested. The cytotoxic effect of As2O3 and DHA was associated with the induction of apoptosis and a concomitant increase of intracellular lipid peroxidation products. Importantly, the combined effect of As2O3 and DHA was selectively toxic for malignant cells since no cytotoxic effect was observed in normal skin fibroblasts, human microvascular endothelial cells and peripheral blood mononuclear cells derived from healthy donors. Our data indicate that DHA may help to extend the therapeutic spectrum of As2O3 in the treatment of solid tumors since it may overcome de novo or acquired resistance to As2O3.",
+        "authors": [
+          "Baumgartner",
+          "Sturlan",
+          "Roth"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "INSUFFICIENT",
+    "total_papers": 1,
+    "rct_count": 0,
+    "mechanisms": [
+      "ROS-dependent apoptosis"
+    ],
+    "query_used": "Fish oil AND ovarian cancer AND (apoptosis OR Bcl-2 OR caspase OR apoptosis OR Bcl-2) AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Fish oil",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [],
+      "monitoring_rationale": "Monitor Fish oil levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Fish oil As directed"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "keyword_matching_literature",
+  "provenance": {
+    "run_id": "a67c65a3-9956-4b16-a487-48336de28611",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "keyword_matching_literature",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:52:13.113629",
+    "compound_resolution": {
+      "original": "Fish oil",
+      "canonical": "Fish oil",
+      "source": "direct"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 1,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": null
+  }
+}

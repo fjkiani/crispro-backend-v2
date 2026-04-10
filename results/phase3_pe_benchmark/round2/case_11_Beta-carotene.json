@@ -1,0 +1,182 @@
+{
+  "status": "SUCCESS",
+  "compound": "Beta-carotene",
+  "alignment_score": 0.515,
+  "overall_score": 0.515,
+  "confidence": 0.615,
+  "verdict": "NOT_SUPPORTED",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.2,
+    "evidence": 0.9
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.6,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.7,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "Human gammaherpesvirus 4",
+    "Unchecked",
+    "NON-PROTEIN TARGET",
+    "Genome polyprotein",
+    "Solute carrier organic anion transporter family member 1B3",
+    "Solute carrier organic anion transporter family member 1B1",
+    "Bile salt export pump"
+  ],
+  "pathways": [
+    "Hormone receptor",
+    "Vitamin D signaling",
+    "Estrogen signaling",
+    "Androgen signaling"
+  ],
+  "mechanisms": [
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "hormone_signaling": 0.5555555555555556
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "22656322",
+        "title": "Total and individual antioxidant intake and risk of epithelial ovarian cancer.",
+        "abstract": "Limiting oxidative stress to the ovarian epithelium has been proposed as a first-line defense against ovarian cancer. Although evidence for an association between individual dietary antioxidant intake and ovarian cancer risk is conflicting, the combined evidence suggests a modest inverse association. Our study aimed to evaluate the association between total antioxidant capacity (TAC) and individual antioxidant intakes (vitamin C, vitamin E, beta-carotene, selenium, lutein, and lycopene) and ovarian cancer risk. We conducted a population-based case-control study in New Jersey. Cases were women ages 21 years and older with newly diagnosed epithelial ovarian cancer who resided in six counties of New Jersey. Controls were women in the same age range who resided in the same geographic area. A total of 205 ovarian cancer cases and 390 controls were included. Dietary intake was ascertained using the Block food frequency questionnaire (FFQ), and TAC indices were constructed by linking FFQ-derived estimates to two standardized antioxidant capacity databases, the USDA Oxygen Radical Absorbance Capacity (ORAC) Database, and the University of Olso's Antioxidant Food Database. Multivariate logistic regression models were used to calculate odds ratios and 95 % confidence intervals while controlling for major ovarian cancer risk factors. We found a strong inverse association with selenium from food sources (OR: 0.41; 95 % CI: 0.20-0.85, for the highest vs. lowest tertile of dietary selenium intake). However, there was little evidence of an association with dietary TAC or the others individual antioxidants. In contrast, compared to non-users, supplement users had significant increased risk for all micronutrients, but no statistically significant increased risk was observed for combined intake from foods and supplements of any of these antioxidants. This study found an inverse association between selenium consumption from food sources and ovarian cancer risk, while there was little evidence of an association with TAC or any of the other individual antioxidants. Additional research is needed to confirm these findings.",
+        "authors": [
+          "Gifkins",
+          "Olson",
+          "Paddock"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "12672707",
+        "title": "The use of antioxidants with first-line chemotherapy in two cases of ovarian cancer.",
+        "abstract": "Because of poor overall survival in advanced ovarian malignancies, patients often turn to alternative therapies despite controversy surrounding their use. Currently, the majority of cancer patients combine some form of complementary and alternative medicine with conventional therapies. Of these therapies, antioxidants, added to chemotherapy, are a frequent choice. For this preliminary report, two patients with advanced epithelial ovarian cancer were studied. One patient had Stage IIIC papillary serous adenocarcinoma, and the other had Stage IIIC mixed papillary serous and seromucinous adenocarcinoma. Both patients were optimally cytoreduced prior to first-line carboplatinum/paclitaxel chemotherapy. Patient 2 had a delay in initiation of chemotherapy secondary to co-morbid conditions and had evidence for progression of disease prior to institution of therapy. Patient 1 began oral high-dose antioxidant therapy during her first month of therapy. This consisted of oral vitamin C, vitamin E, beta-carotene, coenzyme Q-10 and a multivitamin/mineral complex. In addition to the oral antioxidant therapy, patient 1 added parenteral ascorbic acid at a total dose of 60 grams given twice weekly at the end of her chemotherapy and prior to consolidation paclitaxel chemotherapy. Patient 2 added oral antioxidants just prior to beginning chemotherapy, including vitamin C, beta-carotene, vitamin E, coenzyme Q-10 and a multivitamin/mineral complex. Patient 2 received six cycles of paclitaxel/carboplatinum chemotherapy and refused consolidation chemotherapy despite radiographic evidence of persistent disease. Instead, she elected to add intravenous ascorbic acid at 60 grams twice weekly. Both patients gave written consent for the use of their records in this report. Patient 1 had normalization of her CA-125 after the first cycle of chemotherapy and has remained normal, almost 3(1/2) years after diagnosis. CT scans of the abdomen and pelvis remain without evidence of recurrence. Patient 2 had normalization of her CA-125 after the first cycle of chemotherapy. After her first round of chemotherapy, the patient was noted to have residual disease in the pelvis. She declined further chemotherapy and added intravenous ascorbic acid. There is no evidence for recurrent disease by physical examination, and her CA-125 has remained normal three years after diagnosis. Antioxidants, when added adjunctively, to first-line chemotherapy, may improve the efficacy of chemotherapy and may prove to be safe. A review of four common antioxidants follows. Because of the positive results found in these two patients, a randomized controlled trial is now underway at the University of Kansas Medical Center evaluating safety and efficacy of antioxidants when added to chemotherapy in newly diagnosed ovarian cancer.",
+        "authors": [
+          "Drisko",
+          "Chapman",
+          "Hunter"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "39179310",
+        "title": "Evaluation of risk prediction models to select lung cancer screening participants in Europe: a prospective cohort consortium analysis.",
+        "abstract": "Lung cancer risk prediction models might efficiently identify individuals who should be offered lung cancer screening. However, their performance has not been comprehensively evaluated in Europe. We aimed to externally validate and evaluate the performance of several risk prediction models that predict lung cancer incidence or mortality in prospective European cohorts. We analysed 240\u2008137 participants aged 45-80 years with a current or former smoking history from nine European countries in four prospective cohorts from the pooled database of the Lung Cancer Cohort Consortium: the Alpha-Tocopherol, Beta-Carotene Cancer Prevention Study (Finland), the Nord-Tr\u00f8ndelag Health Study (Norway), CONSTANCES (France), and the European Prospective Investigation into Cancer and Nutrition (Denmark, Germany, Italy, Spain, Sweden, the Netherlands, and Norway). We evaluated ten lung cancer risk models, which comprised the Bach, the Prostate, Lung, Colorectal, and Ovarian Cancer Screening Trial 2012 model (PLCO Among the participants, 1734 lung cancer cases and 1072 lung cancer deaths occurred within five years of enrolment. Most models had reasonable calibration in most countries, although the LLP version 2 overpredicted risk by more than 50% in eight countries (expected to observed \u22651\u00b750). The PLCO Several lung cancer risk prediction models showed good performance in European countries and might improve the efficiency of lung cancer screening if used in place of categorical eligibility criteria. US National Cancer Institute, l'Institut National du Cancer, Cancer Research UK.",
+        "authors": [
+          "Feng",
+          "Goodley",
+          "Alcala"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 0
+      }
+    ],
+    "evidence_grade": "STRONG",
+    "total_papers": 3,
+    "rct_count": 0,
+    "mechanisms": [],
+    "query_used": "Beta-carotene AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Beta-carotene",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [],
+      "monitoring_rationale": "Monitor Beta-carotene levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Beta-carotene As directed"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "20c4140e-e38c-4675-98b9-4eefbc8fbac1",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:53:54.542272",
+    "compound_resolution": {
+      "original": "Beta-carotene",
+      "canonical": "beta-carotene",
+      "source": "pubchem"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": null
+  },
+  "safety_policy": {
+    "rule_id": "antioxidants_active_chemotherapy",
+    "action": "WARN",
+    "safety_flag": "ANTIOXIDANT_DURING_CHEMOTHERAPY",
+    "message": "High-dose antioxidant supplements during cytotoxic chemotherapy are controversial; platform caps support (RUO) \u2014 discuss with oncology team. (NAC is excluded from this rule.)"
+  }
+}
