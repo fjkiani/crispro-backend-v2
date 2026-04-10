@@ -1,0 +1,172 @@
+{
+  "status": "SUCCESS",
+  "compound": "Omega-3 fatty acids",
+  "alignment_score": 0.293,
+  "overall_score": 0.293,
+  "confidence": 0.216,
+  "verdict": "NOT_SUPPORTED",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.178,
+    "evidence": 0.1
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.7,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.85,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "GLUT1",
+    "VDR",
+    "p27"
+  ],
+  "pathways": [
+    "PI3K/AKT",
+    "Warburg effect",
+    "Glucose metabolism",
+    "mTOR signaling",
+    "Glycolysis",
+    "Cell cycle progression",
+    "Estrogen signaling",
+    "CDK signaling",
+    "Cell division",
+    "Vitamin D signaling",
+    "Retinoblastoma pathway",
+    "Hormone receptor",
+    "Androgen signaling",
+    "G1/S checkpoint"
+  ],
+  "mechanisms": [
+    "cell_cycle",
+    "metabolism",
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "cell_cycle": 0.1,
+    "metabolism": 0.09090909090909091,
+    "hormone_signaling": 0.1111111111111111
+  },
+  "evidence": {
+    "papers": [],
+    "evidence_grade": "INSUFFICIENT",
+    "total_papers": 0,
+    "rct_count": 0,
+    "mechanisms": [],
+    "query_used": "Omega-3 fatty acids AND ovarian cancer AND (metabolism OR mTOR OR glycolysis OR Warburg) AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Omega-3 fatty acids",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [
+        {
+          "lab": "Bleeding time (if on anticoagulants)",
+          "frequency": "q3-6 months",
+          "target": "N/A"
+        }
+      ],
+      "monitoring_rationale": "Monitor Omega-3 fatty acids levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [
+        "Healthy fats (avocado, nuts)"
+      ],
+      "avoid_with": [],
+      "food_sources": [
+        "Salmon",
+        "Mackerel",
+        "Walnuts",
+        "Flaxseed"
+      ],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Omega-3 fatty acids As directed"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "keyword_matching_literature",
+  "provenance": {
+    "run_id": "e5d391b6-c949-460e-a777-197be8012d6a",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "keyword_matching_literature",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:54:22.525180",
+    "compound_resolution": {
+      "original": "Omega-3 fatty acids",
+      "canonical": "Omega-3 fatty acids",
+      "source": "direct"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 2,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": {
+      "base_score": 0.143,
+      "cancer_type_boost": 0.15,
+      "biomarker_boost": 0.0,
+      "total_boost": 0.15,
+      "final_score": 0.293,
+      "boost_reasons": [
+        "Cancer type match (ovarian_cancer_hgs)",
+        "Treatment line match (L1)"
+      ]
+    },
+    "research_intelligence": null
+  }
+}

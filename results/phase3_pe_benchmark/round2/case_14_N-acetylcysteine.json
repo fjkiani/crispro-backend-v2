@@ -1,0 +1,211 @@
+{
+  "status": "SUCCESS",
+  "compound": "N-acetylcysteine",
+  "alignment_score": 0.515,
+  "overall_score": 0.515,
+  "confidence": 0.628,
+  "verdict": "WEAK_SUPPORT",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.2,
+    "evidence": 0.9
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.7,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.85,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "Unchecked",
+    "NON-PROTEIN TARGET",
+    "HUVEC",
+    "Histone deacetylase",
+    "No relevant target",
+    "SARS-CoV-2"
+  ],
+  "pathways": [
+    "Hormone receptor",
+    "Vitamin D signaling",
+    "Estrogen signaling",
+    "Androgen signaling"
+  ],
+  "mechanisms": [
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "hormone_signaling": 0.3333333333333333
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "34992091",
+        "title": "Safety and efficacy of dendritic cell-based immunotherapy DCVAC/OvCa added to first-line chemotherapy (carboplatin plus paclitaxel) for epithelial ovarian cancer: a phase 2, open-label, multicenter, randomized trial.",
+        "abstract": "Most patients with epithelial ovarian cancer (EOC) relapse despite primary debulking surgery and chemotherapy (CT). Autologous dendritic cell immunotherapy (DCVAC) can present tumor antigens to elicit a durable immune response. We hypothesized that adding parallel or sequential DCVAC to CT stimulates antitumor immunity and improves clinical outcomes in patients with EOC. Based on the interim results of sequential DCVAC/OvCa administration and to accommodate the increased interest in maintenance treatment in EOC, the trial was amended by adding Part 2. Patients with International Federation of Gynecology and Obstetrics stage III EOC (serous, endometrioid, or mucinous), who underwent cytoreductive surgery up to 3 weeks prior to randomization and were scheduled for first-line platinum-based CT were eligible. Patients, stratified by tumor residuum (0 or <1\u2009cm), were randomized (1:1:1) to DCVAC/OvCa parallel to CT (Group A), DCVAC/OvCa sequential to CT (Group B), or CT alone (Group C) in Part 1, and to Groups B and C in Part 2. Autologous dendritic cells for DCVAC were differentiated from patients' CD14 Between November 2013 and March 2016, 99 patients were randomized. The mITT (Part 1) comprised 31, 29, and 30 patients in Groups A, B, and C, respectively. Baseline characteristics and DCVAC/OvCa exposure were comparable across the treatment arms. DCVAC/OvCa showed a good safety profile with treatment-emergent adverse events related to DCVAC/OvCa in 2 of 34 patients (5.9%) in Group A and 2 of 53 patients (3.8%) in Group B. Median PFS was 20.3, not reached, and 21.4 months in Groups A, B, and C, respectively. The HR (95% CI) for Group A versus Group C was 0.98 (0.48 to 2.00; p=0.9483) and the HR for Group B versus Group C was 0.39 (0.16 to 0.96; p=0.0336). This was accompanied by a non-significant trend of improved OS in Groups A and B. Median OS was not reached in any group after a median follow-up of 66 months (34% of events). DCVAC/OvCa and leukapheresis was not associated with significant safety concerns in this trial. DCVAC/OvCa sequential to CT was associated with a statistically significant improvement in PFS in patients undergoing first-line treatment of EOC. NCT02107937, EudraCT2010-021462-30.",
+        "authors": [
+          "Rob",
+          "Cibula",
+          "Knapp"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 2
+      },
+      {
+        "pmid": "41722539",
+        "title": "Quercetin alleviates imatinib-induced premature ovarian insufficiency by regulating mitophagy via the ROS/JNK/c-JUN pathway.",
+        "abstract": "Imatinib (IMA), a first-line tyrosine kinase inhibitor for hematologic neoplasms, has been demonstrated to potentially contribute to ovarian dysfunction and potential fertility impairment in premenopausal women following extended therapeutic regimens. As a bioactive flavonoid, quercetin (QUE) possesses diverse therapeutic effects, such as reducing oxidative stress, suppressing inflammation, and delaying aging. In our previous study, we demonstrated that QUE may mitigate IMA-induced ovarian damage, although the specific mechanism remained unclear. In this study, we employed an integrated approach combining network pharmacology with in vivo and in vitro experiments to demonstrate whether IMA induces excessive oxidative stress and mitophagy in ovarian granulosa cells, and further determine whether QUE exerts its protective effects through this pathway. We observed that IMA elevated levels of intracellular reactive oxygen species and mitochondrial superoxide, reduced mitochondrial membrane potential, and enhanced apoptosis in KGN cells. In addition, IMA induced the expression of mitophagy (Pink1 and Parkin) and autophagy (ATG5, P62, and LC3B) flow-related proteins in mice ovaries and KGN cells. Finally, we discovered that IMA activated the expression of p-JNK and c-JUN in both mice ovaries and KGN cells, while inhibited the phosphorylation of mTOR. QUE, reactive oxygen species inhibitor (N-Acetylcysteine) and JNK inhibitor (SP600125) played a restorative role to some extent. Our study establishes a theoretical foundation for the application of natural products in fertility preservation therapy for cancer patients.",
+        "authors": [
+          "Li",
+          "Ji",
+          "Weng"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "38137377",
+        "title": "Tephrosin Suppresses the Chemoresistance of Paclitaxel-Resistant Ovarian Cancer via Inhibition of FGFR1 Signaling Pathway.",
+        "abstract": "Ovarian cancer is the leading cause of death among gynecologic cancers. Paclitaxel is used as a standard first-line therapeutic agent for ovarian cancer. However, chemotherapeutic resistance and high recurrence rates are major obstacles to treating ovarian cancer. We have found that tephrosin, a natural rotenoid isoflavonoid, can resensitize paclitaxel-resistant ovarian cancer cells to paclitaxel. Cell viability, immunoblotting, and a flow cytometric analysis showed that a combination treatment made up of paclitaxel and tephrosin induced apoptotic death. Tephrosin inhibited the phosphorylation of AKT, STAT3, ERK, and p38 MAPK, all of which simultaneously play important roles in survival signaling pathways. Notably, tephrosin downregulated the phosphorylation of FGFR1 and its specific adapter protein FRS2, but it had no effect on the phosphorylation of the EGFR. Immunoblotting and a fluo-3 acetoxymethyl assay showed that tephrosin did not affect the expression or function of P-glycoprotein. Additionally, treatment with N-acetylcysteine did not restore cell cytotoxicity caused by a treatment combination made up of paclitaxel and tephrosin, showing that tephrosin did not affect the reactive oxygen species scavenging pathway. Interestingly, tephrosin reduced the expression of the anti-apoptotic factor XIAP. This study demonstrates that tephrosin is a potent antitumor agent that can be used in the treatment of paclitaxel-resistant ovarian cancer via the inhibition of the FGFR1 signaling pathway.",
+        "authors": [
+          "Kim",
+          "Bae",
+          "Lim"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "33360155",
+        "title": "Olive leaf extract impairs mitochondria by pro-oxidant activity in MDA-MB-231 and OVCAR-3 cancer cells.",
+        "abstract": "Breast and ovarian cancers are the leading and fifth reason for tumor death among females, respectively. Recently, many studies demonstrated antiproliferative activities of natural aliments in cancer. In this study, we investigated the antitumor potential of Olive Leaf Extract (OLE) in triple-negative breast and ovarian cancer cells. A HPLC/DAD analysis on OLE has been performed to assess the total polyphenolics and other secondary metabolites content. HCEpiC, MDA-MB-231, and OVCAR-3 cell lines were used. MTS, Cytofluorimetric, Western Blot analysis were performed to analyze cell viability, cell proliferation, apoptosis, and oxidative stress. Fluorimetric and IncuCyte\u00ae analyses were carried out to evaluate apoptosis and mitochondrial function. We confirmed that OLE, containing a quantity of oleuropein of 87 % of the total extract, shows anti-proliferative and pro-apoptotic activity on MDA-MB-231 cells. For the first time, our results indicate that OLE inhibits OVCAR-3 cell viability inducing cell cycle arrest, and it also increases apoptotic cell death up-regulating the protein level of cleaved-PARP and caspase 9. Moreover, our data show that OLE treatment causes a significant decrease in mitochondrial functionality, paralleled by a reduction of mitochondrial membrane potential. Interestingly, OLE increased the level of intracellular and mitochondrial reactive oxygen species (ROS) together with a decreased activity of ROS scavenging enzymes, confirming oxidative stress in both models. Our data demonstrate that mitochondrial ROS generation represented the primary mechanism of OLE antitumor activity, as pretreatment with antioxidant N-acetylcysteine prevented OLE-induced cell cycle arrest and apoptosis.",
+        "authors": [
+          "Benot-Dominguez",
+          "Tupone",
+          "Castelli"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "29693189",
+        "title": "Gallic acid sensitizes paclitaxel-resistant human ovarian carcinoma cells through an increase in reactive oxygen species and subsequent downregulation of ERK activation.",
+        "abstract": "Paclitaxel (PTX) is currently used as a front-line chemotherapeutic agent for several types of cancer, including ovarian carcinoma; however, PTX-resistance frequently arises through multiple mechanisms. The development of new strategies using natural compounds and PTX in combination has been the aim of several prior studies, in order to enhance the efficacy of chemotherapy. In this study, we found the following: (i)\u00a0gallic acid (GA), a phenolic compound, potentiated the capacity of PTX to decrease proliferation and to cause G2/M cycle arrest in the PTX-resistant A2780AD ovarian cancer cell line; (ii)\u00a0GA exerted a pro-oxidant action by increasing the production of reactive oxygen species (ROS), and co-treatment with the antioxidant agent N\u2011acetyl-L\u2011cysteine\u00a0(NAC) prevented GA+PTX-induced cell proliferation inhibition and G2/M phase arrest; (iii)\u00a0PTX stimulated ERK phosphorylation/activation, and co-treatment with the MEK/ERK inhibitor PD98049 potentiated the proliferation inhibition and G2/M\u00a0phase arrest; (iv)\u00a0and finally, GA abrogated the PTX-induced stimulation of ERK phosphorylation, a response that was prevented by co-treatment with NAC. Taken together, these results indicate that GA sensitizes PTX-resistant ovarian carcinoma cells via the ROS\u2011mediated inactivation of ERK, and suggest that GA could represent a useful co-adjuvant to PTX in ovarian carcinoma treatment.",
+        "authors": [
+          "S\u00e1nchez-Carranza",
+          "D\u00edaz",
+          "Redondo-Horcajo"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "STRONG",
+    "total_papers": 10,
+    "rct_count": 1,
+    "mechanisms": [
+      "N-acetylcysteine acts as an antioxidant agent preventing the pro-oxidant action of gallic acid which increases reactive oxygen species (ROS) production."
+    ],
+    "query_used": "N-acetylcysteine AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "N-acetylcysteine",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [],
+      "monitoring_rationale": "Monitor N-acetylcysteine levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of N-acetylcysteine As directed"
+  },
+  "toxicity_mitigation": {
+    "mitigates": true,
+    "target_drug": "carboplatin",
+    "target_moa": "platinum_agent",
+    "pathway": "dna_repair",
+    "mechanism": "Glutathione precursor, supports DNA repair enzymes",
+    "timing": "post-chemo (not during infusion)",
+    "evidence_tier": "MODERATE",
+    "dose": "600mg twice daily",
+    "care_plan_ref": "Section 7: Antioxidants - After chemo: Use - helps recovery"
+  },
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "d7f9695b-9a17-4417-a561-3bde4f0aa6bf",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:54:15.068117",
+    "compound_resolution": {
+      "original": "N-acetylcysteine",
+      "canonical": "N-Acetyl-L-cysteine",
+      "source": "pubchem"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": null
+  }
+}

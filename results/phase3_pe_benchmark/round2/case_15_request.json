@@ -1,0 +1,32 @@
+{
+  "compound": "Omega-3 fatty acids",
+  "disease_context": {
+    "disease": "ovarian_cancer_hgs",
+    "mutations": [
+      {
+        "gene": "TP53",
+        "status": "MUTANT"
+      },
+      {
+        "gene": "MBD4",
+        "status": "HOMOZYGOUS_LOSS"
+      },
+      {
+        "gene": "IL6",
+        "status": "ELEVATED"
+      }
+    ],
+    "biomarkers": {
+      "HRD": "UNKNOWN",
+      "TMB": "PRESUMED_HIGH"
+    }
+  },
+  "treatment_history": {
+    "current_line": "first-line",
+    "prior_therapies": []
+  },
+  "patient_medications": [
+    "pembrolizumab"
+  ],
+  "use_evo2": false
+}
