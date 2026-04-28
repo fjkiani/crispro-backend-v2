@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-04-28T23:56:54.684056+00:00",
+  "slice": "SLICE-003",
+  "output_type": "moa_ranking",
+  "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE",
+  "canon_date": "2026-04-28",
+  "trial": "NCT06934538",
+  "sponsor_study_id": "BreAK CRC-001",
+  "brenus_guardrails": {
+    "output_suppressed": false,
+    "hard_blocks": [],
+    "active_conflicts": [],
+    "provisionals": [],
+    "qualification_texts": [
+      "[VERIFIED \u2014 TPS3635] BreAK CRC-001 contains NO checkpoint inhibitor in the treatment regimen. The regimen is: STC-1010 + low-dose cyclophosphamide + GM-CSF + mFOLFOX6 \u00b1 bevacizumab. 'ICI' in the trial context refers exclusively to prior-treatment eligibility for the MSI-H cohort (Arm 2A-2), not to a treatment component. Do not attribute any checkpoint inhibitor to the BreAK CRC-001 regimen."
+    ],
+    "policy_version": "brenus_guardrail_policy_v1.yaml",
+    "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE"
+  },
+  "regimen_facts": {
+    "vaccine": "STC-1010",
+    "immunostimulant": [
+      "low-dose cyclophosphamide",
+      "GM-CSF"
+    ],
+    "backbone": "mFOLFOX6",
+    "bevacizumab": "optional \u2014 arm-level assignment PROVISIONAL (B-004)",
+    "checkpoint_inhibitor": "NONE \u2014 confirmed absent (ASCO 2024 TPS3635)"
+  },
+  "formula_version_note": "mechanism_fit scores in this output use PATH A (fit = clip((p\u00b7t)/\u2016t\u2016\u2082, 0, 1); MechanismFitRanker). PATH A formula decision SIGNED 2026-04-28 by Fahad Kiani (Manager of Record). Formula is locked. Scores may be presented as PATH A results. Ref: formula_governance/path_a_manager_decision_record.md",
+  "safe_to_assert": [
+    "BreAK CRC-001 regimen contains no checkpoint inhibitor",
+    "KRAS-mutated, BRAF wild-type required for all arms",
+    "Three arms: Phase 1, Arm 2A-1 (MSS), Arm 2A-2 (MSI-H)",
+    "mechanism_fit scores use PATH A formula (SIGNED 2026-04-28)"
+  ],
+  "must_not_assert": [
+    "Any checkpoint inhibitor as part of the BreAK CRC-001 treatment regimen",
+    "PATH B formula outputs \u2014 PATH B is prohibited effective 2026-04-28"
+  ]
+}

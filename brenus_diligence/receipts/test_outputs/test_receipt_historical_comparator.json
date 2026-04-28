@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-04-28T22:52:26.561080+00:00",
+  "slice": "SLICE-003",
+  "output_type": "historical_comparator",
+  "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE",
+  "canon_date": "2026-04-28",
+  "trial": "NCT06934538",
+  "sponsor_study_id": "BreAK CRC-001",
+  "brenus_guardrails": {
+    "output_suppressed": false,
+    "hard_blocks": [],
+    "active_conflicts": [],
+    "provisionals": [],
+    "qualification_texts": [
+      "[VERIFIED \u2014 TPS3635] BreAK CRC-001 contains NO checkpoint inhibitor in the treatment regimen. The regimen is: STC-1010 + low-dose cyclophosphamide + GM-CSF + mFOLFOX6 \u00b1 bevacizumab. 'ICI' in the trial context refers exclusively to prior-treatment eligibility for the MSI-H cohort (Arm 2A-2), not to a treatment component. Do not attribute any checkpoint inhibitor to the BreAK CRC-001 regimen."
+    ],
+    "policy_version": "brenus_guardrail_policy_v1.yaml",
+    "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE"
+  },
+  "comparator_facts": {
+    "nct_id": "NCT03050814",
+    "trial_name": "QUILT-2.004",
+    "status": "TERMINATED",
+    "termination_reason": "Terminated after an unplanned interim efficacy analysis",
+    "framing": "NEGATIVE \u2014 terminated for futility; must not be cited as positive precedent",
+    "primary_endpoint": {
+      "arm_a_median_pfs_months": 8.8,
+      "arm_b_median_pfs_months": 10.1,
+      "hazard_ratio": 1.061,
+      "hr_ci": "0.380\u20132.966",
+      "p_value_log_rank": 0.91
+    },
+    "design_precedent_elements_only": [
+      "Safety lead-in: 6 subjects, \u22641 DLT threshold",
+      "Bevacizumab Day 2 sequencing",
+      "Oxaliplatin dose reduction in combination arm (68 vs 85 mg/m\u00b2)"
+    ],
+    "design_precedent_caveat": "Design precedent value is limited to structural elements only. The negative efficacy outcome (HR 1.061, p=0.91, terminated for futility) must be disclosed whenever this trial is cited."
+  },
+  "safe_to_assert": [
+    "NCT03050814 (QUILT-2.004) was TERMINATED for futility at interim analysis",
+    "HR 1.061 (95% CI 0.380\u20132.966), p=0.91 \u2014 no PFS benefit",
+    "Design precedent elements (structural only): safety lead-in n=6, bev Day 2, oxali dose reduction"
+  ],
+  "must_not_assert": [
+    "NCT03050814 as a positive efficacy precedent",
+    "HR 1.02 (0.65\u20131.60) \u2014 corrected value is 1.061 (0.380\u20132.966)",
+    "NCT02853604 as the trial identifier \u2014 correct NCT is NCT03050814"
+  ]
+}

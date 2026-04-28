@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-04-28T22:52:26.561298+00:00",
+  "slice": "SLICE-003",
+  "output_type": "biomarker_framework",
+  "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE",
+  "canon_date": "2026-04-28",
+  "trial": "NCT06934538",
+  "sponsor_study_id": "BreAK CRC-001",
+  "brenus_guardrails": {
+    "output_suppressed": false,
+    "hard_blocks": [],
+    "active_conflicts": [],
+    "provisionals": [
+      "MURINE_SURROGATE_CAVEAT"
+    ],
+    "qualification_texts": [
+      "[MURINE SURROGATE ONLY] Preclinical efficacy data (Alzeeb et al. 2024, DOI: 10.3389/fonc.2024.1427428) uses a murine surrogate vaccine with murine cell lines (CT26, CMT-93, LTPA, MC38). Authors explicitly state: 'Human vaccines based on STC technology should be tested in alternative models...to better assess biological and clinical responses.' This data does not constitute evidence of human STC-1010 efficacy."
+    ],
+    "policy_version": "brenus_guardrail_policy_v1.yaml",
+    "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE"
+  },
+  "murine_data_scope": {
+    "paper": "Alzeeb et al. 2024, DOI: 10.3389/fonc.2024.1427428",
+    "cell_lines": [
+      "CT26 (murine)",
+      "CMT-93 (murine)",
+      "LTPA (murine)",
+      "MC38 (murine)"
+    ],
+    "authors_caveat": "Human vaccines based on STC technology should be tested in alternative models, such as ex vivo immune response activation tests, to better assess biological and clinical responses.",
+    "human_translation": "NOT VALIDATED \u2014 murine surrogate only"
+  },
+  "safe_to_assert": [
+    "Murine surrogate shows CD8+ T cell infiltration increase (p=0.045) in MC38 anti-PD-1 resistant model",
+    "Murine surrogate shows M1 macrophage infiltration increase (p=0.02)",
+    "60% responders in MC38 model (n=15)",
+    "DTH endpoint registered in Phase I: 1/24/48/72h post-injection"
+  ],
+  "must_not_assert": [
+    "Alzeeb 2024 as evidence of human STC-1010 efficacy",
+    "Murine CD8+ data as proof of human immune activation"
+  ]
+}
