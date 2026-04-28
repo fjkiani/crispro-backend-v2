@@ -1,0 +1,121 @@
+# Formula Quarantine Status Update
+# Document type: Governance quarantine registry
+# Status: CURRENT — PATH A SIGNED 2026-04-28 — conditional states now ACTIVE
+# Version: 1.1
+# Prepared by: Formula Decision Recorder — 8D MoA Vector Manuscript & Patent Package
+# Signed by: Fahad Kiani (Manager of Record), 2026-04-28
+#
+# NOTE: Manager signature received 2026-04-28. All status_after_path_a_selection
+# values are now ACTIVE. Items listed as UNBLOCKED_PENDING_RECOMPUTATION are
+# authorized to proceed. Items listed as STILL_QUARANTINED remain blocked.
+# Approval statement: "Approved PATH A as production ranker formula effective immediately."
+
+quarantine_items:
+
+  - id: DL-03
+    description: "DDR mean statistic in trial registry abstract (currently stated: 0.874)"
+    current_status: QUARANTINED
+    quarantine_reason: "DDR mean computed under unconfirmed formula; formula selection was pending"
+    status_after_path_a_selection: UNBLOCKED_PENDING_RECOMPUTATION
+    action_required: "Recompute DDR mean under PATH A formula (fit = clip((p·t) / ‖t‖₂, 0, 1)) using trial_moa_vectors.json; replace stated value with verified recomputed value"
+    remaining_blocker: "trial_moa_vectors.json (trade secret — BLOCKER-07); access authorization required before recomputation can proceed"
+    external_safe_after_recomputation: true
+    owner: "[COMPUTATION LEAD — PLACEHOLDER]"
+    deadline: "[PLACEHOLDER — MANAGER TO COMPLETE]"
+
+  - id: DL-07
+    description: "DDR mean statistic in trial registry full entry (currently stated: 0.983) and discrimination ratio (currently stated: 37.4×)"
+    current_status: QUARANTINED
+    quarantine_reason: "DDR mean 0.983 is mathematically impossible under PATH A (ceiling 0.8898 for p_ref); formula selection was pending; discrimination ratio unverified"
+    status_after_path_a_selection: PARTIALLY_UNBLOCKED — TWO SEPARATE SUB-ISSUES
+    action_required: |
+      SUB-ISSUE A (statistics recomputation — unblocked by PATH A selection):
+        Recompute DDR mean and discrimination ratio under PATH A formula using trial_moa_vectors.json.
+        Recomputed DDR mean must be ≤ 0.8898; any value above ceiling indicates script or data error.
+      SUB-ISSUE B (Figure 2 DDR mean = 0.983 — NOT unblocked by PATH A selection):
+        Independently investigate Figure 2 provenance: identify which script, vector version,
+        and patient profile generated DDR mean = 0.983. This is publication-blocking.
+        PATH A selection defines the reference ceiling but does not resolve the discrepancy.
+    remaining_blocker: |
+      SUB-ISSUE A: trial_moa_vectors.json (trade secret — BLOCKER-07)
+      SUB-ISSUE B: Figure 2 provenance unknown; repo access blocked (separate blocker);
+                   investigation not yet initiated
+    external_safe_after_recomputation: false
+    external_safe_note: "DL-07 is NOT external-safe until BOTH sub-issues are resolved. Figure 2 discrepancy is publication-blocking."
+    owner: "[COMPUTATION LEAD — PLACEHOLDER]"
+    deadline: "[PLACEHOLDER — MANAGER TO COMPLETE — NOTE: PUBLICATION-BLOCKING]"
+
+  - id: PC-05
+    description: "DDR mean statistic in trial registry full entry (currently stated: 0.821)"
+    current_status: QUARANTINED
+    quarantine_reason: "DDR mean computed under unconfirmed formula; formula selection was pending"
+    status_after_path_a_selection: UNBLOCKED_PENDING_RECOMPUTATION
+    action_required: "Recompute DDR mean under PATH A formula (fit = clip((p·t) / ‖t‖₂, 0, 1)) using trial_moa_vectors.json; replace stated value with verified recomputed value"
+    remaining_blocker: "trial_moa_vectors.json (trade secret — BLOCKER-07); access authorization required before recomputation can proceed"
+    external_safe_after_recomputation: true
+    owner: "[COMPUTATION LEAD — PLACEHOLDER]"
+    deadline: "[PLACEHOLDER — MANAGER TO COMPLETE]"
+
+  - id: CT-01
+    description: "Formula certainty language in manuscript §2.4 — currently overstated or hedged"
+    current_status: QUARANTINED
+    quarantine_reason: "Formula certainty language could not be finalized while PATH A vs PATH B selection was pending"
+    status_after_path_a_selection: UNBLOCKED_PENDING_WORDING_LOCK
+    action_required: "Finalize §2.4 formula certainty language; remove all hedging; lock to PATH A statement: fit = clip((p·t) / ‖t‖₂, 0, 1); confirm no PATH B language remains in manuscript"
+    remaining_blocker: "None — PATH A selection fully unblocks this item"
+    external_safe_after_recomputation: true
+    external_safe_note: "External-safe once wording is locked and manuscript lead confirms no PATH B language remains"
+    owner: "[MANUSCRIPT LEAD — PLACEHOLDER]"
+    deadline: "[PLACEHOLDER — MANAGER TO COMPLETE]"
+
+  - id: CT-02
+    description: "Figure 2 DDR mean = 0.983 — mathematically impossible under PATH A (ceiling 0.8898 for p_ref)"
+    current_status: QUARANTINED
+    quarantine_reason: "Figure 2 DDR mean = 0.983 exceeds PATH A ceiling of 0.8898 for p_ref; provenance unknown; publication-blocking"
+    status_after_path_a_selection: INVESTIGATION_AUTHORIZED — STILL QUARANTINED
+    action_required: |
+      PATH A selection authorizes the investigation to begin by establishing the reference ceiling (0.8898).
+      Required steps:
+        1. Identify which script generated Figure 2
+        2. Identify which vector version was used
+        3. Identify which patient profile was used
+        4. Determine source of DDR mean = 0.983 (formula error, vector version error, or data error)
+        5. Regenerate Figure 2 with correct value ≤ 0.8898 under PATH A
+        6. Replace Figure 2 in manuscript
+      CT-02 quarantine is NOT lifted by PATH A selection alone.
+    remaining_blocker: "Figure 2 provenance unknown; repo access blocked (separate blocker — must be resolved independently of formula decision)"
+    external_safe_after_recomputation: false
+    external_safe_note: "CT-02 is NOT external-safe until Figure 2 is regenerated with a verified value ≤ 0.8898. This is publication-blocking."
+    owner: "[COMPUTATION LEAD — PLACEHOLDER]"
+    deadline: "[PLACEHOLDER — MANAGER TO COMPLETE — NOTE: PUBLICATION-BLOCKING]"
+
+  - id: CT-03_DL-05_PC-06
+    description: "LATIFY delta values (+0.366 / +0.2641) — vector version conflict"
+    current_status: QUARANTINED
+    quarantine_reason: "LATIFY delta values conflict with expected values; root cause is a vector version discrepancy, not a formula issue"
+    status_after_path_a_selection: STILL_QUARANTINED — NOT AFFECTED BY FORMULA DECISION
+    action_required: "Identify and commit the correct vector version used for LATIFY computation; recompute LATIFY deltas under the confirmed vector version; replace stated delta values"
+    remaining_blocker: "Vector version not yet identified or committed; this is a separate blocker from the formula decision and is not resolved by PATH A selection"
+    external_safe_after_recomputation: false
+    external_safe_note: "External-safe only after correct vector version is committed and LATIFY deltas are recomputed and verified"
+    owner: "[COMPUTATION LEAD — PLACEHOLDER]"
+    deadline: "[PLACEHOLDER — MANAGER TO COMPLETE]"
+
+  - id: PC-02
+    description: "Reproducibility downgrade — permanent"
+    current_status: PERMANENTLY_DOWNGRADED
+    quarantine_reason: "Reproducibility failure; downgrade is permanent and not related to formula selection"
+    status_after_path_a_selection: PERMANENTLY_DOWNGRADED — NO CHANGE
+    action_required: "None. This item is permanently downgraded. No recomputation, formula selection, or vector version commit will change this status."
+    remaining_blocker: "N/A — permanent status"
+    external_safe_after_recomputation: false
+    external_safe_note: "PC-02 is permanently downgraded. It must not be cited as a positive result in any external communication."
+    owner: "N/A"
+    deadline: "N/A"
+
+# Summary counts (conditional on PATH A manager signature):
+# Items fully unblocked by PATH A selection (pending recomputation/wording): 3 (DL-03, PC-05, CT-01)
+# Items partially unblocked (investigation authorized, still quarantined): 2 (DL-07 sub-issue A, CT-02)
+# Items still quarantined — not affected by formula decision: 2 (CT-03/DL-05/PC-06, DL-07 sub-issue B)
+# Items permanently downgraded: 1 (PC-02)
+# Publication-blocking items remaining after PATH A selection: 2 (CT-02 / DL-07 Figure 2 discrepancy)
