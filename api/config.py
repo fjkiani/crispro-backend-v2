@@ -22,8 +22,9 @@ ALLOWED_ORIGINS = [
         "ALLOWED_ORIGINS",
         "http://localhost:3000,http://localhost:5173,"
         "http://127.0.0.1:3000,http://127.0.0.1:5173,"
-        "https://crispro-front-end-22.onrender.com,"
-        "https://crispro-front-end-lubq.onrender.com",
+        "https://crispro-front-end.onrender.com,"       # production frontend
+        "https://crispro-front-end-22.onrender.com,"    # legacy deploy slug
+        "https://crispro-front-end-lubq.onrender.com",  # legacy deploy slug
     ).split(",")
     if o.strip()
 ]
