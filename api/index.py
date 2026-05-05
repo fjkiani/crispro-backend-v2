@@ -302,8 +302,6 @@ async def debug_cors():
     """Temporary debug endpoint — shows what origins are in the CORS allow list."""
     return {
         "allowed_origins": _allowed_origins,
-        "production_origins": _PRODUCTION_ORIGINS,
-        "cfg_origins": _cfg_origins,
     }
 
 @app.post("/api/oracle/assess_variant_threat")
