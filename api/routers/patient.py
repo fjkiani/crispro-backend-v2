@@ -62,6 +62,50 @@ class PatientProfileUpdate(BaseModel):
 _patient_profiles: Dict[str, PatientProfile] = {}
 
 
+def legacy_patient_mutations_payload(raw_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Mutation Explorer compatibility: build GET /api/patients/{id} payload from stored profile.
+    Returns None if no profile exists for this id (no fabricated demo rows).
+    """
+    uid = (raw_id or "").strip()
+    if not uid:
+        return None
+    prof = _patient_profiles.get(uid) or _patient_profiles.get(uid.upper())
+    if prof is None:
+        return None
+    pd = prof.model_dump() if hasattr(prof, "model_dump") else {}
+    tc = pd.get("tumor_context") or getattr(prof, "tumor_context", None)
+    if hasattr(tc, "model_dump"):
+        tc = tc.model_dump()
+    mutations: List[Dict[str, Any]] = []
+    if isinstance(tc, dict):
+        for m in tc.get("somatic_mutations") or []:
+            if not isinstance(m, dict):
+                continue
+            gene = m.get("gene") or m.get("hugo_gene_symbol")
+            if not gene:
+                continue
+            pc = (
+                m.get("hgvs_p")
+                or m.get("protein_change")
+                or m.get("variant")
+                or ""
+            )
+            row: Dict[str, Any] = {
+                "hugo_gene_symbol": gene,
+                "protein_change": pc,
+                "variant_type": m.get("variant_type") or "Somatic",
+                "genomic_coordinate_hg38": m.get("genomic_coordinate_hg38"),
+                "chrom": m.get("chrom"),
+                "pos": m.get("pos"),
+                "ref": m.get("ref"),
+                "alt": m.get("alt"),
+                "hgvs_p": m.get("hgvs_p") or pc,
+            }
+            mutations.append({k: v for k, v in row.items() if v is not None})
+    return {"patient_id": uid, "mutations": mutations}
+
+
 @router.get("/profile/{user_id}")
 async def get_patient_profile(user_id: str):
     """Get patient profile by user ID"""
