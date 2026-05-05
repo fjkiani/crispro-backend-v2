@@ -205,20 +205,19 @@ app = FastAPI(
 #
 # IMPORTANT:
 # - If `allow_credentials=True`, Starlette/FastAPI will NOT emit `Access-Control-Allow-Origin: *`.
-#   Using `*` here silently breaks CORS (browser sees "no ACAO header"), which is exactly what the
-#   Ayesha Digital Twin page was hitting when calling /api/insights/* from http://localhost:5173.
+# - Do NOT import ALLOWED_ORIGINS from api/config.py here: config reads Render ALLOWED_ORIGINS env,
+#   which has historically omitted production frontends and wins over merge attempts → grey/silent CORS failures.
 #
-# We therefore require an explicit origin allow-list in dev/prod.
-from .config import ALLOWED_ORIGINS as _CFG_ALLOWED_ORIGINS
+# Source of truth for browser CORS is this literal tuple only (matches /debug/cors).
+_CORS_ALLOW_ORIGINS = (
+    "https://crispro-front-end.onrender.com",
+    "https://crispro-front-end-22.onrender.com",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+)
 
-_allowed_origins = [
-    o.strip()
-    for o in (_CFG_ALLOWED_ORIGINS or [])
-    if isinstance(o, str) and o.strip() and o.strip() != "*"
-]
-if not _allowed_origins:
-    # Safe fallback for local dev
-    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+_allowed_origins = list(_CORS_ALLOW_ORIGINS)
 
 app.add_middleware(
     CORSMiddleware,
@@ -227,6 +226,13 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
 )
+
+
+@app.get("/debug/cors")
+async def debug_cors():
+    """Effective Starlette CORS allow_origins (literal list; not env-driven)."""
+    return {"allowed_origins": list(_CORS_ALLOW_ORIGINS)}
+
 
 # Security headers middleware
 from .middleware.security_headers import SecurityHeadersMiddleware
