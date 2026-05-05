@@ -168,23 +168,17 @@ app = FastAPI(
 )
 
 # Add CORS middleware
-# allow_origins must be explicit (not "*") when allow_credentials=True — CORS spec requirement.
-# Production frontend is ALWAYS included regardless of ALLOWED_ORIGINS env var state.
-from .config import ALLOWED_ORIGINS as _CFG_ALLOWED_ORIGINS
-
-_PRODUCTION_ORIGINS = [
-    "https://crispro-front-end.onrender.com",  # canonical production frontend
+# IMPORTANT: Do NOT read from api/config.py ALLOWED_ORIGINS here.
+# The ALLOWED_ORIGINS env var in the Render dashboard overrides api/config.py
+# and was set to stale values that exclude the production frontend.
+# This list is the single source of truth — no env var override.
+_allowed_origins = [
+    "https://crispro-front-end.onrender.com",  # production frontend — MUST be first
+    "https://crispro-front-end-22.onrender.com",  # legacy slug (currently in dashboard env var)
     "http://localhost:5173",                    # Vite dev server
     "http://localhost:3000",                    # alternate dev
     "http://127.0.0.1:5173",
 ]
-_cfg_origins = [
-    o.strip()
-    for o in (_CFG_ALLOWED_ORIGINS or [])
-    if isinstance(o, str) and o.strip() and o.strip() != "*"
-]
-# Merge: production origins always present; config/env can add more
-_allowed_origins = list(dict.fromkeys(_PRODUCTION_ORIGINS + _cfg_origins))
 
 app.add_middleware(
     CORSMiddleware,
