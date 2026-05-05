@@ -303,6 +303,15 @@ async def root():
 async def health_check():
     return {"status": "healthy", "services": "operational"}
 
+@app.get("/debug/cors")
+async def debug_cors():
+    """Temporary debug endpoint — shows what origins are in the CORS allow list."""
+    return {
+        "allowed_origins": _allowed_origins,
+        "production_origins": _PRODUCTION_ORIGINS,
+        "cfg_origins": _cfg_origins,
+    }
+
 @app.post("/api/oracle/assess_variant_threat")
 async def assess_variant_threat(request: VariantRequest):
     """Oracle: Assess variant pathogenicity and impact"""
