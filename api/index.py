@@ -168,24 +168,30 @@ app = FastAPI(
 )
 
 # Add CORS middleware
-# NOTE: `api/index.py` is a legacy entrypoint; keep its CORS sane so browser calls don't fail
-# if this file is used in a local/dev deployment.
+# allow_origins must be explicit (not "*") when allow_credentials=True — CORS spec requirement.
+# Production frontend is ALWAYS included regardless of ALLOWED_ORIGINS env var state.
 from .config import ALLOWED_ORIGINS as _CFG_ALLOWED_ORIGINS
 
-_allowed_origins = [
+_PRODUCTION_ORIGINS = [
+    "https://crispro-front-end.onrender.com",  # canonical production frontend
+    "http://localhost:5173",                    # Vite dev server
+    "http://localhost:3000",                    # alternate dev
+    "http://127.0.0.1:5173",
+]
+_cfg_origins = [
     o.strip()
     for o in (_CFG_ALLOWED_ORIGINS or [])
     if isinstance(o, str) and o.strip() and o.strip() != "*"
 ]
-if not _allowed_origins:
-    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+# Merge: production origins always present; config/env can add more
+_allowed_origins = list(dict.fromkeys(_PRODUCTION_ORIGINS + _cfg_origins))
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Pydantic models
