@@ -62,21 +62,19 @@ app = FastAPI(
 )
 
 # CORS middleware
-# Set ALLOWED_ORIGINS env var to a comma-separated list of allowed origins.
-# Defaults to "*" (all origins) when not set — acceptable for internal/dev use.
-# Production example: ALLOWED_ORIGINS=https://crispro-frontend.onrender.com,https://crispro.ai
+# allow_origins must be explicit (not "*") when allow_credentials=True.
+# ALLOWED_ORIGINS env var can extend this list (comma-separated), but the
+# production frontend is always included regardless of env var state.
 import os as _os
+_ALWAYS_ALLOWED = [
+    "https://crispro-front-end.onrender.com",  # production frontend
+    "http://localhost:5173",                    # Vite dev server
+    "http://localhost:3000",                    # alternate dev
+    "http://127.0.0.1:5173",
+]
 _raw_origins = _os.getenv("ALLOWED_ORIGINS", "").strip()
-_allowed_origins = (
-    [o.strip() for o in _raw_origins.split(",") if o.strip()]
-    if _raw_origins
-    else [
-        "https://crispro-front-end.onrender.com",
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:5173",
-    ]
-)
+_extra_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] if _raw_origins else []
+_allowed_origins = list(dict.fromkeys(_ALWAYS_ALLOWED + _extra_origins))  # deduplicated, order preserved
 
 app.add_middleware(
     CORSMiddleware,
