@@ -15,6 +15,7 @@ AUDIT_ENABLED = os.getenv("AUDIT_ENABLED", "false").lower() == "true"
 LOG_JSON = os.getenv("LOG_JSON", "false").lower() == "true"
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 # Comma-separated list; Render should set ALLOWED_ORIGINS for each production frontend hostname.
+# Literal Starlette CORS for api.main lives in api/constants/cors.py (edit there first).
 # Defaults include known Render frontends (add new deploy URLs here or via env).
 ALLOWED_ORIGINS = [
     o.strip()
@@ -226,55 +227,3 @@ HOTSPOTS = {
     ("BRAF", "p.Val600Glu"), ("KRAS", "p.Gly12Asp"), ("KRAS", "p.Gly12Val"), ("KRAS", "p.Gly12Cys"),
     ("NRAS", "p.Gln61Lys"), ("NRAS", "p.Gln61Arg"),
 }
-
-# Mock data for YC demo
-MOCK_VARIANT_SCORES = {
-    "BRAF": {
-        "p.Val600Glu": {"zeta": -5.0, "confidence": 0.92},
-        "p.Lys601Glu": {"zeta": -2.3, "confidence": 0.81},
-    }
-}
-
-# Mock responses for basic endpoints (used by health router)
-MOCK_ORACLE_RESPONSE = {"assessment": "HIGH_THREAT", "confidence": 0.95, "reasoning": "Critical pathway disruption predicted"}
-MOCK_FORGE_RESPONSE = {"therapeutics": [{"name": "CRISPR-Cas9 Guide RNA", "target": "BRAF V600E", "efficacy": 0.92}]}
-MOCK_GAUNTLET_RESPONSE = {"trial_results": {"success_rate": 0.87, "safety_profile": "ACCEPTABLE"}}
-MOCK_DOSSIER_RESPONSE = {"dossier_id": "IND-2024-001", "status": "GENERATED", "pages": 847}
-
-# Legacy dictionary for backward compatibility (will use runtime lookup)
-MODEL_TO_BASE = {
-    "evo2_1b": lambda: get_model_url("evo2_1b"),
-    "evo2_7b": lambda: get_model_url("evo2_7b"), 
-    "evo2_40b": lambda: get_model_url("evo2_40b"),
-}
-
-# Use-case configuration
-USE_CASES = {
-    "myeloma": {
-        "id": "myeloma",
-        "title": "Myeloma Digital Twin",
-        "default_windows": [1024, 2048, 4096, 8192],
-        "default_exon_flank": 600,
-        "decision_policy": {"id": "v1", "ras_threshold": 2.0},
-    }
-}
-
-# Hotspot variants for myeloma analysis
-HOTSPOTS = {
-    ("BRAF", "p.Val600Glu"), ("KRAS", "p.Gly12Asp"), ("KRAS", "p.Gly12Val"), ("KRAS", "p.Gly12Cys"),
-    ("NRAS", "p.Gln61Lys"), ("NRAS", "p.Gln61Arg"),
-}
-
-# Mock data for YC demo
-MOCK_VARIANT_SCORES = {
-    "BRAF": {
-        "p.Val600Glu": {"zeta": -5.0, "confidence": 0.92},
-        "p.Lys601Glu": {"zeta": -2.3, "confidence": 0.81},
-    }
-}
-
-# Mock responses for basic endpoints (used by health router)
-MOCK_ORACLE_RESPONSE = {"assessment": "HIGH_THREAT", "confidence": 0.95, "reasoning": "Critical pathway disruption predicted"}
-MOCK_FORGE_RESPONSE = {"therapeutics": [{"name": "CRISPR-Cas9 Guide RNA", "target": "BRAF V600E", "efficacy": 0.92}]}
-MOCK_GAUNTLET_RESPONSE = {"trial_results": {"success_rate": 0.87, "safety_profile": "ACCEPTABLE"}}
-MOCK_DOSSIER_RESPONSE = {"dossier_id": "IND-2024-001", "status": "GENERATED", "pages": 847} 
