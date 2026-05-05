@@ -56,9 +56,9 @@ services:
       # - key: SUPABASE_SERVICE_ROLE_KEY
       #   value: your-service-role-key
       
-      # CORS — set to your deployed frontend URL
-      # - key: ALLOWED_ORIGINS
-      #   value: https://crispro-frontend.onrender.com
+      # CORS — explicit frontend origin (no wildcard — credentials require explicit origin)
+      - key: ALLOWED_ORIGINS
+        value: https://crispro-front-end.onrender.com,http://localhost:5173,http://localhost:3000
       
       # Trial refresh — set to "true" to run on startup (optional)
       # - key: REFRESH_TRIALS_ON_START
