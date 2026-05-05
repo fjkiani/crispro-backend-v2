@@ -13,6 +13,7 @@ import os
 logger = logging.getLogger(__name__)
 
 from .config import EVO_TIMEOUT, MODEL_TO_BASE, USE_CASES, SUPABASE_URL, SUPABASE_KEY, get_api_flags
+from .constants.cors import CORS_ALLOW_ORIGINS
 from .services.supabase_service import _supabase_select, _supabase_event
 from .routers import health, myeloma, evo, evidence, efficacy
 from api.routers import personalized_outreach
@@ -120,104 +121,17 @@ except ImportError:
     logger.warning("⚠️ vus router not available - skipping")
 # Copilot orchestrator removed - RAG integration is via evidence.router (evidence/rag.py)
 
-# Mock responses for basic endpoints
-MOCK_ORACLE_RESPONSE = {"assessment": "HIGH_THREAT", "confidence": 0.95, "reasoning": "Critical pathway disruption predicted"}
-MOCK_FORGE_RESPONSE = {"therapeutics": [{"name": "CRISPR-Cas9 Guide RNA", "target": "BRAF V600E", "efficacy": 0.92}]}
-MOCK_GAUNTLET_RESPONSE = {"trial_results": {"success_rate": 0.87, "safety_profile": "ACCEPTABLE"}}
-MOCK_DOSSIER_RESPONSE = {"dossier_id": "IND-2024-001", "status": "GENERATED", "pages": 847}
-
-# Mock patient data for Mutation Explorer
-MOCK_PATIENT_DATA = {
-    "PAT12345": {
-        "patient_id": "PAT12345",
-        "mutations": [
-            {
-                "hugo_gene_symbol": "BRAF",
-                "protein_change": "V600E",
-                "variant_type": "missense_variant",
-                "genomic_coordinate_hg38": "chr7:140753336-140753336",
-                "chrom": "7",
-                "pos": 140753336,
-                "ref": "T",
-                "alt": "A",
-                "hgvs_p": "V600E"
-            },
-            {
-                "hugo_gene_symbol": "TP53",
-                "protein_change": "R175H",
-                "variant_type": "missense_variant",
-                "genomic_coordinate_hg38": "chr17:7673802-7673802",
-                "chrom": "17",
-                "pos": 7673802,
-                "ref": "C",
-                "alt": "T",
-                "hgvs_p": "R175H"
-            },
-            {
-                "hugo_gene_symbol": "KRAS",
-                "protein_change": "G12D",
-                "variant_type": "missense_variant",
-                "genomic_coordinate_hg38": "chr12:25245350-25245350",
-                "chrom": "12",
-                "pos": 25245350,
-                "ref": "C",
-                "alt": "T",
-                "hgvs_p": "G12D"
-            }
-        ]
-    },
-    "PAT67890": {
-        "patient_id": "PAT67890",
-        "mutations": [
-            {
-                "hugo_gene_symbol": "KRAS",
-                "protein_change": "G12D",
-                "variant_type": "missense_variant",
-                "genomic_coordinate_hg38": "chr12:25245350-25245350",
-                "chrom": "12",
-                "pos": 25245350,
-                "ref": "C",
-                "alt": "T",
-                "hgvs_p": "G12D"
-            },
-            {
-                "hugo_gene_symbol": "NRAS",
-                "protein_change": "Q61K",
-                "variant_type": "missense_variant",
-                "genomic_coordinate_hg38": "chr1:114716127-114716127",
-                "chrom": "1",
-                "pos": 114716127,
-                "ref": "T",
-                "alt": "G",
-                "hgvs_p": "Q61K"
-            }
-        ]
-    }
-}
-
 app = FastAPI(
     title="Oncology Backend API",
     description="Modular FastAPI backend for CRISPR-based precision oncology",
     version="2.0.0"
 )
 
-# CORS middleware
-#
-# IMPORTANT:
-# - If `allow_credentials=True`, Starlette/FastAPI will NOT emit `Access-Control-Allow-Origin: *`.
-# - Do NOT import ALLOWED_ORIGINS from api/config.py here: config reads Render ALLOWED_ORIGINS env,
-#   which has historically omitted production frontends and wins over merge attempts → grey/silent CORS failures.
-#
-# Source of truth for browser CORS is this literal tuple only (matches /debug/cors).
-_CORS_ALLOW_ORIGINS = (
-    "https://crispro-front-end.onrender.com",
-    "https://crispro-front-end-22.onrender.com",
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
-)
-
-_allowed_origins = list(_CORS_ALLOW_ORIGINS)
+# CORS middleware — allow_origins from api/constants/cors.py (single source of truth).
+# If allow_credentials=True, Starlette will NOT emit Access-Control-Allow-Origin: *.
+# Do not switch this block to api.config.ALLOWED_ORIGINS only: env on Render has
+# historically omitted production frontends → silent CORS failures.
+_allowed_origins = list(CORS_ALLOW_ORIGINS)
 
 app.add_middleware(
     CORSMiddleware,
@@ -231,7 +145,7 @@ app.add_middleware(
 @app.get("/debug/cors")
 async def debug_cors():
     """Effective Starlette CORS allow_origins (literal list; not env-driven)."""
-    return {"allowed_origins": list(_CORS_ALLOW_ORIGINS)}
+    return {"allowed_origins": list(CORS_ALLOW_ORIGINS)}
 
 
 # Security headers middleware
@@ -464,9 +378,15 @@ def _choose_base(model_id: str) -> str:
 
 @app.post("/api/workflow/run_seed_soil_analysis")
 async def run_seed_soil_analysis(request: Dict[str, Any]):
-    """Seed & Soil: Orchestrate metastasis pathway analysis"""
-    # This would call multiple services to analyze metastatic potential
-    return {"analysis": "SEED_SOIL_COMPATIBLE", "metastatic_risk": 0.78, "recommendations": ["Target EMT pathway", "Monitor circulating tumor cells"]}
+    """Seed & Soil — placeholder removed (was hardcoded). Use metastasis router for real assessment."""
+    return {
+        "analysis": "NOT_IMPLEMENTED",
+        "metastatic_risk": None,
+        "recommendations": [],
+        "message": "Hardcoded seed/soil response removed. Use POST /api/metastasis/assess with a structured request.",
+        "provenance": {"source": "stub_removed"},
+        "request_echo": request or {},
+    }
 
 @app.post("/api/twin/run")
 async def twin_run(request: Dict[str, Any]):
@@ -508,30 +428,41 @@ async def twin_submit(request: Dict[str, Any]):
     if not isinstance(request, dict):
         raise HTTPException(status_code=400, detail="invalid payload")
     
-    # Generate job ID and return immediately
     import uuid
     job_id = str(uuid.uuid4())
-    
-    # In production, this would queue the job for background processing
+
+    # Frontend expects run_signature + state (async queue not deployed).
     return {
+        "run_signature": job_id,
         "job_id": job_id,
         "status": "submitted",
-        "estimated_completion": "2-5 minutes"
+        "state": "submitted",
+        "estimated_completion": None,
+        "message": "No background twin queue is deployed; use POST /api/twin/run for synchronous scoring.",
     }
 
 @app.post("/api/twin/status")
 async def twin_status(request: Dict[str, Any]):
-    """Check status of a Digital Twin analysis job"""
-    job_id = request.get("job_id")
-    if not job_id:
-        raise HTTPException(status_code=400, detail="job_id required")
-    
-    # Mock status response
+    """Poll twin job — async backend not deployed; returns explicit error state (no fake completed)."""
+    run_sig = request.get("run_signature") or request.get("job_id")
+    if not run_sig:
+        raise HTTPException(status_code=400, detail="run_signature or job_id required")
+
     return {
-        "job_id": job_id,
-        "status": "completed",
-        "progress": 100,
-        "result_available": True
+        "run_signature": run_sig,
+        "job_id": run_sig,
+        "state": "error",
+        "status": "error",
+        "progress": 0,
+        "result_available": False,
+        "events": [],
+        "summary": {
+            "error": (
+                "Async digital twin jobs are not available on this deployment. "
+                "Use POST /api/twin/run for synchronous myeloma twin scoring."
+            ),
+            "hint_endpoint": "/api/twin/run",
+        },
     }
 
 @app.get("/api/analytics/dashboard")
@@ -630,50 +561,39 @@ async def clinvar_context(request: Dict[str, Any]):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"clinvar_context failed: {e}")
 
-# Patient data endpoint for Mutation Explorer
 @app.get("/api/patients/{patient_id}")
 async def get_patient(patient_id: str):
-    """Get patient mutations data for Mutation Explorer"""
-    # Case-insensitive lookup
-    patient_key = patient_id.upper()
-    
-    if patient_key in MOCK_PATIENT_DATA:
-        return {
-            "success": True,
-            "data": MOCK_PATIENT_DATA[patient_key]
-        }
-    else:
-        raise HTTPException(status_code=404, detail=f"Patient ID {patient_id} not found in the database.")
+    """Mutation Explorer: mutations from in-memory patient profile (POST /api/patient/profile/{id}), not demo fixtures."""
+    from .routers.patient import legacy_patient_mutations_payload
 
-# Mutation analysis endpoint for Mutation Explorer
+    data = legacy_patient_mutations_payload(patient_id)
+    if data is None:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"Patient ID {patient_id} not found. "
+                "Create/update a profile via POST /api/patient/profile/{user_id}, "
+                "or use Mutation Explorer patient AK / local profile."
+            ),
+        )
+    return {"success": True, "data": data}
+
+
 @app.post("/api/research/mutation-analysis")
 async def mutation_analysis(request: Dict[str, Any]):
-    """Mock mutation analysis endpoint for VUS Explorer"""
+    """Legacy Mutation Explorer hook — demo VEP payload removed (RUO: use clinical_genomics / insights)."""
     patient_id = request.get("patient_id", "")
     prompt = request.get("prompt", "")
-    
-    # Mock VEP-style analysis
     return {
-        "status": "complete",
+        "status": "not_implemented",
         "patient_id": patient_id,
         "query": prompt,
-        "summary": f"Analysis complete for query: {prompt}",
-        "simulated_vep_details": [
-            {
-                "consequence": "missense_variant",
-                "impact": "MODERATE",
-                "gene": "BRAF",
-                "feature": "ENST00000288602",
-                "sift_prediction": "deleterious",
-                "polyphen_prediction": "probably_damaging"
-            }
-        ],
-        "evidence": {
-            "literature_summary": "Variant has been documented in clinical studies.",
-            "clinical_significance": "Likely pathogenic based on computational evidence."
-        },
-        "provenance": {
-            "run_id": "mock-run-" + str(hash(prompt))[:8],
-            "mode": "demo"
-        }
+        "summary": (
+            "Demo mutation-analysis payload was removed. "
+            "Use POST /api/clinical_genomics/analyze_variant or POST /api/insights/predict_* "
+            "with structured variants."
+        ),
+        "simulated_vep_details": [],
+        "evidence": {},
+        "provenance": {"mode": "removed_demo_mock", "hint": "/api/clinical_genomics/analyze_variant"},
     }
