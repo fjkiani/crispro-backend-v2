@@ -210,19 +210,22 @@ async def list_sessions(
     """List recent sessions for current user (paginated)"""
     try:
         user_id = user.get("user_id") if user else None
-        
-        # Build query conditions
-        conditions = {}
-        if user_id:
-            conditions["user_id"] = user_id
-        
+
+        # FIX-3b: Unauthenticated callers get an empty list — not all sessions in the DB.
+        # Session listing is only meaningful for authenticated users who own sessions.
+        # Anonymous sessions are accessed by ID (GET /api/sessions/{session_id}), not listed.
+        if not user_id:
+            return {"items": []}
+
+        conditions = {"user_id": user_id}
+
         sessions = await _supabase_select(
             "user_sessions",
             ["*"],
             conditions,
             limit=limit
         )
-        
+
         # Get item counts for each session
         session_responses = []
         for session in sessions:
@@ -232,7 +235,7 @@ async def list_sessions(
                 {"session_id": session["id"]}
             )
             item_count = items[0].get("count", 0) if items else 0
-            
+
             session_responses.append(SessionResponse(
                 id=session["id"],
                 title=session.get("title"),
@@ -240,11 +243,12 @@ async def list_sessions(
                 context=session.get("context", {}),
                 created_at=session["created_at"],
                 updated_at=session["updated_at"],
-                item_count=item_count
+                item_count=item_count,
+                owner_id=session.get("user_id"),  # FIX-3: Populate owner_id in list response
             ))
-        
+
         return {"items": session_responses}
-        
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Session listing failed: {e}")
 
@@ -252,19 +256,29 @@ async def list_sessions(
 async def append_session_item(
     session_id: str,
     item: SessionItem,
-    x_idempotency_key: Optional[str] = Header(None)
+    x_idempotency_key: Optional[str] = Header(None),
+    # FIX-3c: Add auth dependency to prevent unauthorized item injection into owned sessions.
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
 ):
     """Append a session item (insight|efficacy|dataset|note)"""
     try:
         # Verify session exists
         session = await _supabase_select(
             "user_sessions",
-            ["id"],
+            ["id", "user_id"],
             {"id": session_id}
         )
-        
+
         if not session or len(session) == 0:
             raise HTTPException(status_code=404, detail="Session not found")
+
+        # FIX-3c: Ownership check — only the session owner can append items.
+        # Anonymous sessions (user_id=None) remain writable by anyone with the ID.
+        session_owner_id = session[0].get("user_id")
+        if session_owner_id is not None:
+            requesting_user_id = user.get("user_id") if user else None
+            if requesting_user_id != session_owner_id:
+                raise HTTPException(status_code=404, detail="Session not found")
         
         # Create session item
         item_id = str(uuid.uuid4())
@@ -301,19 +315,29 @@ async def list_session_items(
     session_id: str,
     type_filter: Optional[str] = None,
     limit: int = 50,
-    offset: int = 0
+    offset: int = 0,
+    # FIX-3d: Add auth dependency to prevent unauthorized item reads from owned sessions.
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
 ):
     """List items in a session (filter by type optional)"""
     try:
         # Verify session exists
         session = await _supabase_select(
             "user_sessions",
-            ["id"],
+            ["id", "user_id"],
             {"id": session_id}
         )
-        
+
         if not session or len(session) == 0:
             raise HTTPException(status_code=404, detail="Session not found")
+
+        # FIX-3d: Ownership check — only the session owner can read items.
+        # Anonymous sessions (user_id=None) remain readable by anyone with the ID.
+        session_owner_id = session[0].get("user_id")
+        if session_owner_id is not None:
+            requesting_user_id = user.get("user_id") if user else None
+            if requesting_user_id != session_owner_id:
+                raise HTTPException(status_code=404, detail="Session not found")
         
         # Build query conditions
         conditions = {"session_id": session_id}
