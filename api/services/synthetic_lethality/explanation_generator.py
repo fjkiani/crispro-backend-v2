@@ -71,6 +71,14 @@ class ExplanationGenerator:
             # Call LLM in-process (same env as GROQ/Gemini keys); avoids HTTP loopback to /api/llm/explain.
             internal = "llama" if llm_provider in ("llama", "ollama") else llm_provider
             explanation_text = await generate_explanation(prompt, provider=internal)
+
+            # FIX-1: If all providers returned empty string (404, key missing, etc.),
+            # return None so the caller omits the explanation block entirely.
+            # This prevents empty summary/full_explanation fields reaching the UI.
+            if not explanation_text or not explanation_text.strip():
+                logger.warning("ExplanationGenerator: all LLM providers returned empty — explanation omitted.")
+                return None
+
             display_provider = (
                 "llama" if llm_provider in ("llama", "ollama") else ("openai" if llm_provider in ("openai", "gpt", "gpt4") else "gemini")
             )

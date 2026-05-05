@@ -25,6 +25,12 @@ def get_auth_service() -> AuthService:
     return _auth_service
 
 
+# FIX-2: Server-side role allowlist — admin cannot be self-assigned at signup or profile update.
+# Admin promotion is handled exclusively via POST /api/admin/users/{user_id}/promote
+# which requires an existing admin token (require_admin dependency).
+ALLOWED_SIGNUP_ROLES: frozenset = frozenset({"researcher", "clinician", "patient"})
+
+
 # Pydantic models
 class SignupRequest(BaseModel):
     """Signup request model."""
@@ -32,7 +38,7 @@ class SignupRequest(BaseModel):
     password: str = Field(..., min_length=8, description="User password (min 8 characters)")
     full_name: Optional[str] = Field(None, description="User full name")
     institution: Optional[str] = Field(None, description="User institution")
-    role: Optional[str] = Field("researcher", description="User role (researcher/clinician/admin/patient)")
+    role: Optional[str] = Field("researcher", description="User role. Allowed: researcher, clinician, patient. Admin role must be granted by an existing admin.")
 
 
 class LoginRequest(BaseModel):
@@ -62,13 +68,23 @@ async def signup(request: SignupRequest):
     """
     try:
         auth_service = get_auth_service()
-        
+
+        # FIX-2: Enforce role allowlist before any Supabase call.
+        # Prevents privilege escalation via self-assigned admin role.
+        effective_role = (request.role or "researcher").strip().lower()
+        if effective_role not in ALLOWED_SIGNUP_ROLES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid role '{effective_role}'. Allowed roles at signup: {sorted(ALLOWED_SIGNUP_ROLES)}. "
+                       f"Admin access must be granted by an existing administrator."
+            )
+
         metadata = {
             "full_name": request.full_name,
             "institution": request.institution,
-            "role": request.role,
+            "role": effective_role,  # Use sanitized, validated role
         }
-        
+
         result = await auth_service.signup(
             email=request.email,
             password=request.password,
@@ -229,9 +245,21 @@ async def update_profile(
     try:
         auth_service = get_auth_service()
         user_id = user["user_id"]
-        
+
         updates = request.dict(exclude_unset=True)
-        
+
+        # FIX-2: Block self-promotion via profile update.
+        # Users cannot elevate their own role to admin through this endpoint.
+        if "role" in updates:
+            requested_role = (updates["role"] or "").strip().lower()
+            if requested_role not in ALLOWED_SIGNUP_ROLES:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Role '{requested_role}' cannot be self-assigned. "
+                           f"Admin access must be granted by an existing administrator."
+                )
+            updates["role"] = requested_role  # Normalize to lowercase
+
         success = await auth_service.update_user_profile(user_id, updates)
         
         if not success:
