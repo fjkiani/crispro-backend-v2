@@ -14,7 +14,7 @@ services:
     plan: starter  # Options: free, starter, standard, pro
     region: oregon  # Options: oregon, ohio, frankfurt, singapore
     buildCommand: pip install -r requirements.txt
-    startCommand: python scripts/refresh_ovarian_trials_v2.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       # Python
@@ -45,6 +45,24 @@ services:
       # Optional: OpenAI (if used)
       # - key: OPENAI_API_KEY
       #   value: your-openai-api-key
+
+      # Auth — REQUIRED for JWT verification
+      # - key: SUPABASE_JWT_SECRET
+      #   value: your-supabase-jwt-secret
+      # - key: SUPABASE_URL
+      #   value: https://your-project.supabase.co
+      # - key: SUPABASE_KEY
+      #   value: your-supabase-anon-key
+      # - key: SUPABASE_SERVICE_ROLE_KEY
+      #   value: your-service-role-key
+      
+      # CORS — set to your deployed frontend URL
+      # - key: ALLOWED_ORIGINS
+      #   value: https://crispro-frontend.onrender.com
+      
+      # Trial refresh — set to "true" to run on startup (optional)
+      # - key: REFRESH_TRIALS_ON_START
+      #   value: "false"
 
 # Health check configuration
 healthCheck:
