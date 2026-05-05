@@ -220,16 +220,7 @@ async def get_profile(user: Dict[str, Any] = Depends(get_current_user)):
         
     except Exception as e:
         logger.error(f"Get profile error: {e}")
-        # Even in outer exception, try to return something useful if possible
-        return {
-            "success": True,
-            "data": {
-                "user_id": user.get("user_id", "unknown"),
-                "email": user.get("email", "unknown"),
-                "role": "researcher",
-                "is_emergency_fallback": True
-            }
-        }
+        raise HTTPException(status_code=500, detail="Failed to retrieve profile")
 
 
 @router.put("/api/auth/profile")
@@ -313,6 +304,23 @@ async def refresh_token(
     except Exception as e:
         logger.error(f"Refresh token error: {e}")
         raise HTTPException(status_code=401, detail=f"Token refresh failed: {str(e)}")
+
+
+@router.get("/api/auth/me")
+async def get_me(user: Dict[str, Any] = Depends(get_current_user)):
+    """
+    Lightweight token verification endpoint.
+    Returns basic user info from the JWT without a database call.
+    Used by ProtectedRoute to verify stored tokens on mount.
+    """
+    return {
+        "success": True,
+        "data": {
+            "user_id": user["user_id"],
+            "email": user.get("email"),
+            "role": user.get("role", "authenticated"),
+        }
+    }
 
 
 @router.get("/api/auth/health")
