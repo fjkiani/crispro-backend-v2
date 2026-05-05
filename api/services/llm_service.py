@@ -28,7 +28,9 @@ for _i, _p in enumerate(_env_chain):
 
 # Gemini Config
 GEMINI_API_KEY = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL_NAME = os.getenv("GOOGLE_MODEL", 'gemini-1.5-flash') 
+# FIX-1: gemini-1.5-flash is deprecated/404. Default updated to gemini-2.0-flash.
+# Override at runtime with GOOGLE_MODEL env var — no code change needed for future model updates.
+GEMINI_MODEL_NAME = os.getenv("GOOGLE_MODEL", 'gemini-2.0-flash')
 GEMINI_MODEL = None
 
 # OpenAI Config
@@ -87,37 +89,95 @@ async def generate_explanation(prompt: str, provider: str = 'gemini') -> str:
     """
     Generate text response from specified provider (Async).
     Supported: gemini, openai, llama (Groq only; requires GROQ_API_KEY unless SL_OLLAMA_FALLBACK=1).
+
+    FIX-1: Provider fallback chain — if the requested provider returns None or an
+    unavailability sentinel, we cascade through available providers before giving up.
+    This means explanations survive any single provider outage with zero code changes —
+    only env vars (OPENAI_API_KEY, GROQ_API_KEY) control which fallbacks are active.
     """
     p = (provider or "gemini").strip().lower()
+
     if p in ("openai", "gpt", "gpt4"):
-        return await generate_openai_explanation(prompt)
+        result = await generate_openai_explanation(prompt)
+        if _is_real_explanation(result):
+            return result
+        # OpenAI failed — fall through to Groq
+        return await _fallback_to_groq_or_none(prompt)
+
     if p in ("llama", "ollama"):
         return await generate_llama_explanation(prompt)
-    return await generate_gemini_explanation(prompt)
+
+    # Default: Gemini first, then OpenAI, then Groq, then None
+    result = await generate_gemini_explanation(prompt)
+    if _is_real_explanation(result):
+        return result
+    # Gemini failed — try OpenAI
+    if OPENAI_API_KEY:
+        result = await generate_openai_explanation(prompt)
+        if _is_real_explanation(result):
+            return result
+    # OpenAI failed or not configured — try Groq
+    return await _fallback_to_groq_or_none(prompt)
+
+
+def _is_real_explanation(text: str) -> bool:
+    """Return True if text is a real explanation, not an error/unavailability sentinel."""
+    if not text or not isinstance(text, str):
+        return False
+    sentinels = (
+        "AI Service Unavailable",
+        "Error generating explanation",
+        "Response blocked",
+        "not found",
+        "404",
+    )
+    t = text.strip()
+    return bool(t) and not any(s.lower() in t.lower() for s in sentinels)
+
+
+async def _fallback_to_groq_or_none(prompt: str) -> str:
+    """Try Groq as last-resort fallback; return empty string if unavailable."""
+    if GROQ_API_KEY and str(GROQ_API_KEY).strip():
+        result = await generate_groq_llama_explanation(prompt)
+        if _is_real_explanation(result):
+            return result
+    # All providers exhausted — return empty string so callers treat explanation as absent
+    return ""
 
 async def generate_gemini_explanation(prompt: str) -> str:
     init_gemini()
-    
+
     if not GEMINI_MODEL:
-        return "AI Service Unavailable (Missing Gemini API Key configuration)."
+        # FIX-1: Return empty string (not error text) so fallback chain activates
+        print("LLM Service: Gemini unavailable (no API key or init failed) — fallback will activate.")
+        return ""
 
     try:
         response = await GEMINI_MODEL.generate_content_async(prompt)
-        
+
         if not response.candidates:
-             block_reason = response.prompt_feedback.block_reason if response.prompt_feedback else 'Unknown'
-             return f"(Response blocked: {block_reason})"
-        
+            block_reason = response.prompt_feedback.block_reason if response.prompt_feedback else 'Unknown'
+            return f"(Response blocked: {block_reason})"
+
         return response.text
+
     except Exception as e:
-        print(f"LLM Service Error (Gemini): {e}")
-        return f"(Error generating explanation: {str(e)})"
+        err_str = str(e)
+        print(f"LLM Service Error (Gemini): {err_str}")
+        # FIX-1: 404 / model-not-found errors must NOT surface as explanation text.
+        # Return empty string so the fallback chain (OpenAI → Groq) activates.
+        # Any other exception also returns empty string — callers treat absent explanation
+        # as "explanation unavailable", which is correct UX.
+        if any(marker in err_str.lower() for marker in ("404", "not found", "model", "deprecated")):
+            print(f"LLM Service: Gemini model error (likely stale model name) — activating fallback.")
+        return ""
 
 async def generate_openai_explanation(prompt: str) -> str:
     init_openai()
 
     if not OPENAI_CLIENT:
-        return "AI Service Unavailable (Missing OpenAI API Key or Package)."
+        # FIX-1: Return empty string so fallback chain continues
+        return ""
 
     try:
         response = await OPENAI_CLIENT.chat.completions.create(
@@ -131,7 +191,8 @@ async def generate_openai_explanation(prompt: str) -> str:
         return response.choices[0].message.content
     except Exception as e:
         print(f"LLM Service Error (OpenAI): {e}")
-        return f"(Error generating explanation: {str(e)})"
+        # FIX-1: Return empty string so fallback chain continues
+        return ""
 
 
 def _groq_llama_sync(prompt: str) -> str:
@@ -171,10 +232,12 @@ async def generate_groq_llama_explanation(prompt: str) -> str:
     try:
         return await asyncio.to_thread(_groq_llama_sync, prompt)
     except ImportError:
-        return "AI Service Unavailable (Install groq: pip install groq)."
+        # FIX-1: Return empty string so callers treat explanation as absent
+        return ""
     except Exception as e:
         print(f"LLM Service Error (Groq Llama): {e}")
-        return f"(Error generating explanation via Groq: {str(e)})"
+        # FIX-1: Return empty string so callers treat explanation as absent
+        return ""
 
 
 async def generate_ollama_explanation(prompt: str) -> str:

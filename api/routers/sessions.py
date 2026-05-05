@@ -35,6 +35,9 @@ class SessionResponse(BaseModel):
     created_at: str
     updated_at: str
     item_count: int = 0
+    # FIX-3: Expose owner so frontend can confirm session ownership without a separate call.
+    # None = anonymous session (accessible by anyone with the ID).
+    owner_id: Optional[str] = None
 
 class SessionItemResponse(BaseModel):
     id: str
@@ -141,20 +144,39 @@ async def create_or_update_session(
         raise HTTPException(status_code=500, detail=f"Session creation failed: {e}")
 
 @router.get("/api/sessions/{session_id}", response_model=SessionResponse)
-async def get_session(session_id: str):
-    """Fetch a session with summary and last updated"""
+async def get_session(
+    session_id: str,
+    # FIX-3: Optional auth so anonymous sessions remain accessible while owned sessions are protected.
+    user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Fetch a session with summary and last updated.
+
+    Ownership rules (FIX-3):
+    - Anonymous session (user_id=None in DB): accessible by anyone with the session ID.
+    - Owned session (user_id set in DB): only the owning user may retrieve it.
+      Non-owners receive 404 (not 403) to avoid confirming session existence.
+    """
     try:
         session = await _supabase_select(
             "user_sessions",
             ["*"],
             {"id": session_id}
         )
-        
+
         if not session or len(session) == 0:
             raise HTTPException(status_code=404, detail="Session not found")
-        
+
         session_data = session[0]
-        
+        session_owner_id = session_data.get("user_id")  # None for anonymous sessions
+
+        # FIX-3: Ownership enforcement.
+        # If the session has an owner, only that owner may retrieve it.
+        # Return 404 (not 403) to avoid leaking session existence to non-owners.
+        if session_owner_id is not None:
+            requesting_user_id = user.get("user_id") if user else None
+            if requesting_user_id != session_owner_id:
+                raise HTTPException(status_code=404, detail="Session not found")
+
         # Get item count
         items = await _supabase_select(
             "session_items",
@@ -162,7 +184,7 @@ async def get_session(session_id: str):
             {"session_id": session_id}
         )
         item_count = items[0].get("count", 0) if items else 0
-        
+
         return SessionResponse(
             id=session_data["id"],
             title=session_data.get("title"),
@@ -170,9 +192,10 @@ async def get_session(session_id: str):
             context=session_data.get("context", {}),
             created_at=session_data["created_at"],
             updated_at=session_data["updated_at"],
-            item_count=item_count
+            item_count=item_count,
+            owner_id=session_owner_id,  # FIX-3: Expose for frontend ownership confirmation
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
