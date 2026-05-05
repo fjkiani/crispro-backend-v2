@@ -1,6 +1,6 @@
 """
 Minimal FastAPI deployment for oncology-backend-v2
-Provides essential API endpoints with mock data for YC demo
+Provides essential API endpoints; legacy demo paths return explicit not-implemented stubs
 """
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 import uuid
 from datetime import datetime
+
+from api.constants.cors import CORS_ALLOW_ORIGINS
 
 # Optional: Google GenAI for literature synthesis
 try:
@@ -167,18 +169,8 @@ app = FastAPI(
     version="2.0.0"
 )
 
-# Add CORS middleware
-# IMPORTANT: Do NOT read from api/config.py ALLOWED_ORIGINS here.
-# The ALLOWED_ORIGINS env var in the Render dashboard overrides api/config.py
-# and was set to stale values that exclude the production frontend.
-# This list is the single source of truth — no env var override.
-_allowed_origins = [
-    "https://crispro-front-end.onrender.com",  # production frontend — MUST be first
-    "https://crispro-front-end-22.onrender.com",  # legacy slug (currently in dashboard env var)
-    "http://localhost:5173",                    # Vite dev server
-    "http://localhost:3000",                    # alternate dev
-    "http://127.0.0.1:5173",
-]
+# Add CORS middleware — origins from api/constants/cors.py (same as api.main).
+_allowed_origins = list(CORS_ALLOW_ORIGINS)
 
 app.add_middleware(
     CORSMiddleware,
@@ -202,87 +194,20 @@ class DossierRequest(BaseModel):
     mutation: str
     analysis_type: str = "comprehensive"
 
-# Mock data for YC demo
-MOCK_ORACLE_RESPONSE = {
-    "data": {
-        "endpoints": [
-            {
-                "name": "predict_variant_impact",
-                "result": {
-                    "delta_likelihood_score": -18750.5,
-                    "pathogenicity": "pathogenic",
-                    "confidence": 0.968
-                }
-            },
-            {
-                "name": "predict_gene_essentiality", 
-                "result": {
-                    "essentiality_score": 0.92,
-                    "cancer_dependency": "essential",
-                    "tissue_specificity": "breast_cancer"
-                }
-            },
-            {
-                "name": "predict_druggability",
-                "result": {
-                    "druggability_score": 0.88,
-                    "binding_sites": 3,
-                    "accessibility": "high"
-                }
-            }
-        ]
-    }
-}
 
-MOCK_FORGE_RESPONSE = {
-    "data": {
-        "crispr_guides": [
-            {
-                "sequence": "GCTCGATCGATCGATCGATCG",
-                "efficiency": 0.945,
-                "specificity": 0.982
-            }
-        ],
-        "small_molecules": [
-            {
-                "structure": "C1=CC=C(C=C1)C2=CC=CC=C2",
-                "binding_affinity": 8.2,
-                "selectivity": 0.89
-            }
-        ]
-    }
-}
+_LEGACY_STUB_PROV = {"source": "legacy_demo_mock_removed", "ruo": True}
 
-MOCK_GAUNTLET_RESPONSE = {
-    "data": {
-        "trial_simulation": {
-            "objective_response_rate": 0.82,
-            "safety_profile": "favorable", 
-            "predicted_efficacy": "high"
-        },
-        "structural_validation": {
-            "protein_stability": 0.91,
-            "folding_confidence": 0.87
-        }
-    }
-}
 
-MOCK_DOSSIER_RESPONSE = {
-    "therapeutic_blueprint": {
-        "target": "PIK3CA E542K",
-        "cost_avoidance": "$47.2M",
-        "development_timeline": "18 months",
-        "success_probability": "82%",
-        "patent_ready": True,
-        "conquest_stages": {
-            "VICTORY": {"status": "complete", "value": "IND-Ready Dossier"},
-            "FORTIFY": {"status": "ready", "target": "$15K filing cost"},
-            "ARM": {"status": "pending", "target": "1,000 NFTs @ $5K each"},
-            "FUND": {"status": "pending", "projection": "$5M raised"},
-            "CONQUER": {"status": "pending", "projection": "$100M+ licensing"}
-        }
+def _legacy_demo_stub(endpoint: str, message: str, use_instead: List[str]) -> Dict[str, Any]:
+    return {
+        "status": "not_implemented",
+        "endpoint": endpoint,
+        "message": message,
+        "use_instead": use_instead,
+        "data": None,
+        "provenance": _LEGACY_STUB_PROV,
     }
-}
+
 
 # API Endpoints
 @app.get("/")
@@ -306,23 +231,54 @@ async def debug_cors():
 
 @app.post("/api/oracle/assess_variant_threat")
 async def assess_variant_threat(request: VariantRequest):
-    """Oracle: Assess variant pathogenicity and impact"""
-    return MOCK_ORACLE_RESPONSE
+    """Legacy oracle demo path — use live clinical genomics / insights / Evo2."""
+    _ = request
+    return _legacy_demo_stub(
+        "/api/oracle/assess_variant_threat",
+        "Hardcoded oracle demo removed. Use structured variant analysis endpoints.",
+        [
+            "POST /api/clinical_genomics/analyze_variant",
+            "POST /api/insights/predict_protein_functionality_change",
+            "POST /api/evo/score_variant_multi",
+        ],
+    )
 
 @app.post("/api/forge/generate_therapeutics")
 async def generate_therapeutics(request: TherapeuticRequest):
-    """Forge: Generate CRISPR guides and small molecules"""
-    return MOCK_FORGE_RESPONSE
+    """Legacy forge demo path — use design router."""
+    _ = request
+    return _legacy_demo_stub(
+        "/api/forge/generate_therapeutics",
+        "Hardcoded forge demo removed. Use CRISPR design endpoints.",
+        ["POST /api/design/generate_guide_rna"],
+    )
 
 @app.post("/api/gauntlet/run_trials")
 async def run_trials(request: Dict[str, Any]):
-    """Gauntlet: Run in silico clinical trials"""
-    return MOCK_GAUNTLET_RESPONSE
+    """Legacy gauntlet demo path — use efficacy / metastasis / trials APIs."""
+    _ = request
+    return _legacy_demo_stub(
+        "/api/gauntlet/run_trials",
+        "Hardcoded gauntlet demo removed. Use drug efficacy and cohort-aligned endpoints.",
+        [
+            "POST /api/efficacy/predict",
+            "POST /api/metastasis/assess",
+            "POST /api/clinical_trials/search",
+        ],
+    )
 
 @app.post("/api/dossier/generate")
 async def generate_dossier(request: DossierRequest):
-    """Generate complete IND-ready dossier"""
-    return MOCK_DOSSIER_RESPONSE
+    """Legacy dossier demo path — use dossiers routers."""
+    _ = request
+    return _legacy_demo_stub(
+        "/api/dossier/generate",
+        "Hardcoded dossier demo removed. Use dossier generation routers.",
+        [
+            "POST /api/dossiers/generate",
+            "POST /api/dossiers/intelligence/filter",
+        ],
+    )
 
 # Tool Runner compatibility endpoints
 @app.post("/api/predict/myeloma_drug_response")
@@ -855,13 +811,14 @@ async def predict_generic(request: Dict[str, Any]):
 
 @app.post("/api/workflow/run_seed_soil_analysis")
 async def run_seed_soil_analysis(request: Dict[str, Any]):
-    """Seed & Soil metastatic analysis"""
+    """Seed & Soil — placeholder removed (was hardcoded). Use metastasis router for real assessment."""
     return {
-        "metastatic_potential": {
-            "score": 0.73,
-            "target_organs": ["liver", "lung", "bone"],
-            "intervention_targets": ["VEGF", "PDGF"]
-        }
+        "analysis": "NOT_IMPLEMENTED",
+        "metastatic_risk": None,
+        "recommendations": [],
+        "message": "Hardcoded seed/soil response removed. Use POST /api/metastasis/assess with a structured request.",
+        "provenance": {"source": "stub_removed"},
+        "request_echo": request or {},
     }
 
 EVO_SERVICE_URL = os.getenv("EVO_SERVICE_URL", "https://crispro--evo-service-evoservice-api.modal.run").strip()
