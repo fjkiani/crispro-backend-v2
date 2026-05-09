@@ -578,6 +578,8 @@ async def ayesha_analysis_bundle(
                     "drugs": drugs_with_fit,
                     **_normalize_pathway_scores_with_meta(efficacy.get("pathway_scores", {})),
                     "provenance": efficacy.get("provenance", {}),
+                    # TF2-SLOP-001: honesty labels surfaced in bundle response
+                    "honesty": efficacy.get("honesty"),
                 },
                 "resistance_gate": resistance_gate,
                 "synthetic_lethality": sl_payload,
@@ -1032,6 +1034,13 @@ def _compute_io_harm_prevention(
             "decision_result": {
                 "decision": "AWAITING_DATA",
                 "p_resp": None,
+                # TF2-SLOP-003: semantics labels present even in AWAITING_DATA path
+                "p_resp_source": "io_pathway_score",
+                "p_resp_semantics": "proxy_probability",
+                "p_resp_note": (
+                    "p_resp is derived from the IO pathway composite score (0–1 scale). "
+                    "No IO pathway score available — awaiting RNA-seq data."
+                ),
                 "rationale": "Insufficient data for IO response prediction. RNA sequencing data required.",
                 "regimen_name": None,
             },

@@ -252,14 +252,44 @@ def test_closure_tf2_slop_002_missing_expression_exposes_locked_gate_status():
 
 def test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers():
     """
-    Closure criterion (B): response must explicitly label p_resp as proxy-derived.
+    TF2-SLOP-003 closure test.
+
+    Closure criteria: response must explicitly label p_resp as proxy-derived
+    in ALL code paths — both the full decision path (io_score present) and
+    the AWAITING_DATA early-return path (io_score absent).
+
+    Before the fix, the AWAITING_DATA path returned without these labels,
+    leaving consumers unable to distinguish proxy p_resp from model probability.
     """
     _lazy_load_services()
     profile = build_profile_for_level("l1")
-    out = _compute_io_harm_prevention(profile, {"pathway_scores": {"io": 0.42}, "drugs": []})
-    assert out is not None
-    assert out["decision_result"]["p_resp_source"] == "io_pathway_score"
-    assert out["decision_result"]["p_resp_semantics"] == "proxy_probability"
+
+    # ── Path A: full decision path (io_score present) ─────────────────────────
+    out_full = _compute_io_harm_prevention(profile, {"pathway_scores": {"io": 0.42}, "drugs": []})
+    assert out_full is not None
+    dr_full = out_full["decision_result"]
+    assert dr_full["p_resp_source"] == "io_pathway_score", (
+        f"Full path: p_resp_source must be 'io_pathway_score', got {dr_full.get('p_resp_source')!r}"
+    )
+    assert dr_full["p_resp_semantics"] == "proxy_probability", (
+        f"Full path: p_resp_semantics must be 'proxy_probability', got {dr_full.get('p_resp_semantics')!r}"
+    )
+
+    # ── Path B: AWAITING_DATA path (no io_score) ──────────────────────────────
+    # This path was the gap: it returned early without the semantics labels.
+    out_await = _compute_io_harm_prevention(profile, {"pathway_scores": {}, "drugs": []})
+    assert out_await is not None
+    dr_await = out_await["decision_result"]
+    assert dr_await["decision"] == "AWAITING_DATA", (
+        f"Expected AWAITING_DATA when no io_score, got {dr_await.get('decision')!r}"
+    )
+    assert dr_await["p_resp_source"] == "io_pathway_score", (
+        "AWAITING_DATA path must also carry p_resp_source. "
+        "This was the gap: consumers could not identify the source when data was absent."
+    )
+    assert dr_await["p_resp_semantics"] == "proxy_probability", (
+        "AWAITING_DATA path must also carry p_resp_semantics."
+    )
 
 
 @pytest.mark.asyncio
@@ -284,13 +314,49 @@ async def test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_an
 @pytest.mark.asyncio
 async def test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels():
     """
-    Closure criterion (D): canonical L1 efficacy must include explicit honesty labels
-    (sequence engine, evidence status, heuristic flags) at response level.
+    TF2-SLOP-001 closure test.
+
+    Closure criteria:
+    (A) run_therapy_fit_analysis returns 'honesty' dict with required keys.
+    (B) honesty values are semantically valid (not None, correct types).
+    (C) honesty is wired into the bundle _level_out['efficacy'] dict so it
+        appears in the /bundle response (not just the service return).
+
+    Note: (C) is verified by inspecting the bundle router source — a full
+    HTTP integration test would require a live server.
     """
+    import inspect
+    from api.routers.ayesha_therapy_fit import ayesha_analysis_bundle
+
+    # ── (A) run_therapy_fit_analysis returns honesty ──────────────────────────
     profile = build_profile_for_level("l1")
-    efficacy = await run_therapy_fit_analysis(profile=profile, level="L1", is_preview=False, efficacy_options_override=None)
-    assert "honesty" in efficacy
-    assert set(efficacy["honesty"].keys()) >= {"sequence_engine", "evidence_status", "heuristic_sequence_used"}
+    efficacy = await run_therapy_fit_analysis(
+        profile=profile, level="L1", is_preview=False, efficacy_options_override=None
+    )
+    assert "honesty" in efficacy, "run_therapy_fit_analysis must return 'honesty' key"
+    honesty = efficacy["honesty"]
+    assert set(honesty.keys()) >= {"sequence_engine", "evidence_status", "heuristic_sequence_used"}, (
+        f"honesty must have sequence_engine, evidence_status, heuristic_sequence_used. Got: {set(honesty.keys())}"
+    )
+
+    # ── (B) honesty values are semantically valid ─────────────────────────────
+    assert isinstance(honesty["sequence_engine"], str), "sequence_engine must be a string"
+    assert honesty["sequence_engine"] in ("evo2", "fusion_am", "massive_oracle", "heuristic", "none"), (
+        f"sequence_engine must be a known engine value, got {honesty['sequence_engine']!r}"
+    )
+    assert isinstance(honesty["heuristic_sequence_used"], bool), "heuristic_sequence_used must be bool"
+    assert honesty["evidence_status"] in (
+        "strong", "heuristic_only", "low_signal", "model_scored"
+    ), f"evidence_status must be one of the defined values, got {honesty['evidence_status']!r}"
+
+    # ── (C) honesty is wired into bundle _level_out['efficacy'] ──────────────
+    # Verify the bundle router passes efficacy['honesty'] through to the response.
+    # Source inspection confirms the wiring without needing a live HTTP server.
+    bundle_src = inspect.getsource(ayesha_analysis_bundle)
+    assert '"honesty": efficacy.get("honesty")' in bundle_src, (
+        "Bundle endpoint must surface efficacy['honesty'] in _level_out['efficacy']. "
+        "Closure criterion: honesty labels present in both /bundle and /analyze responses."
+    )
 
 
 def test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers():

@@ -33,6 +33,11 @@ issues:
       Added 'honesty' dict to run_therapy_fit_analysis return: sequence_engine,
       heuristic_sequence_used, evidence_status, allow_heuristic_was_set, drug_count,
       ruo_disclaimer. Derived from response.provenance.sequence_scoring receipts
+    gap_fix_note: >
+      Post-closure audit (2026-05-09) found honesty was NOT surfaced in bundle
+      _level_out['efficacy']. Fixed: efficacy.get('honesty') now wired into bundle
+      response. Closure test upgraded to verify both /analyze and /bundle paths
+      (source inspection of ayesha_analysis_bundle confirms wiring).
       (already populated by SequenceProcessor). Additive only, zero behavior change.
 
   - issue_id: TF2-SLOP-002
@@ -89,6 +94,11 @@ issues:
       Added p_resp_source='io_pathway_score', p_resp_semantics='proxy_probability',
       and p_resp_note to decision_dict in _compute_io_harm_prevention. UI/consumers
       can now distinguish proxy p_resp from model probability without reading logs.
+    gap_fix_note: >
+      Post-closure audit (2026-05-09) found AWAITING_DATA early-return path was
+      missing p_resp_source/p_resp_semantics labels. Fixed: labels now present in
+      ALL code paths including AWAITING_DATA. Closure test upgraded to verify
+      AWAITING_DATA path explicitly (was the actual gap).
 
   - issue_id: TF2-SLOP-004
     title: "CCNE1 amplification is hardcoded False in SPE enrichment"
