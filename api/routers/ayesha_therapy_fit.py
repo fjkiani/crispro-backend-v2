@@ -163,6 +163,30 @@ class BundleRequest(BaseModel):
         default=None,
         description="Gene expression log2FC values: {SLC31A1: float, ...}",
     )
+    # ── Expression contract metadata (RNASEQ-P0-001) ─────────────────────────
+    # Required for SPE/IO consumers to validate units before use.
+    # If expression_data is provided without these fields, consumers will emit
+    # PRESENT_UNUSABLE_UNITS rather than silently consuming mismatched data.
+    expression_units: Optional[str] = Field(
+        default=None,
+        description=(
+            "Units of expression_data values. "
+            "Accepted: 'LOG2FC' (log2 fold-change vs reference), "
+            "'TPM' (transcripts per million), "
+            "'LOG2_TPM_PLUS1' (log2(TPM+1)), "
+            "'COUNTS' (raw read counts). "
+            "SPE/IO consumers require LOG2_TPM_PLUS1 or TPM. "
+            "Kill-chain single-gene hooks (SLC31A1) accept LOG2FC."
+        ),
+    )
+    expression_transform: Optional[str] = Field(
+        default=None,
+        description=(
+            "Transform applied to expression values. "
+            "Accepted: 'raw', 'log2p1', 'zscore'. "
+            "Defaults to 'raw' if omitted."
+        ),
+    )
     # NRF2 pathway activation flag (from CNA or expression analysis)
     nrf2_pathway_active: Optional[bool] = Field(
         default=None,
@@ -324,6 +348,50 @@ async def ayesha_analysis_bundle(
             if ctdna_status_override and profile.get("tumor_context"):
                 profile["tumor_context"]["ctdna_status"] = ctdna_status_override
                 
+
+            # ── RNASEQ-P0-001: Wire expression_data into canonical profile keys ──
+            # Single wiring point. SPE, IO profile card, and completeness all read
+            # from profile["expression_data"] and profile["tumor_context"]["expression"].
+            # Kill-chain SLC31A1 hook reads body.expression_data directly (preserved).
+            _expression_contract = None
+            if body and body.expression_data:
+                _units = (body.expression_units or "").upper().strip() or None
+                _transform = (body.expression_transform or "raw").lower().strip()
+                _SPE_IO_COMPATIBLE_UNITS = {"TPM", "LOG2_TPM_PLUS1"}
+                _units_ok_for_spe_io = _units in _SPE_IO_COMPATIBLE_UNITS if _units else False
+                # Wire into profile regardless of units — consumers gate themselves
+                profile["expression_data"] = body.expression_data
+                profile["expression_units"] = _units
+                profile["expression_transform"] = _transform
+                if profile.get("tumor_context") is not None:
+                    profile["tumor_context"]["expression"] = body.expression_data
+                    profile["tumor_context"]["expression_units"] = _units
+                # Build contract marker for response
+                if _units is None:
+                    _expr_status = "PRESENT_UNITS_UNKNOWN"
+                elif _units_ok_for_spe_io:
+                    _expr_status = "OK"
+                else:
+                    _expr_status = "PRESENT_UNUSABLE_UNITS"
+                _expression_contract = {
+                    "status": _expr_status,
+                    "units": _units,
+                    "transform": _transform,
+                    "gene_count": len(body.expression_data),
+                    "intended_consumers": ["kill_chain_slc31a1"],
+                    "spe_io_eligible": _units_ok_for_spe_io,
+                    "note": (
+                        "SPE and IO profile card require TPM or LOG2_TPM_PLUS1. "
+                        "Kill-chain single-gene hooks (SLC31A1) accept LOG2FC. "
+                        "Provide expression_units to enable SPE/IO consumers."
+                    ) if not _units_ok_for_spe_io else (
+                        "Expression wired into SPE and IO profile card consumers."
+                    ),
+                }
+                logger.info(
+                    f"[Bundle/Expression] status={_expr_status} units={_units} "
+                    f"transform={_transform} genes={len(body.expression_data)}"
+                )
             efficacy = await run_therapy_fit_analysis(
                 profile,
                 lk.upper(),
@@ -339,7 +407,9 @@ async def ayesha_analysis_bundle(
                     sl_payload = {"error": str(e), "provenance": {"status": "failed"}}
 
             # ARSENAL: Resistance Gate — calls Prophet on profile's sae_features
-            resistance_gate = await _compute_resistance_gate(profile)
+            # RES-OV-P0-001: pass ca125_history so Prophet receives timing context
+            _ca125_for_gate = (body.ca125_history or []) if body else []
+            resistance_gate = await _compute_resistance_gate(profile, ca125_history=_ca125_for_gate)
 
             # ── Kill Chain: build from body.ca125_history when present ──────────
             # Guardrail: follows exact pattern from ayesha_trials/routes.py:260-293
@@ -513,6 +583,8 @@ async def ayesha_analysis_bundle(
                 "synthetic_lethality": sl_payload,
                 "sl_therapy_bridge": sl_bridge_payload,
                 "completeness": efficacy.get("completeness"),
+                # RNASEQ-P0-001: explicit expression contract in every response
+                "expression_contract": _expression_contract,
                 "rss": {
                     "rss": _rss_result.rss if _rss_result else None,
                     "rs_high": _rss_result.rs_high if _rss_result else None,
@@ -993,8 +1065,21 @@ def _compute_io_harm_prevention(
                 ccne1_amp = False  # Not available without CNA data
 
                 # Expression data for SPE scoring
+                # RNASEQ-P0-001: only pass expression if units are SPE-compatible
                 expr_data = profile.get("expression_data")
-                if expr_data and isinstance(expr_data, dict):
+                _expr_units_for_spe = (profile.get("expression_units") or "").upper()
+                _spe_io_units = {"TPM", "LOG2_TPM_PLUS1"}
+                _expr_ok_for_spe = (
+                    expr_data
+                    and isinstance(expr_data, dict)
+                    and (not _expr_units_for_spe or _expr_units_for_spe in _spe_io_units)
+                )
+                if expr_data and not _expr_ok_for_spe and _expr_units_for_spe:
+                    logger.warning(
+                        f"[IO/SPE] expression_units={_expr_units_for_spe!r} incompatible "
+                        f"with SPE (requires TPM or LOG2_TPM_PLUS1); running SPE without expression"
+                    )
+                if _expr_ok_for_spe:
                     spe_result = _spe_score_patient(
                         expr=expr_data,
                         ccne1_amp=ccne1_amp,
@@ -1054,9 +1139,12 @@ def _compute_io_harm_prevention(
         }
 
     # Generate IO profile card if profile_card module is loaded
+    # RNASEQ-P0-001: only run if units are IO-compatible (TPM or LOG2_TPM_PLUS1)
     io_profile = None
     expression_data = profile.get("expression_data")
-    if _io_profile_card and expression_data and isinstance(expression_data, dict):
+    _io_expr_units = (profile.get("expression_units") or "").upper()
+    _io_units_ok = not _io_expr_units or _io_expr_units in {"TPM", "LOG2_TPM_PLUS1"}
+    if _io_profile_card and expression_data and isinstance(expression_data, dict) and _io_units_ok:
         try:
             ct_label = tumor_ctx.get("cancer_type", "Unknown")
             io_profile = _io_profile_card(
@@ -1103,8 +1191,16 @@ def _compute_io_harm_prevention(
 # See: .cursor/ayesha/THE_ARSENAL.mdc
 # =============================================================================
 
-async def _compute_resistance_gate(profile: Dict[str, Any]) -> Dict[str, Any]:
-    """Compute resistance gating for the bundle. Returns boardroom-ready result."""
+async def _compute_resistance_gate(
+    profile: Dict[str, Any],
+    ca125_history: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Compute resistance gating for the bundle. Returns boardroom-ready result.
+
+    RES-OV-P0-001 fix:
+    - current_drug_class is derived from profile (not hardcoded to 'parp_inhibitor')
+    - ca125_history is passed as timing_context to Prophet when available
+    """
     sae_features = profile.get("sae_features")
     if not sae_features:
         return {
@@ -1122,16 +1218,46 @@ async def _compute_resistance_gate(profile: Dict[str, Any]) -> Dict[str, Any]:
         from api.services.resistance_prophet_service import get_resistance_prophet_service
 
         service = get_resistance_prophet_service()
+
+        # RES-OV-P0-001: derive drug_class from profile; never hardcode
+        _drug_class = (
+            profile.get("current_drug_class")
+            or profile.get("tumor_context", {}).get("current_drug_class")
+            or profile.get("treatment_context", {}).get("drug_class")
+            or "unknown"
+        )
+        logger.info(f"[ResistanceGate] current_drug_class={_drug_class!r} (derived from profile)")
+
+        # RES-OV-P0-001: build timing_context from ca125_history when available
+        _timing_context: Optional[Dict[str, Any]] = None
+        if ca125_history:
+            try:
+                _timing_context = {
+                    "ca125_series": [
+                        {"value": pt.get("value"), "date": pt.get("date")}
+                        for pt in ca125_history
+                        if pt.get("value") is not None
+                    ],
+                    "source": "bundle_ca125_history",
+                }
+                logger.info(
+                    f"[ResistanceGate] passing ca125_history ({len(ca125_history)} pts) "
+                    f"as timing_context to Prophet"
+                )
+            except Exception as _tc_e:
+                logger.warning(f"[ResistanceGate] failed to build timing_context: {_tc_e}")
+
         prediction = await service.predict_resistance(
             patient_id=profile.get("patient_id", "AK"),
             disease_type=profile.get("disease", "ovarian_cancer"),
             current_sae_features=sae_features,
             baseline_sae_features={},
             treatment_history=[],
-            current_drug_class="parp_inhibitor",
+            current_drug_class=_drug_class,
             mutations=profile.get("somatic_mutations", []),
             return_object=True,
             mode="heuristic",
+            timing_context=_timing_context,
         )
 
         # Serialize safely (Pydantic v1/v2 AND dataclass compat)
@@ -1166,6 +1292,9 @@ async def _compute_resistance_gate(profile: Dict[str, Any]) -> Dict[str, Any]:
             "signals_detected_count": len(active_signals),
             "signals": active_signals,
             "boardroom_outcome": _frame_boardroom_outcome(risk_level, probability, signals_detected),
+            # RES-OV-P0-001: provenance markers — no hardcoded drug class
+            "drug_class_used": _drug_class,
+            "ca125_context_passed": _timing_context is not None,
         }
 
     except Exception as e:
