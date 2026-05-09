@@ -391,10 +391,23 @@ async def detect_genomic_resistance(
     if not rationale_parts:
         rationale_parts.append("No genomic resistance drivers detected.")
         
+    # RES-OV-P0-008: Document hidden logit genes when BRAF/KRAS/NRAS detected
+    # These genes influence Prophet probability via logit model (LOGIT_MODEL_ONLY tier)
+    # but have no entry in OV_HIGH_RISK_GENES. Emit provenance note for transparency.
+    hidden_logit_note = None
+    hidden_mapk = patient_genes & {"BRAF", "KRAS", "NRAS"}
+    if hidden_mapk:
+        hidden_logit_note = (
+            f"Hidden logit inputs detected: {sorted(hidden_mapk)}. "
+            f"These genes influence resistance probability via logit model (LOGIT_MODEL_ONLY tier) "
+            f"but have no entry in OV_HIGH_RISK_GENES. See HIDDEN_LOGIT_GENES registry (RES-OV-P0-008)."
+        )
+
     provenance = {
         "resistance_genes": detected_resistance_genes,
         "sensitivity_genes": detected_sensitivity_genes,
-        "validation_source": "OV_Knowledge_Base"
+        "validation_source": "OV_Knowledge_Base",
+        "hidden_logit_genes_note": hidden_logit_note,
     }
     
     return ResistanceSignalData(

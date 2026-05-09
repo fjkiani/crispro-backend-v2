@@ -430,6 +430,51 @@ OV_HIGH_RISK_GENES = {
                      "Promoter methylation silences SLFN11 → resistance to both PARPi and platinum. "
                      "Murai et al. Mol Cancer Ther 2016; Stewart et al. Cancer Cell 2017"
     },
+    "PALB2": {
+        "effect": "SENSITIVITY",
+        "relative_risk": None,
+        "confidence": 0.70,
+        "validation_source": "PMID_23047548",
+        "mechanism": "HRD partner of BRCA2 → PARPi sensitivity",
+        "drug_classes_affected": ["parp_inhibitor", "platinum"],
+        "rationale": "PALB2 loss impairs BRCA2-mediated HR; case series evidence for PARPi sensitivity. LITERATURE_ONLY tier."
+    },
+    "PTEN": {
+        "effect": "RESISTANCE",
+        "relative_risk": None,
+        "confidence": 0.65,
+        "validation_source": "TCGA_OV_PI3K_pathway",
+        "mechanism": "PI3K/AKT pathway activation → platinum resistance",
+        "drug_classes_affected": ["platinum", "parp_inhibitor"],
+        "rationale": "PTEN loss activates PI3K/AKT, bypassing platinum-induced apoptosis. LITERATURE_ONLY tier."
+    },
+    "KEAP1": {
+        "effect": "RESISTANCE",
+        "relative_risk": None,
+        "confidence": 0.65,
+        "validation_source": "PMID_25114896",
+        "mechanism": "NRF2 activation → antioxidant response → chemo resistance",
+        "drug_classes_affected": ["platinum", "taxane"],
+        "rationale": "KEAP1 loss activates NRF2 antioxidant program; ~90% HGSOC have KEAP1/CUL3 disruption. LITERATURE_ONLY tier."
+    },
+    "CUL3": {
+        "effect": "RESISTANCE",
+        "relative_risk": None,
+        "confidence": 0.65,
+        "validation_source": "PMID_25114896",
+        "mechanism": "NRF2 activation via CUL3-KEAP1 complex disruption",
+        "drug_classes_affected": ["platinum", "taxane"],
+        "rationale": "CUL3 loss disrupts KEAP1-CUL3 E3 ligase complex, stabilizing NRF2. LITERATURE_ONLY tier."
+    },
+    "SLC31A1": {
+        "effect": "RESISTANCE",
+        "relative_risk": None,
+        "confidence": 0.60,
+        "validation_source": "Patch_2015_S12.15",
+        "mechanism": "Copper transporter loss → reduced platinum uptake",
+        "drug_classes_affected": ["platinum"],
+        "rationale": "SLC31A1 (CTR1) mediates platinum uptake; loss reduces intracellular drug accumulation. LITERATURE_ONLY tier."
+    },
 }
 
 MM_CYTOGENETICS = {
@@ -586,4 +631,46 @@ OV_TRANSCRIPTOMIC_MARKERS = {
         "mechanism": "Intrinsic Resistance (Mesenchymal Phenotype)",
         "rationale": "High MFAP4 indicates baseline mesenchymal phenotype (intrinsic resistance). Validated AUROC 0.763."
     }
+}
+
+# ============================================================================
+# KNOWLEDGE BASE: HIDDEN LOGIT GENES (RES-OV-P0-008)
+# ============================================================================
+# These genes influence Prophet resistance probability via hardcoded logit model
+# in ovarian.py but have NO entry in OV_HIGH_RISK_GENES.
+# They are documented here for transparency and provenance.
+HIDDEN_LOGIT_GENES = {
+    "BRAF": {
+        "validation_tier": "LOGIT_MODEL_ONLY",
+        "evidence_source": "Zeta_Protocol_Inference",
+        "subsystem_consumers": ["ovarian_logit_model"],
+        "output_effect": "probability_increase_when_mutated",
+        "mechanism": "MAPK pathway activation \u2192 resistance",
+        "drug_classes_affected": ["platinum"],
+        "rationale": "BRAF mutations activate MAPK pathway. Hardcoded in Prophet logit model (ovarian.py). "
+                     "No OV-specific cohort RR. LOGIT_MODEL_ONLY tier \u2014 not in OV_HIGH_RISK_GENES.",
+        "gap_note": "RES-OV-P0-008: Add to OV_HIGH_RISK_GENES with LITERATURE_ONLY tier in next PR."
+    },
+    "KRAS": {
+        "validation_tier": "LOGIT_MODEL_ONLY",
+        "evidence_source": "Zeta_Protocol_Inference",
+        "subsystem_consumers": ["ovarian_logit_model"],
+        "output_effect": "probability_increase_when_mutated",
+        "mechanism": "MAPK pathway activation \u2192 resistance",
+        "drug_classes_affected": ["platinum"],
+        "rationale": "KRAS mutations activate MAPK pathway. Hardcoded in Prophet logit model (ovarian.py). "
+                     "No OV-specific cohort RR. LOGIT_MODEL_ONLY tier \u2014 not in OV_HIGH_RISK_GENES.",
+        "gap_note": "RES-OV-P0-008: Add to OV_HIGH_RISK_GENES with LITERATURE_ONLY tier in next PR."
+    },
+    "NRAS": {
+        "validation_tier": "LOGIT_MODEL_ONLY",
+        "evidence_source": "Zeta_Protocol_Inference",
+        "subsystem_consumers": ["ovarian_logit_model"],
+        "output_effect": "probability_increase_when_mutated",
+        "mechanism": "MAPK pathway activation \u2192 resistance",
+        "drug_classes_affected": ["platinum"],
+        "rationale": "NRAS mutations activate MAPK pathway. Hardcoded in Prophet logit model (ovarian.py). "
+                     "No OV-specific cohort RR. LOGIT_MODEL_ONLY tier \u2014 not in OV_HIGH_RISK_GENES.",
+        "gap_note": "RES-OV-P0-008: Add to OV_HIGH_RISK_GENES with LITERATURE_ONLY tier in next PR."
+    },
 }
