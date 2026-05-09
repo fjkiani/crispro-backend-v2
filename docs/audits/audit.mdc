@@ -1,0 +1,104 @@
+AK + ovarian hardening audit (master execution sheet)
+=====================================================
+
+**Primary mission (no redesign):**
+1) Make the Ayesha `/bundle` + `/analyze` path the canonical, clinically-serious surface.  
+2) Force every degraded/heuristic/defaulted state to be explicit in the response.  
+3) Prove patient-state signals used by **SPE**, **IO**, **resistance**, and **efficacy** are truly wired + shape-consistent.  
+4) Quarantine/demote legacy Therapy Fit surfaces that are too heuristic-heavy to sit beside canonical without confusion.
+
+**Canonical surface under test (only):**
+- `api/routers/ayesha_therapy_fit.py::{ayesha_analysis_bundle, ayesha_therapy_fit_analyze}`
+
+**Known legacy/confusion surfaces (must be explicitly labeled as non-canonical):**
+- Targeted Brief (V1): `api/routers/ayesha_therapy_fit.py::generate_targeted_brief` → `api/services/therapy_fit/*`
+- Repurposing Arsenal: `api/routers/therapy_fit_router.py` (ovarian candidate browser + feasibility gate)
+
+---
+
+## Receipt-backed artifacts already produced (do not re-derive)
+
+- `docs/audits/therapy_fit_v2_ground_truth.md` (what exists + contracts + math + verdict)
+- `docs/audits/spe_runtime_truth.md` (SPE meaning + runtime role + false assumptions)
+- `docs/audits/therapy_fit_v2_call_graph.txt` (entrypoints → call graph)
+- `docs/audits/therapy_fit_v2_heuristics_table.csv` (heuristics inventory table)
+- `docs/audits/therapy_fit_v2_stress_test_matrix.md` (gauntlet design)
+- `docs/audits/therapy_fit_v2_slop_register.md` (stub/default/fallback register)
+
+---
+
+## Hardening objective A — Canonicalize bundle/analyze surface
+
+**Audit work:** prove that bundle/analyze is the only “clinically serious” contract surface and that all other surfaces are obviously non-canonical *from the response itself*.
+
+**Deliverables (audit-only):**
+- `docs/audits/ayesha_bundle_contract_honesty.md`
+- `docs/audits/ayesha_bundle_go_no_go_rubric.md`
+
+---
+
+## Hardening objective B — Make degraded/heuristic/defaulted states explicit
+
+**Audit work:** subsystem-by-subsystem, determine whether each can fail silently (and whether the response still looks “complete”).
+
+**Deliverables (audit-only):**
+- `docs/audits/ayesha_bundle_silent_degradation_matrix.md`
+- `docs/audits/ayesha_bundle_score_truth_labels.md`
+
+---
+
+## Hardening objective C — Prove patient-state wiring + shape consistency
+
+**Audit work:** verify that the patient profile built by `api/services/ayesha_fit/builder.py` is shape-consistent with:
+- SPE enrichment (`api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention` → `api/services/spe_engine/*`)
+- IO policy gate (`api/services/io_engine/io_risk_benefit_gate.py::evaluate_io_risk_benefit`)
+- resistance gate (bundle/analyze path)
+- efficacy orchestrator (`api/services/efficacy_orchestrator/*`)
+
+**Deliverable (audit-only):**
+- `docs/audits/ayesha_bundle_overread_risk_case.md` (one canonical AK/ovarian trace annotated by “computed vs defaulted vs policy”)
+
+---
+
+## Hardening objective D — Quarantine/demote heuristic-heavy legacy surfaces
+
+**Audit work:** exposure-risk assessments for the two legacy surfaces that share the `/api/ayesha/therapy-fit/*` prefix.
+
+**Deliverables (audit-only):**
+- `docs/audits/targeted_brief_exposure_risk.md`
+- `docs/audits/repurposing_arsenal_route_risk.md`
+
+---
+
+## Executable-proof track (post-audit hardening tests; no production code edits)
+
+Take the Therapy Fit v2 slop register and turn the **top 10** into executable proofs (tests/harnesses).
+
+**Rules:** Do not redesign. Do not summarize. Prove each risk from runtime behavior.
+
+For each slop point:
+1) Create the smallest reproducible test or direct function harness.  
+2) Trigger the behavior intentionally.  
+3) Capture the exact output/provenance.  
+4) State whether the system **surfaces** the degraded/heuristic state clearly, **hides** it, or **partially hides** it.
+
+**Focus slop points:** (from `docs/audits/therapy_fit_v2_slop_register.md`)
+- heuristic SeqScore generation
+- SPE profile key mismatch
+- IO p_resp mapping
+- resistance overlay no-op
+- impact fallback to 0.5
+- trials fallback to SQLite/0
+- PARP boost override
+- evidence timeout → insufficient
+- route ambiguity bundle vs targeted-brief
+- ovarian-only repurposing universe
+
+**Deliverables:**
+- `docs/audits/therapy_fit_v2_slop_proofs.md`
+- `tests/audit/test_therapy_fit_v2_slop_proofs.py`
+
+---
+
+alwaysApply: true
+---
