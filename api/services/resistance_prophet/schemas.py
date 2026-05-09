@@ -50,6 +50,9 @@ class ResistanceSignal(str, Enum):
     CYTOGENETIC_ABNORMALITY = "CYTOGENETIC_ABNORMALITY"  # Signal 5 (e.g., del(17p))
     DRUG_CLASS_RESISTANCE = "DRUG_CLASS_RESISTANCE"      # Signal 6 (e.g., PSMB5, CRBN)
 
+    # RNA-seq Transcriptomic Resistance (Layer 1 - Intrinsic)
+    TRANSCRIPTOMIC_RESISTANCE = "TRANSCRIPTOMIC_RESISTANCE"  # RNA-seq expression-based resistance
+
     # MRD Layer (ctDNA — modality-gated)
     MRD_CTDNA = "MRD_CTDNA"                              # Signal 7 (sWGS TF/PF or Panel Proxy)
 

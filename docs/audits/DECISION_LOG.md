@@ -11,6 +11,9 @@
 - **P0**: Trials fallback can report SQL provenance `MED` even when count=0 and SQLite missing (`TF2-SLOP-008`)
 - **P0**: Mixed prefix allows consumers to call non-canonical engines and get plausible JSON (`TF2-SLOP-010`)
 - **P0**: Heuristic/low-signal paths can still emit ranked drugs unless explicitly labeled (`TF2-SLOP-001`)
+- **P0**: RNA-seq contract is not production-usable across SPE/IO/Prophet (units + wiring mismatch) (`RNASEQ-P0-001`)
+- **P0**: Resistance gate plumbing slop (hardcoded drug_class + drops CA-125 series into Prophet) (`RES-OV-P0-001`)
+- **P0**: Kill chain score semantics ambiguous for frontend (safety score vs risk polarity) (`RES-OV-P0-002`)
 
 ### Next fix order (pre-approved-fix gating required)
 1) **Response honesty labels** for canonical bundle/analyze: explicit `engine_used`, `evidence_status`, `spe_status`, `io_status`, `resistance_status`
@@ -18,6 +21,9 @@
 3) **IO p_resp semantics fix**: rename field or add `p_resp_source="io_pathway_score"` + keep policy conservative
 4) **Trials provenance fix**: do not emit `MoA_Trials_SQL/MED` when `count=0` and SQL path absent; expose `TRIALS_UNAVAILABLE`
 5) **Route quarantine**: move legacy endpoints off `/api/ayesha/therapy-fit/*` or return explicit `surface_kind` + `use_instead`
+6) **RNA-seq contract hardening**: add explicit expression contract markers + refuse unit mismatches; wire to SPE/IO/Prophet as explicit (not implicit)
+7) **Resistance gate plumbing**: stop hardcoding drug_class; pass CA-125/timing context into Prophet (or explicitly mark dropped inputs)
+8) **Kill chain semantics marker**: label polarity/semantics next to `kill_chain_score` so FE cannot invert accidentally
 
 **Decision:** Canonical bundle/analyze is the only allowed surface for internal RUO development; not “clinically serious” until P0 honesty fixes close. Legacy endpoints are quarantine-only until route separation + explicit surface markers ship.
 

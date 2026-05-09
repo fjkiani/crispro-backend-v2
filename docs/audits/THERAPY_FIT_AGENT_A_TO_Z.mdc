@@ -43,6 +43,11 @@ These files exist to prevent re-learning from partial context:
 - `docs/audits/DECISION_LOG.md` — one-page decision posture (canonical vs quarantined; fix order)
 - `tests/audit/test_therapy_fit_v2_slop_proofs.py` — proofs + closure tests (xfail→green)
 - `tests/audit/test_therapy_fit_v2_high_risk_behaviors.py` — high-risk behavioral invariants
+- `tests/audit/test_ovarian_resistance_stack_contracts.py` — ovarian resistance + RNA-seq contract closure tests (xfail→green)
+
+Backend-only transcriptomics docs (kept inside this repo so agents can see them):
+- `docs/internal/transcriptomics/PRODUCT_USAGE.md`
+- `docs/internal/transcriptomics/RNASEQ_INVENTORY.yaml`
 
 Historical deep audit (read-only reference, don’t extend unless asked):
 - `docs/audits/therapy_fit_v2_ground_truth.md`
@@ -70,6 +75,9 @@ These are the current P0 blockers. See `docs/audits/ISSUE_REGISTER.yaml` for exa
 3. **TF2-SLOP-008** — Trials provenance ambiguity (SQL provenance even when unavailable)
 4. **TF2-SLOP-001** — Canonical honesty labels for low-signal/heuristic states
 5. **TF2-SLOP-010** — Route quarantine + explicit surface markers
+6. **RNASEQ-P0-001** — RNA-seq contract hardening (units/transform + wiring + refusal on mismatch)
+7. **RES-OV-P0-001** — Resistance gate plumbing (no hardcoded drug_class; pass CA-125/timing context to Prophet)
+8. **RES-OV-P0-002** — Kill chain score semantics marker (**CLOSED_VERIFIED**; keep invariant test green)
 
 **Hard requirement**: keep the closure tests in `tests/audit/test_therapy_fit_v2_slop_proofs.py` strict.
 
@@ -81,6 +89,7 @@ From `oncology-coPilot/oncology-backend-minimal/`:
 ```bash
 PYTHONPATH=. python3 -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s
 PYTHONPATH=. python3 -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s
+PYTHONPATH=. python3 -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s
 ```
 
 Notes:

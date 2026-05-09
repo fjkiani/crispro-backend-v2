@@ -1,0 +1,148 @@
+version: 1
+generated_at: "2026-05-09"
+
+# This inventory focuses on transcriptomics/RNA-seq(-like) datasets that are
+# actually present in-repo (under scripts/data_acquisition/*) plus the
+# "where-referenced" map to locate all downstream consumers/artifacts.
+#
+# Full reference map (GSE -> files that mention it):
+# - docs/internal/transcriptomics_gse_reference_map.json
+
+reference_maps:
+  gse_to_repo_paths_json: "docs/internal/transcriptomics_gse_reference_map.json"
+
+datasets:
+  - dataset_id: "GSE91061"
+    modality: "bulk_rna_seq"
+    local_files:
+      - path: "scripts/data_acquisition/IO/GSE91061_norm_counts_TPM_GRCh38.p13_NCBI.tsv"
+        kind: "expression_matrix_tpm"
+      - path: "scripts/data_acquisition/IO/GSE91061_series_matrix.txt"
+        kind: "geo_series_matrix_metadata"
+      - path: "scripts/data_acquisition/IO/GSE91061_BMS038109Sample_Cytolytic_Score_20161026.txt"
+        kind: "cytolytic_score_benchmark"
+      - path: "scripts/data_acquisition/IO/gse91061_symbol_to_geneid.json"
+        kind: "symbol_to_geneid_map"
+      - path: "scripts/data_acquisition/IO/gse91061_geneid_to_symbol.json"
+        kind: "geneid_to_symbol_map"
+    primary_consumers:
+      - path: "scripts/data_acquisition/IO/gse91061_io_analysis.py"
+        purpose: "Compute pathway scores + fit simple models for IO response; emit benchmark CSVs/plots."
+    helps_answer:
+      - "Can pathway-level transcriptomic features predict IO response on a real cohort (training cohort for IO pathway model)?"
+    reusable_as:
+      - "Training cohort for IO pathway-score model; reuse gene lists + coefficients on external cohorts."
+    runbook:
+      - "cd scripts/data_acquisition/IO && python3 gse91061_io_analysis.py"
+    expected_outputs:
+      - "scripts/data_acquisition/IO/gse91061_clinical_processed.csv"
+      - "scripts/data_acquisition/IO/gse91061_io_pathway_scores.csv"
+      - "scripts/data_acquisition/IO/gse91061_pathway_response_association.csv"
+      - "scripts/data_acquisition/IO/gse91061_analysis_with_composites.csv"
+      - "scripts/data_acquisition/IO/gse91061_benchmark_comparison.csv"
+
+  - dataset_id: "GSE168204"
+    modality: "bulk_rna_seq"
+    local_files:
+      - path: "scripts/data_acquisition/IO/GSE168204_MGH_counts.csv"
+        kind: "expression_matrix_counts"
+      - path: "scripts/data_acquisition/IO/GSE168204_MGH_clinical.csv"
+        kind: "clinical_labels_or_metadata"
+      - path: "scripts/data_acquisition/IO/GSE168204_series_matrix.txt.gz"
+        kind: "geo_series_matrix_metadata_gz"
+      - path: "scripts/data_acquisition/IO/GSE168204_source_data.xlsx"
+        kind: "supplementary_source_data_xlsx"
+      - path: "scripts/data_acquisition/IO/GSE168204_supplementary_data1.xlsx"
+        kind: "supplementary_data_xlsx"
+    primary_consumers:
+      - path: "scripts/io_validation/external_validation_gse168204.py"
+        purpose: "External validation scaffold: apply GSE91061-trained pathway model to GSE168204 and emit predictions."
+      - path: "scripts/io_validation/external_validation_gse168204_COMPLETE.py"
+        purpose: "Completed/extended external validation runbook (if present)."
+    helps_answer:
+      - "Does a pathway-score IO model trained on GSE91061 transfer to an independent cohort (external validation)?"
+    reusable_as:
+      - "External validation cohort for IO pathway model; also usable for testing label parsing + cohort normalization."
+    runbook:
+      - "python3 scripts/io_validation/external_validation_gse168204.py"
+    expected_outputs:
+      - "results/io_validation/external_validation_gse168204.json (if results dir exists)"
+      - "results/io_validation/external_validation_predictions_gse168204.csv (if results dir exists)"
+
+  - dataset_id: "GSE179994"
+    modality: "single_cell_rna_seq_plus_tcr"
+    local_files:
+      - path: "scripts/data_acquisition/IO/GSE179994_series_matrix.txt"
+        kind: "geo_series_matrix_metadata"
+      - path: "scripts/data_acquisition/IO/GSE179994_series_matrix 2.txt"
+        kind: "geo_series_matrix_metadata_duplicate"
+      - path: "scripts/data_acquisition/IO/GSE179994_Tcell.metadata.tsv"
+        kind: "cell_metadata_tsv"
+      - path: "scripts/data_acquisition/IO/GSE179994_all.scTCR.tsv"
+        kind: "single_cell_tcr_tsv"
+      - path: "scripts/data_acquisition/IO/GSE179994_PBMC.bulkTCR.tsv"
+        kind: "bulk_tcr_tsv"
+      - path: "scripts/data_acquisition/IO/GSE179994_PBMC.bulkTCR 2.tsv"
+        kind: "bulk_tcr_tsv_duplicate"
+    primary_consumers:
+      - path: "scripts/io_validation/validation_improvements/external_validation_gse179994.py"
+        purpose: "External validation placeholder; notes scRNA requires pseudobulk aggregation before reuse."
+    helps_answer:
+      - "How to extend IO pathway modeling to scRNA cohorts (pseudobulk + validation harness)?"
+    reusable_as:
+      - "Prototype cohort for pseudobulk aggregation utilities + cross-disease external validation experiments."
+
+  - dataset_id: "GSE115978"
+    modality: "single_cell_expression"
+    local_files:
+      - path: "scripts/data_acquisition/IO/GSE115978_series_matrix.txt"
+        kind: "geo_series_matrix_metadata"
+      - path: "scripts/data_acquisition/IO/GSE115978_cell.annotations.csv.gz"
+        kind: "cell_annotations_csv_gz"
+    reusable_as:
+      - "scRNA metadata/annotations reference (depends on downstream scripts; see reference map)."
+
+  - dataset_id: "GSE165897"
+    modality: "single_cell_rna_seq"
+    local_files:
+      - path: "scripts/data_acquisition/sae/GSE165897_UMIcounts_HGSOC.tsv.gz"
+        kind: "umi_counts_matrix_genes_by_cells_tsv_gz"
+      - path: "scripts/data_acquisition/sae/GSE165897_cellInfo_HGSOC.tsv.gz"
+        kind: "cell_metadata_tsv_gz"
+      - path: "scripts/data_acquisition/sae/GSE165897-GPL16791_series_matrix.txt.gz"
+        kind: "geo_series_matrix_metadata_gz"
+      - path: "scripts/data_acquisition/sae/GSE165897-GPL20301_series_matrix.txt.gz"
+        kind: "geo_series_matrix_metadata_gz"
+      - path: "scripts/data_acquisition/sae/GSE165897-GPL24676_series_matrix.txt.gz"
+        kind: "geo_series_matrix_metadata_gz"
+      - path: "scripts/data_acquisition/ca-125/GSE165897-GPL16791_series_matrix (1).txt"
+        kind: "geo_series_matrix_metadata_plaintext_partial"
+      - path: "scripts/data_acquisition/ca-125/GSE165897-GPL16791_series_matrix (2).txt"
+        kind: "geo_series_matrix_metadata_plaintext_partial_duplicate"
+    primary_consumers:
+      - path: "scripts/serial_sae/pathway_kinetics_gse165897.py"
+        purpose: "Compute pre/post pathway deltas (pseudo-bulk) for kinetics validation."
+      - path: "scripts/serial_sae/extract_gse165897_resistance_labels.py"
+        purpose: "Attempt to construct resistance labels from available metadata / supplements."
+      - path: "scripts/serial_sae/audit_gse165897_exact.py"
+        purpose: "Audit exact cohort/sample composition and integrity."
+    helps_answer:
+      - "Do pathway deltas (pre → post NACT) capture resistance-relevant mechanism shifts?"
+    reusable_as:
+      - "scRNA dataset for pseudobulk aggregation + pathway kinetics + (future) label join experiments."
+    runbook:
+      - "python3 scripts/serial_sae/pathway_kinetics_gse165897.py"
+
+  - dataset_id: "TCGA-OV_RNAseq"
+    modality: "bulk_rna_seq"
+    local_files: []
+    acquisition:
+      expected_download_dir: "data/serial_sae/tcga_ov/downloads/rna_seq/"
+      acquisition_script: "scripts/serial_sae/download_tcga_ov_api.py"
+      processing_script: "scripts/serial_sae/process_tcga_ov_rnaseq.py"
+      downstream_script: "scripts/serial_sae/compute_tcga_ov_sae.py"
+    helps_answer:
+      - "Build a TCGA-OV expression matrix aligned to serial SAE computations (bulk expression + outcomes join)."
+    reusable_as:
+      - "Bulk expression backbone for ovarian pathway/SAE experiments; supports cohort-scale benchmarking."
+
