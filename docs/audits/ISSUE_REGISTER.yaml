@@ -1,0 +1,175 @@
+version: "2026-05-06"
+scope: "Therapy Fit v2 slop register top-10"
+canonical_surface:
+  - "POST /api/ayesha/therapy-fit/bundle"
+  - "POST /api/ayesha/therapy-fit/analyze"
+quarantined_surfaces:
+  - "POST /api/ayesha/therapy-fit/targeted-brief"
+  - "GET  /api/ayesha/therapy-fit/repurposing-arsenal"
+issues:
+  - issue_id: TF2-SLOP-001
+    title: "Heuristic/low-signal scoring can still emit ranked drugs"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/ayesha_fit/service.py::run_therapy_fit_analysis (L1 defaults) -> api/services/efficacy_orchestrator/*"
+    closure_criteria:
+      - "Canonical L1 efficacy attaches explicit honesty labels: sequence_engine, evidence_status, heuristic_sequence_used"
+      - "Honesty labels are present in both /bundle and /analyze responses (not logs-only)"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels"
+    patch_targets:
+      - "api/services/ayesha_fit/service.py::run_therapy_fit_analysis (attach efficacy['honesty'])"
+      - "api/routers/ayesha_therapy_fit.py::{ayesha_analysis_bundle,ayesha_therapy_fit_analyze} (surface honesty labels)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_01_l1_can_run_without_coords_and_still_produce_drugs"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: IN_PROGRESS
+
+  - issue_id: TF2-SLOP-002
+    title: "SPE enrichment key-shape mismatch can silently lock/unscope SPE"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (profile['germline']['mutations'], profile['expression_data'])"
+    closure_criteria:
+      - "Profile keys consumed by SPE are shape-consistent (profile['germline']['mutations'] and profile['expression_data'] exist)"
+      - "Missing expression yields explicit LOCKED_NO_EXPRESSION exposure in response (decision_result.spe_gate_status == 'LOCKED_NO_EXPRESSION')"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_002_profile_has_spe_shape_keys"
+    patch_targets:
+      - "api/services/ayesha_fit/builder.py::build_profile_for_level (add profile['germline'] and profile['expression_data'] aliases)"
+      - "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (read both new + legacy key shapes)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_002_profile_has_spe_shape_keys"
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_002_missing_expression_exposes_locked_gate_status"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_02_spe_shape_mismatch_risk_is_real_expr_none_gate_locked"
+    owner: backend
+    remediation_type: shape_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: IN_PROGRESS
+
+  - issue_id: TF2-SLOP-003
+    title: "IO p_resp is direct mapping of IO pathway score (probability semantics leak)"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (p_resp = float(io_score))"
+    closure_criteria:
+      - "Response explicitly labels p_resp source/semantics (p_resp_source='io_pathway_score', p_resp_semantics='proxy_probability')"
+      - "UI/consumers can distinguish proxy p_resp from model probability without reading logs"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (add decision_result markers)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_03_io_p_resp_is_direct_mapping_from_io_pathway_score"
+    owner: backend
+    remediation_type: response_honesty_label (rename/semantics) or policy_adjustment
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: IN_PROGRESS
+
+  - issue_id: TF2-SLOP-004
+    title: "CCNE1 amplification is hardcoded False in SPE enrichment"
+    severity: P1
+    deception_risk: technical_debt
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (ccne1_amp=False)"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_04_ccne1_amp_hardcoded_false_in_spe_enrichment_contract"
+    owner: backend
+    remediation_type: wire_input
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-005
+    title: "Resistance modifier overlay is no-op unless resistance gate is EVALUATED"
+    severity: P1
+    deception_risk: user_facing
+    exact_location: "api/routers/ayesha_therapy_fit.py::_apply_therapy_fit_adjustment"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_05_resistance_modifier_overlay_is_noop_when_not_evaluated"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-006
+    title: "Targeted Brief V1 includes explicit mock grading / non-canonical behavior"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/therapy_fit/service.py::TargetedTherapyService.generate_brief"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_06_targeted_brief_uses_mock_grade_and_mars_fix_paths"
+    owner: backend
+    remediation_type: route_quarantine
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-007
+    title: "CandidateScorer impact falls back to 0.5 when WIWFM does not know drug"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/therapy_fit/scoring.py::CandidateScorer._get_impact (WIWFM_Fallback)"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_07_wiwfm_unknown_drug_falls_back_to_neutral_05"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-008
+    title: "Trials count can return 0 with SQL provenance (MED) even when SQLite missing"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/therapy_fit/scoring.py::CandidateScorer._get_trials (exception -> SQL fallback)"
+    closure_criteria:
+      - "When SQL DB is absent and count=0, provenance must not claim MoA_Trials_SQL/MED"
+      - "Return provenance indicates unavailability/error (LOW confidence) for count=0 with missing SQL path"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_and_sql_missing"
+    patch_targets:
+      - "api/services/therapy_fit/scoring.py::CandidateScorer._get_trials (exception + zero-result fallback paths)"
+      - "api/services/therapy_fit/scoring.py::CandidateScorer._get_trials_sql (distinguish missing DB vs 0 results)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_and_sql_missing"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_08_trials_count_falls_back_to_0_when_sqlite_missing"
+    owner: backend
+    remediation_type: provenance_fix
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: IN_PROGRESS
+
+  - issue_id: TF2-SLOP-009
+    title: "Access bonus is fixed linear rule with hard cap (can dominate when impact defaults)"
+    severity: P1
+    deception_risk: technical_debt
+    exact_location: "api/services/therapy_fit/scoring.py::CandidateScorer.score (access_bonus = min(0.2, 0.05 * trials))"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_09_access_bonus_linear_rule_with_cap"
+    owner: backend
+    remediation_type: scoring_policy_change (requires approval)
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-010
+    title: "One URL prefix mixes canonical bundle/analyze with legacy surfaces"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/main.py router registration + api/routers/{ayesha_therapy_fit.py,therapy_fit_router.py}"
+    closure_criteria:
+      - "Legacy endpoints emit explicit deprecation markers: deprecated:true, surface_kind, use_instead"
+      - "Staged migration completed OR routes moved off canonical prefix"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers"
+    patch_targets:
+      - "api/routers/therapy_fit_router.py::get_repurposing_arsenal (meta markers)"
+      - "api/routers/ayesha_therapy_fit.py::generate_targeted_brief (response markers)"
+      - "api/main.py (optional: route move off /api/ayesha/therapy-fit/*)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_high_risk_behaviors.py::test_bundle_request_variant_genes_dict_shape (prefix-family presence) + route inventory review"
+    owner: backend
+    remediation_type: route_quarantine / route_move
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s"
+    status: IN_PROGRESS
+

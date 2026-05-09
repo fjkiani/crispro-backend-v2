@@ -1,0 +1,2335 @@
+{
+  "drugs_with_final_score_l1": [
+    {
+      "badges": [
+        "PathwayAligned"
+      ],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.6,
+      "efficacy_score": 0.32,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.32,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "taxane chemotherapy",
+      "name": "paclitaxel",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 1.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": -0.07000000000000006,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "CONFIDENCE_CAP_L1",
+          "SPORADIC_SUMMARY"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "cap": 0.6,
+            "capped_confidence": 0.6,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L1",
+            "level": "L1",
+            "original_confidence": 0.67,
+            "reason": "Level 1 data (completeness=0.55) \u2192 confidence capped at 0.6",
+            "verdict": "CAPPED"
+          },
+          {
+            "completeness": 0.55,
+            "confidence_delta": -0.07000000000000006,
+            "efficacy_delta": 0.0,
+            "final_confidence": 0.6,
+            "final_efficacy": 0.32,
+            "gate": "SPORADIC_SUMMARY",
+            "gates_applied": [
+              "CONFIDENCE_CAP_L1"
+            ],
+            "germline_status": "positive",
+            "level": "L1",
+            "original_confidence": 0.67,
+            "original_efficacy": 0.32
+          }
+        ]
+      }
+    },
+    {
+      "badges": [
+        "PathwayAligned"
+      ],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.6,
+      "efficacy_score": 0.32,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.32,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "WEE1 inhibitor",
+      "name": "adavosertib",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 1.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": -0.07000000000000006,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "CONFIDENCE_CAP_L1",
+          "SPORADIC_SUMMARY"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "cap": 0.6,
+            "capped_confidence": 0.6,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L1",
+            "level": "L1",
+            "original_confidence": 0.67,
+            "reason": "Level 1 data (completeness=0.55) \u2192 confidence capped at 0.6",
+            "verdict": "CAPPED"
+          },
+          {
+            "completeness": 0.55,
+            "confidence_delta": -0.07000000000000006,
+            "efficacy_delta": 0.0,
+            "final_confidence": 0.6,
+            "final_efficacy": 0.32,
+            "gate": "SPORADIC_SUMMARY",
+            "gates_applied": [
+              "CONFIDENCE_CAP_L1"
+            ],
+            "germline_status": "positive",
+            "level": "L1",
+            "original_confidence": 0.67,
+            "original_efficacy": 0.32
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.53,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "ATR inhibitor",
+      "name": "ceralasertib",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "cap": null,
+            "capped_confidence": 0.53,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.53,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.53,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "MEK inhibitor",
+      "name": "trametinib",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "cap": null,
+            "capped_confidence": 0.53,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.53,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.53,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "anti-VEGF",
+      "name": "bevacizumab",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "cap": null,
+            "capped_confidence": 0.53,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.53,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.53,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "anti-PD-1",
+      "name": "pembrolizumab",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          null,
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "boost": 1.0,
+            "gate": null,
+            "reason": "No IO boost signals detected",
+            "verdict": "NO_BOOST"
+          },
+          {
+            "cap": null,
+            "capped_confidence": 0.53,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.53,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.53,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "antiparasitic (repurposing hypothesis; preclinical-only in gyn/ovarian)",
+      "name": "ivermectin",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "cap": null,
+            "capped_confidence": 0.53,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.53,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.43,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "PARP inhibitor",
+      "name": "olaparib",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "PARP_GERMLINE",
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "gate": "PARP_GERMLINE",
+            "penalty": 1.0,
+            "reason": "Germline BRCA1/2 positive \u2192 PARP inhibitor appropriate",
+            "verdict": "FULL_EFFECT"
+          },
+          {
+            "cap": null,
+            "capped_confidence": 0.43,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.43,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.43,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "PARP inhibitor",
+      "name": "niraparib",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "PARP_GERMLINE",
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "gate": "PARP_GERMLINE",
+            "penalty": 1.0,
+            "reason": "Germline BRCA1/2 positive \u2192 PARP inhibitor appropriate",
+            "verdict": "FULL_EFFECT"
+          },
+          {
+            "cap": null,
+            "capped_confidence": 0.43,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.43,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    },
+    {
+      "badges": [],
+      "citations": [],
+      "citations_count": 0,
+      "clinical_band": "E (Theoretical)",
+      "clinvar": {
+        "classification": null,
+        "prior": 0.0,
+        "review_status": null
+      },
+      "confidence": 0.43,
+      "efficacy_score": 0.12,
+      "evidence_manifest": {
+        "citations": [],
+        "clinvar": {
+          "classification": null,
+          "review_status": null
+        },
+        "pubmed_query": null
+      },
+      "evidence_strength": 0.0,
+      "evidence_tier": "insufficient",
+      "final_score": 0.12,
+      "insights": {
+        "chromatin": 0.0,
+        "essentiality": 0.0,
+        "functionality": 0.0,
+        "regulatory": 0.0
+      },
+      "insufficient_signal": true,
+      "label_status": "UNKNOWN",
+      "meets_evidence_gate": false,
+      "moa": "PARP inhibitor",
+      "name": "rucaparib",
+      "rationale": [
+        {
+          "percentile": 0.8,
+          "type": "sequence",
+          "value": 0.0001
+        },
+        {
+          "breakdown": {
+            "ddr": 0.0,
+            "io": 0.0,
+            "pi3k": 0.0,
+            "ras_mapk": 0.0,
+            "tp53": 0.4,
+            "vegf": 0.0
+          },
+          "percentile": 0.0,
+          "primary_pathway": "tp53",
+          "type": "pathway"
+        },
+        {
+          "strength": 0.0,
+          "type": "evidence"
+        }
+      ],
+      "ruo_reason": "unknown-label",
+      "ruo_reasons": [
+        "unknown-label",
+        "no-citations",
+        "low-evidence"
+      ],
+      "sporadic_gates_provenance": {
+        "confidence_delta": 0.0,
+        "efficacy_delta": 0.0,
+        "gates_applied": [
+          "PARP_GERMLINE",
+          "CONFIDENCE_CAP_L2"
+        ],
+        "germline_status": "positive",
+        "level": "L1",
+        "rationale": [
+          {
+            "gate": "PARP_GERMLINE",
+            "penalty": 1.0,
+            "reason": "Germline BRCA1/2 positive \u2192 PARP inhibitor appropriate",
+            "verdict": "FULL_EFFECT"
+          },
+          {
+            "cap": null,
+            "capped_confidence": 0.43,
+            "completeness": 0.55,
+            "gate": "CONFIDENCE_CAP_L2",
+            "level": "L1",
+            "original_confidence": 0.43,
+            "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+            "verdict": "NO_CAP"
+          }
+        ]
+      }
+    }
+  ],
+  "efficacy_l1": {
+    "analysis_date": "2026-05-06T21:57:21.336218",
+    "completeness": {
+      "completeness_score": 0.55,
+      "confidence_cap": 0.6,
+      "has_ca125": false,
+      "has_expression": false,
+      "has_germline": true,
+      "has_hrd": false,
+      "has_ihc": true,
+      "has_somatic_ngs": true,
+      "has_tmb": false,
+      "level": "L1",
+      "level_name": "Partial",
+      "missing": [
+        "HRD score",
+        "TMB score",
+        "RNA expression data",
+        "CA-125 lab values"
+      ]
+    },
+    "drugs": [
+      {
+        "badges": [
+          "PathwayAligned"
+        ],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.6,
+        "efficacy_score": 0.32,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "taxane chemotherapy",
+        "name": "paclitaxel",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 1.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": -0.07000000000000006,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "CONFIDENCE_CAP_L1",
+            "SPORADIC_SUMMARY"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "cap": 0.6,
+              "capped_confidence": 0.6,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L1",
+              "level": "L1",
+              "original_confidence": 0.67,
+              "reason": "Level 1 data (completeness=0.55) \u2192 confidence capped at 0.6",
+              "verdict": "CAPPED"
+            },
+            {
+              "completeness": 0.55,
+              "confidence_delta": -0.07000000000000006,
+              "efficacy_delta": 0.0,
+              "final_confidence": 0.6,
+              "final_efficacy": 0.32,
+              "gate": "SPORADIC_SUMMARY",
+              "gates_applied": [
+                "CONFIDENCE_CAP_L1"
+              ],
+              "germline_status": "positive",
+              "level": "L1",
+              "original_confidence": 0.67,
+              "original_efficacy": 0.32
+            }
+          ]
+        }
+      },
+      {
+        "badges": [
+          "PathwayAligned"
+        ],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.6,
+        "efficacy_score": 0.32,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "WEE1 inhibitor",
+        "name": "adavosertib",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 1.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": -0.07000000000000006,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "CONFIDENCE_CAP_L1",
+            "SPORADIC_SUMMARY"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "cap": 0.6,
+              "capped_confidence": 0.6,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L1",
+              "level": "L1",
+              "original_confidence": 0.67,
+              "reason": "Level 1 data (completeness=0.55) \u2192 confidence capped at 0.6",
+              "verdict": "CAPPED"
+            },
+            {
+              "completeness": 0.55,
+              "confidence_delta": -0.07000000000000006,
+              "efficacy_delta": 0.0,
+              "final_confidence": 0.6,
+              "final_efficacy": 0.32,
+              "gate": "SPORADIC_SUMMARY",
+              "gates_applied": [
+                "CONFIDENCE_CAP_L1"
+              ],
+              "germline_status": "positive",
+              "level": "L1",
+              "original_confidence": 0.67,
+              "original_efficacy": 0.32
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.53,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "ATR inhibitor",
+        "name": "ceralasertib",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "cap": null,
+              "capped_confidence": 0.53,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.53,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.53,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "MEK inhibitor",
+        "name": "trametinib",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "cap": null,
+              "capped_confidence": 0.53,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.53,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.53,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "anti-VEGF",
+        "name": "bevacizumab",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "cap": null,
+              "capped_confidence": 0.53,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.53,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.53,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "anti-PD-1",
+        "name": "pembrolizumab",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            null,
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "boost": 1.0,
+              "gate": null,
+              "reason": "No IO boost signals detected",
+              "verdict": "NO_BOOST"
+            },
+            {
+              "cap": null,
+              "capped_confidence": 0.53,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.53,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.53,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "antiparasitic (repurposing hypothesis; preclinical-only in gyn/ovarian)",
+        "name": "ivermectin",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "cap": null,
+              "capped_confidence": 0.53,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.53,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.43,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "PARP inhibitor",
+        "name": "olaparib",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "PARP_GERMLINE",
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "gate": "PARP_GERMLINE",
+              "penalty": 1.0,
+              "reason": "Germline BRCA1/2 positive \u2192 PARP inhibitor appropriate",
+              "verdict": "FULL_EFFECT"
+            },
+            {
+              "cap": null,
+              "capped_confidence": 0.43,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.43,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.43,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "PARP inhibitor",
+        "name": "niraparib",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "PARP_GERMLINE",
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "gate": "PARP_GERMLINE",
+              "penalty": 1.0,
+              "reason": "Germline BRCA1/2 positive \u2192 PARP inhibitor appropriate",
+              "verdict": "FULL_EFFECT"
+            },
+            {
+              "cap": null,
+              "capped_confidence": 0.43,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.43,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.43,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "PARP inhibitor",
+        "name": "rucaparib",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "PARP_GERMLINE",
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "gate": "PARP_GERMLINE",
+              "penalty": 1.0,
+              "reason": "Germline BRCA1/2 positive \u2192 PARP inhibitor appropriate",
+              "verdict": "FULL_EFFECT"
+            },
+            {
+              "cap": null,
+              "capped_confidence": 0.43,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.43,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      },
+      {
+        "badges": [],
+        "citations": [],
+        "citations_count": 0,
+        "clinical_band": "E (Theoretical)",
+        "clinvar": {
+          "classification": null,
+          "prior": 0.0,
+          "review_status": null
+        },
+        "confidence": 0.43,
+        "efficacy_score": 0.12,
+        "evidence_manifest": {
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          },
+          "pubmed_query": null
+        },
+        "evidence_strength": 0.0,
+        "evidence_tier": "insufficient",
+        "insights": {
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "functionality": 0.0,
+          "regulatory": 0.0
+        },
+        "insufficient_signal": true,
+        "label_status": "UNKNOWN",
+        "meets_evidence_gate": false,
+        "moa": "platinum alkylating agent",
+        "name": "carboplatin",
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 0.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "ruo_reason": "unknown-label",
+        "ruo_reasons": [
+          "unknown-label",
+          "no-citations",
+          "low-evidence"
+        ],
+        "sporadic_gates_provenance": {
+          "confidence_delta": 0.0,
+          "efficacy_delta": 0.0,
+          "gates_applied": [
+            "OVARIAN_PATHWAY_GATES",
+            "CONFIDENCE_CAP_L2"
+          ],
+          "germline_status": "positive",
+          "level": "L1",
+          "rationale": [
+            {
+              "gate": "OVARIAN_PATHWAY_GATES",
+              "multiplier": 1.0,
+              "reason": "No expression data available for pathway-based prediction. Relying on HRD-based PARP gates (see PARP_GERMLINE/PARP_HRD_RESCUE gates).",
+              "verdict": "NO_CHANGE"
+            },
+            {
+              "cap": null,
+              "capped_confidence": 0.43,
+              "completeness": 0.55,
+              "gate": "CONFIDENCE_CAP_L2",
+              "level": "L1",
+              "original_confidence": 0.43,
+              "reason": "Level 1 data (completeness=0.55) \u2192 no confidence cap applied",
+              "verdict": "NO_CAP"
+            }
+          ]
+        }
+      }
+    ],
+    "is_preview": false,
+    "level": "L1",
+    "mutations_used": [
+      {
+        "alt": "A",
+        "build": "GRCh38",
+        "chrom": "3",
+        "classification": "pathogenic",
+        "consequence": "frameshift_variant",
+        "gene": "MBD4",
+        "hgvs_c": "c.1293delA",
+        "hgvs_p": "p.K431Nfs*54",
+        "origin": "germline",
+        "pos": 129433949,
+        "ref": "AT"
+      },
+      {
+        "alt": "C",
+        "build": "GRCh38",
+        "chrom": "4",
+        "classification": "VUS",
+        "consequence": "missense_variant",
+        "gene": "PDGFRA",
+        "hgvs_c": "c.2263T>C",
+        "hgvs_p": "p.S755P",
+        "origin": "germline",
+        "pos": 54280422,
+        "ref": "T"
+      },
+      {
+        "alt": "A",
+        "chrom": "17",
+        "consequence": "missense_variant",
+        "gene": "TP53",
+        "hgvs_c": "c.524G>A",
+        "hgvs_p": "p.R175H",
+        "origin": "somatic",
+        "pos": 7577120,
+        "ref": "G"
+      }
+    ],
+    "pathway_scores": {
+      "tp53": 0.4
+    },
+    "provenance": {
+      "cache": "miss",
+      "confidence_breakdown": {
+        "E_contribution": 0.0,
+        "P_contribution": 1.0,
+        "S_contribution": 0.8,
+        "badges": [
+          "PathwayAligned"
+        ],
+        "confidence": 0.6,
+        "pathway_disruption": {
+          "tp53": 0.4
+        },
+        "rationale": [
+          {
+            "percentile": 0.8,
+            "type": "sequence",
+            "value": 0.0001
+          },
+          {
+            "breakdown": {
+              "ddr": 0.0,
+              "io": 0.0,
+              "pi3k": 0.0,
+              "ras_mapk": 0.0,
+              "tp53": 0.4,
+              "vegf": 0.0
+            },
+            "percentile": 1.0,
+            "primary_pathway": "tp53",
+            "type": "pathway"
+          },
+          {
+            "strength": 0.0,
+            "type": "evidence"
+          }
+        ],
+        "tier": "insufficient",
+        "top_drug": "paclitaxel"
+      },
+      "confidence_threshold_applied": 0.3,
+      "filtered_count": 11,
+      "flags": {
+        "confidence_v2": false,
+        "evidence_enabled": true,
+        "evo_use_delta_only": true,
+        "fusion_active": false
+      },
+      "insights": "skipped_fast_mode",
+      "lifts": {
+        "ablation_mode": "SPE"
+      },
+      "low_confidence_filter": "skipped_by_request_option",
+      "primary_variant_selection": {
+        "primary_gene": "TP53",
+        "primary_hgvs_p": "p.R175H",
+        "strategy": "max(calibrated_seq_percentile, sequence_disruption)"
+      },
+      "profile": "baseline",
+      "rejected_count": 0,
+      "run_id": "0c5c62ad-01b0-4ec4-9079-a1b70c3f36c1",
+      "sequence_scoring": {
+        "allow_heuristic_sequence": true,
+        "count": 2,
+        "engine_used": "evo2",
+        "heuristic_used": false,
+        "mode": "evo2_adaptive",
+        "true_scoring_required": false,
+        "variants_excluded": [
+          {
+            "reason": "non_snv_requires_normalization",
+            "variant": {
+              "alt": "A",
+              "chrom": "3",
+              "gene": "MBD4",
+              "pos": 129433949,
+              "ref": "AT"
+            }
+          }
+        ],
+        "variants_sent_to_engine": [
+          {
+            "alt": "C",
+            "build": "GRCh38",
+            "chrom": "4",
+            "consequence": "missense_variant",
+            "gene": "PDGFRA",
+            "pos": 54280422,
+            "ref": "T"
+          },
+          {
+            "alt": "A",
+            "build": null,
+            "chrom": "17",
+            "consequence": "missense_variant",
+            "gene": "TP53",
+            "pos": 7577120,
+            "ref": "G"
+          }
+        ]
+      },
+      "variant_resolution": {
+        "attempted_count": 3,
+        "receipts": [
+          {
+            "gene": "MBD4",
+            "hgvs": "MBD4:c.1293delA",
+            "ok": true,
+            "receipt": {
+              "ok": true,
+              "response": {
+                "allele_string": "A/-",
+                "alt": "-",
+                "assembly": "GRCh38",
+                "chrom": "3",
+                "most_severe_consequence": "frameshift_variant",
+                "normalization": {
+                  "needs_left_padding_for_deletion": true,
+                  "original_alt": "-",
+                  "original_ref": "A",
+                  "reference_base": "T",
+                  "strand_complement_applied": true
+                },
+                "pos": 129433950,
+                "ref": "T"
+              },
+              "status": 200,
+              "url": "https://rest.ensembl.org/vep/human/hgvs/MBD4%3Ac.1293delA?content-type=application/json"
+            }
+          },
+          {
+            "gene": "MBD4",
+            "hgvs": "MBD4:c.1293delA",
+            "note": "left_pad_deletion",
+            "ok": true,
+            "receipt": {
+              "new_variant": {
+                "alt": "A",
+                "assembly": "GRCh38",
+                "chrom": "3",
+                "pos": 129433949,
+                "ref": "AT"
+              },
+              "ok": true,
+              "receipt": {
+                "left_base": {
+                  "ok": true,
+                  "response": {
+                    "seq": "A"
+                  },
+                  "status": 200,
+                  "url": "https://rest.ensembl.org/sequence/region/human/3:129433949..129433949?coord_system_version=GRCh38"
+                }
+              }
+            }
+          },
+          {
+            "gene": "PDGFRA",
+            "hgvs": "PDGFRA:c.2263T>C",
+            "ok": true,
+            "receipt": {
+              "ok": true,
+              "response": {
+                "allele_string": "T/C",
+                "alt": "C",
+                "assembly": "GRCh38",
+                "chrom": "4",
+                "most_severe_consequence": "missense_variant",
+                "normalization": {
+                  "needs_left_padding_for_deletion": false,
+                  "reference_base": "T"
+                },
+                "pos": 54280422,
+                "ref": "T"
+              },
+              "status": 200,
+              "url": "https://rest.ensembl.org/vep/human/hgvs/PDGFRA%3Ac.2263T%3EC?content-type=application/json"
+            }
+          }
+        ],
+        "resolved_count": 3
+      }
+    },
+    "tumor_context_used": {
+      "completeness_score": 0.55,
+      "er_percent": 50,
+      "er_status": "WEAKLY_POSITIVE",
+      "msi_status": "MSS",
+      "pd_l1_cps": 10,
+      "pd_l1_status": "POSITIVE",
+      "somatic_mutations": [
+        {
+          "consequence": "missense_variant",
+          "gene": "TP53",
+          "hgvs_p": "p.R175H"
+        }
+      ]
+    }
+  },
+  "io_harm_prevention_l1": null,
+  "profile_l1": {
+    "disease": "ovarian_cancer",
+    "germline_mutations": [
+      {
+        "classification": "pathogenic",
+        "consequence": "frameshift_variant",
+        "gene": "MBD4",
+        "hgvs_c": "c.1293delA",
+        "hgvs_p": "p.K431Nfs*54",
+        "zygosity": "homozygous"
+      },
+      {
+        "classification": "VUS",
+        "consequence": "missense_variant",
+        "gene": "PDGFRA",
+        "hgvs_c": "c.2263T>C",
+        "hgvs_p": "p.S755P",
+        "zygosity": "heterozygous"
+      }
+    ],
+    "germline_status": "positive",
+    "patient_id": "AK",
+    "sae_features": {
+      "expression": {
+        "MFAP4": 0.0
+      },
+      "features": {
+        "12893": 0.0,
+        "1407": 0.0,
+        "16337": 0.0,
+        "22868": 0.0,
+        "26220": 0.0,
+        "27607": 0.0,
+        "31362": 0.0,
+        "6020": 0.0,
+        "9738": 0.0
+      },
+      "source": "arsenal_demo_v1"
+    },
+    "somatic_mutations": [
+      {
+        "alt": "A",
+        "build": "GRCh38",
+        "chrom": "17",
+        "consequence": "missense_variant",
+        "evidence": "IHC: p53 positive, favor mutant type",
+        "gene": "TP53",
+        "hgvs_c": "c.524G>A",
+        "hgvs_p": "p.R175H",
+        "pos": 7577120,
+        "ref": "G"
+      }
+    ],
+    "tumor_context": {
+      "completeness_score": 0.55,
+      "er_percent": 50,
+      "er_status": "WEAKLY_POSITIVE",
+      "expression": null,
+      "hrd_score": null,
+      "hrd_status": null,
+      "msi_status": "MSS",
+      "pd_l1_cps": 10,
+      "pd_l1_status": "POSITIVE",
+      "pr_status": "NEGATIVE",
+      "tmb": null
+    }
+  },
+  "request": {
+    "body": {},
+    "endpoint": "/api/ayesha/therapy-fit/bundle?level=l1",
+    "notes": [
+      "This harness calls underlying functions directly (no FastAPI server).",
+      "Efficacy uses L1 defaults from run_therapy_fit_analysis (may enable heuristic sequence scoring)."
+    ]
+  },
+  "resistance_gate_l1": {
+    "boardroom_outcome": {
+      "action": "Proceed with SL-guided therapy/trial selection.",
+      "evidence": {
+        "diamond_corroboration": false,
+        "mfap4_intrinsic_risk": false,
+        "resistance_probability": 0.0
+      },
+      "label": "Convergent Evidence (Go-Forward)",
+      "outcome": "A",
+      "summary": "Mechanistic vulnerability signal (SL) plus independent model-derived resistance screen did not flag intrinsic resistance. Mechanism-driven therapy/trial selection is more defensible."
+    },
+    "resistance_probability": 0.0,
+    "risk_level": "NOT_APPLICABLE",
+    "signals": [],
+    "signals_detected_count": 0,
+    "status": "EVALUATED",
+    "therapy_fit_modifier": 1.0
+  },
+  "tests_needed": [
+    {
+      "source": "recommended",
+      "status": "missing",
+      "test": "HRD Assay (Myriad MyChoice or similar)",
+      "unlocks": [
+        "L2: PARP Sensitivity Prediction",
+        "L2: Platinum Response"
+      ],
+      "why": "Required to determine if the tumor has Homologous Recombination Deficiency (HRD), a key biomarker for PARP inhibitors."
+    },
+    {
+      "source": "recommended",
+      "status": "missing",
+      "test": "Comprehensive Genomic Profiling (CGP) for TMB",
+      "unlocks": [
+        "L2: Immunotherapy Eligibility"
+      ],
+      "why": "Tumor Mutational Burden (TMB) predicts response to checkpoint inhibitors (Keytruda, etc)."
+    },
+    {
+      "source": "recommended",
+      "status": "missing",
+      "test": "RNA Sequencing (Transcriptome)",
+      "unlocks": [
+        "L3: Pathway Activation Scores",
+        "L3: Mechanism of Action"
+      ],
+      "why": "needed to measure actual pathway activity (e.g. VEGF, MAPK) beyond just DNA mutations."
+    },
+    {
+      "source": "recommended",
+      "status": "missing",
+      "test": "Serum CA-125 Level",
+      "unlocks": [
+        "L3: Tumor Burden Baseline"
+      ],
+      "why": "Baseline CA-125 is critical for tracking response dynamics."
+    }
+  ]
+}
