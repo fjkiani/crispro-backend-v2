@@ -1,0 +1,167 @@
+Therapy Fit v2 — Call Graph (receipt-backed)
+============================================
+
+Legend:
+  [R] runtime code path
+  [T] test-only / harness
+  [O] optional (feature flag / env / lazy import / best-effort)
+  [H] heuristic / fallback / canned values
+
+App entrypoint & router registration
+------------------------------------
+[R] `api/main.py`::app (FastAPI)
+  -> include_router(`api/routers/ayesha_therapy_fit.py`::router)  # /api/ayesha/therapy-fit/*
+  -> include_router(`api/routers/therapy_fit_router.py`::router)  # /api/ayesha/therapy-fit/repurposing-arsenal*
+  -> include_router(`api/routers/ayesha_soc_spe.py`::router)      # /api/ayesha/soc_spe_analysis
+  -> include_router(`api/routers/efficacy.py` shim -> efficacy router)  # /api/efficacy/predict
+
+
+I) Ayesha Therapy Fit “bundle/analyze” flow (primary Therapy Fit v2)
+-------------------------------------------------------------------
+
+External entrypoints
+  [R] POST /api/ayesha/therapy-fit/bundle
+      `api/routers/ayesha_therapy_fit.py`::ayesha_analysis_bundle(...)
+  [R] POST /api/ayesha/therapy-fit/analyze
+      `api/routers/ayesha_therapy_fit.py`::ayesha_therapy_fit_analyze(...)
+
+BundleRequest (optional request body)
+  [R] `api/routers/ayesha_therapy_fit.py`::class BundleRequest
+      - ca125_history, hrd_history, rss_inputs, ctdna_data, variant_genes,
+        slfn11_methylation_beta, expression_data, nrf2_pathway_active,
+        repair_capacity_history, ca125_baseline_date
+
+Per-level loop (for lk in {"l1","l2","l3"}):
+  [R] `api/services/ayesha_fit/builder.py`::build_profile_for_level(level, scenario_id, l3_scenario_id)
+      -> returns profile dict (scenario-driven; ovarian-first in current assets)
+
+  [R] `api/services/ayesha_fit/service.py`::run_therapy_fit_analysis(profile, level, is_preview, efficacy_options_override)
+      -> builds mutations payload:
+         `api/services/ayesha_fit/builder.py`::build_mutations_for_api(profile, return_dropped=False|True)
+      -> builds tumor_context payload:
+         `api/services/ayesha_fit/builder.py`::build_tumor_context_for_api(profile)
+
+      -> [O] HGVS→GRCh38 coordinate resolution (best-effort, non-fatal):
+         `api/services/variant_resolution.py`::resolve_hgvs_to_grch38(...)
+         `api/services/variant_resolution.py`::left_pad_single_base_deletion(...)
+
+      -> calls WIWFM / S-P-E orchestrator:
+         `api/services/efficacy_orchestrator/models.py`::EfficacyRequest
+         `api/services/efficacy_orchestrator/orchestrator.py`::EfficacyOrchestrator.predict(request)
+           -> `helpers.load_drug_panel(request)`                         [R]
+           -> `helpers.score_sequences_and_pathways(...)`                [R] (Fusion/Evo/Massive chain inside SequenceProcessor)
+           -> `helpers.gather_evidence(...)`                             [O] (literature/clinvar; gated by fast + evidence flags)
+           -> `helpers.bundle_insights_for_mutations(...)`               [R/O] (insights endpoints; gated by fast)
+           -> `helpers.score_drugs_in_panel(...)`                        [R]
+           -> `helpers.assemble_response(...)`                           [R]
+         <- returns `EfficacyResponse` (drugs[], pathway_scores, provenance, etc.)
+
+      -> enrich drug dicts with RUO tags / citations_count / label_status:
+         `api/services/ayesha_fit/service.py`::run_therapy_fit_analysis (post-process loop)
+
+  [O] Synthetic Lethality sub-bundle:
+      `api/services/ayesha_fit/service.py`::_run_sl_bundle(profile, include_explanations=False)
+        -> `api/services/synthetic_lethality/*` (agent + models)          [O]
+
+  [R/O] Resistance gate + Kill Chain enrichment
+      `api/routers/ayesha_therapy_fit.py`::_compute_resistance_gate(profile)  [O] (lazy-load KillChainPolicy + other services)
+      + if L1 and body.ca125_history present:
+          `api/services/ca125_normalizer.py`::normalize_ca125_series(...)     [O]
+          `api/services/kill_chain_policy.py`::KillChainPolicy                [O]
+            -> add_ca125(...)
+            -> add_hrd_event(...)
+            -> set_slfn11_prior(...)
+            -> add_ctdna_signal(...)
+            -> get_resistance_class(...)
+            -> add_nrf2_signal(...)
+            -> add_slc31a1_signal(...)
+            -> add_repair_shift(...)
+            -> get_resistance_risk_score(...)
+          -> merged fields written into resistance_gate dict
+
+  [R/O] RSS axis (8th axis) injection (if body.rss_inputs provided):
+      `api/services/rss_service.py`::rss_service.compute_rss(**rss_inputs)    [O]
+      -> injects profile["sae_mechanism_vector"]["rss"]
+
+  [R/O] IO Harm Prevention panel (L1 only):
+      `api/routers/ayesha_therapy_fit.py`::_compute_io_harm_prevention(profile, efficacy)
+        -> derives p_resp from efficacy["pathway_scores"]["io"]              [H] (simple mapping)
+        -> [O] SPE enrichment:
+             `api/services/spe_engine/scorer.py`::score_patient(...)          [R]
+             `api/services/io_engine/io_risk_benefit_gate.py`::SPEContext     [R]
+        -> `api/services/io_engine/io_risk_benefit_gate.py`::evaluate_io_risk_benefit(p_resp, regimen_key, spe_context)  [R]
+        -> [O] `api/services/io_engine/profile_card.py`::generate_io_profile_card(...) (requires expression_data)
+
+  [R] “Therapy Fit adjustment” (final_score overlay)
+      `api/routers/ayesha_therapy_fit.py`::_apply_therapy_fit_adjustment(drugs, resistance_gate)
+        -> if resistance_gate.status != "EVALUATED": final_score = efficacy_score  [H] passthrough
+        -> else: apply modifier only to PARP-tagged drugs                  [H] name/moa string match
+        -> sort by final_score desc
+
+Bundle response assembly
+  [R] `api/routers/ayesha_therapy_fit.py`::ayesha_analysis_bundle returns envelope:
+      {
+        contract_version, patient_id, requested_levels, generated_at,
+        levels: {L1/L2/L3: {efficacy, inputs_used, completeness, ...}},
+        tests_needed: determine_required_tests(build_profile_for_level("l1")),  [H]
+        patient_context (legacy), synthetic_lethality (legacy)
+      }
+
+Analyze response adapter
+  [R] `api/routers/ayesha_therapy_fit.py`::ayesha_therapy_fit_analyze(...) calls bundle()
+      -> returns top-level {L1, L2, L3} keys with:
+         - drugs (from efficacy)
+         - pathway_scores + pathway_scores_meta (normalized aliases)
+         - inputs_used, provenance, completeness
+
+
+II) “Targeted Brief V1” flow (legacy / parallel Therapy Fit implementation)
+---------------------------------------------------------------------------
+
+External entrypoint
+  [R] POST /api/ayesha/therapy-fit/targeted-brief
+      `api/routers/ayesha_therapy_fit.py`::generate_targeted_brief(query: dict)
+
+Request model
+  [R] `api/schemas/ayesha_target.py`::CandidateQuery
+
+Service layer
+  [R] `api/services/therapy_fit/service.py`::TargetedTherapyService.generate_brief(query: CandidateQuery)
+      -> loads ovarian candidate universe:
+         `api/services/therapy_fit/service.py`::TargetedTherapyService._load_candidates()  [R] (reads `api/services/therapy_fit/candidates/ovarian.json`)
+      -> candidate scoring:
+         `api/services/therapy_fit/scoring.py`::CandidateScorer.score_candidates(candidates, query)  [R/H]
+           -> feasibility gate:
+              `api/services/therapy_fit/feasibility_gate.py`::compute_feasibility(...)     [R] (PK ratio thresholds)
+           -> impact score:
+              `api/services/therapy_fit/scoring.py`::CandidateScorer._get_impact(...)      [R/O/H]
+                -> [O] calls `api/services/efficacy_orchestrator/orchestrator.py`::EfficacyOrchestrator.predict(...)
+                -> [H] fallback: return 0.50 if WIWFM unavailable / fails
+           -> safety multiplier:
+              `api/services/therapy_fit/scoring.py`::CandidateScorer._get_safety_mult(...) [R/H] (default 1.0)
+           -> access bonus:
+              `api/services/therapy_fit/scoring.py`::CandidateScorer._get_access_bonus(...) [R/H] (trials_count heuristic)
+                -> [O] trials via `api/services/clinical_trials/search_service.py`::ClinicalTrialSearchService.search_trials(...)
+                -> [H] fallback trials_count via local SQLite (data/clinical_trials.db) or 0
+           -> final_score = (impact * safety_mult) + access_bonus            [R]
+           -> MBD4 PARP penalty (impact *= 0.2)                              [H]
+      -> [H] clinical overrides “Mars Fix” by drug class/name:
+         `api/services/therapy_fit/service.py`::TargetedTherapyService.generate_brief (hormonal cap, PARP boost, platinum boost)
+
+Response model
+  [R] `api/schemas/ayesha_target.py`::TargetedBriefV1 (options: List[RankedOptionV1], provenance_list, evidence_grade, ...)
+
+
+III) Repurposing Arsenal flow (asset display + feasibility gate)
+---------------------------------------------------------------
+
+External entrypoints
+  [R] GET /api/ayesha/therapy-fit/repurposing-arsenal
+      `api/routers/therapy_fit_router.py`::get_repurposing_arsenal()
+  [R] GET /api/ayesha/therapy-fit/repurposing-arsenal/{slug}
+      `api/routers/therapy_fit_router.py`::get_drug_detail(slug)
+
+Runtime assets
+  [R] `api/routers/therapy_fit_router.py` reads `api/routers/candidates/ovarian.json` (repurposing candidates list)
+  [R] `api/services/therapy_fit/feasibility_gate.py`::compute_feasibility(...) is applied per candidate
+
