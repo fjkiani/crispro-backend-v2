@@ -237,6 +237,15 @@ class CandidateScorer:
             }
         except Exception as e:
             # SQL Fallback (Exception Path)
+            # TF2-SLOP-008 closure: check DB existence before calling _get_trials_sql.
+            # When DB is absent, return Trials_DB_Absent/LOW not MoA_Trials_SQL/MED.
+            import os as _os
+            _db_path = _os.path.join(_os.path.dirname(__file__), "../../../data/clinical_trials.db")
+            if not _os.path.exists(_db_path):
+                return {
+                    "count": 0,
+                    "provenance": ScoreProvenance(value=0.0, source="Trials_DB_Absent", confidence="LOW"),
+                }
             try:
                 sql_count = await self._get_trials_sql(candidate, patient_profile)
                 return {

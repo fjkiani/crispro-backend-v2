@@ -1,4 +1,6 @@
-version: "2026-05-06"
+version: "2026-05-09"
+last_updated: "2026-05-09"
+closure_batch: "PR-A fix/v2-p0-closures + PR-B fix/v3-sl-therapy-fit-wiring"
 scope: "Therapy Fit v2 slop register top-10"
 canonical_surface:
   - "POST /api/ayesha/therapy-fit/bundle"
@@ -26,7 +28,7 @@ issues:
     owner: backend
     remediation_type: response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
 
   - issue_id: TF2-SLOP-002
     title: "SPE enrichment key-shape mismatch can silently lock/unscope SPE"
@@ -48,7 +50,7 @@ issues:
     owner: backend
     remediation_type: shape_fix + response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
 
   - issue_id: TF2-SLOP-003
     title: "IO p_resp is direct mapping of IO pathway score (probability semantics leak)"
@@ -68,7 +70,7 @@ issues:
     owner: backend
     remediation_type: response_honesty_label (rename/semantics) or policy_adjustment
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
 
   - issue_id: TF2-SLOP-004
     title: "CCNE1 amplification is hardcoded False in SPE enrichment"
@@ -137,7 +139,7 @@ issues:
     owner: backend
     remediation_type: provenance_fix
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
 
   - issue_id: TF2-SLOP-009
     title: "Access bonus is fixed linear rule with hard cap (can dominate when impact defaults)"
@@ -171,7 +173,7 @@ issues:
     owner: backend
     remediation_type: route_quarantine / route_move
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
 
   - issue_id: TF3-SL-BRIDGE-001
     title: "v3 SL → Therapy Fit bridge missing (no policy overlays / actionability on SL-indicated drugs)"
@@ -192,5 +194,5 @@ issues:
     owner: backend
     remediation_type: additive_policy_overlay_layer
     validation_method: "python -m pytest -q tests/audit/test_sl_therapy_bridge_v3.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
 

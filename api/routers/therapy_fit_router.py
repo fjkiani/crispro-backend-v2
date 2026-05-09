@@ -93,6 +93,11 @@ def get_repurposing_arsenal():
                 "conditional": "5–50×",
                 "fail": "> 50×",
             },
+            # TF2-SLOP-010 closure: legacy surface must emit structured deprecation markers
+            # so consumers can distinguish it from the canonical /bundle surface.
+            "deprecated": True,
+            "surface_kind": "legacy_repurposing_arsenal_v1",
+            "use_instead": "/api/ayesha/therapy-fit/bundle",
         },
     }
 

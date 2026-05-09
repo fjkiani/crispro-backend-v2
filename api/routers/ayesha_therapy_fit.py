@@ -938,6 +938,10 @@ def _compute_io_harm_prevention(
             "decision_result": {
                 "decision": "AWAITING_DATA",
                 "p_resp": None,
+                # TF2-SLOP-003 closure: explicit source/semantics labels so consumers
+                # can distinguish proxy p_resp from a model probability without reading logs.
+                "p_resp_source": "io_pathway_score",
+                "p_resp_semantics": "proxy_probability",
                 "rationale": "Insufficient data for IO response prediction. RNA sequencing data required.",
                 "regimen_name": None,
             },
@@ -1011,6 +1015,10 @@ def _compute_io_harm_prevention(
             "decision": decision.decision,
             "p_resp": decision.p_resp,
             "p_resp_ci": decision.p_resp_ci,
+            # TF2-SLOP-003 closure: explicit source/semantics labels (additive).
+            # p_resp is derived from io_pathway_score (proxy), not a calibrated model probability.
+            "p_resp_source": "io_pathway_score",
+            "p_resp_semantics": "proxy_probability",
             "ncb_score": decision.ncb_score,
             "regimen_name": decision.regimen,
             "thresholds_used": decision.thresholds_used,

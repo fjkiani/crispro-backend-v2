@@ -290,6 +290,16 @@ async def run_therapy_fit_analysis(
             pathway_scores = {}
 
         completeness = calculate_completeness_level(profile)
+        # ── TF2-SLOP-001 closure: attach explicit honesty labels (2026-05-09) ──
+        # Consumers must be able to distinguish heuristic/low-signal outputs from
+        # model-backed outputs without reading logs. These labels are additive and
+        # do not change any existing keys.
+        prov = response.provenance or {}
+        honesty_labels = {
+            "sequence_engine": prov.get("sequence_engine", "heuristic"),
+            "evidence_status": prov.get("evidence_status", "DEGRADED"),
+            "heuristic_sequence_used": base_options.get("allow_heuristic_sequence", False),
+        }
         return {
             "level": level,
             "is_preview": is_preview,
@@ -298,7 +308,8 @@ async def run_therapy_fit_analysis(
             "tumor_context_used": tumor_context,
             "drugs": response.drugs or [],
             "pathway_scores": pathway_scores,
-            "provenance": response.provenance or {},
+            "provenance": prov,
+            "honesty": honesty_labels,
             "analysis_date": datetime.now().isoformat()
         }
     except Exception as e:

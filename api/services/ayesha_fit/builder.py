@@ -22,7 +22,13 @@ def build_profile_for_level(
         raise ValueError(f"Invalid level: {level}")
 
     if lvl == "l1":
-        return copy.deepcopy(AYESHA_BASE_PROFILE)
+        profile = copy.deepcopy(AYESHA_BASE_PROFILE)
+        # TF2-SLOP-002 closure: add SPE shape aliases so _compute_io_harm_prevention
+        # can read profile["germline"]["mutations"] and profile["expression_data"]
+        # without KeyError. Additive — no existing keys removed.
+        profile["germline"] = {"mutations": profile.get("germline_mutations", [])}
+        profile["expression_data"] = (profile.get("tumor_context") or {}).get("expression") or None
+        return profile
 
     from .validation import validate_scenario # circular import avoidance if inside func? 
     # Actually, builder depends on validation, validation depends on builder.
@@ -79,8 +85,11 @@ def build_profile_for_level(
             profile["sae_features"] = merged
 
         # Tripwire check done in service usually
-        pass 
+        pass
 
+        # TF2-SLOP-002 closure: SPE shape aliases (L2 path)
+        profile["germline"] = {"mutations": profile.get("germline_mutations", [])}
+        profile["expression_data"] = (profile.get("tumor_context") or {}).get("expression") or None
         return profile
 
     # lvl == "l3"
@@ -110,6 +119,9 @@ def build_profile_for_level(
         profile["tumor_context"]["completeness_score"] = l2["completeness_score"]
     # Removed hardcoded completeness logic (0.92) - relying on downstream calc
 
+    # TF2-SLOP-002 closure: SPE shape aliases (L3 path)
+    profile["germline"] = {"mutations": profile.get("germline_mutations", [])}
+    profile["expression_data"] = (profile.get("tumor_context") or {}).get("expression") or None
     return profile
 
 
