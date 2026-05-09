@@ -1118,6 +1118,14 @@ def _compute_io_harm_prevention(
             "decision": decision.decision,
             "p_resp": decision.p_resp,
             "p_resp_ci": decision.p_resp_ci,
+            # TF2-SLOP-003: explicit semantics labels so UI/consumers never guess polarity
+            "p_resp_source": "io_pathway_score",
+            "p_resp_semantics": "proxy_probability",
+            "p_resp_note": (
+                "p_resp is derived directly from the IO pathway composite score "
+                "(0–1 scale). It is a proxy for response probability, not a "
+                "model-calibrated probability. Treat as indicative only."
+            ),
             "ncb_score": decision.ncb_score,
             "regimen_name": decision.regimen,
             "thresholds_used": decision.thresholds_used,

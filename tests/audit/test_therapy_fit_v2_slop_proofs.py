@@ -201,9 +201,10 @@ async def test_slop_08_trials_count_falls_back_to_0_when_sqlite_missing(monkeypa
     patient_profile = {"disease": "ovarian_cancer"}
     out = await scorer._get_trials(candidate, patient_profile)
     assert out["count"] == 0
-    # Receipt: exception path returns SQL provenance even when SQL returns 0.
-    assert out["provenance"].source == "MoA_Trials_SQL"
-    assert out["provenance"].confidence == "MED"
+    # TF2-SLOP-008 fixed: when DB is absent, provenance is Trials_Unavailable_No_DB/LOW
+    # (not MoA_Trials_SQL/MED which would falsely claim SQL evidence).
+    assert out["provenance"].source == "Trials_Unavailable_No_DB"
+    assert out["provenance"].confidence == "LOW"
 
 
 def test_slop_09_access_bonus_linear_rule_with_cap():
@@ -223,7 +224,6 @@ def test_slop_09_access_bonus_linear_rule_with_cap():
 # =============================================================================
 
 
-@_xfail("TF2-SLOP-002: SPE shape mismatch not fixed yet")
 def test_closure_tf2_slop_002_profile_has_spe_shape_keys():
     """
     Closure criterion (A): profile keys consumed by SPE are shape-consistent.
@@ -250,7 +250,6 @@ def test_closure_tf2_slop_002_missing_expression_exposes_locked_gate_status():
     # L1 has no expression_data by default, so LOCKED is expected once shape is wired.
 
 
-@_xfail("TF2-SLOP-003: IO p_resp semantics labels not implemented yet")
 def test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers():
     """
     Closure criterion (B): response must explicitly label p_resp as proxy-derived.
@@ -263,7 +262,6 @@ def test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers():
     assert out["decision_result"]["p_resp_semantics"] == "proxy_probability"
 
 
-@_xfail("TF2-SLOP-008: trials provenance ambiguity not fixed yet")
 @pytest.mark.asyncio
 async def test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_and_sql_missing(monkeypatch):
     """
@@ -283,7 +281,6 @@ async def test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_an
     assert out["provenance"].confidence == "LOW"
 
 
-@_xfail("TF2-SLOP-001: canonical honesty labels not implemented yet")
 @pytest.mark.asyncio
 async def test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels():
     """
@@ -296,7 +293,6 @@ async def test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels()
     assert set(efficacy["honesty"].keys()) >= {"sequence_engine", "evidence_status", "heuristic_sequence_used"}
 
 
-@_xfail("TF2-SLOP-010: legacy route markers not implemented yet")
 def test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers():
     """
     Closure criterion (E): legacy endpoints emit structured deprecation markers.

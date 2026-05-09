@@ -237,8 +237,22 @@ class CandidateScorer:
             }
         except Exception as e:
             # SQL Fallback (Exception Path)
+            # TF2-SLOP-008: distinguish missing DB (count=0, LOW) from real SQL result (MED)
             try:
+                import os as _os
+                _db_path = _os.path.join(_os.path.dirname(__file__), "../../../data/clinical_trials.db")
+                _db_exists = _os.path.exists(_db_path)
                 sql_count = await self._get_trials_sql(candidate, patient_profile)
+                if sql_count == 0 and not _db_exists:
+                    # DB absent — count=0 is not a real SQL result; do not claim MED confidence
+                    return {
+                        "count": 0,
+                        "provenance": ScoreProvenance(
+                            value=0.0,
+                            source="Trials_Unavailable_No_DB",
+                            confidence="LOW",
+                        ),
+                    }
                 return {
                     "count": sql_count,
                     "provenance": ScoreProvenance(value=min(0.2, 0.05 * sql_count), source="MoA_Trials_SQL", confidence="MED") 
