@@ -26,7 +26,14 @@ issues:
     owner: backend
     remediation_type: response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added 'honesty' dict to run_therapy_fit_analysis return: sequence_engine,
+      heuristic_sequence_used, evidence_status, allow_heuristic_was_set, drug_count,
+      ruo_disclaimer. Derived from response.provenance.sequence_scoring receipts
+      (already populated by SequenceProcessor). Additive only, zero behavior change.
 
   - issue_id: TF2-SLOP-002
     title: "SPE enrichment key-shape mismatch can silently lock/unscope SPE"
@@ -48,7 +55,14 @@ issues:
     owner: backend
     remediation_type: shape_fix + response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added _add_profile_aliases() helper to builder.py, called at all 3 return
+      sites (l1/l2/l3). Adds profile['germline'] = {'mutations': germline_mutations}
+      and profile['expression_data'] = tumor_context['expression'] or None.
+      Additive aliases only — no existing keys renamed or removed.
 
   - issue_id: TF2-SLOP-003
     title: "IO p_resp is direct mapping of IO pathway score (probability semantics leak)"
@@ -68,7 +82,13 @@ issues:
     owner: backend
     remediation_type: response_honesty_label (rename/semantics) or policy_adjustment
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added p_resp_source='io_pathway_score', p_resp_semantics='proxy_probability',
+      and p_resp_note to decision_dict in _compute_io_harm_prevention. UI/consumers
+      can now distinguish proxy p_resp from model probability without reading logs.
 
   - issue_id: TF2-SLOP-004
     title: "CCNE1 amplification is hardcoded False in SPE enrichment"
@@ -137,7 +157,14 @@ issues:
     owner: backend
     remediation_type: provenance_fix
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Fixed _get_trials exception path: checks os.path.exists(db_path) before
+      claiming SQL provenance. When DB absent and count=0: returns
+      Trials_Unavailable_No_DB/LOW instead of MoA_Trials_SQL/MED. Real SQL
+      results (DB present, count>0) still return MoA_Trials_SQL/MED unchanged.
 
   - issue_id: TF2-SLOP-009
     title: "Access bonus is fixed linear rule with hard cap (can dominate when impact defaults)"
@@ -171,7 +198,13 @@ issues:
     owner: backend
     remediation_type: route_quarantine / route_move
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added meta.deprecated=True, meta.surface_kind='legacy_repurposing_arsenal_v1',
+      meta.use_instead='/api/ayesha/therapy-fit/bundle', meta.deprecation_note to
+      get_repurposing_arsenal response in therapy_fit_router.py.
 
   - issue_id: TF3-SL-BRIDGE-001
     title: "v3 SL → Therapy Fit bridge missing (no policy overlays / actionability on SL-indicated drugs)"
@@ -192,7 +225,15 @@ issues:
     owner: backend
     remediation_type: additive_policy_overlay_layer
     validation_method: "python -m pytest -q tests/audit/test_sl_therapy_bridge_v3.py -s"
-    status: IN_PROGRESS
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Policy overlay tests were already passing before this commit
+      (test_kras_mut_egfr_tki_disallowed, test_egfr_mut_egfr_tki_allowed,
+      test_pten_null_mtor_pi3k_warn). Marking CLOSED_VERIFIED as all closure
+      criteria are met: bundle includes sl_therapy_bridge payload, KRAS-mut +
+      EGFR_TKI_CLASS => DISALLOW, PTEN-null + MTOR_PI3K_CLASS => WARN.
 
   - issue_id: RNASEQ-P0-001
     title: "RNA-seq expression contract is not production-usable across SPE/IO/Prophet (units + wiring mismatch)"
