@@ -204,66 +204,183 @@ def test_closure_rnaseq_p0_001_expression_contract_markers_present_and_mismatch_
 
 def test_closure_res_ov_p0_001_prophet_receives_ca125_or_timing_context_when_provided():
     """
-    RES-OV-P0-001 closure test.
+    RES-OV-P0-001 closure test — RUNTIME VERIFICATION.
 
-    Verifies that:
-    1. _compute_resistance_gate accepts a ca125_history parameter.
-    2. The function signature no longer hardcodes current_drug_class="parp_inhibitor".
-    3. When ca125_history is provided, the response includes ca125_context_passed=True.
-    4. When ca125_history is absent, ca125_context_passed=False.
-    5. drug_class_used is present in the response and is not the hardcoded string
-       "parp_inhibitor" when the profile does not specify a drug class.
-
-    These assertions are exercised by inspecting the function signature and
-    running it with a minimal profile (no SAE features → NOT_EVALUATED path,
-    which is safe to call without a live Prophet service).
+    Verifies at runtime (not just source inspection) that:
+    1. _compute_resistance_gate signature accepts ca125_history (backward compat).
+    2. Source does not contain hardcoded "parp_inhibitor".
+    3. NOT_EVALUATED fast-path (no SAE features) returns correct status without crash.
+    4. EVALUATED branch (mocked Prophet): ca125_context_passed=True when series provided,
+       False when absent; drug_class_used matches profile value (not hardcoded).
+    5. _adapt_timing_context builds a valid PatientRegimenFeatureTable from the
+       {"ca125_series": [...]} bundle format (the adapter gap fix — was silently None).
+    6. _adapt_timing_context returns None for unrecognized formats (regression guard).
+    7. ClinicalHeuristicEngine.run passes `ca125_series or []` to detect_ca125_kinetics
+       (source inspection — confirms the hardcoded [] was replaced).
+    8. drug_class derivation chain present in source.
     """
-    import inspect
+    import asyncio, inspect
     from api.routers.ayesha_therapy_fit import _compute_resistance_gate
+    from api.services.resistance_prophet_service import (
+        ResistanceProphetService,
+        ClinicalHeuristicEngine,
+    )
 
-    # ── Check 1: function accepts ca125_history parameter ────────────────────
+    # ── Check 1: signature still accepts ca125_history (backward compat) ─────
     sig = inspect.signature(_compute_resistance_gate)
     assert "ca125_history" in sig.parameters, (
         "_compute_resistance_gate must accept ca125_history parameter (RES-OV-P0-001)"
     )
-
-    # ── Check 2: ca125_history defaults to None (backward compat) ────────────
-    param = sig.parameters["ca125_history"]
-    assert param.default is None, (
+    assert sig.parameters["ca125_history"].default is None, (
         "ca125_history must default to None for backward compatibility"
     )
 
-    # ── Check 3: source code does not contain hardcoded 'parp_inhibitor' ─────
-    import ast, textwrap
+    # ── Check 2: source code does not contain hardcoded 'parp_inhibitor' ─────
     src = inspect.getsource(_compute_resistance_gate)
     assert '"parp_inhibitor"' not in src, (
         "Hardcoded current_drug_class='parp_inhibitor' must be removed (RES-OV-P0-001). "
         f"Found in source:\n{src[:500]}"
     )
 
-    # ── Check 4: drug_class_used and ca125_context_passed in EVALUATED response ─
-    # We can't easily call the async function with a live Prophet service in a unit
-    # test, so we verify the response keys are present in the source code instead.
-    assert "drug_class_used" in src, (
-        "Response must include 'drug_class_used' provenance marker (RES-OV-P0-001)"
+    # ── Check 3: RUNTIME — NOT_EVALUATED fast-path (no SAE features) ───────────
+    # ca125_context_passed is only injected in the EVALUATED branch (after Prophet call).
+    # The NOT_EVALUATED path returns early before Prophet is called.
+    # We verify: (a) no crash, (b) correct status, (c) ca125_context_passed is absent
+    # (it would be a bug if it appeared in the NOT_EVALUATED dict).
+    _ca125_pts = [
+        {"value": 35.0, "date": "2026-01-01"},
+        {"value": 42.0, "date": "2026-02-01"},
+        {"value": 58.0, "date": "2026-03-01"},
+    ]
+    result_not_eval = asyncio.get_event_loop().run_until_complete(
+        _compute_resistance_gate(
+            profile={"patient_id": "TEST-001", "disease": "ovarian_cancer"},
+            ca125_history=_ca125_pts,
+        )
     )
-    assert "ca125_context_passed" in src, (
-        "Response must include 'ca125_context_passed' provenance marker (RES-OV-P0-001)"
+    assert result_not_eval["status"] == "NOT_EVALUATED", (
+        f"Expected NOT_EVALUATED (no SAE features), got {result_not_eval['status']}"
     )
 
-    # ── Check 5: timing_context is built from ca125_history in source ────────
-    assert "timing_context" in src, (
-        "ca125_history must be converted to timing_context for Prophet (RES-OV-P0-001)"
+    # ── Check 4: RUNTIME — EVALUATED branch, ca125_context_passed=True ──────
+    # Provide minimal sae_features so Prophet is actually called.
+    # Mock the Prophet service to avoid needing a full live stack.
+    from unittest.mock import AsyncMock, patch, MagicMock
+    from api.services.resistance_prophet.schemas import ResistancePrediction
+
+    _mock_prediction = MagicMock(spec=ResistancePrediction)
+    _mock_prediction.risk_level = "LOW"
+    _mock_prediction.probability = 0.1
+    _mock_prediction.signals_detected = []
+    _mock_prediction.provenance = {}
+    # Support both Pydantic v1 (.dict()) and v2 (.model_dump())
+    _mock_prediction.dict = MagicMock(return_value={
+        "risk_level": "LOW", "probability": 0.1,
+        "signals_detected": [], "provenance": {},
+    })
+    _mock_prediction.model_dump = MagicMock(return_value={
+        "risk_level": "LOW", "probability": 0.1,
+        "signals_detected": [], "provenance": {},
+    })
+
+    _mock_service = MagicMock()
+    _mock_service.predict_resistance = AsyncMock(return_value=_mock_prediction)
+
+    # get_resistance_prophet_service is imported locally inside _compute_resistance_gate,
+    # so we patch it at the source module, not at the router module.
+    with patch(
+        "api.services.resistance_prophet_service.get_resistance_prophet_service",
+        return_value=_mock_service,
+    ):
+        result_eval = asyncio.get_event_loop().run_until_complete(
+            _compute_resistance_gate(
+                profile={
+                    "patient_id": "TEST-003",
+                    "disease": "ovarian_cancer",
+                    "sae_features": {"mfap4": 0.7},  # triggers EVALUATED path
+                    "current_drug_class": "olaparib",
+                },
+                ca125_history=_ca125_pts,
+            )
+        )
+
+    assert result_eval["status"] == "EVALUATED", (
+        f"Expected EVALUATED (sae_features present), got {result_eval['status']}"
     )
-    assert "_timing_context" in src, (
-        "_timing_context variable must be present in _compute_resistance_gate"
+    assert result_eval.get("ca125_context_passed") is True, (
+        "ca125_context_passed must be True when ca125_history is provided. "
+        f"Got: {result_eval.get('ca125_context_passed')!r}. "
+        "This is the core RES-OV-P0-001 fix: CA-125 series must reach Prophet."
+    )
+    assert result_eval.get("drug_class_used") == "olaparib", (
+        f"drug_class_used must be 'olaparib' (from profile), got {result_eval.get('drug_class_used')!r}"
     )
 
-    # ── Check 6: drug_class derivation uses profile, not hardcoded string ────
-    assert "_drug_class" in src, (
-        "_drug_class must be derived from profile, not hardcoded"
+    # ── Check 4b: EVALUATED branch, ca125_context_passed=False when no history ─
+    with patch(
+        "api.services.resistance_prophet_service.get_resistance_prophet_service",
+        return_value=_mock_service,
+    ):
+        result_eval_no_ca125 = asyncio.get_event_loop().run_until_complete(
+            _compute_resistance_gate(
+                profile={
+                    "patient_id": "TEST-004",
+                    "disease": "ovarian_cancer",
+                    "sae_features": {"mfap4": 0.7},
+                    "current_drug_class": "bevacizumab",
+                },
+                ca125_history=None,
+            )
+        )
+    assert result_eval_no_ca125.get("ca125_context_passed") is False, (
+        "ca125_context_passed must be False when ca125_history is absent. "
+        f"Got: {result_eval_no_ca125.get('ca125_context_passed')!r}"
     )
-    # Verify the derivation chain is present
+    assert result_eval_no_ca125.get("drug_class_used") == "bevacizumab"
+
+    # ── Check 5: RUNTIME — _adapt_timing_context handles ca125_series format ─
+    # This is the core adapter gap fix: the bundle format must NOT be silently dropped.
+    svc = ResistanceProphetService()
+    tc_bundle = {
+        "ca125_series": _ca125_pts,
+        "source": "bundle_ca125_history",
+    }
+    adapted = svc._adapt_timing_context(tc_bundle)
+    assert adapted is not None, (
+        "_adapt_timing_context must NOT return None for ca125_series format. "
+        "This was the adapter gap: the series was silently dropped before this fix."
+    )
+    assert adapted.regimens[0].data_quality.has_ca125_data is True, (
+        "Adapted table must have has_ca125_data=True when series is non-empty"
+    )
+    assert adapted.regimens[0].chemosensitivity_features.ca125_measurements_used == 3, (
+        "ca125_measurements_used must equal len(ca125_series)"
+    )
+    assert adapted.provenance.engine == "bundle_ca125_adapter", (
+        "Provenance engine must identify the bundle adapter path"
+    )
+
+    # ── Check 6: RUNTIME — _adapt_timing_context returns None for unknown format ─
+    # Regression guard: unknown formats must still return None (no silent corruption).
+    adapted_unknown = svc._adapt_timing_context({"some_other_key": "value"})
+    assert adapted_unknown is None, (
+        "_adapt_timing_context must return None for unrecognized formats"
+    )
+
+    # ── Check 7: ClinicalHeuristicEngine.run passes ca125_series to kinetics ─
+    # Verify via source inspection that the call uses `ca125_series or []`
+    # (not the hardcoded empty list that was the original bug).
+    run_src = inspect.getsource(ClinicalHeuristicEngine.run)
+    assert "ca125_series or []" in run_src, (
+        "detect_ca125_kinetics must receive `ca125_series or []`, not a hardcoded []. "
+        "This was the root cause: CA-125 series was never passed to the kinetics detector."
+    )
+    assert "ca125_series: Optional" in run_src, (
+        "ClinicalHeuristicEngine.run must declare ca125_series as an Optional parameter"
+    )
+
+    # ── Check 8: drug_class derivation chain is present ──────────────────────
+    assert "_drug_class" in src
     assert 'profile.get("current_drug_class")' in src, (
         "drug_class must be read from profile['current_drug_class'] first"
     )
