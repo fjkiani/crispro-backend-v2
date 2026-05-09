@@ -173,3 +173,24 @@ issues:
     validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s"
     status: IN_PROGRESS
 
+  - issue_id: TF3-SL-BRIDGE-001
+    title: "v3 SL → Therapy Fit bridge missing (no policy overlays / actionability on SL-indicated drugs)"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::ayesha_analysis_bundle (post-SL + post-drug-ranking bridge step)"
+    closure_criteria:
+      - "Bundle response includes per-level sl_therapy_bridge payload (additive-only) when include_synthetic_lethality=true"
+      - "Policy traps enforced deterministically: KRAS-mut + EGFR_TKI_CLASS => DISALLOW; PTEN-null + MTOR_PI3K_CLASS => WARN"
+      - "Proof tests pass (not xfail): tests/audit/test_sl_therapy_bridge_v3.py::{test_kras_mut_egfr_tki_disallowed,test_egfr_mut_egfr_tki_allowed,test_pten_null_mtor_pi3k_warn}"
+    patch_targets:
+      - "api/services/sl_therapy_bridge/{models.py,policy_engine.py,bridge.py}"
+      - "api/routers/ayesha_therapy_fit.py::ayesha_analysis_bundle (add sl_therapy_bridge)"
+    validation_tests:
+      - "tests/audit/test_sl_therapy_bridge_v3.py::test_kras_mut_egfr_tki_disallowed"
+      - "tests/audit/test_sl_therapy_bridge_v3.py::test_egfr_mut_egfr_tki_allowed"
+      - "tests/audit/test_sl_therapy_bridge_v3.py::test_pten_null_mtor_pi3k_warn"
+    owner: backend
+    remediation_type: additive_policy_overlay_layer
+    validation_method: "python -m pytest -q tests/audit/test_sl_therapy_bridge_v3.py -s"
+    status: IN_PROGRESS
+
