@@ -411,28 +411,23 @@ async def test_harness_d_ca125_kelim_timing_engine():
         f"ca125_measurements_used must be >= 3. Got: {chemo.ca125_measurements_used}"
     )
 
-    # FAILING ASSERTIONS before PATCH 5 (confirm the bugs):
-    # Bug 1: k is None (raw k stored in 'kelim' field instead)
-    assert kelim.k is None, (
-        f"SEMANTIC INVERSION BUG CONFIRMED: kelim.k should be None (raw k is stored in kelim.kelim). "
-        f"Got kelim.k={kelim.k}. After PATCH 5, kelim.k will have the value."
+    # POST-PATCH 5 assertions: confirm the fix is applied
+    # k must have the raw decay constant (was None before fix)
+    assert kelim.k is not None, (
+        f"After PATCH 5: kelim.k must have the raw decay constant. Got: {kelim.k}"
+    )
+    # kelim must be None (normalized KELIM not computed by local shim)
+    assert kelim.kelim is None, (
+        f"After PATCH 5: kelim.kelim must be None (normalized KELIM not computed). Got: {kelim.kelim}"
+    )
+    # modeling_approach must be honest
+    assert kelim.modeling_approach == "local_log_linear_shim", (
+        f"After PATCH 5: modeling_approach must be 'local_log_linear_shim'. Got: {kelim.modeling_approach}"
     )
 
-    # Bug 2: kelim is NOT None (raw k stored here)
-    assert kelim.kelim is not None, (
-        f"SEMANTIC INVERSION BUG CONFIRMED: kelim.kelim should have the raw k value. "
-        f"Got kelim.kelim={kelim.kelim}. After PATCH 5, kelim.kelim will be None."
-    )
-
-    # Bug 3: dishonest modeling_approach label
-    assert kelim.modeling_approach == "kelim_api_hybrid_log_linear", (
-        f"DISHONEST LABEL BUG CONFIRMED: modeling_approach should be 'kelim_api_hybrid_log_linear'. "
-        f"Got: {kelim.modeling_approach}. After PATCH 5, it will be 'local_log_linear_shim'."
-    )
-
-    print(f"\n  CONFIRMED BUG: kelim.k=None (raw k in wrong field)")
-    print(f"  CONFIRMED BUG: kelim.kelim={kelim.kelim} (raw k stored here)")
-    print(f"  CONFIRMED BUG: modeling_approach='{kelim.modeling_approach}' (dishonest)")
+    print(f"\n  FIXED: kelim.k={kelim.k} (raw decay constant in correct field)")
+    print(f"  FIXED: kelim.kelim=None (normalized KELIM not computed by local shim)")
+    print(f"  FIXED: modeling_approach='{kelim.modeling_approach}' (honest label)")
     print("="*80)
 
 

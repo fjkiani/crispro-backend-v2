@@ -207,6 +207,9 @@ async def detect_escape(
         )
         
     # Identify target pathways for this drug
+    # RES-OV-P0-003: normalize drug names (e.g. olaparib -> parp_inhibitor)
+    from api.services.resistance_prophet.constants import DRUG_NAME_TO_CLASS
+    drug_class = DRUG_NAME_TO_CLASS.get(drug_class.lower().replace("-", "_").replace(" ", "_"), drug_class)
     targets = []
     drug_key = drug_class.lower().replace(" ", "_").replace("-", "_")
     
@@ -658,12 +661,12 @@ async def detect_transcriptomic_risk(
     
     if not expression_data:
         return ResistanceSignalData(
-            signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Using GENE_LEVEL but implies RNA
+            signal_type=ResistanceSignal.TRANSCRIPTOMIC_RESISTANCE,  # RES-OV-P0-004: correct signal type
             detected=False,
             probability=0.0,
             confidence=0.0,
             rationale="Expression data unavailable",
-            provenance={"status": "missing_expression_data"}
+            provenance={"status": "missing_expression_data", "expression_gate_status": "LOCKED_NO_EXPRESSION", "expression_unit": "log2fc_proxy_or_zscore"}
         )
 
     from api.services.resistance_prophet.constants import OV_TRANSCRIPTOMIC_MARKERS
@@ -696,14 +699,15 @@ async def detect_transcriptomic_risk(
         rationale = "No transcriptomic resistance markers detected."
         
     return ResistanceSignalData(
-        signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Using GENE_LEVEL for now
+        signal_type=ResistanceSignal.TRANSCRIPTOMIC_RESISTANCE,  # RES-OV-P0-004: correct signal type
         detected=detected,
         probability=float(max_prob),
         confidence=0.85 if detected else 0.0, # High confidence (validated)
         rationale=rationale,
         provenance={
             "source": "GSE63885 Validation",
-            "markers": detected_markers
+            "markers": detected_markers,
+            "expression_unit": "log2fc_proxy_or_zscore",
         },
         baseline_reliability=1.0
     )

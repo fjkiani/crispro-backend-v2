@@ -128,11 +128,16 @@ class TimingChemosensitivityEngine:
                 # Assuming measurements are roughly sorted chronologically
                 time_window = int(max(m["days_from_start"] for m in measurements) - min(m["days_from_start"] for m in measurements))
 
+            # RES-OV-P0-005: Fix semantic inversion (raw k was stored in 'kelim' field)
+            # k = raw decay constant (from log-linear regression)
+            # kelim = normalized KELIM score (NOT computed by local shim -- None)
+            # modeling_approach = honest label (was dishonestly 'kelim_api_hybrid_log_linear')
             return ChemosensitivityFeatures(
                 kelim_ca125=KelimCa125(
-                    kelim=result.get("kelim_k_value"),
+                    k=result.get("kelim_k_value"),          # raw decay constant (correct field)
+                    kelim=None,                              # normalized KELIM score -- not computed by local shim
                     category=result.get("kelim_category"),
-                    modeling_approach="kelim_api_hybrid_log_linear",
+                    modeling_approach="local_log_linear_shim",  # honest label
                     time_window_days=time_window,
                 ),
                 ca125_measurements_used=result.get("num_measurements", len(measurements)),

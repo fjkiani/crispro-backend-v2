@@ -83,6 +83,12 @@ class ClinicalHeuristicEngine:
         prediction.provenance["sae_mode"] = "heuristic"
         prediction.provenance["engine"] = "ClinicalHeuristicEngine"
         prediction.provenance["certified_by"] = "Zo_Audit_2026_01_29"
+        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label (both return paths)
+        prediction.provenance["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+        prediction.provenance["ctdna_note"] = (
+            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
+            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
+        )
         
         return prediction
 
@@ -322,6 +328,14 @@ class ResistanceProphetService:
         data["provenance"]["sae_mode"] = "heuristic"
         data["provenance"]["engine"] = "ClinicalHeuristicEngine"
         data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
+        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label
+        # ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are NOT
+        # wired into Prophet resistance probability. This is a known gap.
+        data["provenance"]["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+        data["provenance"]["ctdna_note"] = (
+            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
+            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
+        )
         
         return data
 
