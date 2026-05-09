@@ -508,8 +508,15 @@ issues:
     owner: backend
     remediation_type: wiring_fix (partial — NF1 wired; 5 KC_ONLY_GAP genes remain)
     validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
-    status: OPEN
+    status: CLOSED_VERIFIED
     opened_date: "2026-05-10"
+    closed_commit: fix/resistance-p0-007-008-closures
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added PALB2/PTEN/KEAP1/CUL3/SLC31A1 to OV_HIGH_RISK_GENES with LITERATURE_ONLY
+      validation tier. All 5 KC_ONLY_GAP genes now have Prophet entries. Canonical 22-gene
+      universe is fully wired across Prophet+KC+RNA layers. Closure test:
+      test_res_ov_p0_007_gene_universe_complete PASSED.
     partial_fix_note: >
       NF1 wired into Kill Chain with MAPK_BYPASS class (TCGA-OV 469 patients, RR=2.10).
       MAPK_BYPASS added to ResistanceClass enum. Remaining gaps: PALB2, PTEN, KEAP1,
@@ -540,7 +547,15 @@ issues:
     owner: backend
     remediation_type: registry_fix + response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
-    status: OPEN
+    status: CLOSED_VERIFIED
+    closed_commit: fix/resistance-p0-007-008-closures
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added HIDDEN_LOGIT_GENES registry to constants.py with BRAF/KRAS/NRAS entries.
+      Each entry has validation_tier=LOGIT_MODEL_ONLY, evidence_source, subsystem_consumers,
+      output_effect, and gap_note documenting next PR. Genes remain NOT in OV_HIGH_RISK_GENES
+      (honest — LOGIT_MODEL_ONLY tier, not yet clinically validated for OV). Closure test:
+      test_res_ov_p0_008_hidden_logit_genes_registered PASSED.
     opened_date: "2026-05-10"
     gap_note: >
       BRAF/KRAS/NRAS are hardcoded in the Prophet logit model (ovarian.py ~L806) as
@@ -552,3 +567,33 @@ issues:
       Add BRAF/KRAS/NRAS to a HIDDEN_LOGIT_GENES registry in constants.py with
       LOGIT_MODEL_ONLY tier. Add provenance note to Prophet output when MAPK mutations
       are detected. Consider adding to canonical gene universe with LITERATURE_ONLY tier.
+
+  - issue_id: RES-OV-P0-009
+    title: "detect_kelim_genotype_convergence reads kelim_obj.kelim (always None after P0-005 fix) — logit model dead code"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py L819 — kelim_obj.kelim is not None check"
+    closure_criteria:
+      - "detect_kelim_genotype_convergence reads kelim_obj.k (not kelim_obj.kelim)"
+      - "Logit model fires when KELIM data is present"
+      - "Proof test passes: test_res_ov_p0_009_kelim_convergence_reads_k_field"
+    patch_targets:
+      - "api/services/resistance_prophet/signals/ovarian.py L819 — change kelim_obj.kelim to kelim_obj.k"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k_field"
+    owner: backend
+    remediation_type: bug_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-09"
+    gap_note: >
+      RES-OV-P0-005 fixed the KELIM semantic inversion: raw decay constant now stored in
+      kelim_obj.k (not kelim_obj.kelim). However, detect_kelim_genotype_convergence still
+      reads kelim_obj.kelim (line 819), which is always None after the fix. This means
+      kelim_k is always None, the function always returns early (missing_kelim), and the
+      logit model (Signal 6) is effectively dead code post-fix. Discovered during P0-008
+      closure verification (2026-05-09).
+    next_pr: >
+      Change line 819: if kelim_obj and kelim_obj.kelim is not None ->
+      if kelim_obj and kelim_obj.k is not None. Change line 820: kelim_k = float(kelim_obj.kelim)
+      -> kelim_k = float(kelim_obj.k). Add proof test confirming logit model fires.
