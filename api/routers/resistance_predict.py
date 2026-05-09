@@ -143,7 +143,7 @@ async def predict_resistance(request: ResistancePredictRequest):
 
     try:
         playbook_service = get_resistance_playbook_service()
-        prophet_service = get_resistance_prophet_service(resistance_playbook_service=playbook_service)
+        prophet_service = get_resistance_prophet_service()
 
         mutations_list = [
             {

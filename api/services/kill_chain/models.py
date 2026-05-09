@@ -35,6 +35,7 @@ class ResistanceClass(str, Enum):
     NRF2_ACTIVATION              = "NRF2_ACTIVATION"
     DRUG_UPTAKE_LOSS             = "DRUG_UPTAKE_LOSS"
     UNKNOWN                      = "UNKNOWN"
+    MAPK_BYPASS                  = "MAPK_BYPASS"
 
 
 # ── Time-series entries ─────────────────────────────────────────────────────────

@@ -317,3 +317,238 @@ issues:
     validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
     status: CLOSED_VERIFIED
 
+  - issue_id: RES-API-P0-001
+    title: "/api/resistance/predict factory crash — get_resistance_prophet_service() called with unexpected kwarg"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/routers/resistance_predict.py L146 — get_resistance_prophet_service(resistance_playbook_service=playbook_service)"
+    closure_criteria:
+      - "Factory call uses no kwargs; service instantiates without TypeError"
+      - "Proof test passes: test_res_api_p0_001_factory_crash_fixed"
+    patch_targets:
+      - "api/routers/resistance_predict.py L146 — remove resistance_playbook_service=playbook_service kwarg"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_api_p0_001_factory_crash_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_api_p0_001_factory_crash"
+    owner: backend
+    remediation_type: bug_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Removed resistance_playbook_service=playbook_service kwarg from
+      get_resistance_prophet_service() call in resistance_predict.py L146.
+      Factory function takes no kwargs; playbook service is instantiated
+      separately at L145. Proof test confirms TypeError no longer raised.
+
+  - issue_id: RES-OV-P0-003
+    title: "Drug-name normalization breaks PATHWAY_ESCAPE — olaparib not in DRUG_PATHWAY_TARGETS"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py::detect_escape + api/services/resistance_prophet/constants.py::DRUG_PATHWAY_TARGETS"
+    closure_criteria:
+      - "detect_escape(drug_class='olaparib') returns signal_detected=True (not unknown_targets)"
+      - "All PARPi drug names normalize to 'parp_inhibitor' before DRUG_PATHWAY_TARGETS lookup"
+      - "Proof test passes: test_res_ov_p0_003_olaparib_normalization_fixed"
+    patch_targets:
+      - "api/services/resistance_prophet/constants.py — add DRUG_NAME_TO_CLASS dict + taxane entry"
+      - "api/services/resistance_prophet/signals/ovarian.py::detect_escape — add normalization call"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_003_olaparib_normalization_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_003_olaparib_normalization_breaks_pathway_escape"
+    owner: backend
+    remediation_type: normalization_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Added DRUG_NAME_TO_CLASS dict to constants.py mapping olaparib/niraparib/
+      rucaparib/talazoparib/veliparib/fluzoparib -> parp_inhibitor; carboplatin/
+      cisplatin/oxaliplatin -> platinum; paclitaxel/docetaxel -> taxane.
+      Added taxane -> [DDR] to DRUG_PATHWAY_TARGETS. Added normalization call
+      in detect_escape before DRUG_PATHWAY_TARGETS lookup.
+
+  - issue_id: RES-PLAYBOOK-P0-001
+    title: "Playbook v2 returns empty actionable fields — next_line_switches/combo_strategies/trial_keywords hardcoded []"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/routers/care.py::create_resistance_playbook — hardcoded combo_strategies=[], next_line_switches=[], trial_keywords=[]"
+    closure_criteria:
+      - "next_line_switches populated from PlaybookResult.alternatives when non-empty"
+      - "combo_strategies populated from PlaybookResult.regimen_changes"
+      - "trial_keywords populated from PlaybookResult.escalation_triggers"
+      - "Proof test passes: test_res_playbook_p0_001_playbook_v2_returns_empty_actionable_fields (now passes)"
+    patch_targets:
+      - "api/routers/care.py::create_resistance_playbook — map PlaybookResult fields to response"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_playbook_p0_001_playbook_v2_returns_empty_actionable_fields"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_playbook_p0_001_playbook_v2_returns_empty_actionable_fields"
+    owner: backend
+    remediation_type: wiring_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Replaced hardcoded empty lists in create_resistance_playbook with mapped
+      PlaybookResult fields: next_line_switches from alternatives (sorted by priority),
+      combo_strategies from regimen_changes, trial_keywords from escalation_triggers.
+      Provenance updated with status='service_backed_legacy_upgraded'.
+
+  - issue_id: RES-OV-P0-004
+    title: "Transcriptomic signals schema-overloaded as GENE_LEVEL_RESISTANCE — wrong signal type"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py::detect_transcriptomic_risk — uses ResistanceSignal.GENE_LEVEL_RESISTANCE for RNA-seq signals"
+    closure_criteria:
+      - "detect_transcriptomic_risk returns signal_type=TRANSCRIPTOMIC_RESISTANCE (not GENE_LEVEL_RESISTANCE)"
+      - "Provenance includes expression_unit key"
+      - "TRANSCRIPTOMIC_RESISTANCE added to ResistanceSignal enum"
+      - "Proof test passes: test_res_ov_p0_004_transcriptomic_signal_type_fixed"
+    patch_targets:
+      - "api/services/resistance_prophet/schemas.py — add TRANSCRIPTOMIC_RESISTANCE to ResistanceSignal enum"
+      - "api/services/resistance_prophet/signals/ovarian.py::detect_transcriptomic_risk — use new signal type + add expression_unit to provenance"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_004_transcriptomic_signal_type_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_b_rna_seq_transcriptomic_resistance"
+    owner: backend
+    remediation_type: schema_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Added TRANSCRIPTOMIC_RESISTANCE = 'TRANSCRIPTOMIC_RESISTANCE' to ResistanceSignal
+      enum in schemas.py. Updated both return sites in detect_transcriptomic_risk to use
+      new signal type. Added expression_unit='log2fc_proxy_or_zscore' to provenance dict.
+      Added expression_gate_status='LOCKED_NO_EXPRESSION' to missing-data return provenance.
+
+  - issue_id: RES-OV-P0-005
+    title: "KELIM raw/normalized conflation + dishonest modeling_approach label"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/timing_engine.py::_compute_kelim — raw k stored in kelim field; modeling_approach='kelim_api_hybrid_log_linear' (dishonest)"
+    closure_criteria:
+      - "kelim_ca125.k contains raw decay constant (not None)"
+      - "kelim_ca125.kelim is None (normalized KELIM not computed by local shim)"
+      - "modeling_approach='local_log_linear_shim' (honest label)"
+      - "Proof test passes: test_res_ov_p0_005_kelim_semantic_inversion_fixed"
+    patch_targets:
+      - "api/services/resistance_prophet/timing_engine.py::_compute_kelim — fix KelimCa125 construction"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_005_kelim_semantic_inversion_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_d_ca125_kelim_timing_engine"
+    owner: backend
+    remediation_type: semantic_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Fixed _compute_kelim in timing_engine.py: raw decay constant now stored in k field
+      (was in kelim field). kelim field set to None (normalized KELIM not computed by
+      local shim). modeling_approach changed from 'kelim_api_hybrid_log_linear' to
+      'local_log_linear_shim' (honest label). Harness D confirms post-patch state.
+
+  - issue_id: RES-OV-P0-006
+    title: "ctDNA accepted by Kill Chain but NOT wired into Prophet resistance probability"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet_service.py::predict_resistance — no ctDNA parameter; api/services/kill_chain/policy.py::add_ctdna_signal — accepts ctDNA"
+    closure_criteria:
+      - "Prophet provenance explicitly documents ctdna_status='NOT_WIRED_INTO_PROPHET'"
+      - "ctdna_note explains the gap to consumers"
+      - "Proof test passes: test_res_ov_p0_006_ctdna_stub_in_prophet_provenance"
+    patch_targets:
+      - "api/services/resistance_prophet_service.py::ClinicalHeuristicEngine.run + predict_resistance serialized path — add ctdna_status to provenance"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_006_ctdna_stub_in_prophet_provenance"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_e_ctdna_mrd_prophet_gap"
+    owner: backend
+    remediation_type: response_honesty_label (gap documented, not fixed)
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-10"
+    gap_note: >
+      ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not
+      wired into Prophet resistance probability. PATCH 6 adds explicit ctdna_status=
+      'NOT_WIRED_INTO_PROPHET' to Prophet provenance in both return paths (return_object
+      True and False). The gap itself remains open — wiring ctDNA into Prophet probability
+      requires a new PR with clinical validation.
+    next_pr: >
+      Wire ctDNA tier into Prophet logit model: add ctdna_detected + ctdna_tier params
+      to predict_resistance; add ctdna_weight to logit calculation; validate against
+      TCGA-OV ctDNA cohort data.
+
+  - issue_id: RES-OV-P0-007
+    title: "Canonical ovarian resistance gene universe fragmented — NF1 PROPHET_ONLY_GAP, 5 KC_ONLY_GAP genes"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/constants.py::OV_HIGH_RISK_GENES + api/services/kill_chain/vectors.py::GENE_TO_RESISTANCE_CLASS"
+    closure_criteria:
+      - "NF1 wired into Kill Chain with MAPK_BYPASS class and delta vector"
+      - "MAPK_BYPASS added to ResistanceClass enum"
+      - "Gene universe document produced (docs/audits/OVARIAN_RESISTANCE_GENE_UNIVERSE.md)"
+      - "Proof test passes: test_res_ov_p0_007_nf1_in_kill_chain"
+    patch_targets:
+      - "api/services/kill_chain/models.py — add MAPK_BYPASS to ResistanceClass enum"
+      - "api/services/kill_chain/vectors.py — add NF1->MAPK_BYPASS + delta vector"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_007_nf1_in_kill_chain"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_007_nf1_in_kill_chain"
+    owner: backend
+    remediation_type: wiring_fix (partial — NF1 wired; 5 KC_ONLY_GAP genes remain)
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-10"
+    partial_fix_note: >
+      NF1 wired into Kill Chain with MAPK_BYPASS class (TCGA-OV 469 patients, RR=2.10).
+      MAPK_BYPASS added to ResistanceClass enum. Remaining gaps: PALB2, PTEN, KEAP1,
+      CUL3, SLC31A1 are KC_ONLY_GAP (in Kill Chain but not in OV_HIGH_RISK_GENES Prophet
+      registry). MBD4 is HEURISTIC (source: Zeta_Protocol_Inference). Gene universe
+      document produced at docs/audits/OVARIAN_RESISTANCE_GENE_UNIVERSE.md.
+    next_pr: >
+      Add PALB2/PTEN/KEAP1/CUL3/SLC31A1 to OV_HIGH_RISK_GENES with LITERATURE_ONLY
+      validation tier. Add MBD4 with HEURISTIC tier and explicit Zeta_Protocol_Inference
+      source. Validate against TCGA-OV cohort data.
+
+  - issue_id: RES-OV-P0-008
+    title: "BRAF/KRAS/NRAS are hidden logit model inputs — no registry entry, no validation tier, no provenance"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py L806 — MAPK mutants hardcoded in logit model"
+    closure_criteria:
+      - "BRAF/KRAS/NRAS added to gene registry with LOGIT_MODEL_ONLY tier and explicit provenance"
+      - "Prophet provenance documents hidden logit genes when MAPK mutations are present"
+      - "Proof test confirms BRAF/KRAS/NRAS NOT in OV_HIGH_RISK_GENES (documents the gap)"
+    patch_targets:
+      - "api/services/resistance_prophet/constants.py — add BRAF/KRAS/NRAS to hidden_logit_genes registry"
+      - "api/services/resistance_prophet/signals/ovarian.py — add provenance note when MAPK mutations detected"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_harness_a_evidence_base_gene_universe (prints HIDDEN LOGIT GENES)"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_a_evidence_base_gene_universe"
+    owner: backend
+    remediation_type: registry_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-10"
+    gap_note: >
+      BRAF/KRAS/NRAS are hardcoded in the Prophet logit model (ovarian.py ~L806) as
+      'MAPK mutants' that influence resistance probability. They have NO registry entry
+      in OV_HIGH_RISK_GENES, no validation tier, and no provenance. Harness A confirms
+      they are NOT in OV_HIGH_RISK_GENES and prints 'HIDDEN LOGIT GENES: BRAF, KRAS,
+      NRAS — influence Prophet probability but have no registry entry'.
+    next_pr: >
+      Add BRAF/KRAS/NRAS to a HIDDEN_LOGIT_GENES registry in constants.py with
+      LOGIT_MODEL_ONLY tier. Add provenance note to Prophet output when MAPK mutations
+      are detected. Consider adding to canonical gene universe with LITERATURE_ONLY tier.

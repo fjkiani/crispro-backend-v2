@@ -80,6 +80,30 @@ DRUG_PATHWAY_TARGETS = {
     "anti_cd38": ["CD38"],
     "daratumumab": ["CD38"],
     "isatuximab": ["CD38"],
+    # Taxane (spindle disruption -> DNA damage -> DDR relevant for escape detection)
+    "taxane": ["DDR"],
+}
+
+# Drug name -> normalized class (for detect_escape normalization)
+# RES-OV-P0-003: olaparib and other drug names must normalize to DRUG_PATHWAY_TARGETS keys
+DRUG_NAME_TO_CLASS = {
+    # PARPi
+    "olaparib": "parp_inhibitor",
+    "niraparib": "parp_inhibitor",
+    "rucaparib": "parp_inhibitor",
+    "talazoparib": "parp_inhibitor",
+    "veliparib": "parp_inhibitor",
+    "fluzoparib": "parp_inhibitor",
+    # Platinum
+    "carboplatin": "platinum",
+    "cisplatin": "platinum",
+    "oxaliplatin": "platinum",
+    # VEGF
+    "bevacizumab": "vegf_inhibitor",
+    # Taxane
+    "paclitaxel": "taxane",
+    "docetaxel": "taxane",
+    "nab_paclitaxel": "taxane",
 }
 
 # ============================================================================
