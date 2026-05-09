@@ -82,6 +82,7 @@ def get_repurposing_arsenal():
         gap = d["feasibility"].get("gap_ratio") or 99999
         return (quarantined, gap)
     arsenal.sort(key=sort_key)
+    # TF2-SLOP-010: explicit deprecation markers so consumers can migrate
     return {
         "total": len(arsenal),
         "drugs": arsenal,
@@ -93,6 +94,14 @@ def get_repurposing_arsenal():
                 "conditional": "5–50×",
                 "fail": "> 50×",
             },
+            # Deprecation markers — surface_kind + use_instead for migration
+            "deprecated": True,
+            "surface_kind": "legacy_repurposing_arsenal_v1",
+            "use_instead": "/api/ayesha/therapy-fit/bundle",
+            "deprecation_note": (
+                "This endpoint is a legacy surface. Use POST /api/ayesha/therapy-fit/bundle "
+                "for canonical therapy fit results with full honesty labels and policy overlays."
+            ),
         },
     }
 
