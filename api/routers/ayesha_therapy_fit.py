@@ -30,6 +30,28 @@ _io_pathway_safety = None
 _spe_score_patient = None
 _SPEContext = None
 
+def _attach_kill_chain_fields(
+    resistance_gate: Dict[str, Any],
+    *,
+    kc_state: str,
+    kc_score: float,
+    kc_is_default: bool,
+    ca125_points: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """
+    Attach Kill Chain fields in a frontend-safe way.
+
+    Semantics note: kill_chain_score is a *safety score* where 1.0 == safest.
+    The semantics marker is required for FE to avoid polarity inversions.
+    """
+    resistance_gate["resistance_risk_policy_ran"] = True
+    resistance_gate["resistance_risk_conclusion_is_default"] = kc_is_default
+    resistance_gate["kill_chain_state"] = kc_state
+    resistance_gate["kill_chain_score"] = round(float(kc_score), 4)
+    resistance_gate["kill_chain_score_semantics"] = "safety_score_1_is_safe"
+    resistance_gate["ca125_history"] = ca125_points
+    return resistance_gate
+
 def _lazy_load_services():
     """Lazy-load heavy service imports at first request, not at module import time."""
     global _TargetedTherapyService, _TargetedBriefV1, _CandidateQuery
@@ -407,13 +429,13 @@ async def ayesha_analysis_bundle(
                         )
                         # Merge kill chain fields into resistance_gate
                         # (frontend KillChainStatusWidget reads these keys)
-                        resistance_gate["resistance_risk_policy_ran"]          = True
-                        resistance_gate["resistance_risk_conclusion_is_default"] = _kc_is_default
-                        resistance_gate["kill_chain_state"]                    = _kc_state
-                        resistance_gate["kill_chain_score"]                    = round(_kc_score, 4)
-                        resistance_gate["ca125_history"]                       = [
-                            {"value": pt["value"], "date": pt["date"]} for pt in _normalised
-                        ]
+                        _attach_kill_chain_fields(
+                            resistance_gate,
+                            kc_state=_kc_state,
+                            kc_score=_kc_score,
+                            kc_is_default=_kc_is_default,
+                            ca125_points=[{"value": pt["value"], "date": pt["date"]} for pt in _normalised],
+                        )
                 else:
                     # Series normalised to empty — mark as awaiting
                     resistance_gate.setdefault("resistance_risk_policy_ran", False)

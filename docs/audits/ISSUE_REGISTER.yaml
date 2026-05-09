@@ -194,3 +194,62 @@ issues:
     validation_method: "python -m pytest -q tests/audit/test_sl_therapy_bridge_v3.py -s"
     status: IN_PROGRESS
 
+  - issue_id: RNASEQ-P0-001
+    title: "RNA-seq expression contract is not production-usable across SPE/IO/Prophet (units + wiring mismatch)"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::BundleRequest.expression_data + api/services/{spe_engine,io_engine,resistance_prophet} consumers"
+    closure_criteria:
+      - "Bundle/analyze responses include explicit expression contract markers (units + transform + intended_consumers)"
+      - "SPE + IO do not silently consume log2FC as TPM; mismatch results in explicit LOCKED/NOT_EVALUATED markers in response"
+      - "Closure test passes (no xfail): test_closure_rnaseq_p0_001_expression_contract_markers_present_and_mismatch_is_explicit"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::BundleRequest (add expression_units/transform metadata; preserve backward compat)"
+      - "api/services/ayesha_fit/builder.py::build_profile_for_level (wire expression_data into canonical profile/tumor_context keys with units)"
+      - "api/services/io_engine/profile_card.py (require compatible units; surface explicit skip markers)"
+      - "api/services/spe_engine/scorer.py (require compatible units; surface explicit gate_status)"
+      - "api/services/resistance_prophet/signals/ovarian.py::detect_transcriptomic_risk (require explicit expression modality/units)"
+    validation_tests:
+      - "tests/audit/test_ovarian_resistance_stack_contracts.py::test_closure_rnaseq_p0_001_expression_contract_markers_present_and_mismatch_is_explicit"
+    owner: backend
+    remediation_type: contract_honesty + wiring_fix + refusal_on_mismatch
+    validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
+    status: OPEN
+
+  - issue_id: RES-OV-P0-001
+    title: "Resistance gate uses Prophet in heuristic mode with hardcoded drug_class and drops CA-125 series (signal plumbing slop)"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_resistance_gate + api/services/resistance_prophet_service.py::ClinicalHeuristicEngine"
+    closure_criteria:
+      - "Resistance gate passes through current_drug_class from request/profile; no hardcoded 'parp_inhibitor' in canonical surface"
+      - "Prophet receives CA-125 series (or timing_context/spine) when available; does not call detect_ca125_kinetics([]) unconditionally"
+      - "Closure test passes (no xfail): test_closure_res_ov_p0_001_prophet_receives_ca125_or_timing_context_when_provided"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::_compute_resistance_gate (derive drug_class + timing_context/spine inputs)"
+      - "api/services/resistance_prophet_service.py::ClinicalHeuristicEngine.run (plumb ca125_history into ovarian.detect_ca125_kinetics)"
+    validation_tests:
+      - "tests/audit/test_ovarian_resistance_stack_contracts.py::test_closure_res_ov_p0_001_prophet_receives_ca125_or_timing_context_when_provided"
+    owner: backend
+    remediation_type: wiring_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
+    status: OPEN
+
+  - issue_id: RES-OV-P0-002
+    title: "Kill chain risk score semantics are ambiguous (safety score vs risk score) for frontend consumers"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/kill_chain/policy.py::get_resistance_risk_score + api/routers/ayesha_therapy_fit.py kill_chain_score field"
+    closure_criteria:
+      - "Response explicitly labels semantics (e.g., kill_chain_score_semantics='safety_score_1_is_safe')"
+      - "Frontend can render without guessing polarity; no silent inversion in UI"
+      - "Closure test passes (no xfail): test_closure_res_ov_p0_002_kill_chain_score_has_semantics_marker"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::ayesha_analysis_bundle (add semantics marker next to kill_chain_score)"
+    validation_tests:
+      - "tests/audit/test_ovarian_resistance_stack_contracts.py::test_closure_res_ov_p0_002_kill_chain_score_has_semantics_marker"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
+    status: CLOSED_VERIFIED
+
