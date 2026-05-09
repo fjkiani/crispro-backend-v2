@@ -214,7 +214,9 @@ issues:
     owner: backend
     remediation_type: contract_honesty + wiring_fix + refusal_on_mismatch
     validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
-    status: OPEN
+    status: CLOSED_VERIFIED
+    closed_commit: 8a10ef7f
+    closed_date: "2026-05-09"
 
   - issue_id: RES-OV-P0-001
     title: "Resistance gate uses Prophet in heuristic mode with hardcoded drug_class and drops CA-125 series (signal plumbing slop)"
@@ -233,7 +235,9 @@ issues:
     owner: backend
     remediation_type: wiring_fix + response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
-    status: OPEN
+    status: CLOSED_VERIFIED
+    closed_commit: 8a10ef7f
+    closed_date: "2026-05-09"
 
   - issue_id: RES-OV-P0-002
     title: "Kill chain risk score semantics are ambiguous (safety score vs risk score) for frontend consumers"
