@@ -460,6 +460,21 @@ async def ayesha_analysis_bundle(
             raw_drugs = efficacy.get("drugs", [])
             drugs_with_fit = _apply_therapy_fit_adjustment(raw_drugs, resistance_gate)
 
+            # ── v3: SL → Therapy Bridge (additive only) ───────────────────────
+            sl_bridge_payload = None
+            if include_synthetic_lethality and isinstance(sl_payload, dict) and not sl_payload.get("error"):
+                try:
+                    from api.services.sl_therapy_bridge.bridge import SLTherapyBridge
+
+                    bridge = SLTherapyBridge()
+                    sl_bridge_payload = bridge.compute(
+                        sl_bundle=sl_payload,
+                        ranked_drugs=drugs_with_fit,
+                        profile=profile,
+                    )
+                except Exception as e:
+                    sl_bridge_payload = {"error": str(e), "bridge_version": "v3.0"}
+
             mutations_used = efficacy.get("mutations_used") or []
             tumor_context_used = efficacy.get("tumor_context_used") or {}
             
@@ -474,6 +489,7 @@ async def ayesha_analysis_bundle(
                 },
                 "resistance_gate": resistance_gate,
                 "synthetic_lethality": sl_payload,
+                "sl_therapy_bridge": sl_bridge_payload,
                 "completeness": efficacy.get("completeness"),
                 "rss": {
                     "rss": _rss_result.rss if _rss_result else None,
