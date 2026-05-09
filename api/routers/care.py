@@ -164,16 +164,31 @@ async def create_resistance_playbook(request: ResistancePlaybookRequest):
             patient_id=None
         )
 
-        # Return a compatible response shape (risks/combos not available in this service-backed implementation)
+        # RES-PLAYBOOK-P0-001: Map PlaybookResult fields to response (was hardcoded empty lists)
+        next_line_switches = [
+            NextLineSwitchResponse(
+                drug=alt.drug,
+                drug_class=alt.drug_class,
+                indication=alt.rationale,
+                evidence_tier=alt.evidence_level.value if hasattr(alt.evidence_level, 'value') else str(alt.evidence_level),
+                trials=[],
+                rank_score=float(10 - alt.priority) / 10.0,
+                rationale=alt.rationale,
+            )
+            for alt in sorted(result.alternatives, key=lambda a: a.priority)
+        ]
+        trial_keywords = result.escalation_triggers or []
+
         return ResistancePlaybookResponse(
             risks=[],
             combo_strategies=[],
-            next_line_switches=[],
-            trial_keywords=[],
+            next_line_switches=next_line_switches,
+            trial_keywords=trial_keywords,
             provenance={
                 **(result.provenance or {}),
-                'status': 'service_backed_legacy',
-                'detected_genes': detected_genes
+                'status': 'service_backed_legacy_upgraded',
+                'detected_genes': detected_genes,
+                'note': 'Actionable fields now populated from PlaybookResult.alternatives',
             }
         )
 

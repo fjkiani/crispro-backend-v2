@@ -126,6 +126,13 @@ RESISTANCE_VECTOR_DELTAS: Dict[ResistanceClass, Dict[str, float]] = {
         "ddr": 0.4, "mapk": 0.2, "pi3k": 0.3,
         "vegf": 0.1, "her2": 0.0, "io": 0.4, "efflux": 0.1,
     },
+    ResistanceClass.MAPK_BYPASS: {
+        # NF1 loss → MAPK pathway activation → platinum resistance
+        # Evidence: TCGA-OV 469 patients, RR=2.10 (TCGA_OV_469)
+        # NF1 is a RAS-GAP; loss → constitutive RAS/MAPK signaling → bypass of DDR
+        "ddr": 0.2, "mapk": 0.7, "pi3k": 0.3,
+        "vegf": 0.1, "her2": 0.0, "io": 0.2, "efflux": 0.0,
+    },
 }
 
 # ── Gene → Resistance Class Heuristic ──────────────────────────────────────────
@@ -171,4 +178,8 @@ GENE_TO_RESISTANCE_CLASS: Dict[str, ResistanceClass] = {
     "TAP1":     ResistanceClass.ANTIGEN_PRESENTATION_LOSS,
     # ── SLFN11 Silencing → dual resistance ──
     "SLFN11":   ResistanceClass.SLFN11_SILENCING,
+    # ── MAPK Bypass (NF1 loss → RAS/MAPK constitutive activation) ──
+    # Evidence: TCGA-OV 469 patients, RR=2.10 (TCGA_OV_469)
+    # NF1 is a RAS-GAP; loss → constitutive RAS/MAPK signaling → platinum resistance
+    "NF1":      ResistanceClass.MAPK_BYPASS,
 }

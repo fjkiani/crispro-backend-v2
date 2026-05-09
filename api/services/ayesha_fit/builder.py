@@ -9,6 +9,32 @@ from .constants import AYESHA_BASE_PROFILE
 from .scenarios import L2_SCENARIOS, L3_SCENARIOS, BASELINE_EXPR
 from .utils import normalize_scenario_payload
 
+def _add_profile_aliases(profile: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    TF2-SLOP-002: Add canonical shape aliases expected by SPE/IO consumers.
+
+    Adds:
+      - profile['germline'] = {'mutations': germline_mutations}
+        (alias of top-level germline_mutations list; SPE reads germline.mutations)
+      - profile['expression_data'] = tumor_context['expression'] or None
+        (canonical key for expression dict; SPE/IO read profile['expression_data'])
+
+    These are additive aliases — they do not remove or rename existing keys.
+    """
+    # Germline alias
+    if "germline" not in profile:
+        profile["germline"] = {
+            "mutations": list(profile.get("germline_mutations") or [])
+        }
+
+    # Expression data alias (canonical key for SPE/IO consumers)
+    if "expression_data" not in profile:
+        tc = profile.get("tumor_context") or {}
+        profile["expression_data"] = tc.get("expression")  # None if absent
+
+    return profile
+
+
 def build_profile_for_level(
     level: str,
     scenario_id: Optional[str] = None,
@@ -22,7 +48,7 @@ def build_profile_for_level(
         raise ValueError(f"Invalid level: {level}")
 
     if lvl == "l1":
-        return copy.deepcopy(AYESHA_BASE_PROFILE)
+        return _add_profile_aliases(copy.deepcopy(AYESHA_BASE_PROFILE))
 
     from .validation import validate_scenario # circular import avoidance if inside func? 
     # Actually, builder depends on validation, validation depends on builder.
@@ -81,7 +107,7 @@ def build_profile_for_level(
         # Tripwire check done in service usually
         pass 
 
-        return profile
+        return _add_profile_aliases(profile)
 
     # lvl == "l3"
     l3_l2_key = scenario_id or "L2A_HRDhi_TMBhi"
@@ -110,7 +136,7 @@ def build_profile_for_level(
         profile["tumor_context"]["completeness_score"] = l2["completeness_score"]
     # Removed hardcoded completeness logic (0.92) - relying on downstream calc
 
-    return profile
+    return _add_profile_aliases(profile)
 
 
 def calculate_completeness_level(profile: Dict[str, Any]) -> Dict[str, Any]:

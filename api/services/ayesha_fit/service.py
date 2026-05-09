@@ -290,16 +290,45 @@ async def run_therapy_fit_analysis(
             pathway_scores = {}
 
         completeness = calculate_completeness_level(profile)
+
+        # TF2-SLOP-001: Canonical honesty labels — surface engine/evidence status
+        # so UI/consumers never have to guess whether this is a heuristic run.
+        _seq_prov = (response.provenance or {}).get("sequence_scoring") or {}
+        _engine_used = _seq_prov.get("engine_used", "none")
+        _heuristic_used = bool(_seq_prov.get("heuristic_used", False))
+        _allow_heuristic = bool(_seq_prov.get("allow_heuristic_sequence", False))
+        _drugs = response.drugs or []
+        _evidence_tiers = [str(d.get("evidence_tier") or "unknown").lower() for d in _drugs if isinstance(d, dict)]
+        _has_strong_evidence = any(t in ("1a", "1b", "2a", "2b") for t in _evidence_tiers)
+        _honesty = {
+            "sequence_engine": _engine_used,
+            "heuristic_sequence_used": _heuristic_used,
+            "evidence_status": (
+                "strong" if _has_strong_evidence
+                else "heuristic_only" if _heuristic_used
+                else "low_signal" if _engine_used == "none"
+                else "model_scored"
+            ),
+            "allow_heuristic_was_set": _allow_heuristic,
+            "drug_count": len(_drugs),
+            "ruo_disclaimer": (
+                "Heuristic scoring active — results are indicative only, not model-validated."
+                if _heuristic_used
+                else "Sequence engine scored — results are model-derived, RUO."
+            ),
+        }
+
         return {
             "level": level,
             "is_preview": is_preview,
             "completeness": completeness,
             "mutations_used": mutations,
             "tumor_context_used": tumor_context,
-            "drugs": response.drugs or [],
+            "drugs": _drugs,
             "pathway_scores": pathway_scores,
             "provenance": response.provenance or {},
-            "analysis_date": datetime.now().isoformat()
+            "analysis_date": datetime.now().isoformat(),
+            "honesty": _honesty,
         }
     except Exception as e:
         logger.error(f"Error running Therapy Fit for {level}: {e}", exc_info=True)

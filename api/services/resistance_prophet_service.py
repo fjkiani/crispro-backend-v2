@@ -7,12 +7,13 @@ Refactored Jan 2026: Splits Production Heuristic (Proxy) from Research (True SAE
 from typing import Dict, List, Any, Optional, Union
 import logging
 import asyncio
+from datetime import datetime
 
 from api.services.resistance_prophet.engine import calculate_resistance_prediction
 from api.services.resistance_prophet.shim import serialize_to_legacy
 from api.services.resistance_prophet.schemas import ResistancePrediction
 from api.services.resistance_prophet.schemas import ResistancePrediction
-from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed
+from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed, TimingContextSource
 from api.services.resistance_prophet.signals import ovarian
 from api.services.resistance_prophet.spine import ResistanceDataSpine
 from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
@@ -35,7 +36,8 @@ class ClinicalHeuristicEngine:
         current_drug_class: str,
         mutations: Optional[List[Dict[str, Any]]] = None,
         is_post_treatment: bool = False,
-        timing_context: Optional[PatientRegimenFeatureTable] = None
+        timing_context: Optional[PatientRegimenFeatureTable] = None,
+        ca125_series: Optional[List[Dict[str, Any]]] = None,  # RES-OV-P0-001: raw series for kinetics
     ) -> ResistancePrediction:
         
         signals = []
@@ -46,7 +48,7 @@ class ClinicalHeuristicEngine:
                 ovarian.detect_restoration(current_sae_features, baseline_sae_features),
                 ovarian.detect_escape(current_sae_features, baseline_sae_features, current_drug_class),
                 ovarian.detect_genomic_resistance(mutations or [], current_drug_class),
-                ovarian.detect_ca125_kinetics([], timing_context=timing_context), 
+                ovarian.detect_ca125_kinetics(ca125_series or [], timing_context=timing_context), 
                 ovarian.detect_kelim_genotype_convergence(mutations or [], timing_context=timing_context),
                 ovarian.detect_diamond_features(current_sae_features or {}),
                 ovarian.detect_transcriptomic_risk(current_sae_features or {}),
@@ -81,6 +83,12 @@ class ClinicalHeuristicEngine:
         prediction.provenance["sae_mode"] = "heuristic"
         prediction.provenance["engine"] = "ClinicalHeuristicEngine"
         prediction.provenance["certified_by"] = "Zo_Audit_2026_01_29"
+        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label (both return paths)
+        prediction.provenance["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+        prediction.provenance["ctdna_note"] = (
+            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
+            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
+        )
         
         return prediction
 
@@ -116,6 +124,48 @@ class ResistanceProphetService:
             # Handle already valid
             if "regimens" in raw_context:
                 return PatientRegimenFeatureTable(**raw_context)
+
+            # Handle Bundle Format: { "ca125_series": [...], "source": "bundle_ca125_history" }
+            # This format is produced by _compute_resistance_gate when ca125_history is passed
+            # from the bundle endpoint. Build a synthetic PatientRegimenFeatureTable so that
+            # detect_ca125_kinetics, detect_kelim_genotype_convergence, and detect_engine_pfi
+            # all receive a valid timing_context (has_ca125_data=True, no KELIM computed yet).
+            ca125_series = raw_context.get("ca125_series")
+            if ca125_series is not None:
+                _n = len(ca125_series)
+                _dq = TimingDataQuality(
+                    has_regimen_history=False,
+                    has_ca125_data=_n > 0,
+                    warnings=["raw_ca125_series_no_kelim_computed"] if _n > 0 else ["empty_ca125_series"],
+                )
+                _chemo = ChemosensitivityFeatures(
+                    kelim_ca125=None,
+                    ca125_measurements_used=_n,
+                )
+                _tf = TimingFeatures()
+                _reg = RegimenFeatureRow(
+                    regimen_id="bundle_ca125_synthetic",
+                    regimen_class="bundle_raw_series",
+                    timing_features=_tf,
+                    chemosensitivity_features=_chemo,
+                    data_quality=_dq,
+                )
+                _prov = TimingContextProvenance(
+                    computed_at=datetime.now(),
+                    engine="bundle_ca125_adapter",
+                    ruo_disclaimer="Synthetic table from raw CA-125 series; no KELIM computed",
+                    inputs_used=TimingContextInputsUsed(
+                        source=TimingContextSource.RAW_MEASUREMENTS,
+                        ca125_measurements_schema_hint="[{value: float, date: str}]",
+                    ),
+                )
+                return PatientRegimenFeatureTable(
+                    schema_version="patient_regimen_feature_table.v1",
+                    patient_id=raw_context.get("patient_id", "unknown"),
+                    disease_type="ovarian_cancer",
+                    regimens=[_reg],
+                    provenance=_prov,
+                )
 
             # Handle Endpoint Format: { "timing_features_table": [...], "provenance": ... }
             rows = raw_context.get("timing_features_table")
@@ -224,8 +274,20 @@ class ResistanceProphetService:
 
         # Validate Timing Context Contract (with Adaptation)
         validated_timing_context = None
+        # RES-OV-P0-001: extract raw ca125_series BEFORE adaptation so it can be
+        # passed directly to detect_ca125_kinetics (first positional arg).
+        # _adapt_timing_context builds a synthetic PatientRegimenFeatureTable from
+        # the series, but detect_ca125_kinetics also needs the raw measurements list.
+        _raw_ca125_series: list = []
         if timing_context:
             try:
+                # Extract raw series before adaptation (bundle_ca125_history format)
+                if isinstance(timing_context, dict) and "ca125_series" in timing_context:
+                    _raw_ca125_series = timing_context.get("ca125_series") or []
+                    logger.info(
+                        f"Prophet: extracted {len(_raw_ca125_series)} raw CA-125 points "
+                        f"from timing_context for detect_ca125_kinetics"
+                    )
                 # Try direct match
                 # validated_timing_context = PatientRegimenFeatureTable(**timing_context)
                 # Fallback to Adapter
@@ -240,7 +302,8 @@ class ResistanceProphetService:
             patient_id, disease_type, current_sae_features, 
             baseline_sae_features, treatment_history, current_drug_class, 
             mutations, is_post_treatment,
-            timing_context=validated_timing_context
+            timing_context=validated_timing_context,
+            ca125_series=_raw_ca125_series,
         )
         
         # TRUTH CONTRACT: Add Provenance
@@ -265,6 +328,14 @@ class ResistanceProphetService:
         data["provenance"]["sae_mode"] = "heuristic"
         data["provenance"]["engine"] = "ClinicalHeuristicEngine"
         data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
+        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label
+        # ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are NOT
+        # wired into Prophet resistance probability. This is a known gap.
+        data["provenance"]["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+        data["provenance"]["ctdna_note"] = (
+            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
+            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
+        )
         
         return data
 
