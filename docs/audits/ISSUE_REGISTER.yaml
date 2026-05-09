@@ -236,8 +236,17 @@ issues:
     remediation_type: wiring_fix + response_honesty_label
     validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
     status: CLOSED_VERIFIED
-    closed_commit: 8a10ef7f
+    closed_commit: d45aeec2
     closed_date: "2026-05-09"
+    closure_note: >
+      Initial closure (8a10ef7f) fixed drug_class derivation and built timing_context
+      dict from ca125_history. Post-closure audit found adapter gap: _adapt_timing_context
+      silently returned None for the bundle ca125_series format, so detect_ca125_kinetics
+      still received []. Fixed in d45aeec2: (A) _adapt_timing_context handles ca125_series
+      format; (B) raw series extracted before adaptation in predict_resistance; (C)
+      ClinicalHeuristicEngine.run passes series to detect_ca125_kinetics. Closure test
+      upgraded from source-inspection to 8-check runtime verification including mocked
+      EVALUATED branch asserting ca125_context_passed=True.
 
   - issue_id: RES-OV-P0-002
     title: "Kill chain risk score semantics are ambiguous (safety score vs risk score) for frontend consumers"
