@@ -1,0 +1,19 @@
+"""
+Browser CORS allow_origins for apps that use explicit literals (not env-only).
+
+``api.config.ALLOWED_ORIGINS`` is still used elsewhere (e.g. env-driven defaults).
+For ``api.main:app`` and related entrypoints, production frontends must stay listed
+here so Render dashboard env drift cannot silently drop them.
+
+When adding a new Render frontend URL or local dev origin, update ``CORS_ALLOW_ORIGINS`` only.
+"""
+
+from typing import Final, Tuple
+
+CORS_ALLOW_ORIGINS: Final[Tuple[str, ...]] = (
+    "https://crispro-front-end.onrender.com",
+    "https://crispro-front-end-22.onrender.com",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+)
