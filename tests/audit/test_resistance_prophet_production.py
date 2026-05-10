@@ -809,3 +809,108 @@ def test_res_ov_p0_009_kelim_convergence_reads_k():
         f"RES-OV-P0-009: provenance kelim_k must equal 0.0136 (from .k). "
         f"Got: {prov['kelim_k']}"
     )
+
+
+def test_res_ov_p0_009_kelim_e2e_chain():
+    """
+    RES-OV-P0-009 E2E CHAIN — no mocks at the timing layer.
+
+    Proves the full pipeline:
+      SpineCA125Entry list
+        → TimingChemosensitivityEngine.process()
+        → compute_kelim_from_measurements() [real numpy.polyfit log-linear regression]
+        → KelimCa125(k=<non-None>, kelim=None)   [PATCH 5 field semantics]
+        → detect_kelim_genotype_convergence()     [PATCH 8 field wiring]
+        → detected=True, provenance.kelim_k == KelimCa125.k
+
+    What this test does NOT claim:
+    - Does not assert probability value (logit coefficients are simulation-derived
+      priors anchored to Colomban 2023 — calibration_status=PENDING_REAL_DATA).
+    - Does not assert K >= 1.0 threshold validity (You et al. 2013, not re-validated
+      on this cohort).
+
+    Input fixture: 4-measurement carboplatin series (day 0/21/72/93,
+    values 450/280/180/110 U/mL). BRCA1 mutant.
+    Expected K: ~0.01365 (unfavorable — slow decline, halftime ~51 days).
+    """
+    import asyncio
+    from datetime import date, datetime
+    from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
+    from api.services.resistance_prophet.spine import (
+        ResistanceDataSpine, SpineRegimenEntry, SpineCA125Entry, SpineProvenance
+    )
+    from api.services.resistance_prophet.signals.ovarian import detect_kelim_genotype_convergence
+
+    # --- 1. Build real Spine with real CA-125 entries (no mocks) ---
+    prov = SpineProvenance(source="e2e_test", recorded_at=datetime(2023, 9, 1))
+    spine = ResistanceDataSpine(
+        patient_id="TEST-E2E-KELIM-009",
+        regimen_history=[
+            SpineRegimenEntry(
+                drug_names=["carboplatin"],
+                start_date=date(2023, 1, 1),
+                end_date=date(2023, 6, 1),
+                provenance=prov,
+            )
+        ],
+        ca125_series=[
+            SpineCA125Entry(value=450.0, date=date(2023, 1, 1),  provenance=prov),
+            SpineCA125Entry(value=280.0, date=date(2023, 1, 22), provenance=prov),
+            SpineCA125Entry(value=180.0, date=date(2023, 3, 14), provenance=prov),
+            SpineCA125Entry(value=110.0, date=date(2023, 4, 4),  provenance=prov),
+        ],
+        last_updated=datetime(2023, 9, 1),
+    )
+
+    # --- 2. Run timing engine (real compute_kelim_from_measurements, no mock) ---
+    engine = TimingChemosensitivityEngine()
+    timing_ctx = engine.process(spine)
+
+    reg = timing_ctx.regimens[0]
+    kelim = reg.chemosensitivity_features.kelim_ca125
+
+    # PATCH 5 assertions: field semantics correct
+    assert kelim is not None, (
+        "E2E: timing engine must produce a KelimCa125 object for this CA-125 series"
+    )
+    assert kelim.k is not None, (
+        f"E2E: KelimCa125.k must be non-None after compute_kelim_from_measurements. "
+        f"Got: {kelim.k}. Check timing_engine._compute_kelim() import path."
+    )
+    assert kelim.kelim is None, (
+        f"E2E: KelimCa125.kelim must be None (PATCH 5 semantic fix). Got: {kelim.kelim}"
+    )
+    assert kelim.k > 0, (
+        f"E2E: K must be positive (declining CA-125 = favorable direction). Got: {kelim.k}"
+    )
+    assert kelim.modeling_approach == "local_log_linear_shim", (
+        f"E2E: modeling_approach must be 'local_log_linear_shim' (PATCH 5 honest label). "
+        f"Got: {kelim.modeling_approach}"
+    )
+
+    # --- 3. Run convergence signal (real timing_ctx, no mock) ---
+    mutations = [{"gene": "BRCA1", "variant": "pathogenic"}]
+    result = asyncio.run(detect_kelim_genotype_convergence(mutations, timing_ctx))
+
+    # PATCH 8 assertions: field wiring correct end-to-end
+    assert result.detected is True, (
+        f"E2E: detect_kelim_genotype_convergence must fire when KelimCa125.k={kelim.k}. "
+        f"Got detected={result.detected}. "
+        f"If False: PATCH 8 field wiring (.k) is not reaching the convergence function."
+    )
+
+    prov_out = result.provenance or {}
+
+    assert "kelim_k" in prov_out, (
+        f"E2E: provenance must contain 'kelim_k'. Got keys: {list(prov_out.keys())}"
+    )
+    assert abs(prov_out["kelim_k"] - kelim.k) < 1e-9, (
+        f"E2E: provenance.kelim_k must equal KelimCa125.k end-to-end. "
+        f"Got provenance.kelim_k={prov_out['kelim_k']}, KelimCa125.k={kelim.k}"
+    )
+
+    # Honest calibration label must be present in provenance
+    assert prov_out.get("calibration_status") == "PENDING_REAL_DATA", (
+        f"E2E: provenance.calibration_status must be 'PENDING_REAL_DATA'. "
+        f"Got: {prov_out.get('calibration_status')}"
+    )
