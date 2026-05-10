@@ -16,6 +16,44 @@ AK + ovarian hardening audit (master execution sheet)
 
 ---
 
+## Closure status (2026-05-10)
+
+**Backend verdict:** The five P0 Therapy Fit v2 SLOP closure tests are **production-closed** on `fix/res-ov-p0-009-to-main`.
+
+**Strict proof command:**
+
+```bash
+cd oncology-coPilot/oncology-backend-minimal
+PYTHONPATH=. python3 -m pytest -q \
+  tests/audit/test_ayesha_bundle_overread_trace.py \
+  tests/audit/test_therapy_fit_v2_high_risk_behaviors.py \
+  tests/audit/test_therapy_fit_v2_slop_proofs.py
+```
+
+**Observed result:** `27 passed`, `0 xfail`, `0 failed`.
+
+**Full audit proof command:**
+
+```bash
+cd oncology-coPilot/oncology-backend-minimal
+PYTHONPATH=. python3 -m pytest -q tests/audit/
+```
+
+**Observed result:** `54 passed`, `0 xfail`, `0 failed`.
+
+**Closed SLOP IDs:**
+- `TF2-SLOP-001`: canonical efficacy exposes response-level honesty labels.
+- `TF2-SLOP-002`: L1 profile exposes SPE-consumed shape keys.
+- `TF2-SLOP-003`: IO `p_resp` emits explicit source and semantics labels.
+- `TF2-SLOP-008`: trials unavailable fallback no longer claims SQL provenance.
+- `TF2-SLOP-010`: legacy repurposing arsenal emits structured deprecation markers.
+
+**Receipt artifact:** `docs/audits/therapy_fit_v2_slop_proofs.md`
+
+**Frontend dependency:** Backend is production-closed for these five issues, but AK product readiness still requires frontend remediation. The UI must consume the canonical bundle fields and visibly render `honesty`, IO `p_resp_source` / `p_resp_semantics`, SPE gate status, and legacy deprecation markers. See `docs/audits/frontend_ak_audit.md`.
+
+---
+
 ## Receipt-backed artifacts already produced (do not re-derive)
 
 - `docs/audits/therapy_fit_v2_ground_truth.md` (what exists + contracts + math + verdict)
@@ -24,6 +62,7 @@ AK + ovarian hardening audit (master execution sheet)
 - `docs/audits/therapy_fit_v2_heuristics_table.csv` (heuristics inventory table)
 - `docs/audits/therapy_fit_v2_stress_test_matrix.md` (gauntlet design)
 - `docs/audits/therapy_fit_v2_slop_register.md` (stub/default/fallback register)
+- `docs/audits/therapy_fit_v2_slop_proofs.md` (production-closed executable SLOP receipts)
 
 ---
 
@@ -70,7 +109,7 @@ AK + ovarian hardening audit (master execution sheet)
 
 ---
 
-## Executable-proof track (post-audit hardening tests; no production code edits)
+## Executable-proof track (post-audit hardening tests; production closures verified)
 
 Take the Therapy Fit v2 slop register and turn the **top 10** into executable proofs (tests/harnesses).
 
@@ -97,6 +136,8 @@ For each slop point:
 **Deliverables:**
 - `docs/audits/therapy_fit_v2_slop_proofs.md`
 - `tests/audit/test_therapy_fit_v2_slop_proofs.py`
+
+**Closure note:** The original expected-failing closure tests for `TF2-SLOP-001`, `TF2-SLOP-002`, `TF2-SLOP-003`, `TF2-SLOP-008`, and `TF2-SLOP-010` now pass strictly. No xfail markers remain on the five closure tests.
 
 ---
 
