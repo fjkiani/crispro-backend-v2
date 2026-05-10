@@ -739,3 +739,73 @@ def test_res_ov_p0_007_nf1_in_kill_chain():
     assert ResistanceClass.MAPK_BYPASS in RESISTANCE_VECTOR_DELTAS, (
         "After PATCH 7: MAPK_BYPASS must have a resistance vector delta"
     )
+
+
+# ============================================================================
+# RES-OV-P0-009: KELIM convergence reads wrong field after PATCH 5
+# ============================================================================
+
+def test_res_ov_p0_009_kelim_convergence_reads_k():
+    """
+    RES-OV-P0-009 CLOSED_VERIFIED: detect_kelim_genotype_convergence() must read
+    kelim_obj.k (raw decay constant) not kelim_obj.kelim (always None after PATCH 5).
+
+    Root cause: After PATCH 5 (RES-OV-P0-005), the timing engine stores the raw
+    decay constant in KelimCa125.k and sets KelimCa125.kelim = None (normalized
+    KELIM score not computed by local shim). The convergence function was still
+    reading kelim_obj.kelim, so kelim_k was always None and the signal always
+    returned detected=False.
+
+    PROVES: When KelimCa125.k is non-None and KelimCa125.kelim is None,
+    detect_kelim_genotype_convergence() must fire (detected=True) and
+    kelim_k in the provenance must equal the value from .k.
+
+    This test FAILS before PATCH 8 (reads .kelim → None → detected=False).
+    After PATCH 8 it must pass (reads .k → non-None → detected=True).
+    """
+    import asyncio
+    from unittest.mock import MagicMock
+    from api.services.resistance_prophet.signals.ovarian import detect_kelim_genotype_convergence
+    from api.services.resistance_prophet.contracts import (
+        KelimCa125, ChemosensitivityFeatures
+    )
+
+    # Build a minimal timing_context with kelim_ca125.k set and kelim_ca125.kelim = None
+    # This is exactly what the timing engine produces after PATCH 5.
+    kelim_obj = KelimCa125(
+        k=0.0136,       # raw decay constant (positive = declining CA-125)
+        kelim=None,     # normalized KELIM — NOT computed by local shim (PATCH 5)
+        category="Unfavorable",
+        modeling_approach="local_log_linear_shim",
+    )
+    chemo_features = ChemosensitivityFeatures(kelim_ca125=kelim_obj)
+
+    regimen = MagicMock()
+    regimen.chemosensitivity_features = chemo_features
+
+    timing_context = MagicMock()
+    timing_context.regimens = [regimen]
+
+    # BRCA1 mutation so the logit has a non-trivial genotype term
+    mutations = [{"gene": "BRCA1", "variant": "pathogenic"}]
+
+    result = asyncio.get_event_loop().run_until_complete(
+        detect_kelim_genotype_convergence(mutations, timing_context)
+    )
+
+    # PATCH 8 assertion: convergence must fire when .k is non-None
+    assert result.detected is True, (
+        f"RES-OV-P0-009: detect_kelim_genotype_convergence() must fire when "
+        f"kelim_obj.k={kelim_obj.k} is non-None. Got detected={result.detected}. "
+        f"Root cause: function still reads kelim_obj.kelim (None) instead of kelim_obj.k."
+    )
+
+    # Provenance must carry the correct K value
+    prov = result.provenance or {}
+    assert "kelim_k" in prov, (
+        f"RES-OV-P0-009: provenance must contain 'kelim_k'. Got keys: {list(prov.keys())}"
+    )
+    assert abs(prov["kelim_k"] - 0.0136) < 1e-6, (
+        f"RES-OV-P0-009: provenance kelim_k must equal 0.0136 (from .k). "
+        f"Got: {prov['kelim_k']}"
+    )
