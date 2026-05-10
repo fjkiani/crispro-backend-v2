@@ -568,19 +568,29 @@ issues:
       - "detect_kelim_genotype_convergence() reads kelim_obj.k (not kelim_obj.kelim)"
       - "Convergence fires (detected=True) when kelim_obj.k is non-None"
       - "Provenance carries correct kelim_k value from .k field"
-      - "Proof test passes: test_res_ov_p0_009_kelim_convergence_reads_k"
+      - "Unit proof test passes: test_res_ov_p0_009_kelim_convergence_reads_k"
+      - "E2E chain test passes: test_res_ov_p0_009_kelim_e2e_chain (no mocks at timing layer)"
     patch_targets:
       - "api/services/resistance_prophet/signals/ovarian.py L819-820 — change .kelim to .k"
     patch_applied: "PATCH 8 — 2026-05-10"
     validation_tests:
       - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_e2e_chain"
     proof_artifact:
-      test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
-      red_phase: "detected=False, rationale='Cannot compute convergence. Missing KELIM kinetics.' (kelim_obj.kelim=None)"
-      green_phase: "detected=True, provenance.kelim_k=0.0136 (from kelim_obj.k)"
+      unit_test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+      unit_red_phase: "detected=False, rationale='Cannot compute convergence. Missing KELIM kinetics.' (kelim_obj.kelim=None)"
+      unit_green_phase: "detected=True, provenance.kelim_k=0.0136 (from kelim_obj.k)"
+      e2e_test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_e2e_chain"
+      e2e_chain: "SpineCA125Entry → TimingChemosensitivityEngine → compute_kelim_from_measurements [real numpy.polyfit] → KelimCa125(k=0.01365, kelim=None) → detect_kelim_genotype_convergence → detected=True, provenance.kelim_k=0.01365"
+      e2e_no_mocks: "timing_context is a real PatientRegimenFeatureTable from TimingChemosensitivityEngine.process() — no MagicMock at timing layer"
+      calibration_note: >
+        Logit coefficients are simulation-derived priors anchored to Colomban 2023 (ARIEL2, n=476).
+        calibration_status=PENDING_REAL_DATA is present in provenance.
+        K threshold (>=1.0=favorable) from You et al. 2013, not re-validated on this cohort.
+        This proof verifies wiring and runtime chain, not clinical calibration.
     owner: backend
     remediation_type: field_name_fix
-    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_e2e_chain"
     status: CLOSED_VERIFIED
     opened_date: "2026-05-10"
     closed_date: "2026-05-10"
