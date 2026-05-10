@@ -477,6 +477,15 @@ issues:
     validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
     status: OPEN
     opened_date: "2026-05-10"
+    product_impact: >
+      PRODUCTION BLOCKER for full resistance stack readiness. Prophet resistance
+      probability is computed without ctDNA/MRD input even when ctDNA data is available
+      in the Kill Chain. A patient with rising ctDNA (early relapse signal) will receive
+      the same Prophet probability as one with undetectable MRD. This is a silent
+      scientific gap: the provenance now documents it explicitly (ctdna_status=
+      NOT_WIRED_INTO_PROPHET) but the probability itself is unaffected. Does not block
+      the KELIM cherry-pick to main. Blocks any claim of full multi-modal resistance
+      stack readiness.
     gap_note: >
       ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not
       wired into Prophet resistance probability. PATCH 6 adds explicit ctdna_status=
@@ -510,6 +519,15 @@ issues:
     validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
     status: OPEN
     opened_date: "2026-05-10"
+    product_impact: >
+      PRODUCTION BLOCKER for full resistance stack readiness. The canonical ovarian
+      resistance gene universe is fragmented: 5 genes (PALB2, PTEN, KEAP1, CUL3,
+      SLC31A1) are wired into the Kill Chain kill-chain scoring but have no entry in
+      the Prophet OV_HIGH_RISK_GENES registry. A patient with a PALB2 or PTEN mutation
+      will trigger Kill Chain resistance scoring but will NOT trigger Prophet signal
+      detection — the two layers are inconsistent. MBD4 is HEURISTIC with no published
+      validation. Does not block the KELIM cherry-pick to main. Blocks any claim of
+      full gene-universe consistency across Prophet and Kill Chain.
     partial_fix_note: >
       NF1 wired into Kill Chain with MAPK_BYPASS class (TCGA-OV 469 patients, RR=2.10).
       MAPK_BYPASS added to ResistanceClass enum. Remaining gaps: PALB2, PTEN, KEAP1,
@@ -542,6 +560,15 @@ issues:
     validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
     status: OPEN
     opened_date: "2026-05-10"
+    product_impact: >
+      PRODUCTION BLOCKER for full resistance stack readiness. BRAF, KRAS, and NRAS
+      silently influence Prophet resistance probability via the logit model's MAPK
+      interaction terms, but have no registry entry, no validation tier, and no
+      provenance in the output. A clinician reviewing Prophet output for a KRAS-mutant
+      patient cannot trace why the resistance probability is elevated — the gene is
+      invisible in the provenance. This is a scientific transparency gap with direct
+      clinical interpretation risk. Does not block the KELIM cherry-pick to main.
+      Blocks any claim of full provenance transparency for the resistance stack.
     gap_note: >
       BRAF/KRAS/NRAS are hardcoded in the Prophet logit model (ovarian.py ~L806) as
       'MAPK mutants' that influence resistance probability. They have NO registry entry
