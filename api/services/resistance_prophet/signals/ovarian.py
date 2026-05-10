@@ -816,8 +816,12 @@ async def detect_kelim_genotype_convergence(
     if timing_context and timing_context.regimens:
         last_regimen = timing_context.regimens[-1]
         kelim_obj = last_regimen.chemosensitivity_features.kelim_ca125
-        if kelim_obj and kelim_obj.kelim is not None:
-            kelim_k = float(kelim_obj.kelim)
+        # RES-OV-P0-009 PATCH 8: After PATCH 5 (RES-OV-P0-005), the timing engine
+        # stores the raw decay constant in KelimCa125.k and sets KelimCa125.kelim = None
+        # (normalized KELIM score not computed by local shim). Reading .kelim here
+        # always returned None, making kelim_k None and the convergence signal dead.
+        if kelim_obj and kelim_obj.k is not None:
+            kelim_k = float(kelim_obj.k)
             
     if kelim_k is None:
         return ResistanceSignalData(

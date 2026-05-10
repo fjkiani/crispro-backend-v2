@@ -552,3 +552,36 @@ issues:
       Add BRAF/KRAS/NRAS to a HIDDEN_LOGIT_GENES registry in constants.py with
       LOGIT_MODEL_ONLY tier. Add provenance note to Prophet output when MAPK mutations
       are detected. Consider adding to canonical gene universe with LITERATURE_ONLY tier.
+
+  - issue_id: RES-OV-P0-009
+    title: "KELIM convergence reads kelim_obj.kelim (always None after PATCH 5) instead of kelim_obj.k"
+    severity: P0
+    deception_risk: silent_data_loss
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py L819 — detect_kelim_genotype_convergence()"
+    root_cause: >
+      After PATCH 5 (RES-OV-P0-005), the timing engine stores the raw decay constant
+      in KelimCa125.k and sets KelimCa125.kelim = None (normalized KELIM score not
+      computed by local shim). The convergence function was still reading kelim_obj.kelim,
+      so kelim_k was always None and the signal always returned detected=False with
+      rationale 'Cannot compute convergence. Missing KELIM kinetics.' — silently dead.
+    closure_criteria:
+      - "detect_kelim_genotype_convergence() reads kelim_obj.k (not kelim_obj.kelim)"
+      - "Convergence fires (detected=True) when kelim_obj.k is non-None"
+      - "Provenance carries correct kelim_k value from .k field"
+      - "Proof test passes: test_res_ov_p0_009_kelim_convergence_reads_k"
+    patch_targets:
+      - "api/services/resistance_prophet/signals/ovarian.py L819-820 — change .kelim to .k"
+    patch_applied: "PATCH 8 — 2026-05-10"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+      red_phase: "detected=False, rationale='Cannot compute convergence. Missing KELIM kinetics.' (kelim_obj.kelim=None)"
+      green_phase: "detected=True, provenance.kelim_k=0.0136 (from kelim_obj.k)"
+    owner: backend
+    remediation_type: field_name_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+    status: CLOSED_VERIFIED
+    opened_date: "2026-05-10"
+    closed_date: "2026-05-10"
+    linked_issue: RES-OV-P0-005
