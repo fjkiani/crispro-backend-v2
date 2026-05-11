@@ -148,6 +148,10 @@ async def debug_cors():
     return {"allowed_origins": list(CORS_ALLOW_ORIGINS)}
 
 
+# Timing middleware — emits X-Run-Id and X-Process-Time-Ms on every response (A-Z Guide §N)
+from .middleware.timing import TimingMiddleware
+app.add_middleware(TimingMiddleware)
+
 # Security headers middleware
 from .middleware.security_headers import SecurityHeadersMiddleware
 app.add_middleware(SecurityHeadersMiddleware)

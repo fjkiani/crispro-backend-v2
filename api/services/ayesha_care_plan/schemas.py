@@ -160,6 +160,30 @@ class CompleteCareV2Request(BaseModel):
     
     max_trials: int = Field(default=10, description="Maximum number of trials to return")
 
+    # ── Lite first-paint mode flags ──────────────────────────────────────────
+    skip_auxiliary_parallel_requests: bool = Field(
+        default=False,
+        description=(
+            "Lite first-paint mode. When True, skips BEFORE execution: food validator, "
+            "supplement recommendations, resistance playbook, SAE Phase 2 (sae_features, "
+            "resistance_alert, Evo2 injection). "
+            "Core data still runs: WIWFM, trials, SOC, CA-125, IO selection, "
+            "mechanism map, next-test recommender, hint tiles. "
+            "Use for Ayesha landing page first render; load deferred data after first paint."
+        )
+    )
+    skip_resistance_prophet: bool = Field(
+        default=False,
+        description=(
+            "Lite first-paint mode. When True, skips the Resistance Prophet prediction "
+            "before it runs. include_resistance_prediction is already opt-in/False by default; "
+            "this flag is an explicit belt-and-suspenders suppressor for first-paint calls. "
+            "Has no effect when include_resistance_prediction=False (the default). "
+            "Does NOT affect Synthetic Lethality — SL is a separate service "
+            "on /api/agents/synthetic_lethality and is not called by complete_care_v2."
+        )
+    )
+
 
 class CompleteCareV2Response(BaseModel):
     """Response schema for complete care plan v2"""
@@ -183,6 +207,15 @@ class CompleteCareV2Response(BaseModel):
     
     # Resistance Prophet (Manager-approved, integrated Jan 14, 2025)
     resistance_prediction: Optional[Dict[str, Any]] = Field(None, description="Resistance Prophet early warning (predicts treatment failure 3-6 months early)")
+    
+    # CA-125 kinetics safety alerts (computed in orchestrator, surfaced here)
+    safety_alerts: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description=(
+            "CA-125 kinetics safety alerts (Signal 3, KELIM watch, Rustin fallback). "
+            "RUO — not for clinical use. For physician review only."
+        )
+    )
     
     summary: Dict[str, Any] = Field(..., description="Summary of care plan components")
     provenance: Dict[str, Any] = Field(..., description="Data sources and orchestration metadata")

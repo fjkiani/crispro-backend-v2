@@ -246,6 +246,29 @@ class AyeshaCarePlanOrchestrator:
                 results["resistance_playbook"] = await self.resistance_service.get_resistance_playbook(client, request)
         
         # ===================================================================
+        # LITE FIRST-PAINT GATE
+        # When skip_auxiliary_parallel_requests=True, set deferred sentinels
+        # BEFORE the expensive Phase 2 blocks run. This prevents any SAE Phase 2,
+        # food, supplement, resistance playbook, or Resistance Prophet work from
+        # executing on first-paint requests.
+        # Core data (WIWFM, trials, SOC, CA-125, IO selection, mechanism map,
+        # next-test recommender, hint tiles) is unaffected.
+        # ===================================================================
+        _lite_mode = getattr(request, "skip_auxiliary_parallel_requests", False)
+        if _lite_mode:
+            logger.info(
+                "[Lite mode] skip_auxiliary_parallel_requests=True — "
+                "deferring before execution: food, supplements, resistance_playbook, "
+                "sae_features, resistance_alert, resistance_prediction"
+            )
+            results["food_validation"] = None
+            results["supplement_recommendations"] = None
+            results["resistance_playbook"] = None
+            results["sae_features"] = {"status": "lite_mode_deferred"}
+            results["resistance_alert"] = {"status": "lite_mode_deferred"}
+            results["resistance_prediction"] = None
+
+        # ===================================================================
         # PHASE 1 SAE SERVICES (Manager-approved, Jan 13 2025)
         # ===================================================================
         
@@ -264,7 +287,7 @@ class AyeshaCarePlanOrchestrator:
         # PHASE 2 SAE SERVICES (Manager-approved, Jan 13 2025)
         # ===================================================================
         
-        if request.tumor_context:
+        if request.tumor_context and not _lite_mode:
             # 9. SAE Features
             # NOTE: We are outside the earlier `async with httpx.AsyncClient() as client:` block.
             # Create a fresh client here to avoid "Cannot send a request, as the client has been closed."
@@ -357,8 +380,10 @@ class AyeshaCarePlanOrchestrator:
                     treatment_on_parp=False
                 )
         else:
-            results["sae_features"] = {"status": "awaiting_ngs"}
-            results["resistance_alert"] = {"status": "awaiting_ngs"}
+            if not _lite_mode:
+                results["sae_features"] = {"status": "awaiting_ngs"}
+                results["resistance_alert"] = {"status": "awaiting_ngs"}
+            # If _lite_mode, sentinels already set above — do not overwrite
 
         # ===================================================================
         # CA-125 SAFETY ALERTS — Signal 3 (RUO, not for clinical use)
@@ -440,7 +465,8 @@ class AyeshaCarePlanOrchestrator:
         # Manager Q7: Opt-in via include_resistance_prediction=true
         # ===================================================================
         
-        if request.include_resistance_prediction:
+        _skip_prophet = _lite_mode or getattr(request, "skip_resistance_prophet", False)
+        if request.include_resistance_prediction and not _skip_prophet:
             # Extract baseline for germline-positive patients (e.g., MBD4+)
             baseline_sae = None
             if request.germline_status == "positive":
@@ -462,6 +488,12 @@ class AyeshaCarePlanOrchestrator:
                 current_drug_class="platinum_chemotherapy",
                 tumor_context=request.tumor_context
             )
+        elif _skip_prophet and request.include_resistance_prediction:
+            logger.info(
+                "[Lite mode] skip_resistance_prophet=True — "
+                "Resistance Prophet deferred before execution"
+            )
+            # results["resistance_prediction"] already None from gate above or default
         
         # ===================================================================
         # FINAL INTEGRATION: NEXT TEST & HINTS (Dependent on everything above)
@@ -508,6 +540,7 @@ class AyeshaCarePlanOrchestrator:
             sae_features=results["sae_features"],
             resistance_alert=results["resistance_alert"],
             resistance_prediction=results["resistance_prediction"],
+            safety_alerts=results.get("safety_alerts"),
             summary=summary,
             provenance=provenance
         )

@@ -620,7 +620,19 @@ async def ayesha_analysis_bundle(
         "tests_needed": determine_required_tests(build_profile_for_level("l1")),
         # Legacy/Top-Level Fields
         "patient_context": patient_context,
-        "synthetic_lethality": l1_data.get("synthetic_lethality")
+        "synthetic_lethality": l1_data.get("synthetic_lethality"),
+        # sl_status honesty field — based on the include_synthetic_lethality flag,
+        # not just whether the field is null. States:
+        #   computed   → SL was requested and returned data without error
+        #   deferred   → include_synthetic_lethality=False (first-paint lite call)
+        #   error      → SL was requested but _run_sl_bundle raised or returned error
+        #   unavailable → SL was requested but returned no data (DepMap unavailable etc.)
+        "sl_status": (
+            "deferred" if not include_synthetic_lethality
+            else "error" if isinstance(l1_data.get("synthetic_lethality"), dict) and l1_data["synthetic_lethality"].get("error")
+            else "computed" if l1_data.get("synthetic_lethality")
+            else "unavailable"
+        ),
     }
 
 

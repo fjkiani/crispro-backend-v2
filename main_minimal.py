@@ -31,6 +31,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Timing middleware — emits X-Run-Id and X-Process-Time-Ms on every response
+from api.middleware.timing import TimingMiddleware
+app.add_middleware(TimingMiddleware)
+
 # Pydantic models
 class VariantRequest(BaseModel):
     mutation: str
