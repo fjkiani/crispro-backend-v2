@@ -104,3 +104,28 @@ Backend closure is real. Product readiness is still blocked by frontend presenta
 ## Product Readiness Verdict
 
 Backend AK Therapy Fit is production-closed for the five P0 SLOP issues, but the AK frontend is **not production-closed** until the UI renders the backend honesty and deprecation fields. Without those fixes, users can still overread heuristic, proxy, or legacy outputs as fully evaluated canonical recommendations.
+
+---
+
+## Open issue register (frontend)
+
+| ID | File | Description | Severity |
+|---|---|---|---|
+| FE-AK-001 | `src/pages/ayesha/AyeshaTherapyFit.jsx` | Hero drug sourced from legacy `targeted-brief` engine via `useTargetedTherapyBrief`, not from `levels.L1.efficacy.drugs` in bundle | P0 — canonical surface contamination |
+| FE-AK-002 | `src/components/ayesha/IOHarmPreventionPanel.jsx` | `AWAITING_DATA` silently renders as `INDETERMINATE`; `p_resp=null` shows `NaN%`; `p_resp_source`/`p_resp_semantics` not displayed | P0 — deceptive IO display |
+| FE-AK-003 | `src/pages/ayesha/AyeshaWeaponCompatibility.jsx`, `AyeshaTherapyFit.jsx` | `levels.L1.efficacy.honesty` not read; heuristic scores shown as bare numbers with no `sequence_engine` or `evidence_status` label | P0 — heuristic scoring not disclosed |
+| FE-AK-004 | `src/components/ayesha/IOHarmPreventionPanel.jsx` | `decision_result.spe_gate_status` not read; SPE locked state invisible to user | P1 — silent SPE degradation |
+| FE-AK-005 | `src/hooks/ayesha/useRepurposingArsenal.js`, `src/pages/ayesha/phases/RepurposingArsenalPage.jsx` | Backend `meta.deprecated=true` not surfaced; no legacy label on patient-facing `/ayesha/journey/repurposing-arsenal` route | P0 — legacy surface unlabeled |
+
+## Backend fields available but not yet consumed by frontend
+
+| Backend field | Location in response | Frontend status |
+|---|---|---|
+| `levels.L1.efficacy.honesty.sequence_engine` | bundle | NOT READ |
+| `levels.L1.efficacy.honesty.heuristic_sequence_used` | bundle | NOT READ |
+| `levels.L1.efficacy.honesty.evidence_status` | bundle | NOT READ |
+| `io_harm_prevention.decision_result.p_resp_source` | bundle | NOT READ |
+| `io_harm_prevention.decision_result.p_resp_semantics` | bundle | NOT READ |
+| `io_harm_prevention.decision_result.spe_gate_status` | bundle | NOT READ |
+| `meta.deprecated` | repurposing-arsenal response | NOT READ |
+| `meta.use_instead` | repurposing-arsenal response | NOT READ |

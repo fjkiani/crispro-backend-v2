@@ -105,8 +105,22 @@ The original `xfail(strict=True)` markers have been removed from the five closur
 
 ---
 
+## Summary table
+
+| Issue | Title | Response field(s) added | Closure test | Result |
+|---|---|---|---|---|
+| TF2-SLOP-001 | Heuristic scoring without honesty labels | `efficacy.honesty` (bundle + analyze) | `test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels` | PASS |
+| TF2-SLOP-002 | SPE key-shape mismatch | `decision_result.spe_gate_status` | `test_closure_tf2_slop_002_profile_has_spe_shape_keys` + `..._locked_gate_status` | PASS |
+| TF2-SLOP-003 | IO p_resp semantics leak | `p_resp_source`, `p_resp_semantics`, `p_resp_note` | `test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers` | PASS |
+| TF2-SLOP-008 | Trials SQL provenance when DB missing | `access_bonus.source = Trials_Unavailable_No_DB`, `confidence = LOW` | `test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_and_sql_missing` | PASS |
+| TF2-SLOP-010 | Legacy route no deprecation marker | `meta.deprecated`, `meta.surface_kind`, `meta.use_instead` | `test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers` | PASS |
+
+---
+
 ## Production Readiness Verdict
 
 The five P0 SLOP backend closure tests are production-closed on `fix/res-ov-p0-009-to-main` and on `origin/main` ancestry through `6337dcb1` / `ea4adda0`.
 
 Backend AK Therapy Fit is no longer blocked by these five SLOP items. The remaining production risk is frontend consumption: the UI must surface these response-level honesty/degraded/legacy markers instead of presenting the old Targeted Brief or repurposing surfaces as canonical.
+
+See `docs/audits/frontend_ak_audit.md` for the full frontend gap analysis and open issue register (FE-AK-001 through FE-AK-005).
