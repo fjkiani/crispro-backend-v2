@@ -194,7 +194,7 @@ async def score_tcc(request: TCCScorerRequest):
             }
 
         result = _score_tcc(
-            expression=expr,
+            expr=expr,
             braf_status=request.braf_status,
             breed=request.breed,
             msh2_loss=request.msh2_loss,
@@ -209,10 +209,11 @@ async def score_tcc(request: TCCScorerRequest):
                 "evidence_tier": r.evidence_tier,
                 "mechanism": r.mechanism,
                 "target_genes": r.target_genes,
-                "braf_required": r.braf_required,
-                "msh2_required": r.msh2_required,
-                "breed_bonus_applied": r.breed_bonus_applied,
-                "quarantine_flag": r.quarantine_flag,
+                "braf_requirement": r.braf_requirement,
+                "subtype_preference": r.subtype_preference,
+                "quarantine_flag": r.verdict == "QUARANTINE",
+                "quarantine_reason": r.quarantine_reason,
+                "gating_flags": r.gating_flags,
             }
             for r in result.recommendations
         ]
@@ -226,7 +227,7 @@ async def score_tcc(request: TCCScorerRequest):
             "subtype": result.subtype,
             "subtype_confidence": result.subtype_confidence,
             "recommendations": recommendations,
-            "quarantined_drugs": result.quarantined_drugs,
+            "quarantined_drugs": [r.drug for r in result.quarantined],
             "session_id": str(uuid.uuid4()),
             "scored_at": datetime.utcnow().isoformat() + "Z",
             "ruo": "Research Use Only",
@@ -499,3 +500,73 @@ async def get_test_history(
     except Exception as e:
         logger.error(f"Test history retrieval failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Test history retrieval failed: {str(e)}")
+
+
+# ---------------------------------------------------------------------------
+# Full agentic pipeline endpoint
+# ---------------------------------------------------------------------------
+
+class PipelineRequest(BaseModel):
+    pet_name: str = "Patient"
+    breed: str
+    weight_kg: float = Field(..., gt=0, lt=100)
+    braf_status: str = "unknown"
+    msh2_loss: Optional[bool] = None
+    expression_profile: Optional[Dict[str, float]] = None
+    creatinine_mg_dl: Optional[float] = None
+    bun_mg_dl: Optional[float] = None
+    alt_u_l: Optional[float] = None
+    ast_u_l: Optional[float] = None
+    session_id: Optional[str] = None
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "pet_name": "Buddy",
+                "breed": "Scottish Terrier",
+                "weight_kg": 8.5,
+                "braf_status": "BRAF_V595E_positive",
+                "msh2_loss": None,
+            }
+        }
+
+
+@router.post("/tcc/pipeline")
+async def run_full_pipeline(request: PipelineRequest):
+    """
+    Run the full canine TCC agentic pipeline in one call.
+
+    Pipeline steps:
+      1. TCC Scorer → ranked drug recommendations
+      2. ChEMBL Enrichment → compound data for top 3 drugs
+      3. Dosage Calculator → weight-based doses for all recommended drugs
+      4. Recipe Generator → vet pharmacist recipe card
+      5. Test Recommender → next test recommendations based on profile
+
+    Returns complete result with all pipeline outputs.
+    """
+    try:
+        from api.services.orchestrator.agents.canine_tcc_agent import run_canine_tcc_agent
+
+        result = await run_canine_tcc_agent(
+            breed=request.breed,
+            weight_kg=request.weight_kg,
+            braf_status=request.braf_status,
+            msh2_loss=request.msh2_loss,
+            expression_profile=request.expression_profile,
+            creatinine_mg_dl=request.creatinine_mg_dl,
+            bun_mg_dl=request.bun_mg_dl,
+            alt_u_l=request.alt_u_l,
+            ast_u_l=request.ast_u_l,
+            pet_name=request.pet_name,
+            session_id=request.session_id,
+        )
+
+        return {
+            **result,
+            "ruo": "Research Use Only",
+        }
+
+    except Exception as e:
+        logger.error(f"Full pipeline failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Pipeline failed: {str(e)}")
