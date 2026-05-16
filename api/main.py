@@ -61,6 +61,7 @@ from .routers import ayesha_twin_demo as ayesha_twin_demo_router
 from .routers import ayesha as ayesha_router
 from .routers import tumor as tumor_router  # NEW: Sporadic Cancer Strategy (Day 1)
 from .routers import care as care_router  # NEW: Resistance Playbook (Section 17)
+from .routers import canine as canine_router  # NEW: Canine TCC VetOnco module (May 2026)
 try:
     from .routers import ayesha_trials as ayesha_trials_router  # NEW: Ayesha clinical trials (Jan 13, 2025)
 except ImportError:
@@ -221,6 +222,7 @@ app.include_router(hypothesis_validator_router.router)
 app.include_router(ayesha_twin_demo_router.router)
 app.include_router(ayesha_router.router)
 app.include_router(tumor_router.router)  # NEW: Sporadic Cancer Strategy (Day 1-7)
+app.include_router(canine_router.router)  # NEW: Canine TCC — VetOnco SaaS (May 2026)
 app.include_router(care_router.router)  # NEW: Resistance Playbook (Section 17)
 if ayesha_trials_router and hasattr(ayesha_trials_router, 'router'):
     app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
