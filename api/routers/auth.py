@@ -7,7 +7,7 @@ from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, Dict, Any
 import logging
 
-from api.services.auth_service import AuthService
+from api.services.auth_service import AuthService, AuthBackendUnavailableError
 from api.middleware.auth_middleware import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -119,6 +119,8 @@ async def signup(request: SignupRequest):
             }
         }
         
+    except AuthBackendUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -152,6 +154,8 @@ async def login(request: LoginRequest):
             }
         }
         
+    except AuthBackendUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=401, detail=str(e))
     except Exception as e:
@@ -341,175 +345,6 @@ async def auth_health():
 
 
 
-
-# MFA endpoints
-from ..services.mfa_service import get_mfa_service
-
-
-class MFAVerifyRequest(BaseModel):
-    """MFA verification request model."""
-    code: str = Field(..., min_length=6, max_length=6, description="6-digit TOTP code")
-
-
-class MFADisableRequest(BaseModel):
-    """MFA disable request model."""
-    code: Optional[str] = Field(None, description="MFA code to confirm disable (optional)")
-
-
-@router.post("/api/auth/mfa/generate-secret")
-async def generate_mfa_secret(user: Dict[str, Any] = Depends(get_current_user)):
-    """
-    Generate MFA secret and QR code for enrollment.
-    
-    Requires: Authenticated user
-    Returns: Secret, QR code URL, and backup codes
-    """
-    try:
-        mfa_service = get_mfa_service()
-        user_id = user["user_id"]
-        user_email = user.get("email", "")
-        
-        result = mfa_service.generate_mfa_secret(user_id, user_email)
-        
-        return {
-            "success": True,
-            "data": {
-                "secret": result["secret"],
-                "qr_code_url": result["qr_code_url"],
-                "backup_codes": result["backup_codes"],
-                "provisioning_uri": result["provisioning_uri"]
-            }
-        }
-    except Exception as e:
-        logger.error(f"Generate MFA secret error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to generate MFA secret: {str(e)}")
-
-
-@router.post("/api/auth/mfa/verify-enrollment")
-async def verify_mfa_enrollment(
-    request: MFAVerifyRequest,
-    user: Dict[str, Any] = Depends(get_current_user)
-):
-    """
-    Verify MFA code during enrollment and enable MFA.
-    
-    Requires: Authenticated user
-    Returns: Success status
-    """
-    try:
-        mfa_service = get_mfa_service()
-        user_id = user["user_id"]
-        
-        result = await mfa_service.enable_mfa(user_id, request.code)
-        
-        if not result["success"]:
-            raise HTTPException(status_code=400, detail=result["message"])
-        
-        return {
-            "success": True,
-            "message": result["message"]
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Verify MFA enrollment error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to verify MFA enrollment: {str(e)}")
-
-
-@router.post("/api/auth/mfa/verify")
-async def verify_mfa_code(
-    request: MFAVerifyRequest,
-    user: Dict[str, Any] = Depends(get_current_user)
-):
-    """
-    Verify MFA code for login or session verification.
-    
-    Requires: Authenticated user
-    Returns: Success status
-    """
-    try:
-        mfa_service = get_mfa_service()
-        user_id = user["user_id"]
-        
-        is_valid = mfa_service.verify_mfa_code(user_id, request.code)
-        
-        if not is_valid:
-            raise HTTPException(status_code=401, detail="Invalid MFA code")
-        
-        return {
-            "success": True,
-            "message": "MFA code verified successfully"
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Verify MFA code error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to verify MFA code: {str(e)}")
-
-
-@router.post("/api/auth/mfa/disable")
-async def disable_mfa(
-    request: Optional[MFADisableRequest] = None,
-    user: Dict[str, Any] = Depends(get_current_user)
-):
-    """
-    Disable MFA for the current user.
-    
-    Requires: Authenticated user
-    Optional: MFA code to confirm disable
-    Returns: Success status
-    """
-    try:
-        mfa_service = get_mfa_service()
-        user_id = user["user_id"]
-        
-        # If code provided, verify it first
-        if request and request.code:
-            is_valid = mfa_service.verify_mfa_code(user_id, request.code)
-            if not is_valid:
-                raise HTTPException(status_code=401, detail="Invalid MFA code")
-        
-        result = await mfa_service.disable_mfa(user_id)
-        
-        if not result["success"]:
-            raise HTTPException(status_code=500, detail=result["message"])
-        
-        return {
-            "success": True,
-            "message": result["message"]
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Disable MFA error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to disable MFA: {str(e)}")
-
-
-@router.get("/api/auth/mfa/status")
-async def get_mfa_status(user: Dict[str, Any] = Depends(get_current_user)):
-    """
-    Get MFA status for the current user.
-    
-    Requires: Authenticated user
-    Returns: MFA enabled status and verification recency
-    """
-    try:
-        mfa_service = get_mfa_service()
-        user_id = user["user_id"]
-        
-        mfa_enabled = mfa_service.is_mfa_enabled(user_id)
-        mfa_verified_recently = mfa_service.is_mfa_verified_recently(user_id) if mfa_enabled else False
-        
-        return {
-            "success": True,
-            "data": {
-                "mfa_enabled": mfa_enabled,
-                "mfa_verified_recently": mfa_verified_recently
-            }
-        }
-    except Exception as e:
-        logger.error(f"Get MFA status error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to get MFA status: {str(e)}")
 
 # MFA endpoints
 from ..services.mfa_service import get_mfa_service

@@ -739,3 +739,178 @@ def test_res_ov_p0_007_nf1_in_kill_chain():
     assert ResistanceClass.MAPK_BYPASS in RESISTANCE_VECTOR_DELTAS, (
         "After PATCH 7: MAPK_BYPASS must have a resistance vector delta"
     )
+
+
+# ============================================================================
+# RES-OV-P0-009: KELIM convergence reads wrong field after PATCH 5
+# ============================================================================
+
+def test_res_ov_p0_009_kelim_convergence_reads_k():
+    """
+    RES-OV-P0-009 CLOSED_VERIFIED: detect_kelim_genotype_convergence() must read
+    kelim_obj.k (raw decay constant) not kelim_obj.kelim (always None after PATCH 5).
+
+    Root cause: After PATCH 5 (RES-OV-P0-005), the timing engine stores the raw
+    decay constant in KelimCa125.k and sets KelimCa125.kelim = None (normalized
+    KELIM score not computed by local shim). The convergence function was still
+    reading kelim_obj.kelim, so kelim_k was always None and the signal always
+    returned detected=False.
+
+    PROVES: When KelimCa125.k is non-None and KelimCa125.kelim is None,
+    detect_kelim_genotype_convergence() must fire (detected=True) and
+    kelim_k in the provenance must equal the value from .k.
+
+    This test FAILS before PATCH 8 (reads .kelim → None → detected=False).
+    After PATCH 8 it must pass (reads .k → non-None → detected=True).
+    """
+    import asyncio
+    from unittest.mock import MagicMock
+    from api.services.resistance_prophet.signals.ovarian import detect_kelim_genotype_convergence
+    from api.services.resistance_prophet.contracts import (
+        KelimCa125, ChemosensitivityFeatures
+    )
+
+    # Build a minimal timing_context with kelim_ca125.k set and kelim_ca125.kelim = None
+    # This is exactly what the timing engine produces after PATCH 5.
+    kelim_obj = KelimCa125(
+        k=0.0136,       # raw decay constant (positive = declining CA-125)
+        kelim=None,     # normalized KELIM — NOT computed by local shim (PATCH 5)
+        category="Unfavorable",
+        modeling_approach="local_log_linear_shim",
+    )
+    chemo_features = ChemosensitivityFeatures(kelim_ca125=kelim_obj)
+
+    regimen = MagicMock()
+    regimen.chemosensitivity_features = chemo_features
+
+    timing_context = MagicMock()
+    timing_context.regimens = [regimen]
+
+    # BRCA1 mutation so the logit has a non-trivial genotype term
+    mutations = [{"gene": "BRCA1", "variant": "pathogenic"}]
+
+    result = asyncio.get_event_loop().run_until_complete(
+        detect_kelim_genotype_convergence(mutations, timing_context)
+    )
+
+    # PATCH 8 assertion: convergence must fire when .k is non-None
+    assert result.detected is True, (
+        f"RES-OV-P0-009: detect_kelim_genotype_convergence() must fire when "
+        f"kelim_obj.k={kelim_obj.k} is non-None. Got detected={result.detected}. "
+        f"Root cause: function still reads kelim_obj.kelim (None) instead of kelim_obj.k."
+    )
+
+    # Provenance must carry the correct K value
+    prov = result.provenance or {}
+    assert "kelim_k" in prov, (
+        f"RES-OV-P0-009: provenance must contain 'kelim_k'. Got keys: {list(prov.keys())}"
+    )
+    assert abs(prov["kelim_k"] - 0.0136) < 1e-6, (
+        f"RES-OV-P0-009: provenance kelim_k must equal 0.0136 (from .k). "
+        f"Got: {prov['kelim_k']}"
+    )
+
+
+def test_res_ov_p0_009_kelim_e2e_chain():
+    """
+    RES-OV-P0-009 E2E CHAIN — no mocks at the timing layer.
+
+    Proves the full pipeline:
+      SpineCA125Entry list
+        → TimingChemosensitivityEngine.process()
+        → compute_kelim_from_measurements() [real numpy.polyfit log-linear regression]
+        → KelimCa125(k=<non-None>, kelim=None)   [PATCH 5 field semantics]
+        → detect_kelim_genotype_convergence()     [PATCH 8 field wiring]
+        → detected=True, provenance.kelim_k == KelimCa125.k
+
+    What this test does NOT claim:
+    - Does not assert probability value (logit coefficients are simulation-derived
+      priors anchored to Colomban 2023 — calibration_status=PENDING_REAL_DATA).
+    - Does not assert K >= 1.0 threshold validity (You et al. 2013, not re-validated
+      on this cohort).
+
+    Input fixture: 4-measurement carboplatin series (day 0/21/72/93,
+    values 450/280/180/110 U/mL). BRCA1 mutant.
+    Expected K: ~0.01365 (unfavorable — slow decline, halftime ~51 days).
+    """
+    import asyncio
+    from datetime import date, datetime
+    from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
+    from api.services.resistance_prophet.spine import (
+        ResistanceDataSpine, SpineRegimenEntry, SpineCA125Entry, SpineProvenance
+    )
+    from api.services.resistance_prophet.signals.ovarian import detect_kelim_genotype_convergence
+
+    # --- 1. Build real Spine with real CA-125 entries (no mocks) ---
+    prov = SpineProvenance(source="e2e_test", recorded_at=datetime(2023, 9, 1))
+    spine = ResistanceDataSpine(
+        patient_id="TEST-E2E-KELIM-009",
+        regimen_history=[
+            SpineRegimenEntry(
+                drug_names=["carboplatin"],
+                start_date=date(2023, 1, 1),
+                end_date=date(2023, 6, 1),
+                provenance=prov,
+            )
+        ],
+        ca125_series=[
+            SpineCA125Entry(value=450.0, date=date(2023, 1, 1),  provenance=prov),
+            SpineCA125Entry(value=280.0, date=date(2023, 1, 22), provenance=prov),
+            SpineCA125Entry(value=180.0, date=date(2023, 3, 14), provenance=prov),
+            SpineCA125Entry(value=110.0, date=date(2023, 4, 4),  provenance=prov),
+        ],
+        last_updated=datetime(2023, 9, 1),
+    )
+
+    # --- 2. Run timing engine (real compute_kelim_from_measurements, no mock) ---
+    engine = TimingChemosensitivityEngine()
+    timing_ctx = engine.process(spine)
+
+    reg = timing_ctx.regimens[0]
+    kelim = reg.chemosensitivity_features.kelim_ca125
+
+    # PATCH 5 assertions: field semantics correct
+    assert kelim is not None, (
+        "E2E: timing engine must produce a KelimCa125 object for this CA-125 series"
+    )
+    assert kelim.k is not None, (
+        f"E2E: KelimCa125.k must be non-None after compute_kelim_from_measurements. "
+        f"Got: {kelim.k}. Check timing_engine._compute_kelim() import path."
+    )
+    assert kelim.kelim is None, (
+        f"E2E: KelimCa125.kelim must be None (PATCH 5 semantic fix). Got: {kelim.kelim}"
+    )
+    assert kelim.k > 0, (
+        f"E2E: K must be positive (declining CA-125 = favorable direction). Got: {kelim.k}"
+    )
+    assert kelim.modeling_approach == "local_log_linear_shim", (
+        f"E2E: modeling_approach must be 'local_log_linear_shim' (PATCH 5 honest label). "
+        f"Got: {kelim.modeling_approach}"
+    )
+
+    # --- 3. Run convergence signal (real timing_ctx, no mock) ---
+    mutations = [{"gene": "BRCA1", "variant": "pathogenic"}]
+    result = asyncio.run(detect_kelim_genotype_convergence(mutations, timing_ctx))
+
+    # PATCH 8 assertions: field wiring correct end-to-end
+    assert result.detected is True, (
+        f"E2E: detect_kelim_genotype_convergence must fire when KelimCa125.k={kelim.k}. "
+        f"Got detected={result.detected}. "
+        f"If False: PATCH 8 field wiring (.k) is not reaching the convergence function."
+    )
+
+    prov_out = result.provenance or {}
+
+    assert "kelim_k" in prov_out, (
+        f"E2E: provenance must contain 'kelim_k'. Got keys: {list(prov_out.keys())}"
+    )
+    assert abs(prov_out["kelim_k"] - kelim.k) < 1e-9, (
+        f"E2E: provenance.kelim_k must equal KelimCa125.k end-to-end. "
+        f"Got provenance.kelim_k={prov_out['kelim_k']}, KelimCa125.k={kelim.k}"
+    )
+
+    # Honest calibration label must be present in provenance
+    assert prov_out.get("calibration_status") == "PENDING_REAL_DATA", (
+        f"E2E: provenance.calibration_status must be 'PENDING_REAL_DATA'. "
+        f"Got: {prov_out.get('calibration_status')}"
+    )
