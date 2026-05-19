@@ -2,10 +2,73 @@
 Authentication Service
 Handles user profile operations and Supabase Auth integration.
 """
+import errno
 import os
 import logging
+import socket
 from typing import Dict, Any, Optional
 from dotenv import load_dotenv
+
+
+class AuthBackendUnavailableError(Exception):
+    """Supabase unreachable, misconfigured URL, DNS failure, or auth package missing."""
+
+
+def _is_connectivity_failure(exc: BaseException) -> bool:
+    """
+    True if the failure is likely DNS/network/timeout rather than invalid credentials.
+
+    Supabase/gotrue often wraps low-level errors; we also match common message substrings.
+    """
+    if isinstance(exc, socket.gaierror):
+        return True
+    if isinstance(exc, (ConnectionError, TimeoutError)):
+        return True
+    if isinstance(exc, OSError):
+        code = getattr(exc, "errno", None)
+        conn_codes = [
+            errno.ECONNREFUSED,
+            errno.ENETUNREACH,
+            errno.EHOSTUNREACH,
+            errno.ENOTCONN,
+        ]
+        if hasattr(errno, "ETIMEDOUT"):
+            conn_codes.append(errno.ETIMEDOUT)
+        if code in conn_codes:
+            return True
+    msg = str(exc).lower()
+    needles = (
+        "name or service not known",
+        "nodename nor servname provided, or not known",
+        "temporary failure in name resolution",
+        "connection refused",
+        "network is unreachable",
+        "no route to host",
+        "failed to resolve",
+        "could not resolve host",
+    )
+    if any(n in msg for n in needles):
+        return True
+    try:
+        import httpx
+
+        if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.WriteTimeout)):
+            return True
+    except ImportError:
+        pass
+    return False
+
+
+def _public_infra_detail(*, configured: bool) -> str:
+    if not configured:
+        return (
+            "Authentication backend is not configured. "
+            "Set SUPABASE_URL and SUPABASE_ANON_KEY on the server (e.g. Render environment)."
+        )
+    return (
+        "Authentication backend is unreachable (DNS/network or wrong SUPABASE_URL). "
+        "Verify SUPABASE_URL and network access from the server."
+    )
 
 # Try to import supabase, but handle gracefully if not installed
 try:
@@ -75,7 +138,7 @@ class AuthService:
             }
         """
         if not self.supabase:
-            raise ValueError("Supabase Auth not configured")
+            raise AuthBackendUnavailableError(_public_infra_detail(configured=False))
         
         try:
             # Sign up via Supabase Auth
@@ -112,9 +175,13 @@ class AuthService:
                 "email_confirmed": response.user.email_confirmed_at is not None
             }
             
+        except AuthBackendUnavailableError:
+            raise
         except Exception as e:
-            logger.error(f"Signup error: {e}")
-            raise ValueError(f"Signup failed: {str(e)}")
+            logger.error(f"Signup error: {e}", exc_info=True)
+            if _is_connectivity_failure(e):
+                raise AuthBackendUnavailableError(_public_infra_detail(configured=True)) from e
+            raise ValueError(f"Signup failed: {str(e)}") from e
     
     async def login(self, email: str, password: str) -> Dict[str, Any]:
         """
@@ -133,7 +200,7 @@ class AuthService:
             }
         """
         if not self.supabase:
-            raise ValueError("Supabase Auth not configured")
+            raise AuthBackendUnavailableError(_public_infra_detail(configured=False))
         
         try:
             # Sign in via Supabase Auth
@@ -161,9 +228,13 @@ class AuthService:
                 "profile": profile
             }
             
+        except AuthBackendUnavailableError:
+            raise
         except Exception as e:
-            logger.error(f"Login error: {e}")
-            raise ValueError(f"Login failed: {str(e)}")
+            logger.error(f"Login error: {e}", exc_info=True)
+            if _is_connectivity_failure(e):
+                raise AuthBackendUnavailableError(_public_infra_detail(configured=True)) from e
+            raise ValueError(f"Login failed: {str(e)}") from e
     
     async def logout(self, access_token: str) -> bool:
         """
