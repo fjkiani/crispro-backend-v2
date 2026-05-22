@@ -1,13 +1,13 @@
-# Render Deployment Configuration — CrisPRO 8D Trial Simulator
+# Render Deployment Configuration — CrisPRO 8D Trial Simulator Demo
 
 services:
   - type: web
     name: crispro-backend
     runtime: python
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: pip install -r requirements-minimal.txt
-    startCommand: uvicorn main_minimal:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn main_demo:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/demo/health
     envVars:
       - key: PYTHON_VERSION
