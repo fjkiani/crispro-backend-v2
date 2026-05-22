@@ -14,6 +14,7 @@ from api.routers import efficacy
 from api.routers import care
 from api.routers import io_selection
 from api.routers import resistance as resistance_router
+from api.routers import demo as demo_router
 from api.routers.resistance import ayesha_router as resistance_ayesha_router  # /api/ayesha/resistance/simulate
 
 app = FastAPI(
@@ -216,6 +217,15 @@ try:
     print("✅ Ayesha resistance simulate router included — /api/ayesha/resistance/simulate LIVE")
 except Exception as e:
     print(f"❌ Error including Ayesha resistance router: {e}")
+    import traceback
+    traceback.print_exc()
+
+# Include 8D Trial Simulator Demo router (YC demo)
+try:
+    app.include_router(demo_router.router)
+    print("✅ Demo router included — /api/demo/scenarios, /api/demo/simulate, /api/demo/health LIVE")
+except Exception as e:
+    print(f"❌ Error including demo router: {e}")
     import traceback
     traceback.print_exc()
 
