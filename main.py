@@ -181,6 +181,31 @@ try:
 except ImportError as e:
     logger.warning(f"⚠️ Auth router not available: {e}")
 
+
+# Include LLM router
+try:
+    from api.routers import llm as llm_router
+    app.include_router(llm_router.router)
+    logger.info("✅ LLM router registered")
+except ImportError as e:
+    logger.warning(f"⚠️ LLM router not available: {e}")
+
+# Include population analytics router
+try:
+    from api.routers import population as population_router
+    app.include_router(population_router.router)
+    logger.info("✅ Population router registered")
+except ImportError as e:
+    logger.warning(f"⚠️ Population router not available: {e}")
+
+# Include hypothesis validator router
+try:
+    from api.routers import hypothesis_validator as hypothesis_router
+    app.include_router(hypothesis_router.router)
+    logger.info("✅ Hypothesis validator router registered")
+except ImportError as e:
+    logger.warning(f"⚠️ Hypothesis validator router not available: {e}")
+
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup."""
