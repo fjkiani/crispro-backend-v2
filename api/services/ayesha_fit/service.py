@@ -241,43 +241,57 @@ async def run_therapy_fit_analysis(
 
             resistance_service = get_resistance_prophet_service()
 
-            # Currently focused on PARPi resistance validation (MSK Scope)
+            # GAP-5 FIX: derive disease and drug_class from profile/drug — no hardcoding.
+            _profile_disease = str(profile.get("disease") or "unknown")
             for drug in (response.drugs or []):
                 d_name = (drug.get("name") or drug.get("drug") or "").lower()
-                if "olaparib" in d_name or "niraparib" in d_name or "rucaparib" in d_name:
-                    try:
-                        current_features: Dict[str, Any] = {}
-                        if tumor_context.get("ctdna_status") == "RISING":
-                            current_features["ctdna_status_override"] = "RISING"
-                        current_features.update(tumor_context)
+                # Use structured drug_class field first; fall back to name-based heuristic.
+                _drug_class = str(drug.get("drug_class") or drug.get("class") or "").strip()
+                if not _drug_class:
+                    # Heuristic fallback: infer class from name only if no structured field.
+                    if any(x in d_name for x in ("olaparib", "niraparib", "rucaparib", "talazoparib")):
+                        _drug_class = "PARP Inhibitor"
+                    elif any(x in d_name for x in ("carboplatin", "cisplatin", "oxaliplatin")):
+                        _drug_class = "Platinum"
+                    elif any(x in d_name for x in ("ceralasertib", "adavosertib", "elimusertib")):
+                        _drug_class = "ATR Inhibitor"
+                    else:
+                        _drug_class = "unknown"
+                if _drug_class == "unknown":
+                    continue  # Skip drugs with no identifiable class — resistance model needs a class.
+                try:
+                    current_features: Dict[str, Any] = {}
+                    if tumor_context.get("ctdna_status") == "RISING":
+                        current_features["ctdna_status_override"] = "RISING"
+                    current_features.update(tumor_context)
 
-                        pred = await resistance_service.predict_resistance(
-                            patient_id="INTERNAL_CALL",
-                            disease_type="ovarian_cancer",
-                            current_sae_features=current_features,
-                            baseline_sae_features={},
-                            treatment_history=[{"name": "debug_bypass_history"}],
-                            current_drug_class="PARP Inhibitor",
-                            mutations=mutations,
-                        )
+                    pred = await resistance_service.predict_resistance(
+                        patient_id="INTERNAL_CALL",
+                        disease_type=_profile_disease,
+                        current_sae_features=current_features,
+                        baseline_sae_features={},
+                        treatment_history=[{"name": "debug_bypass_history"}],
+                        current_drug_class=_drug_class,
+                        mutations=mutations,
+                    )
 
-                        if isinstance(pred, dict):
-                            risk = pred.get("risklevel")
-                            warnings = pred.get("warnings", [])
-                        else:
-                            risk = pred.risk_level.value
-                            warnings = pred.warnings
+                    if isinstance(pred, dict):
+                        risk = pred.get("risklevel")
+                        warnings = pred.get("warnings", [])
+                    else:
+                        risk = pred.risk_level.value
+                        warnings = pred.warnings
 
-                        if risk in ["HIGH", "MEDIUM"]:
-                            if "mechanism_strip" not in drug or not drug["mechanism_strip"]:
-                                drug["mechanism_strip"] = {"top_axes": [], "escape_warning": None}
+                    if risk in ["HIGH", "MEDIUM"]:
+                        if "mechanism_strip" not in drug or not drug["mechanism_strip"]:
+                            drug["mechanism_strip"] = {"top_axes": [], "escape_warning": None}
 
-                            warning_text = "Resistance Prophet (debug): escape risk predicted."
-                            if warnings:
-                                warning_text += f" ({warnings[0]})"
-                            drug["mechanism_strip"]["escape_warning"] = warning_text
-                    except Exception as rez_e:
-                        logger.warning(f"Resistance wiring failed for {d_name}: {rez_e}")
+                        warning_text = "Resistance Prophet (debug): escape risk predicted."
+                        if warnings:
+                            warning_text += f" ({warnings[0]})"
+                        drug["mechanism_strip"]["escape_warning"] = warning_text
+                except Exception as rez_e:
+                    logger.warning(f"Resistance wiring failed for {d_name}: {rez_e}")
 
         # --- END PHASE 4 ---
 
@@ -349,7 +363,7 @@ async def _run_sl_bundle(profile: Dict[str, Any], include_explanations: bool) ->
         ) for m in muts
     ]
     req = SyntheticLethalityRequest(
-        disease=profile.get("disease", "ovarian_cancer"),
+        disease=profile.get("disease") or "unknown",
         mutations=sl_muts,
         options=SLOptions(
             include_explanations=include_explanations,

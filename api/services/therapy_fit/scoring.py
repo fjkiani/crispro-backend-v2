@@ -357,9 +357,15 @@ class CandidateScorer:
             if tc.get("microsatellite_status") == "MSI-H":
                 tags.append("MSI_H")
         
-        if context.get("disease") == "ovarian_cancer":
-             tags.append("Platinum_Resistant")
-             
+        # GAP-3 removed: do NOT inject Platinum_Resistant unconditionally for all ovarian patients.
+        # Platinum sensitivity is a clinical determination (prior response, time since last platinum).
+        # It must come from the patient profile explicitly, not inferred from disease label alone.
+        platinum_status = (tc or {}).get("platinum_status", "").lower()
+        if platinum_status == "resistant":
+            tags.append("Platinum_Resistant")
+        elif platinum_status in ("sensitive", "naive"):
+            tags.append("Platinum_Sensitive")
+
         return tags
 
 scorer = CandidateScorer()

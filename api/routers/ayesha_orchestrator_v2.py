@@ -175,11 +175,21 @@ async def simulate_resistance_lab(simulation_request: Dict[str, Any]):
                 "finding": f"HRD score: {hrd_sum} (cutoff: 42)",
                 "implication": "HRD-high — HR deficiency confirmed" if is_hrd_high else "HRD-low — HR pathway may be intact",
             },
-            {
-                "step": "PARP Gate Evaluation",
-                "finding": f"Scenario: {evo2_prediction['scenario']}",
-                "implication": f"Sensitivity score: {evo2_prediction['sensitivity_score']:.2f} — {evo2_prediction['confidence']} confidence",
-            },
+            # GAP-15 FIX: Only show PARP Gate Evaluation when DDR mutations are present.
+            # If no DDR mutations, show a neutral "no DDR signal" step instead.
+            *(
+                [{
+                    "step": "PARP Gate Evaluation",
+                    "finding": f"Scenario: {evo2_prediction['scenario']}",
+                    "implication": f"Sensitivity score: {evo2_prediction['sensitivity_score']:.2f} — {evo2_prediction['confidence']} confidence",
+                }]
+                if ddr_mutations
+                else [{
+                    "step": "DDR Mutation Status",
+                    "finding": "No DDR mutations detected in submitted profile",
+                    "implication": "PARP gate evaluation not applicable — no HR/DDR pathway disruption identified",
+                }]
+            ),
             {
                 "step": "Treatment Context",
                 "finding": f"Current regimen: {', '.join(simulation_request.get('simulate_treatment') or ['Not specified'])}",

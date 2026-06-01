@@ -84,6 +84,12 @@ PATHWAY_DEFINITIONS = {
         'description': 'Single-strand break repair pathway',
         'genes': {'PARP1', 'PARP2'}
     },
+    'PLATINUM': {
+        # GAP-9 FIX: Platinum is a validated SL partner for HR-deficient tumors.
+        'name': 'Platinum-based Chemotherapy',
+        'description': 'DNA crosslinking agents; HR-deficient tumors cannot repair interstrand crosslinks',
+        'genes': set()  # No single gene target; mechanism is crosslink-based
+    },
     'MAPK': {
         'name': 'MAPK Signaling',
         'description': 'RAS-RAF-MEK-ERK signaling cascade',
@@ -95,7 +101,10 @@ PATHWAY_DEFINITIONS = {
 # When pathway X is broken, cancer depends on pathway Y
 SYNTHETIC_LETHALITY_MAP = {
     'HR': [
-        {'pathway_id': 'PARP', 'name': 'PARP-mediated Repair', 'drugs': ['Olaparib', 'Niraparib', 'Rucaparib']}
+        # GAP-9 FIX: HR deficiency creates SL with PARP, Platinum, and ATR inhibition.
+        {'pathway_id': 'PARP', 'name': 'PARP-mediated Repair', 'drugs': ['Olaparib', 'Niraparib', 'Rucaparib', 'Talazoparib']},
+        {'pathway_id': 'PLATINUM', 'name': 'Platinum-based Chemotherapy', 'drugs': ['Carboplatin', 'Cisplatin']},
+        {'pathway_id': 'ATR', 'name': 'ATR/CHK1 Pathway', 'drugs': ['Ceralasertib', 'Elimusertib']},
     ],
 
     'CHECKPOINT': [
@@ -174,14 +183,38 @@ DRUG_CATALOG = {
         'indications': ['melanoma', 'lung_cancer', 'msi_high'],
         'fda_approved': True,
         'approval_status': 'FDA_APPROVED'
+    },
+    # GAP-9 FIX: Add platinum agents as first-class catalog entries.
+    'carboplatin': {
+        'name': 'Carboplatin',
+        'class': 'platinum_agent',
+        'target_genes': [],
+        'pathways': ['PLATINUM', 'HR'],
+        'mechanism': 'DNA interstrand crosslink formation; HR-deficient tumors cannot repair crosslinks',
+        'clinical_context': 'Validated SL partner for BRCA1/2-mutant and HRD-high tumors.',
+        'indications': ['ovarian_cancer', 'breast_cancer', 'lung_cancer', 'colorectal_cancer'],
+        'fda_approved': True,
+        'approval_status': 'FDA_APPROVED'
+    },
+    'cisplatin': {
+        'name': 'Cisplatin',
+        'class': 'platinum_agent',
+        'target_genes': [],
+        'pathways': ['PLATINUM', 'HR'],
+        'mechanism': 'DNA interstrand crosslink formation; HR-deficient tumors cannot repair crosslinks',
+        'clinical_context': 'Validated SL partner for BRCA1/2-mutant tumors; carboplatin preferred in ovarian.',
+        'indications': ['ovarian_cancer', 'breast_cancer', 'lung_cancer', 'bladder_cancer'],
+        'fda_approved': True,
+        'approval_status': 'FDA_APPROVED'
     }
 }
 
 # Pathway to drug mapping
 PATHWAY_DRUG_MAP = {
-    'PARP': ['olaparib', 'niraparib', 'rucaparib'],
-    'HR': ['olaparib', 'niraparib'],
-    'ATR': ['ceralasertib'],
+    'PARP': ['olaparib', 'niraparib', 'rucaparib', 'talazoparib'],
+    'HR': ['olaparib', 'niraparib', 'carboplatin', 'cisplatin'],  # GAP-9 FIX: platinum added
+    'PLATINUM': ['carboplatin', 'cisplatin'],                      # GAP-9 FIX: new key
+    'ATR': ['ceralasertib', 'elimusertib'],
     'WEE1': ['adavosertib'],
     'IO': ['pembrolizumab']
 }

@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from .models import PolicyOverlay
 
 POLICY_ENGINE_VERSION = "v1.0"
-SL_THERAPY_MAP_VERSION = "v1.0"
+SL_THERAPY_MAP_VERSION = "v1.1"
 
 
 # Curated, versioned (non-ML) initial bridge map.
@@ -15,18 +15,39 @@ SL_THERAPY_MAP: Dict[str, List[Dict[str, Any]]] = {
     "BRCA1": [
         {
             "therapy_class": "PARP_INHIBITOR",
-            "drugs": ["olaparib", "niraparib", "rucaparib"],
+            "drugs": ["olaparib", "niraparib", "rucaparib", "talazoparib"],
             "actionability": "VALIDATED",
             "route_around_targets": ["PARP1"],
-        }
+        },
+        {
+            # GAP-8 FIX: BRCA1-deficient tumors are platinum-sensitive via HR deficiency.
+            "therapy_class": "PLATINUM",
+            "drugs": ["carboplatin", "cisplatin"],
+            "actionability": "VALIDATED",
+            "route_around_targets": ["HR_PATHWAY"],
+        },
+        {
+            # GAP-8 FIX: BRCA1 protects stalled replication forks; ATRi exploits this.
+            "therapy_class": "ATR_INHIBITOR",
+            "drugs": ["ceralasertib", "elimusertib"],
+            "actionability": "EMERGING",
+            "route_around_targets": ["ATR"],
+        },
     ],
     "BRCA2": [
         {
             "therapy_class": "PARP_INHIBITOR",
-            "drugs": ["olaparib", "niraparib", "rucaparib"],
+            "drugs": ["olaparib", "niraparib", "rucaparib", "talazoparib"],
             "actionability": "VALIDATED",
             "route_around_targets": ["PARP1"],
-        }
+        },
+        {
+            # GAP-8 FIX: BRCA2-deficient tumors are platinum-sensitive via HR deficiency.
+            "therapy_class": "PLATINUM",
+            "drugs": ["carboplatin", "cisplatin"],
+            "actionability": "VALIDATED",
+            "route_around_targets": ["HR_PATHWAY"],
+        },
     ],
     "ATM": [
         {
