@@ -206,12 +206,40 @@ try:
 except ImportError as e:
     logger.warning(f"⚠️ Hypothesis validator router not available: {e}")
 
+@app.get("/ping")
+async def ping():
+    """Instant health check — used by Render health check and keep-alive pings."""
+    return {"ok": True}
+
+
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup."""
+    import asyncio
+    import os as _os
+
     logger.info("🚀 Starting MOAT Orchestration Backend")
     logger.info("📊 Validated markers loaded: DIS3, TP53, NF1, KRAS")
     logger.info("🏥 Supported diseases: Ovarian, Myeloma")
+
+    # Keep-alive: self-ping every 10 minutes to prevent Render free-tier hibernation.
+    # Only runs when KEEP_ALIVE_ENABLED=true (set in Render env vars).
+    if _os.getenv("KEEP_ALIVE_ENABLED", "").lower() in ("1", "true", "yes"):
+        import httpx
+
+        async def _keep_alive_loop():
+            await asyncio.sleep(60)  # Wait 60s after startup before first ping
+            while True:
+                try:
+                    async with httpx.AsyncClient(timeout=10) as client:
+                        r = await client.get("http://localhost:" + str(_os.getenv("PORT", "8000")) + "/ping")
+                        logger.debug(f"Keep-alive ping: {r.status_code}")
+                except Exception as _ka_err:
+                    logger.debug(f"Keep-alive ping failed (non-fatal): {_ka_err}")
+                await asyncio.sleep(600)  # 10 minutes
+
+        asyncio.create_task(_keep_alive_loop())
+        logger.info("🏓 Keep-alive loop started (10-min interval)")
 
 
 @app.on_event("shutdown")
