@@ -1,6 +1,7 @@
-# Render Deployment Configuration — CrisPRO 8D Trial Simulator Demo
+# Render Deployment Configuration — CrisPRO Platform
 
 services:
+  # ── Demo backend (YC demo) ────────────────────────────────────────────────
   - type: web
     name: crispro-backend
     runtime: python
@@ -14,3 +15,33 @@ services:
         value: "3.11.0"
       - key: ENVIRONMENT
         value: production
+
+  # ── Main backend (crispro-backend-v2) ────────────────────────────────────
+  - type: web
+    name: crispro-backend-v2
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /ping
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      - key: ENVIRONMENT
+        value: production
+      - key: KEEP_ALIVE_ENABLED
+        value: "true"
+
+# ── Cron job: keep crispro-backend-v2 warm ───────────────────────────────────
+# Render free-tier services sleep after 15 min of no inbound traffic.
+# This cron job pings the backend every 10 minutes so it never hibernates.
+# The cron service itself is free and does not count against web service limits.
+crons:
+  - name: crispro-backend-v2-keepalive
+    schedule: "*/10 * * * *"
+    buildCommand: echo "keepalive"
+    startCommand: >
+      curl -sf https://crispro-backend-v2.onrender.com/ping
+      && echo "ping ok"
+      || echo "ping failed (service may be waking)"
