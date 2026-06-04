@@ -20,7 +20,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/ayesha/dossiers", tags=["Ayesha Dossiers"])
 
 # Dossier directory - points to generated intelligence reports
-ROOT_DIR = Path(__file__).resolve().parents[4]
+__ROOT_DIR_parents = Path(__file__).resolve().parents
+ROOT_DIR = __ROOT_DIR_parents[min(2, len(__ROOT_DIR_parents) - 1)]  # repo root; clamped for Railway (/app depth)
 DOSSIER_DIR = ROOT_DIR / "data" / "dossiers"
 
 
@@ -367,8 +368,9 @@ async def create_doctor_dossier(
         
         # New Storage Path: data/patients/{patient_id}/dossiers
         # This aligns with dossiers_intelligence.py
-        ROOT_DIR = Path(__file__).resolve().parents[4]
-        patient_dossier_dir = ROOT_DIR / "data" / "patients" / patient_id / "dossiers"
+        _parents = Path(__file__).resolve().parents
+        _root = _parents[min(2, len(_parents) - 1)]
+        patient_dossier_dir = _root / "data" / "patients" / patient_id / "dossiers"
         patient_dossier_dir.mkdir(parents=True, exist_ok=True)
         
         # Filenames (Universal convention: {ID}_{TIMESTAMP}.md/json)
