@@ -11,20 +11,29 @@ import google.generativeai as genai
 import httpx
 from dotenv import load_dotenv
 
-# Load env: backend-minimal/.env, then oncology-coPilot/.env, then monorepo root .env (later wins).
-# llm_service.py lives at .../oncology-backend-minimal/api/services/llm_service.py
+# Load .env files safely — path depth varies between local monorepo and Railway deployment.
+# In Railway: /app/api/services/llm_service.py (parents[1] = /app)
+# In local monorepo: deeper nesting (parents[3] = repo root)
 _svc_dir = Path(__file__).resolve().parent
-# parents[0]=api, [1]=oncology-backend-minimal, [2]=oncology-coPilot, [3]=crispr-assistant-main
-_backend_root = _svc_dir.parents[1]
-_copilot_root = _svc_dir.parents[2]
-_repo_root = _svc_dir.parents[3]
+_parents = _svc_dir.parents
+
+def _safe_parent(idx: int) -> Path:
+    """Return parents[idx] if it exists, else the deepest available parent."""
+    return _parents[min(idx, len(_parents) - 1)]
+
+_backend_root = _safe_parent(1)
+_copilot_root = _safe_parent(2)
+_repo_root = _safe_parent(min(3, len(_parents) - 1))
+
+# Build env chain: load all .env files that exist (non-fatal if missing)
 _env_chain = (
     _backend_root / ".env",
     _copilot_root / ".env",
     _repo_root / ".env",
 )
 for _i, _p in enumerate(_env_chain):
-    load_dotenv(dotenv_path=str(_p), override=(_i > 0))
+    if _p.exists():
+        load_dotenv(dotenv_path=str(_p), override=(_i > 0))
 
 # Gemini Config
 GEMINI_API_KEY = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
