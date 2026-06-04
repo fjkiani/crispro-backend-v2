@@ -68,6 +68,7 @@ app = FastAPI(
 import os as _os
 _ALWAYS_ALLOWED = [
     "https://crispro-front-end.onrender.com",  # production frontend
+    "https://crispro-frontend-demo.vercel.app",  # Vercel demo frontend (added 2026-06-04)
     "http://localhost:5173",                    # Vite dev server
     "http://localhost:3000",                    # alternate dev
     "http://127.0.0.1:5173",
