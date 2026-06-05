@@ -63,7 +63,10 @@ class TestGap2PathwayMechanismWeight:
         from sl_agent.multimodal.modality_fuser import _MODALITY_WEIGHTS
         assert _MODALITY_WEIGHTS["pathway_mechanism"] == 1
 
-    def test_mbd4_atr_wee1_promoted_with_high_rs(self):
+    def test_mbd4_atr_wee1_stays_mechanistic_with_high_rs(self):
+        """FLAG 1 Option B: pathway_mechanism alone does not satisfy has_independent_evidence.
+        MBD4/ATR_WEE1 has only PMID 35428381 (literature mechanism) — no CRISPR or pharma receipt.
+        RS promotion requires functional screen data. Tier must stay Mechanistic candidate only."""
         class _FakeRS:
             def __init__(self, score, level): self.score = score; self.level = level
         high_rs = _FakeRS(0.95, "high")
@@ -71,7 +74,10 @@ class TestGap2PathwayMechanismWeight:
         rows_list = result.rows
         atr_row = next((r for r in rows_list if r.axis == CandidateAxis.ATR_WEE1), None)
         assert atr_row is not None
-        assert "Strong" in atr_row.recommendation_tier or "Validated" in atr_row.recommendation_tier
+        assert atr_row.recommendation_tier == "Mechanistic candidate only", (
+            f"MBD4/ATR_WEE1 has only pathway_mechanism evidence (no CRISPR/pharma). "
+            f"RS promotion requires functional screen data. Got: {atr_row.recommendation_tier!r}"
+        )
 
     def test_evidence_row_has_pathway_mechanism_field(self):
         row = _matrix("MBD4").get_row(CandidateAxis.ATR_WEE1)
@@ -221,13 +227,17 @@ class TestAKBundleEndToEnd:
             "Strong candidate dependency axis",
         ), f"Expected validated/strong tier for cytidine_analogs, got: {cyt_row.recommendation_tier}"
 
-    def test_atr_wee1_strong_for_ak_high_rs(self):
-        """ATR/WEE1 must be Strong candidate for MBD4 LOF + high RS (ceralasertib)."""
+    def test_atr_wee1_mechanistic_for_ak_high_rs(self):
+        """FLAG 1 Option B: MBD4/ATR_WEE1 stays Mechanistic candidate only even with high RS.
+        pathway_mechanism (PMID 35428381) is literature inference, not a functional screen result.
+        has_independent_evidence = crispr_pos or pharma_pos only. No CRISPR/pharma receipt exists
+        for MBD4/ATR_WEE1, so RS promotion does not fire."""
         matrix = build_evidence_matrix(self._ak_query())
         fused = fuse_matrix(matrix, rs_score=self._ak_rs())
         atr_row = next(r for r in fused.rows if r.axis == CandidateAxis.ATR_WEE1)
-        assert "Strong" in atr_row.recommendation_tier or "Validated" in atr_row.recommendation_tier, (
-            f"Expected Strong/Validated for ATR_WEE1 with high RS, got: {atr_row.recommendation_tier}"
+        assert atr_row.recommendation_tier == "Mechanistic candidate only", (
+            f"MBD4/ATR_WEE1: pathway_mechanism alone does not satisfy has_independent_evidence. "
+            f"Got: {atr_row.recommendation_tier!r}"
         )
 
     def test_synthetic_lethality_detected_equivalent(self):

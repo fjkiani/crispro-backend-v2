@@ -196,14 +196,13 @@ def _assign_recommendation_tier_meta(
         and row.axis in _RS_SENSITIVE_AXES
         and base_tier == "Mechanistic candidate only"
     ):
-        pathway_mech_pos = cells.get("pathway_mechanism") and cells["pathway_mechanism"].status == ModalityStatus.POSITIVE
-        has_independent_evidence = crispr_pos or pharma_pos or pathway_mech_pos
+        has_independent_evidence = crispr_pos or pharma_pos
         if rs_is_high(rs_score) and has_independent_evidence:
             return (
                 "Strong candidate dependency axis",
                 "rs_high_promote_mechanistic_to_strong_atr_pkmyt",
                 base_detail
-                + " RS modulation: high replication stress + independent crispr/pharma evidence → promote to Strong.",
+                + " RS modulation: high replication stress + independent CRISPR/pharmacologic screen evidence → promote to Strong.",
             )
         base_detail += (
             f" RS modulation (ATR_WEE1/PKMYT1): no promotion — "
