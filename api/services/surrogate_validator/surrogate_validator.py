@@ -25,9 +25,16 @@ import numpy as np
 import pandas as pd
 
 # Add biomarker_enriched_cohorts scripts to path
-REPO_ROOT = Path(__file__).resolve().parents[5]  # crispr-assistant-main
+# REPO_ROOT: walk up to the repo root safely.
+# In Railway the file is at /app/api/services/surrogate_validator/surrogate_validator.py
+# (parents[3] == /app).  In the legacy monorepo it was 5 levels deep.
+# We try the deepest index first and fall back gracefully so the import
+# never crashes — the SCRIPTS_DIR modules are already wrapped in try/except.
+_this_file = Path(__file__).resolve()
+_parents = _this_file.parents
+REPO_ROOT = _parents[min(5, len(_parents) - 1)]
 SCRIPTS_DIR = REPO_ROOT / "oncology-coPilot" / "oncology-backend-minimal" / "biomarker_enriched_cohorts" / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
+if SCRIPTS_DIR.exists() and str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 # Import our new modules
