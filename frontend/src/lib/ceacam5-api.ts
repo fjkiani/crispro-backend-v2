@@ -9,6 +9,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://crispro-backend-v2-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type Asset = "SAR445877" | "SAR445953" | "tusamitamab" | "STC-1010";
+export type PersonaId = "bd" | "cmo" | "cfo" | "scientist";
 
 export interface GateSimulateRequest {
   asset: Asset;
@@ -50,15 +51,22 @@ export interface CostPerResponder {
 export interface FitScore {
   fit_A: number;
   archetype: string;
-  formula: string;
-  formula_locked: string;
-  path_b_prohibited: boolean;
   claim_type: string;
 }
 
 export interface StructuralContradiction {
   active: boolean;
   message: string | null;
+}
+
+export interface Narrative {
+  headline: string;
+  pool_sentence: string;
+  orr_sentence: string;
+  cost_sentence: string;
+  fit_sentence: string;
+  risk_sentence: string | null;
+  bottom_line: string;
 }
 
 export interface GateSimulateResponse {
@@ -70,6 +78,7 @@ export interface GateSimulateResponse {
   fit_score: FitScore;
   structural_contradiction: StructuralContradiction;
   eu_hold_warning: string | null;
+  narrative: Narrative;
   ruo_disclaimer: string;
 }
 
@@ -103,15 +112,80 @@ export interface Comparator {
 }
 
 export interface ComparatorsResponse {
-  formula: string;
-  formula_locked: string;
-  path_b_prohibited: boolean;
   p_vector: Record<string, number>;
   p_norm: number;
   p_vector_source: string;
   comparators: Comparator[];
   claim_type: string;
   ruo_disclaimer: string;
+}
+
+export interface KeyNumber {
+  label: string;
+  value: string;
+  context: string;
+  claim_type: string;
+}
+
+export interface WeakestLink {
+  attack: string;
+  our_number: string;
+  fix: string;
+}
+
+export interface GateEconomicsScenario {
+  gate: string;
+  n_per_year: number;
+  orr: string;
+  cost_per_responder?: string;
+  reduction?: string;
+  note?: string;
+  claim_type: string;
+}
+
+export interface PersonaData {
+  id: PersonaId;
+  label: string;
+  their_question: string;
+  primary_concern: string;
+  highlighted_metrics: string[];
+  key_numbers: KeyNumber[];
+  questions: string[];
+  // BD only
+  deal_structure?: Record<string, unknown>[];
+  // CMO only
+  weakest_links?: WeakestLink[];
+  // CFO only
+  gate_economics?: Record<string, GateEconomicsScenario>;
+  // Scientist only
+  biomarker_dependency_map?: Record<string, unknown>;
+}
+
+export interface ArchetypeRow {
+  id: string;
+  trial: string;
+  biomarker: string;
+  observed_hr: string;
+  zone: string;
+  gate_2: string;
+}
+
+export interface GateEconomicsSummary {
+  gates: Array<{
+    gate: string;
+    n_per_year: number;
+    orr: string;
+    cost_per_responder?: string;
+    reduction?: string;
+    caveat?: string;
+    note?: string;
+  }>;
+}
+
+export interface SanofiPayloadResponse {
+  personas: Record<PersonaId, PersonaData>;
+  archetype_table: ArchetypeRow[];
+  gate_economics_summary: GateEconomicsSummary;
 }
 
 // ── API helpers ───────────────────────────────────────────────────────────────
@@ -145,6 +219,10 @@ export async function getComparators(): Promise<ComparatorsResponse> {
   return apiFetch("/api/ceacam5/comparators");
 }
 
+export async function getSanofiPayload(): Promise<SanofiPayloadResponse> {
+  return apiFetch("/api/ceacam5/sanofi-payload");
+}
+
 export async function getCeacam5Health(): Promise<{ status: string; router: string }> {
   return apiFetch("/api/ceacam5/health");
 }
@@ -163,6 +241,20 @@ export const ASSET_DESCRIPTIONS: Record<Asset, string> = {
   "SAR445953": "CEACAM5×CD3 T-cell engager. Requires CEACAM5 expression. More robust to liver mets.",
   "tusamitamab": "CEACAM5-targeting ADC. EU clinical hold (France, Spain, Sweden, Netherlands) as of Mar 2026.",
   "STC-1010": "Haptenated whole-cell vaccine. IO-dominant mechanism. BreAK CRC-001 Phase Ia ongoing.",
+};
+
+export const PERSONA_LABELS: Record<PersonaId, string> = {
+  bd: "Business Dev",
+  cmo: "CMO",
+  cfo: "CFO / Investor",
+  scientist: "Scientist",
+};
+
+export const PERSONA_COLORS: Record<PersonaId, string> = {
+  bd: "#0279EE",
+  cmo: "#16a34a",
+  cfo: "#9333ea",
+  scientist: "#ea580c",
 };
 
 export const ASSAY_MARKERS = [
@@ -208,23 +300,26 @@ export const ASSAY_MARKERS = [
   },
 ];
 
-export const LIQUID_BIOPSY_FALLBACK = {
-  tier1: {
+export const LIQUID_BIOPSY_FALLBACK = [
+  {
     label: "Tier 1 (Preferred)",
     method: "Paired tumor biopsies (on-treatment, Cycle 2)",
     markers: "GzmB, TOX, MHC-I, TLS — full panel",
     limitation: "40–60% dropout rate (patient refusal, necrotic/inaccessible lesions)",
+    color: "#16a34a",
   },
-  tier2: {
+  {
     label: "Tier 2 (If biopsies fail)",
     method: "ctDNA clearance + peripheral blood immunophenotyping",
     markers: "ctDNA at Cycle 2; peripheral GzmB+/TOX+ CD8 T-cells by flow cytometry",
     limitation: "Peripheral ≠ intratumoral. ctDNA measures burden reduction, not effector function.",
+    color: "#0279EE",
   },
-  tier3: {
+  {
     label: "Tier 3 (Minimum viable)",
     method: "ctDNA clearance alone",
     markers: "ctDNA at Cycle 2",
     limitation: "No immune mechanism data. Provides pharmacodynamic signal only.",
+    color: "#d97706",
   },
-};
+];
