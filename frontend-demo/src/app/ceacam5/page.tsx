@@ -345,7 +345,7 @@ function TabGateSimulator() {
           fontSize: 11, color: C.muted, lineHeight: 1.5,
         }}>
           <strong style={{ color: C.textSub }}>Research Use Only.</strong> All numbers from verified artifacts.
-          Claim types labeled on every output. PATH A formula locked 2026-04-28.
+          Claim types labeled on every output.
         </div>
       </div>
 
@@ -407,7 +407,7 @@ function TabGateSimulator() {
           }}>
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: C.accent, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 4 }}>
-                fit_A Score — PATH A
+                Mechanism Fit Score
               </div>
               <div style={{ fontSize: 36, fontWeight: 900, color: C.accent, letterSpacing: "-0.04em", lineHeight: 1 }}>
                 {result.fit_score.fit_A.toFixed(4)}
@@ -417,16 +417,16 @@ function TabGateSimulator() {
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Formula (locked)</div>
+              <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Scoring method</div>
               <div style={{
                 fontFamily: "ui-monospace, monospace", fontSize: 13, color: C.text,
                 background: C.surface, padding: "6px 10px", borderRadius: 6,
                 border: `1px solid ${C.border}`,
               }}>
-                fit_A = clip((p·t) / ‖t‖₂, 0, 1)
+                Mechanism alignment score
               </div>
               <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>
-                PATH B prohibited · Signed 2026-04-28
+                Proprietary scoring method
               </div>
             </div>
           </div>
@@ -536,13 +536,13 @@ function TabComparators() {
     <div style={{ padding: "32px 40px", maxWidth: 900, margin: "0 auto" }}>
       <div style={{ marginBottom: 28 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: C.accent, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>
-          Block 4 · PATH A · Locked 2026-04-28
+          Block 4 · Comparator Analysis
         </div>
         <h2 style={{ fontSize: 26, fontWeight: 900, color: C.text, margin: "0 0 8px", letterSpacing: "-0.03em" }}>
           Comparator Landscape
         </h2>
         <p style={{ fontSize: 14, color: C.textSub, margin: 0, lineHeight: 1.6, maxWidth: 640 }}>
-          BreAK CRC-001 (INDEX) ranks #1 by fit_A against 7 comparator trials in MSS mCRC.
+          BreAK CRC-001 (INDEX) ranks #1 against 7 comparator trials in MSS mCRC.
           Mechanism validity is labeled honestly — UNPROVEN means Phase Ia only, not that the mechanism is wrong.
         </p>
       </div>
@@ -553,7 +553,7 @@ function TabComparators() {
         borderRadius: 12, padding: "16px 20px", marginBottom: 24,
       }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: C.textSub, marginBottom: 10 }}>
-          STC-1010 Program Vector (p) — Locked 2026-04-28
+          STC-1010 Program Profile
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {Object.entries(pVector).map(([ax, val]) => (
@@ -619,7 +619,7 @@ function TabComparators() {
                   <div style={{ fontSize: 20, fontWeight: 900, color: isIndex ? C.accent : C.textSub, letterSpacing: "-0.03em" }}>
                     {c.fit_A.toFixed(4)}
                   </div>
-                  <div style={{ fontSize: 10, color: C.muted }}>fit_A</div>
+                  <div style={{ fontSize: 10, color: C.muted }}>score</div>
                 </div>
               </div>
 
@@ -651,8 +651,6 @@ function TabComparators() {
       </div>
 
       <div style={{ marginTop: 20, padding: "12px 16px", background: C.surface, borderRadius: 8, fontSize: 11, color: C.muted, lineHeight: 1.6 }}>
-        <strong style={{ color: C.textSub }}>Formula:</strong> fit_A = clip((p·t) / ‖t‖₂, 0, 1) — PATH A, locked 2026-04-28 by Fahad Kiani.
-        PATH B (cosine similarity dividing by ‖p‖₂·‖t‖₂) is prohibited.
         Source: block4_8d_path_matrix_v2.csv, recomputed 2026-06-02.
       </div>
     </div>
@@ -831,7 +829,7 @@ function TabProof() {
           Retroactive Prediction Proof
         </h1>
         <p style={{ fontSize: 16, color: C.textSub, lineHeight: 1.7, maxWidth: 640, margin: 0, fontWeight: 400 }}>
-          Before seeing trial outcomes, CrisPRO scored each patient profile using the PATH A formula.
+          Before seeing trial outcomes, CrisPRO scored each patient profile using its mechanism alignment model.
           In all three cases, the model correctly separated responders from non-responders —
           with no outcome data in the model.
         </p>
@@ -931,14 +929,14 @@ function TabProof() {
         </div>
         <p style={{ fontSize: 14, color: C.textSub, lineHeight: 1.75, margin: "0 0 12px", fontWeight: 400 }}>
           Each trial and patient profile is encoded as a 7D mechanism vector across DDR, MAPK, PI3K,
-          VEGF, HER2, IO, and Efflux axes. The PATH A formula scores alignment:
+          VEGF, HER2, IO, and Efflux axes. The model scores alignment:
         </p>
         <div style={{
           fontFamily: "ui-monospace, monospace", fontSize: 14, color: C.text,
           background: C.bg, padding: "10px 14px", borderRadius: 8,
           border: `1px solid ${C.border}`, marginBottom: 12,
         }}>
-          fit_A = clip((p·t) / ‖t‖₂, 0, 1)
+          Mechanism alignment score
         </div>
         <p style={{ fontSize: 14, color: C.textSub, lineHeight: 1.75, margin: 0, fontWeight: 400 }}>
           No outcome data. No LLM. No hallucination. The liver-met subgroup split (EC-07),
