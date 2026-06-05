@@ -67,6 +67,10 @@ class DataStore:
         cls._prism_meta = None
 
     @classmethod
+    def is_loaded(cls) -> bool:
+        return cls._crispr is not None and cls._sample_info is not None
+
+    @classmethod
     def ensure_loaded(cls, require_prism: bool = True) -> None:
         settings = get_settings()
         if settings.sl_depmap_force_refresh and not cls._force_refresh_applied:
@@ -77,6 +81,12 @@ class DataStore:
             )
             cls._reset_memory()
             cls._force_refresh_applied = True
+
+
+        # ── Stub fast-exit ────────────────────────────────────────────────────
+        if settings.sl_data_mode == "stub":
+            logger.info("SL_DATA_MODE=stub: skipping DepMap load")
+            return
 
         if cls._crispr is None:
             logger.info("Loading DepMap CRISPR matrix …")

@@ -33,7 +33,12 @@ from .models import (
 from .replication_stress import RSScore, rs_is_high, rs_is_moderate_or_higher
 
 # RS-sensitive axes: ONLY these two can be modulated by RS score
-_RS_SENSITIVE_AXES = {CandidateAxis.ATR_WEE1, CandidateAxis.PKMYT1}
+_RS_SENSITIVE_AXES: frozenset = frozenset({
+    CandidateAxis.ATR_WEE1,
+    CandidateAxis.PKMYT1,
+    CandidateAxis.CCNE1_AMP,
+    CandidateAxis.TP53_REPLICATION_STRESS,
+})
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +70,7 @@ _MODALITY_WEIGHTS = {
     "gdsc":        2,
     "expression":  1,
     "crispr":      1,   # intentionally not dominant
+    "pathway_mechanism": 1,
 }
 
 _STATUS_SCORES = {
@@ -190,7 +196,8 @@ def _assign_recommendation_tier_meta(
         and row.axis in _RS_SENSITIVE_AXES
         and base_tier == "Mechanistic candidate only"
     ):
-        has_independent_evidence = crispr_pos or pharma_pos
+        pathway_mech_pos = cells.get("pathway_mechanism") and cells["pathway_mechanism"].status == ModalityStatus.POSITIVE
+        has_independent_evidence = crispr_pos or pharma_pos or pathway_mech_pos
         if rs_is_high(rs_score) and has_independent_evidence:
             return (
                 "Strong candidate dependency axis",

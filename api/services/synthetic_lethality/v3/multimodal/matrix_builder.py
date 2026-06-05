@@ -26,7 +26,7 @@ from .models import (
     MultiModalQueryInput,
 )
 from .pharmacologic_analyzer import analyze_drug_screen, aggregate_by_axis
-from .literature_receipts import get_literature_receipts, get_calibration_narrative
+from .literature_receipts import get_literature_receipts, get_calibration_narrative, get_mechanism_for_gene_axis, _FROZEN_RECEIPTS
 from .modality_fuser import fuse_matrix, build_agreement_report, build_updated_narrative
 from .replication_stress import compute_rs_score, assess_combinatorial_vulnerability
 
@@ -81,6 +81,16 @@ _AXIS_META: Dict[CandidateAxis, Dict] = {
             "Not a direct SL axis; relies on hypermutation → neoantigens mechanism."
         ),
     },
+    CandidateAxis.CCNE1_AMP: {
+        "label": "CDK2 / CCNE1-Amplification Axis (palbociclib, dinaciclib, SNS-032)",
+        "mechanism": "CDK2 is the catalytic partner of Cyclin E1. CCNE1 amplification (~20% HGSOC) creates CDK2 dependency via replication origin firing dysregulation.",
+        "rs_sensitive": True,
+    },
+    CandidateAxis.TP53_REPLICATION_STRESS: {
+        "label": "TP53-loss Replication Stress (POLR2K / WTAP / CDT1)",
+        "mechanism": "TP53 loss removes the G1/S checkpoint, creating dependency on replication stress response genes (POLR2K, WTAP, CDT1).",
+        "rs_sensitive": True,
+    },
     CandidateAxis.PKMYT1: {
         "label": "PKMYT1 Kinase Inhibitors (RP-6306 class)",
         "mechanism": (
@@ -124,6 +134,8 @@ def build_evidence_matrix(
         if axis == CandidateAxis.CUSTOM:
             continue
         meta = _AXIS_META.get(axis, {})
+        # Gene-aware mechanism override (GAP 3)
+        gene_specific_mech = get_mechanism_for_gene_axis(query.gene, axis.value) if hasattr(query, "gene") and query.gene else ""
         rows.append(EvidenceRow(
             axis=axis,
             axis_label=meta.get("label", axis.value),
@@ -274,6 +286,10 @@ def build_evidence_matrix(
                 row.in_vivo = receipts["in_vivo"]
             if "clinical" in receipts:
                 row.clinical = receipts["clinical"]
+            if "pathway_mechanism" in receipts:
+                row.pathway_mechanism = receipts["pathway_mechanism"]
+            if "crispr" in receipts and row.crispr.status == ModalityStatus.MISSING:
+                row.crispr = receipts["crispr"]
             if "expression" in receipts and row.expression.status == ModalityStatus.MISSING:
                 row.expression = receipts["expression"]
 
@@ -389,6 +405,8 @@ def _axis_to_target_genes(axis: CandidateAxis) -> List[str]:
         CandidateAxis.IMMUNOTHERAPY:   [],   # No CRISPR targets for IO
         CandidateAxis.PKMYT1:          ["PKMYT1"],
         CandidateAxis.CUSTOM:          [],
+        CandidateAxis.CCNE1_AMP:               ["CDK2", "HAUS1", "INTS4"],
+        CandidateAxis.TP53_REPLICATION_STRESS: ["POLR2K", "WTAP", "CDT1"],
     }.get(axis, [])
 
 

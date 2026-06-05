@@ -299,9 +299,11 @@ class TestClinicalPlausibility:
           - CUSTOM axis: skipped via `continue` before any counter increments
           - 5 DDR axes: each increments BOTH pairs_evaluated AND pairs_no_signal
             (quarantine path: evaluated+1, no_signal+1, continue)
+          - 2 RS axes (CCNE1_AMP, TP53_REPLICATION_STRESS): evaluated normally, score 0.0
+            (quarantine path: evaluated+1, no_signal+1, continue)
           - 1 IO axis: increments pairs_evaluated+1, then scores 0.0 (all mocked),
             increments pairs_no_signal+1 via zero-score path
-          → pairs_evaluated == 6 (5 DDR + 1 IO), pairs_no_signal == 6
+          → pairs_evaluated == 8 (5 DDR + 1 IO + 2 new RS axes), pairs_no_signal == 8
           Note: pairs_evaluated and pairs_no_signal are NOT mutually exclusive;
           a quarantined pair increments both. The key invariant is that the IO pair
           is NOT pre-emptively skipped by the guard.
@@ -328,15 +330,16 @@ class TestClinicalPlausibility:
                 axes=list(CandidateAxis),  # all axes including CUSTOM
                 thresholds=MinerThresholds(),
             )
-        # CUSTOM is unconditionally skipped — pairs_evaluated stays at 6 (not 7)
-        assert summary.pairs_evaluated == 6, (
-            f"Expected 6 pairs evaluated (5 DDR + 1 IO, CUSTOM excluded), "
+        # CUSTOM is unconditionally skipped — pairs_evaluated stays at 8 (not 9)
+        # (5 DDR quarantined + 1 IO + 2 new RS axes: CCNE1_AMP, TP53_REPLICATION_STRESS)
+        assert summary.pairs_evaluated == 8, (
+            f"Expected 8 pairs evaluated (5 DDR + 1 IO + 2 RS axes, CUSTOM excluded), "
             f"got {summary.pairs_evaluated}. CUSTOM axis must be skipped silently."
         )
         # All 6 evaluated pairs end up in no_signal:
         # 5 DDR quarantined by guard + 1 IO scores 0.0 from mocked signals
-        assert summary.pairs_no_signal == 6, (
-            f"Expected 6 pairs_no_signal (5 DDR quarantined + 1 IO zero-score), "
+        assert summary.pairs_no_signal == 8, (
+            f"Expected 8 pairs_no_signal (5 DDR quarantined + 1 IO + 2 RS axes zero-score), "
             f"got {summary.pairs_no_signal}."
         )
         # Nothing should be queued — all signals mocked to 0.0
