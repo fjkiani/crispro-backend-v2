@@ -320,8 +320,16 @@ export default function DemoPage() {
             Retroactive Proof
           </button>
         </div>
-        <div style={{ fontSize: 11, color: C.muted, maxWidth: 200, textAlign: "right" }}>
-          Research Use Only — Not for Clinical Decision Making
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <a href="/ceacam5" style={{
+            fontSize: 12, fontWeight: 600, color: C.accent,
+            textDecoration: "none", padding: "5px 12px",
+            border: `1px solid ${C.accent}40`, borderRadius: 6,
+            background: `${C.accent}10`,
+          }}>CEACAM5 Intelligence →</a>
+          <div style={{ fontSize: 11, color: C.muted, textAlign: "right" }}>
+            Research Use Only
+          </div>
         </div>
       </div>
 

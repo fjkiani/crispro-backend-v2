@@ -3,7 +3,7 @@
  * Research Use Only — Not for Clinical Decision Making
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://crispro-backend-v2-production.up.railway.app";
 
 export const AXES = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"] as const;
 export type Axis = (typeof AXES)[number];
