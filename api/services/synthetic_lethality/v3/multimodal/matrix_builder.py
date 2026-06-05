@@ -134,12 +134,19 @@ def build_evidence_matrix(
         if axis == CandidateAxis.CUSTOM:
             continue
         meta = _AXIS_META.get(axis, {})
-        # Gene-aware mechanism override (GAP 3)
-        gene_specific_mech = get_mechanism_for_gene_axis(query.gene, axis.value) if hasattr(query, "gene") and query.gene else ""
+        # Gene-aware mechanism override (GAP 1)
+        # Priority: gene-specific lookup > generic template > _AXIS_META default
+        # _AXIS_META defaults are MBD4-centric; must not bleed into other genes.
+        axis_default = meta.get("mechanism", "Unknown")
+        if hasattr(query, "gene") and query.gene:
+            gene_specific_mech = get_mechanism_for_gene_axis(query.gene, axis.value)
+        else:
+            gene_specific_mech = ""
+        mechanism = gene_specific_mech if gene_specific_mech else axis_default
         rows.append(EvidenceRow(
             axis=axis,
             axis_label=meta.get("label", axis.value),
-            mechanism=meta.get("mechanism", "Unknown"),
+            mechanism=mechanism,
         ))
 
     # ── Step 2: Fill CRISPR cells ─────────────────────────────────────────────
