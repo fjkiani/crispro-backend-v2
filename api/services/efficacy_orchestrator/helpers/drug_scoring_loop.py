@@ -88,6 +88,45 @@ async def score_drugs_in_panel(
             include_fda_badges=bool((request.options or {}).get("include_fda_badges", False)),
             sl_result=sl_result
         )
+
+        # ── Matrix-negative suppression (GAP-04 fix) ──────────────────────────
+        # System 2 (SL engine) already gates recommended_drugs by the Evidence Matrix.
+        # System 1 (efficacy panel) is a static panel that scores drugs regardless of
+        # mutation profile. This block enforces the same matrix authority over panel drugs:
+        # if the SL engine's evidence_matrix says an axis is Not supported / negative,
+        # zero the panel drug's confidence so it fails the response assembler threshold.
+        # Only fires when sl_result contains a populated evidence_matrix.
+        if sl_result and isinstance(sl_result, dict):
+            _em = (
+                sl_result.get("evidence_matrix")
+                or (sl_result.get("provenance") or {}).get("evidence_matrix")
+            )
+            if _em and isinstance(_em, dict) and _em.get("rows"):
+                try:
+                    from api.services.synthetic_lethality.v3.multimodal.pharmacologic_analyzer import (
+                        _DRUG_TO_AXIS,
+                    )
+                    from api.services.synthetic_lethality.v3_contract.matrix import (
+                        matrix_axis_tiers,
+                        tier_allows_drug_recommendation,
+                    )
+                    _drug_name_lower = (drug.get("name") or "").lower()
+                    _drug_axis = _DRUG_TO_AXIS.get(_drug_name_lower)
+                    if _drug_axis:
+                        _axis_tiers = matrix_axis_tiers(_em)
+                        _drug_tier = _axis_tiers.get(_drug_axis)
+                        if _drug_tier and not tier_allows_drug_recommendation(_drug_tier):
+                            logger.debug(
+                                "matrix_negative_suppression: zeroing %s (axis=%s tier=%s)",
+                                drug.get("name"), _drug_axis, _drug_tier,
+                            )
+                            drug_result.confidence = 0.0
+                except Exception as _sup_exc:
+                    logger.debug(
+                        "matrix_negative_suppression skipped for %s: %s",
+                        drug.get("name"), _sup_exc,
+                    )
+        # ── End matrix-negative suppression ───────────────────────────────────
         
         # Apply cohort lifts if enabled
         if cohort_signals:

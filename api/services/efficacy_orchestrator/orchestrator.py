@@ -280,7 +280,8 @@ class EfficacyOrchestrator:
                     model_id=request.model_id or "evo2_1b",
                     include_explanations=False,  # Skip LLM for speed
                     explanation_audience="clinician"
-                )
+                ),
+                rs_features=(request.options or {}).get("rs_features") or None,
             )
             
             # Run SL agent

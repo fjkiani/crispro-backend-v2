@@ -276,6 +276,11 @@ def build_evidence_matrix(
                 row.clinical = receipts["clinical"]
             if "expression" in receipts and row.expression.status == ModalityStatus.MISSING:
                 row.expression = receipts["expression"]
+            # gdsc receipt override: manuscript-backed quantitative evidence takes
+            # precedence over the pharmacologic-stratification NEGATIVE assigned in
+            # Step 3 when live GDSC stratification finds no signal for this axis.
+            if "gdsc" in receipts:
+                row.gdsc = receipts["gdsc"]
 
     # ── Step 5: Build matrix object ───────────────────────────────────────────
     cal_narrative = None

@@ -646,6 +646,7 @@ async def synthetic_lethality_agent(
             disease=disease,
             patient_id=patient_id if isinstance(patient_id, str) else None,
             options=options,
+            rs_features=options_raw.get("rs_features") or None,
         )
         
         # Loopback must use Render PORT / RENDER_EXTERNAL_URL when API_BASE_URL unset.
