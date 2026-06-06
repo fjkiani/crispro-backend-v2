@@ -143,30 +143,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
 
     # ── MBD4 + ATR/WEE1 ──────────────────────────────────────────────────────
     # BER stress → replication stress → ATR/WEE1 checkpoint dependency
-    # GDSC1 pharmacologic stratification: MBD4-LOF (n=14) vs WT (n=914)
-    # delta_IC50_log2=-0.74, p=0.021 — manuscript-derived quantitative evidence.
-    # This receipt overrides the pharmacologic-stratification NEGATIVE assigned by
-    # matrix_builder Step 3 when GDSC data is loaded but no live stratification
-    # signal is found. Step 4 now applies the gdsc receipt cell (see matrix_builder.py).
     ("MBD4", CandidateAxis.ATR_WEE1): {
-
-        "gdsc": ModalityEvidence(
-            modality=Modality.GDSC_PHARMACOLOGIC,
-            status=ModalityStatus.POSITIVE,
-            p_value=0.021,
-            delta_ic50_log2=-0.74,
-            n_mut=14,
-            n_wt=914,
-            drug_screen_dataset="GDSC1",
-            stratifier="MBD4_LOF_vs_WT",
-            summary=(
-                "GDSC1 pharmacologic stratification: MBD4-LOF cell lines (n=14) show "
-                "increased sensitivity to ATR inhibitors vs MBD4-WT (n=914). "
-                "delta_IC50_log2=-0.74, p=0.021. Manuscript-derived quantitative evidence. "
-                "Supports mechanistic plausibility of BER stress → ATR checkpoint dependency."
-            ),
-            pmids=["MANUSCRIPT_PENDING"],
-        ),
 
         "in_vitro": ModalityEvidence(
             modality=Modality.IN_VITRO_FUNCTIONAL,
