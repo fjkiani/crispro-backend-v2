@@ -250,3 +250,82 @@ async def simulate_resistance(request: Dict[str, Any]):
 
 
 
+
+# ---------------------------------------------------------------------------
+# Biomarker Profile Update Endpoint
+# ---------------------------------------------------------------------------
+# Accepts PATCH from the Tests page entry forms (HRD, ctDNA, CA-125, repair capacity).
+# Session-scoped in-memory store — no DB required.
+# ---------------------------------------------------------------------------
+
+from pydantic import BaseModel
+
+# In-memory session store: patient_id → { biomarker_type → value }
+_BIOMARKER_STORE: Dict[str, Dict[str, Any]] = {}
+
+
+class BiomarkerUpdateRequest(BaseModel):
+    patient_id: str
+    biomarker_type: str  # 'hrd' | 'ctdna' | 'ca125' | 'repair_capacity'
+    value: Dict[str, Any]
+
+
+class BiomarkerUpdateResponse(BaseModel):
+    status: str
+    patient_id: str
+    biomarker_type: str
+    stored: Dict[str, Any]
+
+
+@router.patch("/profile/biomarker", response_model=BiomarkerUpdateResponse)
+async def update_biomarker(request: BiomarkerUpdateRequest):
+    """
+    Update a single biomarker value for a patient profile (session-scoped).
+
+    Called by the Tests page entry forms (HRD, ctDNA, CA-125, repair capacity).
+    Stores the value in memory for the session; downstream endpoints can read it
+    via GET /api/ayesha/profile/biomarkers/{patient_id}.
+
+    Accepted biomarker_type values:
+      - hrd: { hrd_score, hrd_status, assay, lab, date }
+      - ctdna: { ctdna_detected, vaf_percent, draw_date, assay }
+      - ca125: { ca125_value, date }
+      - repair_capacity: { repair_capacity, date }
+    """
+    ALLOWED_TYPES = {"hrd", "ctdna", "ca125", "repair_capacity"}
+    if request.biomarker_type not in ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"biomarker_type must be one of: {sorted(ALLOWED_TYPES)}"
+        )
+
+    if not request.patient_id or len(request.patient_id) > 128:
+        raise HTTPException(status_code=422, detail="patient_id must be 1-128 characters")
+
+    if request.patient_id not in _BIOMARKER_STORE:
+        _BIOMARKER_STORE[request.patient_id] = {}
+
+    _BIOMARKER_STORE[request.patient_id][request.biomarker_type] = request.value
+    logger.info(
+        f"Biomarker updated: patient={request.patient_id} type={request.biomarker_type} "
+        f"keys={list(request.value.keys())}"
+    )
+
+    return BiomarkerUpdateResponse(
+        status="ok",
+        patient_id=request.patient_id,
+        biomarker_type=request.biomarker_type,
+        stored=request.value,
+    )
+
+
+@router.get("/profile/biomarkers/{patient_id}")
+async def get_biomarkers(patient_id: str):
+    """
+    Retrieve all stored biomarker values for a patient (session-scoped).
+    Returns empty dict if no biomarkers have been submitted yet.
+    """
+    return {
+        "patient_id": patient_id,
+        "biomarkers": _BIOMARKER_STORE.get(patient_id, {}),
+    }
