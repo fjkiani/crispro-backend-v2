@@ -83,6 +83,40 @@ async def complete_care_plan(request: Dict[str, Any]):
             except Exception as e:
                 logger.error(f"Failed to apply scenario {scenario_id}: {e}")
 
+        # ── Biomarker Store Merge ─────────────────────────────────────────────────
+        # If the frontend has submitted biomarkers via PATCH /api/ayesha/profile/biomarker,
+        # merge them into tumor_context and ca125_value NOW, before scoring runs.
+        # This is what makes the entry forms actually affect downstream axis scores.
+        patient_id_for_store = (
+            request.get("patient_id")
+            or patient_context.get("patient_id")
+            or "ayesha-digital-twin"
+        )
+        stored_biomarkers = _BIOMARKER_STORE.get(patient_id_for_store, {})
+        if stored_biomarkers:
+            logger.info(
+                f"Merging stored biomarkers for {patient_id_for_store}: "
+                f"{list(stored_biomarkers.keys())}"
+            )
+            # HRD → tumor_context.hrd_score
+            if "hrd" in stored_biomarkers:
+                hrd_data = stored_biomarkers["hrd"]
+                tumor_context["hrd_score"] = hrd_data.get("hrd_score")
+                tumor_context["hrd_status"] = hrd_data.get("hrd_status")
+            # ctDNA → tumor_context.ctdna_detected / vaf_percent
+            if "ctdna" in stored_biomarkers:
+                ctdna_data = stored_biomarkers["ctdna"]
+                tumor_context["ctdna_detected"] = ctdna_data.get("ctdna_detected")
+                tumor_context["ctdna_vaf_percent"] = ctdna_data.get("vaf_percent")
+            # repair_capacity → tumor_context.repair_capacity
+            if "repair_capacity" in stored_biomarkers:
+                rc_data = stored_biomarkers["repair_capacity"]
+                tumor_context["repair_capacity"] = rc_data.get("repair_capacity")
+            # CA-125 → top-level ca125_value (overrides scenario if present)
+            if "ca125" in stored_biomarkers:
+                ca125_data = stored_biomarkers["ca125"]
+                scenario_ca125 = ca125_data.get("ca125_value") or scenario_ca125
+
         v2_request_data = {
             # Default to IVB for Ayesha if not specified
             "stage": patient_context.get("stage", "IVB"),
@@ -258,7 +292,7 @@ async def simulate_resistance(request: Dict[str, Any]):
 # Session-scoped in-memory store — no DB required.
 # ---------------------------------------------------------------------------
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # In-memory session store: patient_id → { biomarker_type → value }
 _BIOMARKER_STORE: Dict[str, Dict[str, Any]] = {}
@@ -329,3 +363,126 @@ async def get_biomarkers(patient_id: str):
         "patient_id": patient_id,
         "biomarkers": _BIOMARKER_STORE.get(patient_id, {}),
     }
+
+# ---------------------------------------------------------------------------
+# lpWGS / CN Signature Scoring Endpoint
+# ---------------------------------------------------------------------------
+# Accepts a COSMIC CN signature vector and returns a prognosis score via
+# PrognosisEngine (BriTROC Sig7 threshold, PMID 30017478).
+#
+# What this does:
+#   - Scores Sig7 exposure against BriTROC threshold (0.25)
+#   - Returns HIGH_RISK / FAVORABLE / UNCERTAIN with rationale
+#
+# What this does NOT do:
+#   - Does not run ichorCNA or any WGS pipeline
+#   - Does not accept raw BAM/FASTQ — manual CN signature input only
+#   - BriTROC validation was post-treatment only (N=117)
+# ---------------------------------------------------------------------------
+
+class LpWGSScoreRequest(BaseModel):
+    patient_id: str
+    cn_signatures: Dict[str, float] = Field(
+        ...,
+        description=(
+            "COSMIC CN signature exposures (float 0.0–1.0). "
+            "Key 'Sig7' is required for scoring. "
+            "Example: {'Sig1': 0.12, 'Sig7': 0.31, 'Sig3': 0.08}"
+        )
+    )
+    source: str = Field(
+        default="manual",
+        description="Data source: 'manual' | 'ichorCNA' | 'QDNAseq'"
+    )
+    is_post_treatment: bool = Field(
+        default=True,
+        description=(
+            "BriTROC validation was post-treatment only. "
+            "Set False for pre-treatment samples — score will be UNCERTAIN."
+        )
+    )
+
+
+class LpWGSScoreResponse(BaseModel):
+    patient_id: str
+    sig7_exposure: Optional[float]
+    prognosis_state: str          # "POOR" (high risk) | "FAVORABLE" | "UNCERTAIN"
+    sig7_threshold: float         # 0.25 (BriTROC midpoint)
+    confidence: str               # "MEDIUM" (capped) | "LOW"
+    rationale: List[str]
+    action_recommendation: str
+    source: str
+    caveat: str
+
+
+_LPWGS_CAVEAT = (
+    "CN signature scoring based on BriTROC cohort (N=117, Macintyre et al. 2018, PMID 30017478). "
+    "Sig7 threshold=0.25 is a draft heuristic (BriTROC midpoint: resistant=0.333, sensitive=0.166). "
+    "Validated post-treatment only. Confidence capped at MEDIUM pending multi-cohort validation. "
+    "Manual CN signature input only — no WGS pipeline runs here. RUO: Research Use Only."
+)
+
+
+@router.post("/lpwgs/score", response_model=LpWGSScoreResponse)
+async def score_lpwgs(request: LpWGSScoreRequest):
+    """
+    Score lpWGS CN signatures via PrognosisEngine (BriTROC Sig7).
+
+    Accepts a COSMIC CN signature vector (manual entry or from ichorCNA/QDNAseq output).
+    Returns HIGH_RISK / FAVORABLE / UNCERTAIN based on Sig7 exposure vs BriTROC threshold.
+
+    Validation: BriTROC-1 cohort, N=117, Macintyre et al. 2018, PMID 30017478.
+    Threshold: Sig7 ≥ 0.25 = HIGH_RISK (draft heuristic, not prospectively validated).
+    """
+    try:
+        from api.services.resistance_prophet.prognosis import PrognosisEngine
+        from api.services.resistance_prophet.constants import SIG7_RISK_THRESHOLD
+
+        # Validate Sig7 values are in [0, 1]
+        for sig, val in request.cn_signatures.items():
+            if not (0.0 <= val <= 1.0):
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"CN signature value for '{sig}' must be in [0.0, 1.0], got {val}"
+                )
+
+        # Build patient_data in the format PrognosisEngine expects
+        patient_data = {
+            "molecular_profile": {
+                "signatures": {
+                    "cosmic_cn_signatures": request.cn_signatures
+                }
+            }
+        }
+
+        engine = PrognosisEngine()
+        result = engine.assess_risk(
+            patient_data=patient_data,
+            is_post_treatment=request.is_post_treatment
+        )
+
+        # Extract Sig7 exposure for the response
+        sig7_val = request.cn_signatures.get("Sig7")
+
+        logger.info(
+            f"lpWGS scored for {request.patient_id}: "
+            f"Sig7={sig7_val}, state={result.state}, source={request.source}"
+        )
+
+        return LpWGSScoreResponse(
+            patient_id=request.patient_id,
+            sig7_exposure=sig7_val,
+            prognosis_state=result.state.value,
+            sig7_threshold=SIG7_RISK_THRESHOLD,
+            confidence=result.confidence,
+            rationale=result.rationale,
+            action_recommendation=result.action_recommendation,
+            source=request.source,
+            caveat=_LPWGS_CAVEAT,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"lpWGS scoring failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"lpWGS scoring failed: {str(e)}")
