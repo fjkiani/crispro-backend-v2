@@ -11,7 +11,6 @@ import {
   getScenarios,
   simulate,
 } from "@/lib/demo-api";
-import { SLTierBadge, SLAxisRow, type SLAxisResult } from "@/components/SLTierBadge";
 
 // ── Colour palette ────────────────────────────────────────────────────────────
 const C = {
@@ -626,126 +625,8 @@ export default function DemoPage() {
               The evasion axis (RSS, PI3K, or IO) is the single dimension that separates responders from non-responders.
             </div>
           </div>
-
-          {/* ── SL Engine: MBD4-LOF example output ─────────────────────────── */}
-          <SLDemoPanel />
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Static SL result for MBD4-LOF (reflects commit 1e5d91c) ──────────────────
-// ATR_WEE1 is "Mechanistic candidate only" — pathway_mechanism (PMID 35428381)
-// is literature inference, not a functional screen. RS promotion requires
-// CRISPR or pharmacologic screen data (has_independent_evidence = crispr_pos or pharma_pos).
-const MBD4_SL_AXES: SLAxisResult[] = [
-  {
-    axis_label: "Cytidine Analogs (gemcitabine / decitabine)",
-    recommendation_tier: "Validated SL therapeutic lever",
-    overall_evidence_level: "High",
-    positive_modalities: ["clinical", "in_vivo", "in_vitro", "expression"],
-    interpretation:
-      "Gemcitabine SL validated in isogenic MBD4-KO models and patient-derived xenograft (Chabot et al. 2022, NPJ Precision Oncology). Clinical exceptional response confirmed.",
-    is_primary: true,
-  },
-  {
-    axis_label: "ATR/WEE1 Inhibitors (ceralasertib / adavosertib)",
-    recommendation_tier: "Mechanistic candidate only",
-    overall_evidence_level: "Mechanistic-only",
-    positive_modalities: ["pathway_mechanism"],
-    interpretation:
-      "MBD4-LOF → BER overload → fork stalling → ssDNA → ATR-ATRIP is a mechanistic inference from replication stress biology. No CRISPR screen or ATRi sensitivity data in MBD4-LOF cells published. RS promotion rule requires functional screen evidence (CRISPR or pharma). Hypothesis tier only.",
-    is_primary: false,
-  },
-  {
-    axis_label: "Immunotherapy (checkpoint inhibitors)",
-    recommendation_tier: "Mechanistic candidate only",
-    overall_evidence_level: "Mechanistic-only",
-    positive_modalities: ["expression"],
-    interpretation:
-      "MBD4-LOF drives hypermutation (CpG→TpG transitions), which may increase TMB and neoantigen load. No prospective IO response data in MBD4-LOF cohorts. Mechanistic hypothesis.",
-    is_primary: false,
-  },
-];
-
-function SLDemoPanel() {
-  const C = {
-    bg: "#0a0a0f",
-    surface: "#12121a",
-    border: "#1e1e2e",
-    accent: "#E9ED4C",
-    text: "#ECE9E2",
-    muted: "#6b7280",
-    orange: "#FF9400",
-  };
-
-  return (
-    <div
-      style={{
-        marginTop: 40,
-        padding: 24,
-        background: C.surface,
-        borderRadius: 12,
-        border: `1px solid ${C.border}`,
-        maxWidth: 760,
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 4 }}>
-        <span style={{ fontSize: 15, fontWeight: 700, color: C.accent }}>
-          SL Engine — MBD4-LOF Example
-        </span>
-        <span
-          style={{
-            fontSize: 10,
-            padding: "2px 7px",
-            borderRadius: 4,
-            background: "#1e1e2e",
-            color: C.muted,
-            fontFamily: "monospace",
-            letterSpacing: "0.04em",
-          }}
-        >
-          commit 1e5d91c
-        </span>
-      </div>
-      <p style={{ fontSize: 12, color: C.muted, margin: "0 0 20px 0", lineHeight: 1.6 }}>
-        Query: <code style={{ color: C.text }}>gene=MBD4, mutation_type=loss_of_function, rs_features.mbd4_lof=true</code>
-        <br />
-        Tier vocabulary: Validated → Strong → <span style={{ color: C.orange }}>Mechanistic (hypothesis only)</span> → Negative.
-        RS promotion to Strong requires CRISPR or pharmacologic screen receipt — literature inference alone does not qualify.
-      </p>
-
-      {/* Axis rows */}
-      {MBD4_SL_AXES.map((axis) => (
-        <SLAxisRow key={axis.axis_label} result={axis} />
-      ))}
-
-      {/* Epistemic note */}
-      <div
-        style={{
-          marginTop: 16,
-          padding: "10px 14px",
-          borderRadius: 6,
-          background: `${C.orange}10`,
-          border: `1px solid ${C.orange}40`,
-          fontSize: 11,
-          color: C.orange,
-          lineHeight: 1.6,
-        }}
-      >
-        <strong>FLAG 1 (commit 1e5d91c):</strong> ATR/WEE1 stays at{" "}
-        <em>Mechanistic candidate only</em> even with high replication stress score.{" "}
-        <code>pathway_mechanism</code> was removed from{" "}
-        <code>has_independent_evidence</code> — only <code>crispr_pos</code> or{" "}
-        <code>pharma_pos</code> satisfies the RS promotion rule.
-      </div>
-
-      {/* RUO footer */}
-      <p style={{ fontSize: 10, color: C.muted, marginTop: 12, marginBottom: 0 }}>
-        Research Use Only · Static render of engine output · Not a clinical recommendation
-      </p>
     </div>
   );
 }
