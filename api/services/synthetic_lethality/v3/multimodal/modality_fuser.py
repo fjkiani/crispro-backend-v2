@@ -301,13 +301,18 @@ def fuse_matrix(
 
 def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) -> str:
     """
-    Generate an interpretation statement for one axis.
-    Tier-first for `Not supported / negative` so copy never contradicts fuse + drug bridge.
+    Generate a clean, user-facing interpretation statement for one axis.
+
+    Rules:
+    - Never embed tier_fusion_rule_detail or tier_fusion_rule_id here — those fields
+      already exist on the row for debugging. Duplicating them into interpretation
+      causes raw engine internals to appear verbatim in the UI.
+    - Never embed _BRIDGE_DRUG_GATE_EXPLAINER — that is internal policy text.
+    - Keep copy concise: tier label + key evidence signal + epistemic caveat where needed.
     """
     cells = row.cells()
     crispr_cell = cells["crispr"]
     crispr_neg = crispr_cell.status == ModalityStatus.NEGATIVE
-    crispr_pos = crispr_cell.status == ModalityStatus.POSITIVE
     pharma_pos = (
         cells["prism"].status == ModalityStatus.POSITIVE
         or cells["gdsc"].status == ModalityStatus.POSITIVE
@@ -317,99 +322,95 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
         and cells["gdsc"].status == ModalityStatus.MISSING
     )
     tier = row.recommendation_tier or "Unknown"
-    detail = (row.tier_fusion_rule_detail or "").strip()
-    rule_id = row.tier_fusion_rule_id or ""
-    fuse_tail = f" Fuse: rule_id=`{rule_id}`. {detail}" if detail or rule_id else ""
-    bridge_tail = f" {_BRIDGE_DRUG_GATE_EXPLAINER}"
 
     rs_atr_note = ""
     if rs_score is not None and row.axis in _RS_SENSITIVE_AXES:
         rs_atr_note = (
-            " ATR/WEE1 tier is not upgraded by replication stress alone: promotion requires "
-            "base tier Mechanistic + high RS + at least one POSITIVE CRISPR or PRISM/GDSC modality."
+            " RS promotion requires base tier Mechanistic + high RS score"
+            " + at least one POSITIVE CRISPR or pharmacologic screen modality."
         )
 
-    # ── Negative tier first (no “cannot classify” / no contradiction with mechanism text)
+    # ── Not supported / negative ─────────────────────────────────────────────
     if tier == "Not supported / negative":
-        if crispr_cell.status == ModalityStatus.MISSING and pharma_missing:
-            return (
-                f"{row.axis_label}: `Not supported / negative` — no modality has POSITIVE status "
-                f"and weighted modality score ≤ 0 (see `tier_fusion_rule_detail`). "
-                f"Checkpoint / TP53-context narrative in `mechanism` or summaries is mechanistic "
-                f"hypothesis only, not a positive modality.{rs_atr_note}{fuse_tail}{bridge_tail}"
-            )
-        if crispr_cell.status == ModalityStatus.MISSING and not pharma_missing and not pharma_pos:
-            prs, gds = cells["prism"].status.value, cells["gdsc"].status.value
-            return (
-                f"{row.axis_label}: `Not supported / negative` — CRISPR unexamined (`missing`) and "
-                f"pharmacologic modalities were examined without a sensitizing POSITIVE "
-                f"(PRISM={prs}, GDSC={gds}), so n_positive_modalities=0 with non-positive score. "
-                f"Prose that reads ‘plausible’ is not equivalent to recommendable.{rs_atr_note}"
-                f"{fuse_tail}{bridge_tail}"
-            )
         if crispr_neg and not pharma_pos:
             dep_msg = (
-                f"flat (Δdep={crispr_cell.delta_dep:+.2f})"
+                f"flat (\u0394dep={crispr_cell.delta_dep:+.2f})"
                 if crispr_cell.delta_dep is not None
                 else "negative"
             )
             return (
-                f"{row.axis_label}: `Not supported / negative`. CRISPR dependency is {dep_msg}; "
-                f"pharmacologic screens show no consistent POSITIVE sensitization. "
-                f"This axis is not in `recommended_drugs` because the tier is outside "
-                f"MATRIX_POSITIVE_TIERS.{rs_atr_note}{fuse_tail}{bridge_tail}"
+                f"CRISPR dependency is {dep_msg} and pharmacologic screens show no"
+                f" sensitization. No evidence supports this axis for {row.axis_label}."
+                f"{rs_atr_note}"
+            )
+        if crispr_cell.status == ModalityStatus.MISSING and not pharma_missing and not pharma_pos:
+            prs, gds = cells["prism"].status.value, cells["gdsc"].status.value
+            return (
+                f"Pharmacologic screens examined (PRISM={prs}, GDSC={gds}) but no"
+                f" sensitizing signal found. CRISPR not evaluated."
+                f" No evidence supports this axis for {row.axis_label}.{rs_atr_note}"
             )
         return (
-            f"{row.axis_label}: `Not supported / negative`. {detail or 'See tier_fusion fields.'}"
-            f"{rs_atr_note}{bridge_tail}"
+            f"No functional screen data available for {row.axis_label}."
+            f" Insufficient evidence to support this axis.{rs_atr_note}"
         )
 
-    # Spec Section D — Case 2: CRISPR neg BUT pharma positive
+    # ── CRISPR neg, pharma positive (synthetic sickness) ────────────────────
     if crispr_neg and pharma_pos:
         return (
-            f"No CRISPR genetic dependency detected for {row.axis_label}, but a compound-level "
-            "sensitivity signal is present in pharmacologic screens. This may represent "
-            "non-essential target pharmacology (synthetic sickness, trapping, or partial "
-            "inhibition) rather than strict genetic synthetic lethality. Classified as "
-            "'Mechanistic candidate only' — not a full SL axis without functional validation."
+            f"Compound-level sensitivity detected in pharmacologic screens, but no CRISPR"
+            f" genetic dependency for {row.axis_label}. May represent synthetic sickness"
+            f" rather than strict synthetic lethality. Classified as Mechanistic candidate only."
         )
 
-    # CRISPR missing, pharma also not run — tier is not negative (e.g. expression-only mechanistic)
+    # ── CRISPR missing, pharma not run (expression/mechanism-only) ──────────
     if crispr_cell.status == ModalityStatus.MISSING and pharma_missing:
+        if tier == "Validated SL therapeutic lever":
+            pos_mods = ", ".join(row.positive_modalities()) or "clinical, in vivo, in vitro"
+            return (
+                f"Validated across multiple modalities ({pos_mods})."
+                f" No CRISPR or pharmacologic screen data — validation rests on"
+                f" clinical, in vivo, and in vitro evidence."
+            )
+        if tier == "Mechanistic candidate only":
+            return (
+                f"Mechanistic hypothesis for {row.axis_label}."
+                f" No CRISPR or pharmacologic screen data available."
+                f" Tier reflects literature-derived inference only — not a functional screen result."
+                f"{rs_atr_note}"
+            )
+        pos_mods = ", ".join(row.positive_modalities()) or "available modalities"
         return (
-            f"No CRISPR or pharmacologic screen data for {row.axis_label}. "
-            f"`recommendation_tier` is `{tier}` from other modalities (see fuse detail). "
-            f"Mechanistic text remains hypothesis until quantitative modalities are positive.{fuse_tail}"
+            f"{row.axis_label}: {tier}. Evidence from {pos_mods}."
+            f" CRISPR and pharmacologic screens not evaluated.{rs_atr_note}"
         )
 
-    # CRISPR neg, pharma not examined (guardrail)
+    # ── CRISPR neg, pharma not examined ─────────────────────────────────────
     if crispr_neg and pharma_missing:
         return (
-            f"CRISPR dependency is negative for {row.axis_label}. However, pharmacologic "
-            "screens have NOT been examined. Per doctrine: CRISPR alone cannot rule out "
-            "a compound-level vulnerability. Status remains 'Mechanistic candidate only' "
-            "pending pharmacologic interrogation."
+            f"CRISPR dependency is negative for {row.axis_label}."
+            f" Pharmacologic screens not evaluated."
+            f" CRISPR alone cannot rule out compound-level vulnerability."
         )
 
+    # ── Validated ────────────────────────────────────────────────────────────
     if tier == "Validated SL therapeutic lever":
-        return (
-            f"{row.axis_label}: Validated across multiple modalities including clinical "
-            f"and in vivo data. Highest-confidence SL axis. "
-            f"Positive modalities: {', '.join(row.positive_modalities())}."
-        )
+        pos_mods = ", ".join(row.positive_modalities()) or "multiple modalities"
+        return f"Validated SL axis. Positive evidence from: {pos_mods}."
 
+    # ── Strong ───────────────────────────────────────────────────────────────
     if tier == "Strong candidate dependency axis":
+        pos_mods = ", ".join(row.positive_modalities()) or "CRISPR and/or compound screens"
         return (
-            f"{row.axis_label}: CRISPR and/or compound-screen evidence plus mechanism "
-            f"support. Positive modalities: {', '.join(row.positive_modalities())}. "
-            "Warrants experimental prioritization."
+            f"Strong candidate. Positive evidence from: {pos_mods}."
+            f" Warrants experimental prioritization.{rs_atr_note}"
         )
 
+    # ── Fallback ─────────────────────────────────────────────────────────────
     n_pos = len(row.positive_modalities())
     return (
-        f"{row.axis_label}: {n_pos} positive modalities detected. "
-        f"Overall evidence: {row.overall_evidence_level}. "
-        f"Tier: {row.recommendation_tier}.{fuse_tail}"
+        f"{row.axis_label}: {n_pos} positive modalities."
+        f" Evidence level: {row.overall_evidence_level}. Tier: {tier}.{rs_atr_note}"
     )
 
 
