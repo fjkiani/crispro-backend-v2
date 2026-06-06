@@ -67,10 +67,11 @@ app = FastAPI(
 # production frontend is always included regardless of env var state.
 import os as _os
 _ALWAYS_ALLOWED = [
-    "https://crispro-front-end.onrender.com",  # production frontend
-    "https://crispro-frontend-demo.vercel.app",  # Vercel demo frontend (added 2026-06-04)
-    "http://localhost:5173",                    # Vite dev server
-    "http://localhost:3000",                    # alternate dev
+    "https://crispro-front-end.onrender.com",        # production frontend
+    "https://crispro-front-end-lubq.onrender.com",   # active Render deploy slug (added 2026-06-05)
+    "https://crispro-frontend-demo.vercel.app",       # Vercel demo frontend (added 2026-06-04)
+    "http://localhost:5173",                          # Vite dev server
+    "http://localhost:3000",                          # alternate dev
     "http://127.0.0.1:5173",
 ]
 _raw_origins = _os.getenv("ALLOWED_ORIGINS", "").strip()

@@ -13,6 +13,7 @@ from typing import Final, Tuple
 CORS_ALLOW_ORIGINS: Final[Tuple[str, ...]] = (
     "https://crispro-front-end.onrender.com",
     "https://crispro-front-end-22.onrender.com",
+    "https://crispro-front-end-lubq.onrender.com",    # active Render deploy slug (added 2026-06-05)
     "https://crispro-frontend.onrender.com",          # Render frontend (added 2026-06-05)
     "https://crispro-frontend-demo.vercel.app",        # Vercel demo frontend (added 2026-06-04)
     "http://localhost:5173",
