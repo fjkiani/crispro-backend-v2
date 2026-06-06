@@ -641,14 +641,11 @@ async def synthetic_lethality_agent(
             primary_sl_gene=primary_sl,
         )
 
-        # Pass rs_features from HTTP body through to the SL engine (GAP 2 fix)
-        rs_features_raw = request.get("rs_features") or None
         sl_request = SyntheticLethalityRequest(
             mutations=mutations,
             disease=disease,
             patient_id=patient_id if isinstance(patient_id, str) else None,
             options=options,
-            rs_features=rs_features_raw,
         )
         
         # Loopback must use Render PORT / RENDER_EXTERNAL_URL when API_BASE_URL unset.
