@@ -4,7 +4,7 @@ All values can be overridden via environment variables or a .env file.
 """
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -57,9 +57,6 @@ class Settings(BaseSettings):
     # Set True on deploy (or once) to delete local *.parquet under depmap_cache_dir and
     # re-download on next SL request. Render: SL_DEPMAP_FORCE_REFRESH=1 then redeploy / restart.
     sl_depmap_force_refresh: bool = Field(default=False, validation_alias="SL_DEPMAP_FORCE_REFRESH")
-
-    # ── Data mode ────────────────────────────────────────────────────────────
-    sl_data_mode: Literal["live", "stub"] = Field(default="live", validation_alias="SL_DATA_MODE")
 
     # ── Analysis thresholds ───────────────────────────────────────────────────
     min_cell_lines_cancer_specific: int = 30   # minimum lines for cancer-type analysis

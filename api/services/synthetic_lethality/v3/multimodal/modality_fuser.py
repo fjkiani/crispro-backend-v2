@@ -33,12 +33,7 @@ from .models import (
 from .replication_stress import RSScore, rs_is_high, rs_is_moderate_or_higher
 
 # RS-sensitive axes: ONLY these two can be modulated by RS score
-_RS_SENSITIVE_AXES: frozenset = frozenset({
-    CandidateAxis.ATR_WEE1,
-    CandidateAxis.PKMYT1,
-    CandidateAxis.CCNE1_AMP,
-    CandidateAxis.TP53_REPLICATION_STRESS,
-})
+_RS_SENSITIVE_AXES = {CandidateAxis.ATR_WEE1, CandidateAxis.PKMYT1}
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +65,6 @@ _MODALITY_WEIGHTS = {
     "gdsc":        2,
     "expression":  1,
     "crispr":      1,   # intentionally not dominant
-    "pathway_mechanism": 1,
 }
 
 _STATUS_SCORES = {

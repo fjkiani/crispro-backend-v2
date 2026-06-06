@@ -84,8 +84,6 @@ class CandidateAxis(str, Enum):
     IMMUNOTHERAPY    = "immunotherapy"       # PD-1/PD-L1 (hypermutator / MSI-H)
     PKMYT1           = "pkmyt1"              # PKMYT1 checkpoint kinase — RS-specific SL
     CUSTOM           = "custom"              # Any gene/drug pair injected at query time
-    CCNE1_AMP        = "ccne1_amp"           # CCNE1 amplification axis
-    TP53_REPLICATION_STRESS = "tp53_replication_stress"  # TP53-loss replication stress axis
 
 
 # ── Full row in the evidence matrix ──────────────────────────────────────────
@@ -115,10 +113,6 @@ class EvidenceRow(BaseModel):
     )
     in_vivo: ModalityEvidence = Field(
         default_factory=lambda: ModalityEvidence(modality=Modality.IN_VIVO_PDX)
-    )
-    pathway_mechanism: ModalityEvidence = Field(
-        default_factory=lambda: ModalityEvidence(modality=Modality.PATHWAY_MECHANISM, status=ModalityStatus.MISSING),
-        description="Pathway/mechanistic evidence cell",
     )
     clinical: ModalityEvidence = Field(
         default_factory=lambda: ModalityEvidence(modality=Modality.CLINICAL)
@@ -164,7 +158,6 @@ class EvidenceRow(BaseModel):
             "gdsc": self.gdsc,
             "in_vitro": self.in_vitro,
             "in_vivo": self.in_vivo,
-            "pathway_mechanism": self.pathway_mechanism,
             "clinical": self.clinical,
         }
 

@@ -150,22 +150,6 @@ async def ping():
     return {"ok": True}
 
 
-@app.get("/api/v1/health")
-async def sl_health():
-    try:
-        from api.services.synthetic_lethality.v3.core.config import get_settings
-        from api.services.synthetic_lethality.v3.core.orchestrator import DataStore
-        cfg = get_settings()
-        return {
-            "status": "ok",
-            "data_mode": cfg.sl_data_mode,
-            "depmap_loaded": DataStore.is_loaded(),
-            "version": cfg.app_version,
-        }
-    except Exception as e:
-        return {"status": "ok", "data_mode": "unknown", "depmap_loaded": False, "version": "unknown", "error": str(e)}
-
-
 @app.get("/debug/cors")
 async def debug_cors():
     """Effective Starlette CORS allow_origins (literal list; not env-driven)."""

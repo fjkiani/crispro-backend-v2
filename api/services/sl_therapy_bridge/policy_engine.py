@@ -73,34 +73,6 @@ SL_THERAPY_MAP: Dict[str, List[Dict[str, Any]]] = {
             "route_around_targets": ["SMARCA2"],
         }
     ],
-    "MBD4": [
-        {
-            # PRIMARY SL AXIS: BER substrate accumulation → cytidine analog sensitivity
-            # Source: Ohashi et al. npj Precis Oncol 2022 (PMID 35428381)
-            # Validated: in vitro isogenic KO/WT + PDX + clinical (uveal melanoma index case)
-            "therapy_class": "CYTIDINE_ANALOG",
-            "drugs": ["gemcitabine", "decitabine", "cytarabine"],
-            "actionability": "VALIDATED",
-            "route_around_targets": ["DCTD", "DCK", "RRM1", "RRM2"],
-        },
-        {
-            # EMERGING SL AXIS: BER stress → replication stress → ATR/WEE1 checkpoint dependency
-            # Mechanistic chain: MBD4-LOF → BER overload → fork stalling → ssDNA → ATR-ATRIP
-            # Evidence: pathway_mechanism POSITIVE (PMID 35428381); no in vitro/in vivo receipts yet
-            "therapy_class": "ATR_INHIBITOR",
-            "drugs": ["ceralasertib", "elimusertib", "adavosertib"],
-            "actionability": "EMERGING",
-            "route_around_targets": ["ATR", "WEE1", "CHEK1"],
-        },
-        {
-            # IO AXIS: MBD4-LOF → CpG→TpG hypermutator → high TMB → IO response
-            # Evidence: clinical MIXED (case reports, not controlled trial)
-            "therapy_class": "IMMUNE_CHECKPOINT_BLOCKADE",
-            "drugs": ["pembrolizumab", "nivolumab"],
-            "actionability": "HYPOTHESIS",
-            "route_around_targets": ["PD1", "PDL1"],
-        },
-    ],
     "CCNE1_AMP": [
         {
             "therapy_class": "CDK2_INHIBITOR",
