@@ -348,7 +348,11 @@ async def run_therapy_fit_analysis(
         logger.error(f"Error running Therapy Fit for {level}: {e}", exc_info=True)
         return {"error": str(e), "level": level}
 
-async def _run_sl_bundle(profile: Dict[str, Any], include_explanations: bool) -> Dict[str, Any]:
+async def _run_sl_bundle(
+    profile: Dict[str, Any],
+    include_explanations: bool,
+    rs_features: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """Run SL agent."""
     muts = build_mutations_for_api(profile)
     sl_muts = [
@@ -369,7 +373,8 @@ async def _run_sl_bundle(profile: Dict[str, Any], include_explanations: bool) ->
             include_explanations=include_explanations,
             true_scoring_required=True,
             resolve_hgvs_to_grch38=True,
-        )
+        ),
+        rs_features=rs_features,
     )
     from api.services.synthetic_lethality import DepMapDataUnavailableError
 

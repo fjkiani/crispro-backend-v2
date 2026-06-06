@@ -142,6 +142,18 @@ class BundleRequest(BaseModel):
         default=None,
         description="NGS alteration flags for RSS (8th vector axis) computation.",
     )
+    # Replication Stress features for SL engine (RSFeatureSet schema)
+    # Keys: ccne1_amplified, myc_amplified, arid1a_lof, tp53_lof, mbd4_lof,
+    # msi_h, high_ploidy, tmb (optional), ploidy_score (optional)
+    rs_features: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description=(
+            "Replication Stress feature flags for SL engine tier modulation. "
+            "Schema matches RSFeatureSet: ccne1_amplified, myc_amplified, arid1a_lof, "
+            "tp53_lof, mbd4_lof, msi_h, high_ploidy. Used to promote ATR/WEE1 and "
+            "PKMYT1 axes from Mechanistic to Strong when RS is high."
+        ),
+    )
     # ── Kill Chain Signal Inputs (Sprint 6 — Phase 6 Plumbing) ───────────
     # ctDNA / MRD monitoring data from liquid biopsy (Guardant360, etc.)
     ctdna_data: Optional[Dict[str, Any]] = Field(
@@ -402,7 +414,11 @@ async def ayesha_analysis_bundle(
             sl_payload = None
             if include_synthetic_lethality:
                 try:
-                    sl_payload = await _run_sl_bundle(profile, include_explanations=False)
+                    sl_payload = await _run_sl_bundle(
+                        profile,
+                        include_explanations=False,
+                        rs_features=(body.rs_features if body else None),
+                    )
                 except Exception as e:
                     sl_payload = {"error": str(e), "provenance": {"status": "failed"}}
 
