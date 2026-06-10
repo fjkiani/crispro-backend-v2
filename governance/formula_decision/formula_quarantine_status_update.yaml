@@ -113,9 +113,37 @@ quarantine_items:
     owner: "N/A"
     deadline: "N/A"
 
-# Summary counts (conditional on PATH A manager signature):
+# Summary counts (updated 2026-06-09):
 # Items fully unblocked by PATH A selection (pending recomputation/wording): 3 (DL-03, PC-05, CT-01)
 # Items partially unblocked (investigation authorized, still quarantined): 2 (DL-07 sub-issue A, CT-02)
 # Items still quarantined — not affected by formula decision: 2 (CT-03/DL-05/PC-06, DL-07 sub-issue B)
 # Items permanently downgraded: 1 (PC-02)
+# Items resolved (recomputed and verified): 1 (CEACAM5-DEMO-01)
 # Publication-blocking items remaining after PATH A selection: 2 (CT-02 / DL-07 Figure 2 discrepancy)
+
+  - id: CEACAM5-DEMO-01
+    description: "4 comparator fit_A values in ceacam5_demo.py computed with prior p_vector version (||p||_2 approx 0.8898)"
+    current_status: RESOLVED_2026-06-09
+    quarantine_reason: "CORE-01, CORE-03, CORE-07, CORE-05 fit_A values were computed with a prior P_VECTOR version (||p||_2 approx 0.8898) rather than the current locked P_VECTOR (||p||_2 = 0.8016). Same class of issue as DL-07/CT-02."
+    resolution: "Recomputed all 4 values under PATH A formula: fit_A = clip((p·t) / ||t||_2, 0, 1), using current locked P_VECTOR."
+    recomputed_values:
+      CORE-01_QUILT-3.055:  { old: 0.7938, new: 0.8016 }
+      CORE-03_GVAX_CRS-207: { old: 0.7938, new: 0.8016 }
+      CORE-07_CO26:         { old: 0.7751, new: 0.7845 }
+      CORE-05_AtezoTRIBE:   { old: 0.6297, new: 0.6494 }
+    downstream_corrections:
+      B1_responder_fit:     { old: 0.7751, new: 0.7845 }
+      B1_delta:             { old: "+0.404", new: "+0.414" }
+      B2_non_responder_fit: { old: 0.6297, new: 0.6494 }
+      B2_delta:             { old: "+0.161", new: "+0.141" }
+    unaffected:
+      - "ASSET_FIT_SCORES (SAR445877, SAR445953, tusamitamab, STC-1010) — archetype-based, not comparator-derived"
+      - "Gate math, narrative, enrollment pool, ORR, cost/responder — none reference comparator fit_A"
+      - "Rank order — fully preserved (INDEX #1 through IMblaze370 #8)"
+      - "B3 scenario (pTMB >=28) — uses ASSET_FIT_SCORES, not comparator fit_A"
+    claim_type: "COMPUTED [PATH A locked 2026-04-28, P_VECTOR v2026-06-09, ||p||_2 = 0.8016]"
+    external_safe_after_recomputation: true
+    external_safe_note: "All 4 values recomputed and verified. Rank order preserved. No competitive positioning claims change."
+    commit: "db183c44"
+    resolved_by: "Fahad Kiani"
+    resolved_date: "2026-06-09"
