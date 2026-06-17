@@ -192,6 +192,21 @@ class EvidenceRow(BaseModel):
         ),
     )
 
+    # ── Falsification narrative ────────────────────────────────────────────
+    # First-class prose attached to rows where manuscript_claim_type ==
+    # "falsified_mechanism". Sourced from literature_receipts._FALSIFICATION_NARRATIVES
+    # at Step 4d of matrix_builder. Rendered verbatim by the fuser's
+    # _build_interpretation() so a tumor-board reader sees explicitly which
+    # standard-of-care drugs are being disqualified and why.
+    falsification_narrative: Optional[str] = Field(
+        None,
+        description=(
+            "User-facing prose explaining why this axis is being actively "
+            "disqualified by manuscript evidence (when claim type is "
+            "'falsified_mechanism'). None for all other axes."
+        ),
+    )
+
     # Derived
     overall_evidence_level: Optional[str] = Field(
         None,

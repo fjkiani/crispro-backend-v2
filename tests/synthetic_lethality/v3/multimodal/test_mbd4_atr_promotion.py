@@ -33,6 +33,7 @@ import pytest
 
 from api.services.synthetic_lethality.v3.multimodal.literature_receipts import (
     get_auxiliary_evidence,
+    get_falsification_narrative,
     get_literature_receipts,
     get_manuscript_claim_type,
 )
@@ -197,6 +198,19 @@ def test_manuscript_claim_type_assignments(mbd4_matrix):
         "validated_benchmark"
     assert get_manuscript_claim_type("MBD4", CandidateAxis.WRN) is None
 
+    # PARP row must also carry the falsification_narrative (populated at
+    # matrix_builder Step 4d from _FALSIFICATION_NARRATIVES). The other two
+    # typed-claim rows (ATR primary_new_candidate, cytidine validated_benchmark)
+    # must NOT carry a narrative — narrative is exclusive to falsified_mechanism.
+    parp_row = _row_by_axis(mbd4_matrix, CandidateAxis.PARP_INHIBITORS)
+    assert parp_row.falsification_narrative, (
+        "PARP row must carry a populated falsification_narrative"
+    )
+    atr_row = _row_by_axis(mbd4_matrix, CandidateAxis.ATR_WEE1)
+    cyt_row = _row_by_axis(mbd4_matrix, CandidateAxis.CYTIDINE_ANALOGS)
+    assert atr_row.falsification_narrative is None
+    assert cyt_row.falsification_narrative is None
+
 
 # ---------------------------------------------------------------------------
 # Test 4 — Modality enum + auxiliary cells iterator
@@ -336,3 +350,235 @@ def test_gdsc_override_effect_size_is_ln_ic50_d():
     # And the cohort size matches the artifact (n_mut=14, n_wt=914).
     assert gdsc.n_mut == 14
     assert gdsc.n_wt == 914
+
+
+# ---------------------------------------------------------------------------
+# Test 9 — PARP row interpretation renders the falsification (Option 4 + 3)
+# ---------------------------------------------------------------------------
+
+def test_parp_row_interpretation_renders_falsification(mbd4_matrix):
+    """The PARP row's user-facing interpretation must surface the falsification
+    explicitly so a tumor-board reader viewing the row in isolation sees:
+      (a) which standard-of-care drugs are being disqualified (Option 3: both
+          with hedge — drug names + class language),
+      (b) the manuscript falsification statistics (n=19 vs 1498, p=0.605),
+      (c) the pivot pointer to the recommended ATR/WEE1 axis (ceralasertib),
+      (d) the explicit framing that PARP inhibitors are NOT recommended on a
+          PARP1-transcriptional-upregulation basis.
+
+    Sources verbatim from /mnt/results/tumor_board_evidence_chain.json
+    (manuscript_repo_sha_at_audit = d33f6403fb11b314c86fa74d9c56e07b7ac3d7b1).
+    """
+    row = _row_by_axis(mbd4_matrix, CandidateAxis.PARP_INHIBITORS)
+
+    # Field is populated.
+    assert row.falsification_narrative is not None
+    # Lookup helper also returns the same string.
+    via_helper = get_falsification_narrative("MBD4", CandidateAxis.PARP_INHIBITORS)
+    assert via_helper == row.falsification_narrative
+
+    interp = row.interpretation or ""
+    assert interp, "row.interpretation must be a non-empty string post-fuse"
+
+    # (a) Specific drug names (Option 3: both with hedge) — these are the
+    # ones a tumor-board clinician would otherwise consider.
+    assert "olaparib" in interp.lower(), (
+        "PARP interpretation must name olaparib explicitly"
+    )
+    assert "talazoparib" in interp.lower(), (
+        "PARP interpretation must name talazoparib explicitly"
+    )
+    # And class-language hedge so the prose stays evergreen.
+    assert "PARP inhibitor" in interp, (
+        "PARP interpretation must reference 'PARP inhibitors' as a class"
+    )
+
+    # (b) Falsification stats from the manuscript artifact.
+    assert "p=0.605" in interp, "missing p=0.605 falsification statistic"
+    assert "n=19" in interp and "1498" in interp, (
+        "missing cohort sizes (n=19 vs 1498)"
+    )
+
+    # (c) Pivot pointer to ATR/WEE1 axis (ceralasertib).
+    assert "ceralasertib" in interp.lower(), (
+        "PARP interpretation must point at ceralasertib (ATR axis pivot)"
+    )
+    assert "ATR" in interp, "PARP interpretation must name the ATR axis"
+
+    # (d) Explicit framing.
+    assert "NOT recommended" in interp or "not recommended" in interp.lower(), (
+        "PARP interpretation must explicitly state PARP inhibitors are not "
+        "recommended"
+    )
+    assert "manuscript-falsified" in interp, (
+        "PARP interpretation must carry the (manuscript-falsified) tier annotation"
+    )
+
+    # Tier remains Mechanistic — falsification annotates, does not promote.
+    assert row.recommendation_tier == "Mechanistic candidate only", (
+        f"PARP tier must remain Mechanistic (zero positive cells); got "
+        f"{row.recommendation_tier!r}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Test 10 — Manuscript escalation precludes RS double-escalation
+# ---------------------------------------------------------------------------
+
+def test_manuscript_escalation_precludes_rs_double_escalation():
+    """Lock the precedence invariant: when the manuscript rule reaches Strong
+    on its own, RS modulation must NOT also fire on the same row.
+
+    Verified against modality_fuser.py:
+      - Manuscript escalation block runs FIRST and sets base_tier="Strong"
+        when manuscript_claim_type=='primary_new_candidate_axis' and
+        auxiliary_stress_test_count() >= 3, with no standard POSITIVE cells.
+      - RS modulation block runs AFTER and is guarded by
+        base_tier == "Mechanistic candidate only" (modality_fuser.py:254).
+      - Therefore manuscript escalation silently precludes the RS branch.
+
+    Important nuance: with CRISPR POSITIVE, the BASE ladder reaches Strong
+    on its own (rule_id="base_strong_crispr_or_pharma_multi_positive") via
+    (crispr_pos AND n_positive >= 2). So the "manuscript vs RS" precedence
+    is only observable when standard POSITIVE cells are MISSING — that is the
+    code path that exercises the manuscript escalation branch directly.
+
+    Construction:
+      Case A: ATR_WEE1 axis, all 7 standard cells MISSING, 4 stress_test aux
+              cells (clears manuscript threshold), claim_type=primary_new_
+              candidate_axis, rs_score=high.
+              → Manuscript escalation fires; RS does NOT.
+      Case B: Same row WITHOUT claim_type and with CRISPR POSITIVE (so RS has
+              its independent-evidence precondition). Base ladder is still
+              Mechanistic because n_positive_standard=1.
+              → RS modulation fires (rs_high_promote_*).
+
+    Case B is a positive control: it proves Test 10 is exercising the
+    fuser branches it claims to be exercising. If Case A's manuscript rule
+    silently regressed to falling through to RS, Case B would still pass and
+    Case A would fail loudly with the RS rule_id surfacing.
+    """
+    from api.services.synthetic_lethality.v3.multimodal.modality_fuser import (
+        _assign_recommendation_tier_meta,
+        _n_positive_modalities_with_aux,
+        _weighted_score,
+    )
+    from api.services.synthetic_lethality.v3.multimodal.models import (
+        EvidenceRow,
+        ModalityEvidence,
+    )
+    from api.services.synthetic_lethality.v3.multimodal.replication_stress import (
+        RSScore,
+    )
+
+    def _aux_pos(modality):
+        return ModalityEvidence(
+            modality=modality,
+            status=ModalityStatus.POSITIVE,
+            summary=f"test {modality.value}",
+            origin_system="manuscript_receipt",
+        )
+
+    def _missing(modality):
+        return ModalityEvidence(
+            modality=modality,
+            status=ModalityStatus.MISSING,
+            summary=f"test {modality.value} missing",
+        )
+
+    def _build_row(
+        *,
+        with_manuscript_claim: bool,
+        with_crispr_positive: bool,
+        with_aux_stress_tests: bool,
+    ):
+        """Build an ATR/WEE1 row with controllable manuscript-claim, CRISPR
+        status, and aux-stress-test presence. Other 6 standard cells stay
+        MISSING in both cases.
+
+        with_manuscript_claim=True  + with_crispr_positive=False + with_aux=True
+          → Case A: only path to Strong is the manuscript escalation rule.
+        with_manuscript_claim=False + with_crispr_positive=True  + with_aux=False
+          → Case B: only path to Strong is RS modulation (n_positive_standard=1,
+            base ladder stays at Mechanistic, RS promotes Mech→Strong).
+        """
+        if with_crispr_positive:
+            crispr_cell = ModalityEvidence(
+                modality=Modality.CRISPR_DEPENDENCY,
+                status=ModalityStatus.POSITIVE,
+                summary="test crispr positive",
+            )
+        else:
+            crispr_cell = _missing(Modality.CRISPR_DEPENDENCY)
+        aux = (
+            [_aux_pos(Modality.STRESS_TEST)] * 4
+            if with_aux_stress_tests
+            else []
+        )
+        row = EvidenceRow(
+            axis=CandidateAxis.ATR_WEE1,
+            axis_label="ATR / WEE1 Inhibitors (test)",
+            mechanism="test mechanism",
+            crispr=crispr_cell,
+            expression=_missing(Modality.EXPRESSION_ASSOC),
+            prism=_missing(Modality.PRISM_PHARMACOLOGIC),
+            gdsc=_missing(Modality.GDSC_PHARMACOLOGIC),
+            in_vitro=_missing(Modality.IN_VITRO_FUNCTIONAL),
+            in_vivo=_missing(Modality.IN_VIVO_PDX),
+            clinical=_missing(Modality.CLINICAL),
+            auxiliary_evidence=aux,
+            manuscript_claim_type=(
+                "primary_new_candidate_axis" if with_manuscript_claim else None
+            ),
+        )
+        return row
+
+    rs_high = RSScore(
+        score=0.95,
+        level="high",
+        contributing_features=["test"],
+        weights_applied={"test": 0.95},
+        rationale="test high RS",
+    )
+
+    # --- Case A: manuscript claim present, CRISPR MISSING. Only path to
+    # Strong is the manuscript escalation rule. RS guard
+    # (base_tier == "Mechanistic candidate only") becomes silently false
+    # after manuscript escalation, so RS does NOT also fire. ---
+    row_a = _build_row(with_manuscript_claim=True, with_crispr_positive=False, with_aux_stress_tests=True)
+    tier_a, rule_a, _ = _assign_recommendation_tier_meta(
+        row_a,
+        _weighted_score(row_a),
+        _n_positive_modalities_with_aux(row_a),
+        rs_score=rs_high,
+    )
+    assert tier_a == "Strong candidate dependency axis", (
+        f"Case A tier: expected Strong, got {tier_a!r}"
+    )
+    assert rule_a == "manuscript_primary_candidate_with_stress_test_confirmation", (
+        f"Case A rule must be the manuscript rule (not the RS rule). "
+        f"Got rule={rule_a!r}. If this is the RS rule "
+        f"('rs_high_promote_mechanistic_to_strong_atr_pkmyt'), the precedence "
+        f"invariant has regressed — manuscript escalation must run BEFORE "
+        f"RS modulation."
+    )
+
+    # --- Case B: no manuscript claim, CRISPR POSITIVE. Base ladder stays at
+    # Mechanistic (n_positive_standard=1 < 2 for base_strong rule, no pharma_pos).
+    # RS modulation fires from Mechanistic→Strong because rs_high + has
+    # independent CRISPR evidence. Confirms Test 10 is exercising the right
+    # code paths (not silently passing for the wrong reason). ---
+    row_b = _build_row(with_manuscript_claim=False, with_crispr_positive=True, with_aux_stress_tests=False)
+    tier_b, rule_b, _ = _assign_recommendation_tier_meta(
+        row_b,
+        _weighted_score(row_b),
+        _n_positive_modalities_with_aux(row_b),
+        rs_score=rs_high,
+    )
+    assert tier_b == "Strong candidate dependency axis", (
+        f"Case B tier: expected RS to promote to Strong, got {tier_b!r}"
+    )
+    assert rule_b == "rs_high_promote_mechanistic_to_strong_atr_pkmyt", (
+        f"Case B rule must be the RS rule (proves Case A is meaningful). "
+        f"Got rule={rule_b!r}"
+    )

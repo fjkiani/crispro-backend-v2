@@ -530,6 +530,22 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
     if row.manuscript_claim_type == "primary_new_candidate_axis":
         return _build_manuscript_primary_candidate_interpretation(row)
 
+    # Tier C parallel: falsified_mechanism rows render the manuscript-attached
+    # falsification narrative verbatim (e.g., the PARP row points the reader
+    # to ceralasertib and names which standard-of-care drugs are disqualified).
+    # Guarded on the narrative also being non-None so any future
+    # falsified_mechanism row without a narrative attached falls through to
+    # the generic branch without a crash.
+    if (
+        row.manuscript_claim_type == "falsified_mechanism"
+        and row.falsification_narrative
+    ):
+        tier = row.recommendation_tier or "Mechanistic candidate only"
+        return (
+            f"{row.axis_label}: {tier} (manuscript-falsified). "
+            f"{row.falsification_narrative}"
+        )
+
     cells = row.cells()
     crispr_cell = cells["crispr"]
     crispr_neg = crispr_cell.status == ModalityStatus.NEGATIVE

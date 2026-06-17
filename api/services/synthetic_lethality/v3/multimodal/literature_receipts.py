@@ -559,6 +559,41 @@ _CLAIM_TYPES: Dict[_ReceiptKey, str] = {
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Falsification narratives
+# ─────────────────────────────────────────────────────────────────────────────
+# User-facing prose attached to rows whose manuscript_claim_type ==
+# "falsified_mechanism". Tumor-board readers seeing the falsified row in
+# isolation need explicit signal that the axis is being actively disqualified
+# (not merely lacking positive evidence), and a pointer to the recommended
+# alternative axis.
+#
+# Source of truth: /mnt/results/tumor_board_evidence_chain.json sections
+#   falsification_arm.purpose
+#   parp1_expression_in_mbd4_lof.interpretation
+#   summary_one_paragraph_for_tumor_board
+# (manuscript_repo_sha_at_audit = d33f6403fb11b314c86fa74d9c56e07b7ac3d7b1).
+#
+# matrix_builder.py Step 4d reads this lookup and assigns the value to
+# EvidenceRow.falsification_narrative. Rows with no entry get None and the
+# fuser falls through to the generic interpretation branch.
+# ─────────────────────────────────────────────────────────────────────────────
+
+_FALSIFICATION_NARRATIVES: Dict[_ReceiptKey, str] = {
+    ("MBD4", CandidateAxis.PARP_INHIBITORS): (
+        "Falsified mechanism — PARP inhibitors (e.g., olaparib, talazoparib) "
+        "are NOT recommended for MBD4-LOF tumors on a transcriptional-"
+        "upregulation basis. The competing hypothesis — that MBD4-LOF benefits "
+        "from PARP inhibitors via PARP1 transcriptional upregulation (i.e., a "
+        "PARP-trapping mechanism) — is falsified directly by the manuscript "
+        "data: PARP1 expression in MBD4-LOF cell lines is NOT elevated "
+        "relative to comparator (n=19 vs 1498, p=0.605). The recommended "
+        "axis is ATR/WEE1 inhibition (lead: ceralasertib); see the ATR/WEE1 "
+        "row of this matrix for the full evidence chain."
+    ),
+}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Public API
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -653,3 +688,20 @@ def get_manuscript_claim_type(
     'falsified_mechanism' | 'confounded_signal' | None.
     """
     return _CLAIM_TYPES.get((gene.upper(), axis))
+
+
+def get_falsification_narrative(
+    gene: str,
+    axis: CandidateAxis,
+) -> Optional[str]:
+    """
+    Return user-facing prose for a (gene, axis) row whose manuscript_claim_type
+    is "falsified_mechanism", or None if no narrative is attached.
+
+    The string is rendered verbatim by the fuser's _build_interpretation()
+    when the row carries both claim_type == "falsified_mechanism" AND a
+    non-None narrative. Used to make active disqualification of a standard-
+    of-care drug class visible on the row itself, so a tumor-board reader
+    viewing the row in isolation understands why the axis is unsupported.
+    """
+    return _FALSIFICATION_NARRATIVES.get((gene.upper(), axis))

@@ -30,6 +30,7 @@ from .literature_receipts import (
     get_literature_receipts,
     get_calibration_narrative,
     get_auxiliary_evidence,
+    get_falsification_narrative,
     get_manuscript_claim_type,
 )
 from .modality_fuser import fuse_matrix, build_agreement_report, build_updated_narrative
@@ -312,6 +313,15 @@ def build_evidence_matrix(
             claim_type = get_manuscript_claim_type(gene, row.axis)
             if claim_type is not None:
                 row.manuscript_claim_type = claim_type
+
+            # ── Step 4d: Apply row-level falsification_narrative ────────────
+            # First-class prose for falsified_mechanism rows. The fuser
+            # renders this verbatim in row.interpretation so a tumor-board
+            # reader viewing the row in isolation sees the active
+            # disqualification (not just the absence of POSITIVE cells).
+            narrative = get_falsification_narrative(gene, row.axis)
+            if narrative is not None:
+                row.falsification_narrative = narrative
 
     # ── Step 5: Build matrix object ───────────────────────────────────────────
     cal_narrative = None
