@@ -13,7 +13,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # ── Modality enum ─────────────────────────────────────────────────────────────
@@ -27,6 +27,16 @@ class Modality(str, Enum):
     IN_VIVO_PDX         = "in_vivo_pdx"               # PDX / xenograft
     CLINICAL            = "clinical"                   # patient outcome data
     PATHWAY_MECHANISM   = "pathway_mechanism"          # known pathway biology
+
+    # ── Manuscript-receipt-only modalities ─────────────────────────────────
+    # These ride on EvidenceRow.auxiliary_evidence (a list) — never on the
+    # 7-key cells() dict. Their job is to encode manuscript-supplied evidence
+    # that the live-data pipelines (CRISPR / PRISM / GDSC / expression) do not
+    # produce: orthogonal stress tests, axis-partner drugs on the same
+    # mechanism, and falsification arms ruling out competing hypotheses.
+    STRESS_TEST         = "stress_test"               # orthogonal-confound stratification
+    AXIS_PARTNER        = "axis_partner"              # partner-drug on same mechanism
+    FALSIFICATION_ARM   = "falsification_arm"         # successful rule-out of competing hypothesis
 
 
 # ── Evidence status for a single modality cell ────────────────────────────────
@@ -44,6 +54,10 @@ class ModalityStatus(str, Enum):
 class ModalityEvidence(BaseModel):
     """One cell in the evidence matrix: (candidate_axis, modality)."""
 
+    # Reject unknown kwargs — catches stale ``delta_ic50_log2`` references after
+    # the rename to ``delta_ln_ic50`` and any future drift on this contract.
+    model_config = ConfigDict(extra="forbid")
+
     modality: Modality
     status: ModalityStatus = ModalityStatus.MISSING
 
@@ -57,11 +71,27 @@ class ModalityEvidence(BaseModel):
 
     # Pharmacologic fields
     delta_auc: Optional[float] = Field(None, description="ΔAUC or ΔZ-score (drug screen)")
-    delta_ic50_log2: Optional[float] = Field(None, description="log2 fold-change in IC50")
+    delta_ln_ic50: Optional[float] = Field(
+        None,
+        description=(
+            "Δ in natural-log IC50 (mutant minus WT); negative = mutant more sensitive. "
+            "Renamed from delta_ic50_log2 to match GDSC loader (gdsc_biomarker_stratify) "
+            "which emits LN_IC50 deltas, not log2. Full rename across the codebase, "
+            "no shim retained."
+        ),
+    )
     drug_screen_dataset: Optional[str] = None   # "PRISM_repurposing", "GDSC1", etc.
     stratifier: Optional[str] = Field(
         None,
         description="Stratification used: 'MBD4_LOF_vs_WT', 'MSI_H_vs_MSS', etc.",
+    )
+    metric: Optional[str] = Field(
+        None,
+        description=(
+            "Free-text label for the metric backing delta_ln_ic50 / delta_auc "
+            "(e.g. 'LN_IC50', 'AUC', 'Z_SCORE'). Lets one cell carry one metric "
+            "cleanly; multi-metric receipts use auxiliary_evidence list."
+        ),
     )
 
     # Narrative / receipt
@@ -71,6 +101,20 @@ class ModalityEvidence(BaseModel):
         False, description="True if signal may be MSI/MMR confounded not MBD4-specific"
     )
     notes: Optional[str] = None
+
+    # ── Provenance ─────────────────────────────────────────────────────────
+    # Distinguishes a manuscript-supplied receipt cell from a live-data cell
+    # (CRISPR/PRISM/GDSC pipeline output) or a rule-based cell. Frontend +
+    # drug-bridge can use this to label "On page because static panel" vs
+    # "On page because manuscript-backed recommendation".
+    origin_system: str = Field(
+        "manuscript_receipt",
+        description=(
+            "Provenance of this evidence cell. One of: "
+            "'manuscript_receipt' | 'live_gdsc' | 'live_prism' | 'live_crispr' | "
+            "'evo2_rule' | 'rs_heuristic' | 'kb_inference' | 'static_panel' | 'unknown'."
+        ),
+    )
 
 
 # ── Candidate axis row ────────────────────────────────────────────────────────
@@ -116,6 +160,36 @@ class EvidenceRow(BaseModel):
     )
     clinical: ModalityEvidence = Field(
         default_factory=lambda: ModalityEvidence(modality=Modality.CLINICAL)
+    )
+
+    # ── Auxiliary evidence (open-ended list) ───────────────────────────────
+    # Open-ended list of manuscript-receipt cells that the fixed 7-key cells()
+    # dict cannot hold: stress tests, axis partners, falsification arms, and
+    # any future modality types added under the manuscript-receipt origin.
+    # _weighted_score() and _n_positive_modalities() in modality_fuser.py sum
+    # over this list in a separate pass from cells(); the existing 7-modality
+    # rubric is unchanged.
+    auxiliary_evidence: List[ModalityEvidence] = Field(
+        default_factory=list,
+        description=(
+            "Auxiliary manuscript-receipt cells (stress_test / axis_partner / "
+            "falsification_arm modalities). Counted by the fuser in a parallel "
+            "summation pass; not surfaced through cells()."
+        ),
+    )
+
+    # ── Manuscript claim typing ────────────────────────────────────────────
+    # Typed annotation that lets downstream consumers distinguish a
+    # manuscript-backed primary candidate from generic pathway alignment
+    # without changing tier semantics.
+    manuscript_claim_type: Optional[str] = Field(
+        None,
+        description=(
+            "Manuscript-level claim type for this row. One of: "
+            "'validated_benchmark' | 'primary_new_candidate_axis' | "
+            "'falsified_mechanism' | 'confounded_signal' | None. "
+            "None = no manuscript claim attached (live-data-only row)."
+        ),
     )
 
     # Derived
@@ -166,6 +240,26 @@ class EvidenceRow(BaseModel):
 
     def missing_modalities(self) -> List[str]:
         return [k for k, v in self.cells().items() if v.status == ModalityStatus.MISSING]
+
+    # ── Auxiliary-evidence helpers ─────────────────────────────────────────
+    # These pair with the fuser's parallel summation pass over
+    # ``auxiliary_evidence`` and the typed ``manuscript_claim_type`` branch.
+    def auxiliary_positive_modalities(self) -> List[str]:
+        """Modality names of POSITIVE auxiliary cells (duplicates allowed)."""
+        return [
+            ev.modality.value
+            for ev in self.auxiliary_evidence
+            if ev.status == ModalityStatus.POSITIVE
+        ]
+
+    def auxiliary_stress_test_count(self) -> int:
+        """Count POSITIVE stress_test cells in auxiliary_evidence."""
+        return sum(
+            1
+            for ev in self.auxiliary_evidence
+            if ev.modality == Modality.STRESS_TEST
+            and ev.status == ModalityStatus.POSITIVE
+        )
 
 
 # ── Combinatorial vulnerability ───────────────────────────────────────────────
