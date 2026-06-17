@@ -1,0 +1,127 @@
+{
+  "_meta": {
+    "document": "audit_103_guardant.json",
+    "type": "Prosecution Argument Memo — §103 Non-Obviousness",
+    "application": "CrisPRO-001-PROV",
+    "claim_at_issue": 35,
+    "prior_art_reference": "Guardant Health WO2025208027A1",
+    "date": "2026-06-16",
+    "prepared_by": "Biomni / Phylo pre-filing automated analysis",
+    "draft_status": "DRAFT — ATTORNEY REVIEW AND VERIFICATION REQUIRED BEFORE USE IN PROSECUTION",
+    "caveat": "Patent number WO2025208027A1 was carried from the filing package. Attorney must pull and verify the actual Guardant claims and specification before using this memo in prosecution. The structural differentiation arguments are grounded in the CrisPRO specification (commit d33f640) and are accurate as to CrisPRO's architecture. The characterization of Guardant's architecture is based on the description in the CrisPRO specification §4.2 and must be independently verified against the actual Guardant patent document."
+  },
+
+  "summary": {
+    "verdict": "Claim 35 is non-obvious over Guardant WO2025208027A1",
+    "one_line": "Guardant encodes only a single tumor-phenotype vector to predict response to a pre-selected drug. Claim 35 requires independently generating BOTH a patient-state vector AND an intervention-state vector in a shared space — a structurally distinct dual-vector architecture that Guardant does not disclose, teach, or suggest.",
+    "key_differentiator": "Element (c) of Claim 35 — 'independently generating, from intervention data, a second vector representing a therapeutic intervention state in the same biological mechanism space, wherein the second vector is not derived from or conditioned on the first vector' — has no analog in Guardant. Guardant has no intervention-state vector."
+  },
+
+  "guardant_architecture": {
+    "source": "CrisPRO specification §4.2 (commit d33f640) — attorney must verify against actual Guardant patent",
+    "description": "Guardant Health WO2025208027A1 uses a phenotypic vector space to encode ONLY the tumor phenotype as a single vector, to predict response to a pre-selected KRAS drug.",
+    "what_guardant_does": [
+      "Encodes tumor phenotype as a single vector in a phenotypic space",
+      "Predicts response to a pre-selected drug (KRAS inhibitor)",
+      "Single-vector architecture: only the patient/tumor is encoded as a vector"
+    ],
+    "what_guardant_does_not_do": [
+      "Does NOT independently encode the therapeutic intervention as a separate vector in the same space",
+      "Does NOT perform dual-vector shared-space alignment between patient and intervention",
+      "Does NOT rank across diverse interventions spanning multiple drug classes (drug-agnostic)",
+      "Does NOT generate an intervention-state vector at all — the drug is pre-selected, not encoded"
+    ]
+  },
+
+  "claim_35_element_by_element": {
+    "preamble": {
+      "text": "A computer-implemented method for mechanism-aware patient-to-intervention stratification",
+      "guardant_disclosure": "Guardant discloses a computer-implemented method for predicting drug response. The preamble is not limiting.",
+      "103_status": "NOT DIFFERENTIATING — preamble is not a claim limitation"
+    },
+    "element_a": {
+      "text": "(a) defining a multi-dimensional biological mechanism space having dimensions corresponding to distinct biologically defined mechanistic pathways or resistance processes",
+      "guardant_disclosure": "Guardant discloses a phenotypic vector space. The dimensions may correspond to biological features. This element may be disclosed or rendered obvious by Guardant.",
+      "103_status": "POTENTIALLY DISCLOSED — attorney must verify Guardant's space definition",
+      "prosecution_note": "Even if element (a) is found in Guardant, the combination of (a) through (e) is not disclosed or suggested."
+    },
+    "element_b": {
+      "text": "(b) generating, from patient data, a first vector representing a patient state in the biological mechanism space",
+      "guardant_disclosure": "Guardant discloses generating a tumor phenotype vector from patient data. This element is likely disclosed by Guardant.",
+      "103_status": "LIKELY DISCLOSED — concede this element in prosecution",
+      "prosecution_note": "Conceding element (b) is strategically sound — the novelty is in element (c) and the combination."
+    },
+    "element_c": {
+      "text": "(c) independently generating, from intervention data, a second vector representing a therapeutic intervention state in the same biological mechanism space, wherein the second vector is not derived from or conditioned on the first vector, and wherein the therapeutic intervention state corresponds to a clinical trial, trial arm, regimen, intervention, treatment protocol, monotherapy, combination therapy, or a variant thereof",
+      "guardant_disclosure": "Guardant does NOT disclose this element. Guardant pre-selects a specific drug (KRAS inhibitor) and does not encode the drug as a vector in the same space as the patient. There is no 'intervention-state vector' in Guardant's architecture. The drug is an input parameter, not a vector.",
+      "103_status": "NOT DISCLOSED AND NOT SUGGESTED — this is the primary novelty element",
+      "prosecution_argument": "The requirement that the second vector be 'independently generated' and 'not derived from or conditioned on the first vector' is structurally incompatible with Guardant's architecture. In Guardant, the drug is pre-selected before any vector computation — it cannot be 'independently generated in the same space' because it is not generated as a vector at all. A person of ordinary skill in the art would not be motivated to modify Guardant's single-vector architecture to add an independently-generated intervention-state vector, because Guardant's entire design premise is drug-specific prediction, not drug-agnostic alignment.",
+      "figs_supporting": ["FIG. 9 — structural contrast between dual-vector (CrisPRO) and single-vector (Guardant) architectures"]
+    },
+    "element_d": {
+      "text": "(d) computing a geometric alignment score between the first vector and the second vector in the shared biological mechanism space",
+      "guardant_disclosure": "Guardant computes a similarity or prediction score, but between the patient vector and a fixed drug model — not between two independently-generated vectors in a shared space. The 'geometric alignment' between two independently-generated vectors in a shared space is not disclosed.",
+      "103_status": "NOT DISCLOSED AS CLAIMED — the geometric alignment between two independently-generated vectors requires element (c) to exist first",
+      "prosecution_note": "Element (d) is only meaningful in the context of element (c). Without an independently-generated intervention-state vector, there is nothing to compute geometric alignment against."
+    },
+    "element_e": {
+      "text": "(e) ranking or classifying one or more therapeutic interventions based at least in part on the geometric alignment score",
+      "guardant_disclosure": "Guardant produces a prediction score for a pre-selected drug. It does not rank across multiple interventions. Drug-agnostic ranking across diverse interventions is not disclosed.",
+      "103_status": "NOT DISCLOSED AS CLAIMED — Guardant predicts for one pre-selected drug, does not rank across interventions",
+      "prosecution_note": "The ranking step in Claim 35 is drug-agnostic — it evaluates the patient against multiple interventions. Guardant's architecture is drug-specific by design."
+    }
+  },
+
+  "non_obviousness_arguments": [
+    {
+      "argument_id": "NOB-01",
+      "type": "Structural incompatibility",
+      "text": "Guardant's single-vector architecture is structurally incompatible with Claim 35's dual-vector architecture. Modifying Guardant to add an independently-generated intervention-state vector would require redesigning the entire system — it is not a simple addition or obvious modification. A person of ordinary skill in the art would not be motivated to make this modification because Guardant's value proposition is drug-specific prediction, not drug-agnostic alignment.",
+      "strength": "STRONG"
+    },
+    {
+      "argument_id": "NOB-02",
+      "type": "No motivation to combine",
+      "text": "There is no teaching, suggestion, or motivation in Guardant or in the general prior art to independently encode both patient state and intervention state as separate vectors in a shared biological mechanism space. The dual-vector architecture is a non-obvious design choice that solves a problem (drug-agnostic ranking across diverse interventions) that Guardant does not address.",
+      "strength": "STRONG"
+    },
+    {
+      "argument_id": "NOB-03",
+      "type": "Unexpected results (secondary consideration)",
+      "text": "The retroactive validation protocol (FIG. 10) demonstrates that the dual-vector architecture produces clinically meaningful alignment scores that correctly predict trial outcomes across diverse cancer types and drug classes. This unexpected result — that a single geometric alignment computation in a shared biological mechanism space can predict trial outcomes across diverse interventions — supports non-obviousness.",
+      "strength": "MEDIUM — requires declaration from inventor with supporting data",
+      "action_required": "Attorney should prepare inventor declaration with FIG. 10 data to support this argument if needed during prosecution."
+    },
+    {
+      "argument_id": "NOB-04",
+      "type": "Long-felt need",
+      "text": "The clinical trial industry has long needed a drug-agnostic patient-to-trial matching system that does not require pre-selecting a drug class. Existing systems (Guardant, Flatiron, OncoKB) are all drug-specific or eligibility-based. The dual-vector architecture addresses this long-felt need.",
+      "strength": "MEDIUM — requires supporting evidence of long-felt need",
+      "action_required": "Attorney should gather evidence of long-felt need (e.g., publications on screen failure rates, trial enrollment inefficiency) to support this argument if needed."
+    }
+  ],
+
+  "claim_35_vs_claim_1_103_comparison": {
+    "note": "Claim 35 is BROADER than Claim 1 (no contradiction score requirement). This means Claim 35 faces a stronger §103 challenge than Claim 1. However, the primary novelty element — the independently-generated intervention-state vector (element c) — is present in both claims and is not disclosed by Guardant.",
+    "claim_1_additional_differentiators": [
+      "Contradiction score (element e) — not in Guardant",
+      "Net alignment score derived from support + contradiction (element f) — not in Guardant",
+      "Enrollment-modification practical application (element g) — not in Guardant"
+    ],
+    "claim_35_sole_differentiator": "Element (c) — independently-generated intervention-state vector in the same space, not derived from or conditioned on the patient vector",
+    "prosecution_strategy": "Lead with Claim 35's element (c) as the primary novelty argument. If the examiner challenges element (c), fall back to Claim 36 (which adds contradiction score, net alignment, and enrollment modification — three additional differentiators over Guardant)."
+  },
+
+  "prosecution_strategy_summary": {
+    "primary_argument": "Claim 35 element (c) — independently-generated intervention-state vector — is not disclosed, taught, or suggested by Guardant WO2025208027A1. Guardant has no intervention-state vector. The dual-vector architecture is structurally incompatible with Guardant's single-vector design.",
+    "fallback_claim": "Claim 36 (dependent on Claim 35) adds contradiction score, net alignment score, and enrollment-modification limitation — three additional differentiators over Guardant that further support non-obviousness.",
+    "figs_to_cite": ["FIG. 9 — dual-vector vs. single-vector structural contrast"],
+    "spec_sections_to_cite": ["§4.2 — Background and Prior Art", "§4.5 — Dual-vector architecture description"],
+    "attorney_actions": [
+      "Verify Guardant WO2025208027A1 claims and specification against this memo's characterization",
+      "Prepare inventor declaration with FIG. 10 retroactive validation data (NOB-03)",
+      "Gather long-felt need evidence (NOB-04) as backup",
+      "Confirm that Guardant's patent number WO2025208027A1 is correct and the patent has published"
+    ]
+  }
+}
