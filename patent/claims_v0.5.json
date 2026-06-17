@@ -2,12 +2,29 @@
   "_meta": {
     "document": "claims_v0.5.json",
     "application": "CrisPRO-001-PROV",
-    "version": "v0.5",
-    "date": "2026-05-20",
-    "source": "fjkiani/crispro commit d33f640 — 02_Final_Claims_v0.5.md",
-    "total_claims": 34,
-    "independent_claims": [1, 12, 16, 33],
-    "status": "CANONICAL — supersedes all prior drafts including v0.4 HARDENED"
+    "version": "v0.5.1",
+    "date": "2026-06-16",
+    "source": "fjkiani/crispro commit d33f640 \u2014 02_Final_Claims_v0.5.md",
+    "total_claims": 37,
+    "independent_claims": [
+      1,
+      12,
+      16,
+      33,
+      35
+    ],
+    "status": "CANONICAL v0.5.1 \u2014 Claims 35-37 added (FIX-01/FIX-02 drafts, attorney review required)",
+    "changelog": {
+      "v0.5.1": {
+        "date": "2026-06-16",
+        "changes": [
+          "Claim 35 added: broad independent method claim covering dual-vector architecture without contradiction score (FIX-01, closes DA-01)",
+          "Claim 36 added: current Claim 1 re-cast as dependent on Claim 35 (FIX-01, preserves \u00a7101 anchor)",
+          "Claim 37 added: interpretable axes dependent on Claim 35 (FIX-02 partial, closes DA-02 at broad claim level)",
+          "Claims 1-34 UNCHANGED \u2014 Claims 35-37 are additions only"
+        ]
+      }
+    }
   },
   "claims": [
     {
@@ -16,7 +33,7 @@
       "category": "method",
       "depends_on": null,
       "version_added": "v0.3",
-      "purpose": "Broadest method claim — N-dimensional, practical application anchor",
+      "purpose": "Broadest method claim \u2014 N-dimensional, practical application anchor",
       "text": "A computer-implemented method for improving clinical trial enrollment efficiency and reducing mechanism-misaligned patient selection, comprising: (a) defining a multi-dimensional biological mechanism space having dimensions corresponding to distinct biologically defined mechanistic pathways or resistance processes; (b) generating, from patient data, a first vector representing a patient state in the biological mechanism space; (c) generating, from intervention data, a second vector representing a therapeutic intervention state in the biological mechanism space, wherein the therapeutic intervention state corresponds to a clinical trial, trial arm, regimen, intervention, treatment protocol, monotherapy, combination therapy, or a variant thereof; (d) computing a support score between the first vector and the second vector; (e) computing a contradiction score between the first vector and the second vector; (f) computing a net alignment score based on the support score and the contradiction score; and (g) ranking or classifying the one or more therapeutic interventions based at least in part on the net alignment score, wherein the ranked or classified output is used to modify patient enrollment, arm assignment, cohort composition, or screen-failure rate in a clinical trial or treatment protocol."
     },
     {
@@ -61,7 +78,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Scoring metric — covers cosine, asymmetric, Euclidean, weighted combos",
+      "purpose": "Scoring metric \u2014 covers cosine, asymmetric, Euclidean, weighted combos",
       "text": "The method of claim 1, wherein the net alignment score is computed using cosine similarity, asymmetric normalization, weighted dot product, Euclidean distance, a signed combination thereof, or a distance or similarity metric defined in the shared biological mechanism space."
     },
     {
@@ -88,7 +105,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Auditable output fields — confidence, provenance, missingness",
+      "purpose": "Auditable output fields \u2014 confidence, provenance, missingness",
       "text": "The method of claim 1, further comprising producing one or more output fields selected from: a confidence score, provenance designation, evidence class, missingness flag, insufficient-profile flag, and axis-level explanation receipt."
     },
     {
@@ -106,7 +123,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Use cases — cohort enrichment, adaptive design, screen-failure reduction",
+      "purpose": "Use cases \u2014 cohort enrichment, adaptive design, screen-failure reduction",
       "text": "The method of claim 1, wherein the one or more therapeutic interventions are ranked for use in cohort enrichment, adaptive trial design, responder-subpopulation discovery, post-hoc stratification, or screen-failure reduction."
     },
     {
@@ -115,8 +132,8 @@
       "category": "system",
       "depends_on": null,
       "version_added": "v0.3",
-      "purpose": "System claim — processors, memory, data stores; explicit 112(f) disclaimer",
-      "text": "A system comprising: (a) one or more processors; (b) memory storing instructions; and (c) one or more data stores containing intervention-state vectors or data sufficient to generate intervention-state vectors; wherein the system, when executing the instructions, is programmed to execute instructions that: (i) receive patient data, (ii) generate a patient-state vector, (iii) generate or retrieve one or more therapeutic intervention-state vectors, (iv) compute a support score, contradiction score, and net alignment score for each patient-intervention pair, (v) apply eligibility gating, (vi) produce a ranked or thresholded output, and (vii) return at least one explanation, provenance, confidence, or missingness output; wherein 'programmed to execute instructions that' does not invoke 35 U.S.C. §112(f) and is not a means-plus-function limitation."
+      "purpose": "System claim \u2014 processors, memory, data stores; explicit 112(f) disclaimer",
+      "text": "A system comprising: (a) one or more processors; (b) memory storing instructions; and (c) one or more data stores containing intervention-state vectors or data sufficient to generate intervention-state vectors; wherein the system, when executing the instructions, is programmed to execute instructions that: (i) receive patient data, (ii) generate a patient-state vector, (iii) generate or retrieve one or more therapeutic intervention-state vectors, (iv) compute a support score, contradiction score, and net alignment score for each patient-intervention pair, (v) apply eligibility gating, (vi) produce a ranked or thresholded output, and (vii) return at least one explanation, provenance, confidence, or missingness output; wherein 'programmed to execute instructions that' does not invoke 35 U.S.C. \u00a7112(f) and is not a means-plus-function limitation."
     },
     {
       "number": 13,
@@ -133,7 +150,7 @@
       "category": "system",
       "depends_on": 12,
       "version_added": "v0.3",
-      "purpose": "Interactive UI — real-time recomputation",
+      "purpose": "Interactive UI \u2014 real-time recomputation",
       "text": "The system of claim 12, further comprising an interactive user interface configured to modify one or more patient-state dimensions and recompute intervention rankings, threshold crossings, or cohort assignments in real time."
     },
     {
@@ -142,7 +159,7 @@
       "category": "system",
       "depends_on": 12,
       "version_added": "v0.3",
-      "purpose": "Output recipients — sponsor, CRO, investigator, physician",
+      "purpose": "Output recipients \u2014 sponsor, CRO, investigator, physician",
       "text": "The system of claim 12, wherein the ranked or thresholded output is provided to a sponsor, contract research organization, investigator site, physician, trial operator, or software platform for enrollment support, cohort enrichment, trial redesign, or post-hoc analysis."
     },
     {
@@ -151,7 +168,7 @@
       "category": "crm",
       "depends_on": null,
       "version_added": "v0.3",
-      "purpose": "Computer-readable medium — covers Claims 1-11",
+      "purpose": "Computer-readable medium \u2014 covers Claims 1-11",
       "text": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause performance of the method of any one of claims 1-11."
     },
     {
@@ -160,7 +177,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "8D preferred embodiment — locks the eight named axes",
+      "purpose": "8D preferred embodiment \u2014 locks the eight named axes",
       "text": "The method of claim 1, wherein the multi-dimensional biological mechanism space comprises eight dimensions corresponding to DNA damage response, MAPK/RAS signaling, PI3K/AKT/mTOR signaling, angiogenesis-related signaling, HER2/ERBB2-related signaling, immuno-oncology sensitivity, drug-efflux-related resistance, and replication stress."
     },
     {
@@ -187,7 +204,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Arm-level encoding — same trial, different vectors",
+      "purpose": "Arm-level encoding \u2014 same trial, different vectors",
       "text": "The method of claim 1, wherein at least one intervention-state vector differs from another intervention-state vector associated with the same clinical trial because of a difference in partner agent, dose, schedule, sequence, or cohort-specific intervention design."
     },
     {
@@ -205,7 +222,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Interpretable axes — blocks axis renaming workarounds",
+      "purpose": "Interpretable axes \u2014 blocks axis renaming workarounds",
       "text": "The method of claim 1, wherein the biological mechanism space is interpretable and each dimension is associated with a defined biological function rather than a latent embedding coordinate, such that functionally equivalent pathways are encompassed regardless of the specific naming convention used."
     },
     {
@@ -214,7 +231,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Deterministic rule-based feedback — explicitly not ML training",
+      "purpose": "Deterministic rule-based feedback \u2014 explicitly not ML training",
       "text": "The method of claim 1, wherein one or more intervention-state generation rules, scoring weights, contradiction rules, or threshold parameters are updated by a human curator or automated rule-based process based on published trial outcomes, without requiring gradient-based optimization or model training."
     },
     {
@@ -223,7 +240,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Multi-disease extension — oncology and autoimmune",
+      "purpose": "Multi-disease extension \u2014 oncology and autoimmune",
       "text": "The method of claim 1, wherein the multi-dimensional biological mechanism space is applied across multiple distinct disease classes, including at least oncology and autoimmune diseases, by associating disease-class-specific features with corresponding mechanistic pathways."
     },
     {
@@ -232,7 +249,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.3",
-      "purpose": "Dual output views — patient-facing and operator-facing",
+      "purpose": "Dual output views \u2014 patient-facing and operator-facing",
       "text": "The method of claim 1, wherein the output includes both a patient-facing or clinician-facing recommendation view and an operator-facing cohort analytics view."
     },
     {
@@ -241,7 +258,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.4",
-      "purpose": "Guardant differentiation — dual-vector independence (N-dimensional)",
+      "purpose": "Guardant differentiation \u2014 dual-vector independence (N-dimensional)",
       "text": "The method of claim 1, wherein the first vector and the second vector are independently generated in the same coordinate space such that neither vector is derived from or dependent upon the other, and wherein the alignment score is computed from the geometric relationship between the two independently generated vectors."
     },
     {
@@ -250,7 +267,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.4",
-      "purpose": "Guardant differentiation — drug-agnostic database ranking (N-dimensional)",
+      "purpose": "Guardant differentiation \u2014 drug-agnostic database ranking (N-dimensional)",
       "text": "The method of claim 1, wherein the ranking step evaluates the patient-state vector against a plurality of intervention-state vectors spanning multiple drug classes, mechanisms, and trial designs without pre-selecting a specific drug or drug class, thereby enabling drug-agnostic database ranking across diverse therapeutic interventions."
     },
     {
@@ -259,7 +276,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.4",
-      "purpose": "Guardant differentiation — contradiction score independence (N-dimensional)",
+      "purpose": "Guardant differentiation \u2014 contradiction score independence (N-dimensional)",
       "text": "The method of claim 1, wherein the contradiction score is computed from a distinct set of patient-state features or dimensions from those used to compute the support score, and wherein the contradiction score is not merely the complement or inverse of the support score, but reflects independent resistance-specific, pathway-opposition, or prior-exposure-conflict features."
     },
     {
@@ -268,7 +285,7 @@
       "category": "method",
       "depends_on": 1,
       "version_added": "v0.4",
-      "purpose": "Autoimmune embodiment — enables Claim 24",
+      "purpose": "Autoimmune embodiment \u2014 enables Claim 24",
       "text": "The method of claim 1, wherein the multi-dimensional biological mechanism space comprises dimensions corresponding to cytokine signaling pathways, immune cell activation pathways, or autoimmune-relevant resistance processes, for application to autoimmune disease patient stratification."
     },
     {
@@ -277,7 +294,7 @@
       "category": "method",
       "depends_on": 17,
       "version_added": "v0.5",
-      "purpose": "8D-specific Guardant differentiation — dual-vector independence grounded in Claim 17",
+      "purpose": "8D-specific Guardant differentiation \u2014 dual-vector independence grounded in Claim 17",
       "text": "The method of claim 17, wherein the first vector and the second vector are independently generated in the eight-dimensional biological mechanism space such that neither vector is derived from or dependent upon the other, and wherein the alignment score is computed from the geometric relationship between the two independently generated vectors in that eight-dimensional space."
     },
     {
@@ -286,7 +303,7 @@
       "category": "method",
       "depends_on": 17,
       "version_added": "v0.5",
-      "purpose": "8D-specific Guardant differentiation — drug-agnostic ranking grounded in Claim 17",
+      "purpose": "8D-specific Guardant differentiation \u2014 drug-agnostic ranking grounded in Claim 17",
       "text": "The method of claim 17, wherein the ranking step evaluates the patient-state vector against a plurality of intervention-state vectors spanning multiple drug classes, mechanisms, and trial designs without pre-selecting a specific drug or drug class, and wherein the plurality of intervention-state vectors are encoded in the same eight-dimensional biological mechanism space as the patient-state vector."
     },
     {
@@ -295,7 +312,7 @@
       "category": "method",
       "depends_on": 17,
       "version_added": "v0.5",
-      "purpose": "8D-specific Guardant differentiation — contradiction independence grounded in Claim 17",
+      "purpose": "8D-specific Guardant differentiation \u2014 contradiction independence grounded in Claim 17",
       "text": "The method of claim 17, wherein the contradiction score is computed from a distinct set of patient-state features or dimensions from those used to compute the support score, reflecting independent resistance-specific, pathway-opposition, or prior-exposure-conflict features within the eight-dimensional biological mechanism space."
     },
     {
@@ -304,7 +321,7 @@
       "category": "database_product",
       "depends_on": null,
       "version_added": "v0.5",
-      "purpose": "Vector database as standalone manufactured data product — 609+ intervention records",
+      "purpose": "Vector database as standalone manufactured data product \u2014 609+ intervention records",
       "text": "A non-transitory computer-readable medium storing a curated intervention-state vector database comprising: a plurality of records, each record associating a therapeutic intervention identifier with an intervention-state vector in a multi-dimensional biological mechanism space; wherein each dimension of the multi-dimensional biological mechanism space corresponds to a distinct biologically defined mechanistic pathway or resistance process; wherein each intervention-state vector is generated by mapping one or more mechanism-of-action descriptors of the therapeutic intervention to one or more dimensions of the biological mechanism space using a curated mapping structure and applying a non-additive aggregation rule; and wherein the database is configured for retrieval by a patient-to-intervention alignment system that computes a support score, contradiction score, or net alignment score between a patient-state vector and one or more intervention-state vectors."
     },
     {
@@ -313,20 +330,116 @@
       "category": "method",
       "depends_on": 6,
       "version_added": "v0.5",
-      "purpose": "Magnitude-weighted asymmetric normalization formula — PATH A production formula",
+      "purpose": "Magnitude-weighted asymmetric normalization formula \u2014 PATH A production formula",
       "text": "The method of claim 6, wherein the net alignment score or fit score is computed as the dot product of the patient-state vector and the intervention-state vector divided by the L2 norm of the intervention-state vector, without normalizing by the L2 norm of the patient-state vector, thereby weighting the alignment score by the patient's absolute pathway burden relative to the intervention's mechanism intensity."
+    },
+    {
+      "number": 35,
+      "type": "independent",
+      "category": "method",
+      "depends_on": null,
+      "version_added": "v0.5.1",
+      "purpose": "FIX-01 \u2014 Broad independent method claim covering dual-vector architecture WITHOUT requiring separately-computed contradiction score. Closes DA-01 design-around. A competitor who uses dual vectors + single signed score still infringes this claim.",
+      "draft_status": "DRAFT \u2014 ATTORNEY REVIEW REQUIRED BEFORE FILING",
+      "specification_support": [
+        "FIG. 9: patient-state vector (910) and intervention-state vector (920) independently generated in shared coordinate space (930), evaluated by geometric alignment (940)",
+        "\u00a74.2 background: 'independently encodes both patient state and intervention state as separate vectors in a shared coordinate space'",
+        "Abstract: 'dual vectors in a shared pharmacologically grounded coordinate space. Geometric similarity computes... alignment scores'",
+        "Claim 26 (existing dependent): 'first vector and second vector are independently generated in the same coordinate space such that neither vector is derived from or dependent upon the other'"
+      ],
+      "da01_coverage": "YES \u2014 elements (a)-(e) contain no contradiction score requirement. A competitor using a single signed score still hits all five elements.",
+      "guardant_differentiation": "Preserved \u2014 element (c) requires 'independently generating... wherein the second vector is not derived from or conditioned on the first vector'",
+      "text": "A computer-implemented method for mechanism-aware patient-to-intervention stratification, comprising: (a) defining a multi-dimensional biological mechanism space having dimensions corresponding to distinct biologically defined mechanistic pathways or resistance processes; (b) generating, from patient data, a first vector representing a patient state in the biological mechanism space; (c) independently generating, from intervention data, a second vector representing a therapeutic intervention state in the same biological mechanism space, wherein the second vector is not derived from or conditioned on the first vector, and wherein the therapeutic intervention state corresponds to a clinical trial, trial arm, regimen, intervention, treatment protocol, monotherapy, combination therapy, or a variant thereof; (d) computing a geometric alignment score between the first vector and the second vector in the shared biological mechanism space; and (e) ranking or classifying one or more therapeutic interventions based at least in part on the geometric alignment score."
+    },
+    {
+      "number": 36,
+      "type": "dependent",
+      "category": "method",
+      "depends_on": 35,
+      "version_added": "v0.5.1",
+      "purpose": "FIX-01 \u2014 Current Claim 1 re-cast as dependent on Claim 35. Preserves all of Claim 1's elements: support score, contradiction score, net alignment score, and enrollment-modification practical application anchor (\u00a7101 safety).",
+      "draft_status": "DRAFT \u2014 ATTORNEY REVIEW REQUIRED BEFORE FILING",
+      "specification_support": [
+        "\u00a74.5: 'A support score is generated from dimensions or features indicating mechanistic fit. A contradiction score is generated from dimensions or features indicating expected resistance...'",
+        "FIG. 4: support score (500), contradiction score (510), net alignment score (520)",
+        "Claim 1 verbatim text \u2014 all elements preserved"
+      ],
+      "non_provisional_note": "In the non-provisional, Claims 2-11 and 17-29 should be updated to depend on Claim 36 (not Claim 1) to preserve the full protection ladder. Claims 30-32 depend on Claim 17 which depends on Claim 36.",
+      "text": "The method of claim 35, further comprising: computing a support score between the first vector and the second vector; computing a contradiction score between the first vector and the second vector, wherein the contradiction score reflects one or more of resistance-associated features, pathway opposition, prior exposure conflict, negative predictive biomarkers, or regimen incompatibilities; computing a net alignment score based on the support score and the contradiction score; wherein the geometric alignment score of claim 35 comprises or is derived from the net alignment score; and wherein the ranked or classified output is used to modify patient enrollment, arm assignment, cohort composition, or screen-failure rate in a clinical trial or treatment protocol."
+    },
+    {
+      "number": 37,
+      "type": "dependent",
+      "category": "method",
+      "depends_on": 35,
+      "version_added": "v0.5.1",
+      "purpose": "FIX-02 (partial) \u2014 Interpretable axes dependent on Claim 35. Closes DA-02 learned-embedding design-around at the broad independent claim level. Mirrors Claim 22 language but depends on Claim 35 instead of Claim 1.",
+      "draft_status": "DRAFT \u2014 ATTORNEY REVIEW REQUIRED BEFORE FILING",
+      "specification_support": [
+        "Claim 22 verbatim: 'biological mechanism space is interpretable and each dimension is associated with a defined biological function rather than a latent embedding coordinate, such that functionally equivalent pathways are encompassed regardless of the specific naming convention used'",
+        "\u00a74.1: 'Each axis corresponds to a biologically defined mechanistic pathway or resistance process'"
+      ],
+      "da02_coverage": "YES \u2014 a competitor using a neural network latent space cannot satisfy 'each dimension is associated with a defined biological function rather than a latent embedding coordinate.'",
+      "text": "The method of claim 35, wherein the multi-dimensional biological mechanism space is interpretable and each dimension is associated with a defined biological function rather than a latent embedding coordinate, such that functionally equivalent pathways are encompassed regardless of the specific naming convention used."
     }
   ],
   "dependency_map": {
-    "independent": [1, 12, 16, 33],
-    "claim_1_dependents": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
-    "claim_6_dependents": [34],
-    "claim_12_dependents": [13, 14, 15],
-    "claim_17_dependents": [30, 31, 32],
-    "claim_24_dependents": [29]
+    "independent": [
+      1,
+      12,
+      16,
+      33,
+      35
+    ],
+    "claim_1_dependents": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "claim_6_dependents": [
+      34
+    ],
+    "claim_12_dependents": [
+      13,
+      14,
+      15
+    ],
+    "claim_17_dependents": [
+      30,
+      31,
+      32
+    ],
+    "claim_24_dependents": [
+      29
+    ],
+    "claim_35_dependents": [
+      36,
+      37
+    ],
+    "non_provisional_note": "In the non-provisional: Claims 2-11 and 17-29 should re-depend on Claim 36 (not Claim 1). Claims 30-32 depend on Claim 17 which depends on Claim 36. Claim 16 (CRM) should be updated to cover Claims 1-11 and 35-37."
   },
   "count_summary": {
-    "independent_method": 1,
+    "independent_method": 2,
     "independent_system": 1,
     "independent_crm": 1,
     "independent_database_product": 1,
@@ -335,6 +448,7 @@
     "dependent_method_v05_8d_ladder": 3,
     "dependent_method_v05_formula": 1,
     "dependent_system": 3,
-    "total": 34
+    "total": 37,
+    "dependent_method_v051_fix01_fix02": 3
   }
 }

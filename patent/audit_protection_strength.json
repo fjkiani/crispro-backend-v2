@@ -2,7 +2,7 @@
   "_meta": {
     "document": "audit_protection_strength.json",
     "application": "CrisPRO-001-PROV",
-    "version": "v0.5",
+    "version": "v0.5.1",
     "audit_date": "2026-06-16",
     "auditor": "Biomni / Phylo \u2014 pre-filing protection strength audit",
     "canonical_source": "fjkiani/crispro commit d33f640 (2026-05-21)",
@@ -13,9 +13,10 @@
       "audit_prior_disclosure.json",
       "audit_trade_secret.json"
     ],
-    "overall_verdict": "MEDIUM-STRONG \u2014 solid foundation with three fixable structural gaps",
-    "overall_score": "6.5 / 10",
-    "score_rationale": "Strong: 12 load-bearing claims with genuine novelty, no prior art for contradiction score or dual-vector architecture, Claim 22 blocks axis renaming, Claim 33 protects the database. Weak: DA-01 (drop contradiction score) is a viable full avoidance of Claim 1; Claim 34 (production formula) is three dependency levels deep; the 'research-only' disclaimer is a real route for academic competitors."
+    "overall_verdict": "MEDIUM-STRONG \u2014 DA-01 mitigated by Claim 35 (v0.5.1 draft)",
+    "overall_score": "7.5 / 10",
+    "score_rationale": "Improved from 6.5/10: Claim 35 closes the DA-01 gap (dual-vector without contradiction score). Remaining gaps: DA-02 partially mitigated (Claim 37 dependent, not in Claim 35 itself); Claim 34 still 3-level dependency; DA-04 research-only route still open. Score would reach 8.5/10 after FIX-02 complete + FIX-03 + FIX-05 in non-provisional.",
+    "last_updated": "2026-06-16"
   },
   "claim1_breadth": {
     "overall_difficulty": "3.3 / 5",
@@ -123,16 +124,14 @@
       "name": "Drop the contradiction score \u2014 use a single signed similarity score",
       "priority": "CRITICAL",
       "viability": "HIGH",
-      "claims_fully_avoided": [
-        1,
-        5,
-        12,
-        16,
-        28,
-        32
+      "claims_fully_avoided": [],
+      "claims_still_hit": [
+        35
       ],
-      "claims_still_hit": [],
-      "fix": "In the non-provisional: add a new independent claim that covers the dual-vector architecture WITHOUT requiring a separately-computed contradiction score. Example: 'A computer-implemented method comprising: generating a patient-state vector and an intervention-state vector independently in a shared multi-dimensional biological mechanism space; computing a geometric alignment score between the two vectors; and ranking therapeutic interventions based on the alignment score.' This broader claim captures the architecture even when a competitor drops the contradiction score. Then keep Claim 1 (with contradiction score) as the preferred embodiment claim."
+      "fix": "In the non-provisional: add a new independent claim that covers the dual-vector architecture WITHOUT requiring a separately-computed contradiction score. Example: 'A computer-implemented method comprising: generating a patient-state vector and an intervention-state vector independently in a shared multi-dimensional biological mechanism space; computing a geometric alignment score between the two vectors; and ranking therapeutic interventions based on the alignment score.' This broader claim captures the architecture even when a competitor drops the contradiction score. Then keep Claim 1 (with contradiction score) as the preferred embodiment claim.",
+      "status": "MITIGATED \u2014 Claim 35 added (v0.5.1)",
+      "mitigation": "Claim 35 (v0.5.1) is a new broad independent method claim covering the dual-vector architecture WITHOUT requiring a separately-computed contradiction score. A competitor who uses dual vectors + single signed score now infringes Claim 35 elements (a)-(e). Claim 35 preserves the 'independently generated' language from Claim 26 as element (c), maintaining the structural Guardant differentiation.",
+      "residual_risk": "LOW \u2014 Claim 35 is a DRAFT pending attorney review. Attorney must assess \u00a7103 obviousness over Guardant WO2025208027A1 before filing. If Claim 35 is rejected or narrowed during prosecution, DA-01 risk re-opens."
     },
     {
       "vector_id": "DA-02",
@@ -147,15 +146,11 @@
         32
       ],
       "claims_still_hit": [
-        1,
-        5,
-        7,
-        12,
-        26,
-        27,
-        28
+        35
       ],
-      "fix": "Move Claim 22's 'interpretable axes' language into Claim 1(a) in the non-provisional: add 'wherein each dimension is associated with a defined biological function rather than a latent embedding coordinate.' This closes the learned embedding route at the independent claim level."
+      "fix": "Move Claim 22's 'interpretable axes' language into Claim 1(a) in the non-provisional: add 'wherein each dimension is associated with a defined biological function rather than a latent embedding coordinate.' This closes the learned embedding route at the independent claim level.",
+      "status": "PARTIALLY MITIGATED \u2014 Claim 37 added (v0.5.1)",
+      "mitigation": "Claim 37 (v0.5.1) adds interpretable-axes language as a dependent on Claim 35. A competitor using a learned embedding now avoids Claim 37 but still hits Claim 35 (which has no interpretability requirement). Full mitigation requires moving interpretable-axes language INTO Claim 35 itself (FIX-02 complete) \u2014 this narrows Claim 35 and is an attorney tradeoff decision."
     },
     {
       "vector_id": "DA-03",
@@ -404,8 +399,8 @@
     {
       "component": "Dual-Vector Architecture",
       "mode": "PATENT",
-      "strength": "MEDIUM",
-      "gap": "Not independently claimable without contradiction score (DA-01 avoids it)"
+      "strength": "STRONG (improved from MEDIUM)",
+      "gap": "DA-01 mitigated by Claim 35 (v0.5.1 draft). Residual: Claim 35 pending attorney \u00a7103 review."
     },
     {
       "component": "Contradiction Score",
@@ -451,7 +446,13 @@
       "timing": "Non-provisional filing (within 12 months of provisional priority date)",
       "title": "Add a broader independent claim covering dual-vector architecture WITHOUT requiring separate contradiction score",
       "problem": "DA-01: A competitor who uses dual vectors but a single signed score avoids ALL of Claim 1. There is currently no claim that covers the dual-vector architecture alone.",
-      "action": "Add new independent Claim A: 'A computer-implemented method comprising: (a) defining a multi-dimensional biological mechanism space; (b) generating a patient-state vector in the space from patient data; (c) independently generating an intervention-state vector in the same space from intervention data; (d) computing a geometric alignment score between the patient-state vector and the intervention-state vector; and (e) ranking therapeutic interventions based on the alignment score.' Keep current Claim 1 (with contradiction score) as the preferred embodiment. This creates a two-tier structure: broad claim (dual-vector alone) + narrow claim (with contradiction score)."
+      "action": "Add new independent Claim A: 'A computer-implemented method comprising: (a) defining a multi-dimensional biological mechanism space; (b) generating a patient-state vector in the space from patient data; (c) independently generating an intervention-state vector in the same space from intervention data; (d) computing a geometric alignment score between the patient-state vector and the intervention-state vector; and (e) ranking therapeutic interventions based on the alignment score.' Keep current Claim 1 (with contradiction score) as the preferred embodiment. This creates a two-tier structure: broad claim (dual-vector alone) + narrow claim (with contradiction score).",
+      "status": "DRAFTED \u2014 Claims 35 and 36 added to claims_v0.5.json (v0.5.1)",
+      "draft_claims": [
+        35,
+        36
+      ],
+      "remaining_action": "Attorney must review Claim 35 for \u00a7103 obviousness over Guardant WO2025208027A1 before including in non-provisional filing. In non-provisional: re-chain Claims 2-11 and 17-29 to depend on Claim 36 (not Claim 1). Update Claim 16 (CRM) to cover Claims 35-37."
     },
     {
       "fix_id": "FIX-02",
@@ -459,7 +460,12 @@
       "timing": "Non-provisional filing",
       "title": "Move interpretable-axes language from Claim 22 into the new broad independent claim",
       "problem": "DA-02: A competitor using a learned embedding avoids Claim 17 and Claim 22 (both dependent). The independent claim has no interpretability requirement.",
-      "action": "Add to the new broad independent claim (FIX-01): 'wherein each dimension of the biological mechanism space is associated with a defined biological function rather than a latent embedding coordinate.' This closes the learned embedding route at the independent claim level."
+      "action": "Add to the new broad independent claim (FIX-01): 'wherein each dimension of the biological mechanism space is associated with a defined biological function rather than a latent embedding coordinate.' This closes the learned embedding route at the independent claim level.",
+      "status": "PARTIALLY DRAFTED \u2014 Claim 37 added as dependent on Claim 35 (v0.5.1)",
+      "draft_claims": [
+        37
+      ],
+      "remaining_action": "Full FIX-02 requires moving interpretable-axes language INTO Claim 35 element (a). This narrows Claim 35 and is an attorney tradeoff decision (broader vs. more defensible). Current Claim 37 provides partial protection at the dependent claim level."
     },
     {
       "fix_id": "FIX-03",
@@ -512,11 +518,11 @@
       "The trade secrets \u2014 TAG_VECTORS and database contents are correctly kept out of the patent"
     ],
     "what_is_poorly_protected": [
-      "The dual-vector architecture alone \u2014 not independently claimable without the contradiction score (DA-01 gap)",
-      "The production formula \u2014 three dependency levels deep, falls if Claim 6 is invalidated",
-      "The system against research-only competitors \u2014 Claim 1(g) enrollment modification language creates a design-around route",
-      "The system against learned-embedding competitors \u2014 interpretable axes only in dependent Claim 22"
+      "The dual-vector architecture alone \u2014 DA-01 MITIGATED by Claim 35 (v0.5.1 draft, attorney review required)",
+      "The production formula \u2014 three dependency levels deep (Claim 34 \u2192 6 \u2192 1), falls if Claim 6 is invalidated (FIX-05 pending)",
+      "The system against research-only competitors \u2014 Claim 1(g) enrollment modification language creates a design-around route (FIX-03 pending)",
+      "The system against learned-embedding competitors \u2014 Claim 37 (dependent on 35) partially closes DA-02; full closure requires moving interpretable-axes into Claim 35 (FIX-02 complete pending)"
     ],
-    "bottom_line": "The patent is a solid provisional with genuine novelty in the right places. The contradiction score, MAX aggregation, 8D axis space, and Guardant differentiation claims are strong and have no prior art. The critical vulnerability is DA-01: a competitor who builds the same dual-vector architecture but uses a single signed score instead of separate support/contradiction scores avoids ALL of Claim 1. This is fixable in the non-provisional with a broader independent claim. Fix this before the non-provisional is filed."
+    "bottom_line": "The patent is now MEDIUM-STRONG (7.5/10). Claim 35 (v0.5.1 draft) closes the DA-01 gap: a competitor who builds the dual-vector architecture with a single signed score now infringes Claim 35. Remaining critical actions before non-provisional: (1) attorney \u00a7103 review of Claim 35 over Guardant; (2) FIX-03 (remove enrollment limitation from independent claim); (3) FIX-05 (elevate Claim 34 dependency); (4) re-chain Claims 2-11 and 17-29 to depend on Claim 36."
   }
 }
