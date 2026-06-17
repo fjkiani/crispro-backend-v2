@@ -1,0 +1,277 @@
+{
+  "_meta": {
+    "document": "CrisPRO_001_PROV_master.json",
+    "application": "CrisPRO-001-PROV",
+    "title": "System and Method for Predictive Patient-to-Intervention Mechanism Alignment for Clinical Trial Stratification, Arm Selection, and Cohort Enrichment Using Shared Multi-Dimensional Biological Vector Spaces",
+    "version": "v0.5",
+    "date": "2026-05-20",
+    "source": "fjkiani/crispro commit d33f640 (2026-05-21)",
+    "status": "CANONICAL \u2014 single source of truth, supersedes all prior drafts",
+    "supersedes": [
+      "14-provisional-patent-8d-vector-HARDENED.md (v0.4)",
+      "8D_audit/provisional_8d_claims.md (internal audit tracker)",
+      "All .mdc working drafts in .cursor/ayesha/debrief/"
+    ],
+    "filing_status": "NOT FILED \u2014 no USPTO receipt, no priority date",
+    "reduction_to_practice_date_claimed": "2026-02-22",
+    "priority_date": "NOT ESTABLISHED \u2014 established only upon USPTO receipt",
+    "inventors": [
+      "Fahad Kiani"
+    ],
+    "cpc_classification": "G16H 50/20",
+    "statute": "35 U.S.C. \u00a7111(b)"
+  },
+  "specification": {
+    "field_of_invention": "The present invention relates to computational oncology and clinical trial informatics, specifically to computer-implemented systems and methods for encoding a patient state and a therapeutic intervention state in a shared biologically defined mechanism space, computing support, contradiction, and net alignment between the encoded states, and using the resulting outputs for trial ranking, arm selection, eligibility-gated stratification, cohort enrichment, and adaptive trial operations.",
+    "abstract": "A computer-implemented system and method for predicting alignment for clinical trials, trial arms, regimens, interventions, treatment protocols, or combination therapies using a multi-dimensional biological mechanism-of-action vector space. The system encodes a patient's multi-modal state (including genomic, transcriptomic, and treatment history data) and a therapeutic intervention's mechanism as dual vectors in a shared pharmacologically grounded coordinate space. Geometric similarity computes support, contradiction (including resistance and pathway opposition), and net alignment scores, which are evaluated within an eligibility-gated workflow to rank interventions. The system produces auditable outputs with confidence/provenance indicators and counterfactual simulation capabilities. In a preferred embodiment, the method applies to oncology. In other embodiments, the method applies to autoimmune diseases and other conditions with biologically defined mechanism axes.",
+    "prior_art_closest_threat": {
+      "reference": "Guardant Health WO2025208027A1",
+      "distinction": "Guardant encodes only the tumor phenotype as a single vector to predict response to a pre-selected KRAS drug. The present invention constructs TWO independent vectors (patient state + intervention state) in a shared coordinate space, computes geometric alignment between them, and ranks across a drug-agnostic database of 609+ interventions spanning all drug classes. The dual-vector architecture, drug-agnostic ranking, and independent contradiction score are not disclosed in WO2025208027A1."
+    },
+    "mechanism_axes": [
+      {
+        "axis": "ddr",
+        "name": "DNA Damage Response",
+        "example_biomarkers": [
+          "BRCA1/2",
+          "ATM",
+          "RAD51C",
+          "PALB2",
+          "HRD score"
+        ]
+      },
+      {
+        "axis": "mapk",
+        "name": "MAPK/RAS Signaling",
+        "example_biomarkers": [
+          "KRAS",
+          "BRAF",
+          "NRAS",
+          "NF1"
+        ]
+      },
+      {
+        "axis": "pi3k",
+        "name": "PI3K/AKT/mTOR",
+        "example_biomarkers": [
+          "PIK3CA",
+          "PTEN-loss",
+          "AKT1"
+        ]
+      },
+      {
+        "axis": "vegf",
+        "name": "VEGF/Angiogenesis",
+        "example_biomarkers": [
+          "VEGFA amplification"
+        ]
+      },
+      {
+        "axis": "her2",
+        "name": "HER2/ERBB2",
+        "example_biomarkers": [
+          "ERBB2 amplification",
+          "HER2 IHC"
+        ]
+      },
+      {
+        "axis": "io",
+        "name": "Immuno-Oncology",
+        "example_biomarkers": [
+          "PD-L1 TPS",
+          "TMB",
+          "MSI-H",
+          "STK11-loss (negative predictor)"
+        ]
+      },
+      {
+        "axis": "efflux",
+        "name": "Drug Efflux/Resistance",
+        "example_biomarkers": [
+          "MDR1/ABCB1",
+          "BRCA reversion mutations"
+        ]
+      },
+      {
+        "axis": "rss",
+        "name": "Replication Stress Score",
+        "example_biomarkers": [
+          "CCNE1-amp",
+          "RB1-loss",
+          "MYC-amp",
+          "CDKN2A/B-del"
+        ]
+      }
+    ],
+    "production_formula": {
+      "name": "Magnitude-Weighted Asymmetric Normalization",
+      "formula": "fit = clip((p \u00b7 t) / \u2016t\u2016\u2082, 0, 1)",
+      "locked_date": "2026-04-28",
+      "lock_authority": "Fahad Kiani \u2014 PATH A decision",
+      "claimed_in": "Claim 34",
+      "note": "Does NOT normalize by \u2016p\u2016\u2082. Weights alignment by patient's absolute pathway burden relative to intervention's mechanism intensity. Prevents low-burden patients from matching high-intensity interventions with spurious score of 1.0."
+    },
+    "retroactive_validation": {
+      "core_published_trials": [
+        {
+          "trial": "Berzosertib",
+          "nct_id": "NCT02595892",
+          "drug": "ATRi + Gemcitabine",
+          "published_outcome": "RS-Low HR 0.34, RS-High HR 1.11",
+          "source_pmid": "34552099",
+          "system_prediction": "RS-Low patient vector ranks trial #1; RS-High vector drops trial to #5+ (\u0394=+0.138)"
+        },
+        {
+          "trial": "Adavosertib",
+          "nct_id": "NCT03579316",
+          "drug": "WEE1i + Gemcitabine",
+          "published_outcome": "CCNE1-amp ORR 36%, PTEN-loss ORR 0%",
+          "source": "JCO 2023",
+          "system_prediction": "PTEN-intact ranks trial high; PTEN-loss (pi3k=0.8) drops rank (\u0394=+0.307)"
+        },
+        {
+          "trial": "Ceralasertib + Olaparib (Phase I/Ib)",
+          "nct_id": "NCT02264678",
+          "drug": "Ceralasertib + Olaparib",
+          "published_outcome": "PARPi-naive cohort showed favorable signal",
+          "system_prediction": "PARPi-naive vector (efflux=0.1) ranks trial high",
+          "validation_pair_note": "NCT02264678 (Phase I/Ib) and NCT03462342 (CAPRI Phase II) together constitute one validation entry \u2014 Ceralasertib+Olaparib. Spec states '3 fully published trials': Berzosertib, Adavosertib, and Ceralasertib+Olaparib (this pair)."
+        },
+        {
+          "trial": "Ceralasertib + Olaparib (CAPRI Phase II)",
+          "nct_id": "NCT03462342",
+          "drug": "Ceralasertib + Olaparib",
+          "published_outcome": "Efflux-mediated resistance confirmed in post-PARPi patients",
+          "source": "Shah et al., Clin Cancer Res 2023",
+          "system_prediction": "Post-maintenance vector (efflux=0.4) drops rank vs. naive (\u0394=+0.108)",
+          "validation_pair_note": "NCT02264678 (Phase I/Ib) and NCT03462342 (CAPRI Phase II) together constitute one validation entry \u2014 Ceralasertib+Olaparib. Spec states '3 fully published trials': Berzosertib, Adavosertib, and Ceralasertib+Olaparib (this pair)."
+        }
+      ],
+      "consistency_check_only": [
+        {
+          "trial": "LATIFY",
+          "nct_id": "NCT05450692",
+          "drug": "Ceralasertib + Durvalumab",
+          "published_outcome": "STK11/KEAP1-loss responders; ITT benefit diluted by unselected enrollment",
+          "data_source": "ASCO 2025 abstract \u2014 PRELIMINARY DATA, full peer-reviewed publication pending at time of filing",
+          "system_prediction": "STK11-loss (IO=0.75) ranks trial #1; STK11-intact drops (\u0394=+0.366)",
+          "warning": "LATIFY is a directional consistency check only. Core validation rests on the 3 fully published trials above."
+        }
+      ],
+      "count_note": "3 fully published validation entries: (1) Berzosertib NCT02595892, (2) Adavosertib NCT03579316, (3) Ceralasertib+Olaparib NCT02264678+NCT03462342 (Phase I/Ib + Phase II pair). Listed as 4 rows for NCT-level traceability."
+    },
+    "evidence_of_reduction_to_practice": [
+      {
+        "artifact": "retroactive_prediction_run.py",
+        "location": "scripts/",
+        "description": "Core validation engine \u2014 runs 3 published trial validations"
+      },
+      {
+        "artifact": "latify_receipt.py",
+        "location": "scripts/",
+        "description": "LATIFY-specific validation with JSON receipt output"
+      },
+      {
+        "artifact": "plumber_rss_backfill.py",
+        "location": "scripts/",
+        "description": "RSS axis backfill across 609 trials"
+      },
+      {
+        "artifact": "trial_moa_vectors.json",
+        "location": "api/resources/",
+        "description": "609-trial flat-file vector database \u2014 TRADE SECRET, not filed"
+      },
+      {
+        "artifact": "trials_simulator.py",
+        "location": "api/routers/",
+        "description": "Live API endpoint exposing the engine"
+      },
+      {
+        "artifact": "TrialReplaySandbox.jsx",
+        "location": "src/components/ayesha/simulator/",
+        "description": "Interactive proof UI with 8 sliders and 4 preset failure targets"
+      },
+      {
+        "artifact": "mechanism_fit_ranker.py",
+        "location": "api/services/",
+        "description": "Production ranker with magnitude-weighted fit variant"
+      },
+      {
+        "artifact": "holistic_score/utils.py",
+        "location": "api/services/",
+        "description": "Shared dict_to_vector and l2_normalize utilities"
+      }
+    ],
+    "trade_secret_registry": {
+      "protected_assets": [
+        {
+          "asset": "TAG_VECTORS dictionary",
+          "description": "Exact numerical mappings from MoA tags to 8D axis values",
+          "protection": "TRADE SECRET \u2014 not disclosed in any filed document",
+          "filed_disclosure": "Method of curation described in Claim 7 and \u00a74.2.2; specific values withheld"
+        },
+        {
+          "asset": "trial_moa_vectors.json",
+          "description": "609-trial pre-computed vector database (~457KB)",
+          "protection": "TRADE SECRET \u2014 not disclosed in any filed document",
+          "filed_disclosure": "Existence and structure described in Claim 33 and \u00a74.14; contents withheld"
+        }
+      ]
+    },
+    "ip_moat": {
+      "patent": [
+        "8D axis space definition (Claims 1, 17)",
+        "Dual-vector architecture (Claims 1, 26, 30)",
+        "Cosine + magnitude-weighted fit (Claim 6, 34)",
+        "Max-aggregation rule (Claim 7)",
+        "Drug-agnostic database ranking (Claims 27, 31)",
+        "Contradiction score independence (Claims 28, 32)",
+        "Retroactive validation protocol (Specification \u00a74.4)",
+        "Interactive sandbox UI (Claim 14)",
+        "Temporal vector evolution (Claim 8)",
+        "Multi-disease extension (Claims 24, 29)",
+        "Vector database as product (Claim 33)"
+      ],
+      "trade_secret": [
+        "TAG_VECTORS exact numerical values",
+        "trial_moa_vectors.json (609-trial database)"
+      ],
+      "defensive_publication_scheduled": [
+        "arXiv pre-print: method description, no TAG_VECTORS (priority date + 60 days)",
+        "Technical blog: RSS axis rationale (priority date + 90 days)",
+        "Technical blog: asymmetric normalization rationale (priority date + 90 days)"
+      ]
+    }
+  },
+  "version_history": [
+    {
+      "version": "v0.3",
+      "date": "2026-03-25",
+      "claims": 25,
+      "gaps_resolved": 0,
+      "notes": "Original draft"
+    },
+    {
+      "version": "v0.4",
+      "date": "2026-05-20",
+      "claims": 29,
+      "gaps_resolved": 10,
+      "notes": "\u00a7101 safe harbor, Guardant Claims 26-28, autoimmune embodiment, \u00a7112(f) fix"
+    },
+    {
+      "version": "v0.5",
+      "date": "2026-05-20",
+      "claims": 34,
+      "gaps_resolved": 17,
+      "notes": "FIG. 9-10, Claims 30-34, \u00a74.14 database product, \u00a74.1 resistance clarification, ADS cover sheet"
+    }
+  ],
+  "component_files": {
+    "claims": "claims_v0.5.json",
+    "legal_flags": "legal_flags.json",
+    "ads": "ads_cover_sheet.json",
+    "checklist": "submission_checklist.json",
+    "readme": "README_submission.json",
+    "consolidated_pdf": "fjkiani/crispro:.cursor/ayesha/debrief/patent_ideas/8d_provisional_filing_pack_v0.5/CrisPRO_001_PROV_COMPLETE.pdf"
+  }
+}

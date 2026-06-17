@@ -1,0 +1,125 @@
+{
+  "_meta": {
+    "document": "README_submission.json",
+    "application": "CrisPRO-001-PROV",
+    "version": "v0.5",
+    "date": "2026-06-16",
+    "purpose": "Entry point for the CrisPRO-001-PROV provisional patent submission package. One folder, one source of truth, JSON only."
+  },
+  "filing_status": {
+    "status": "NOT FILED",
+    "priority_date": null,
+    "uspto_receipt": null,
+    "note": "No USPTO receipt exists. Priority date is established only upon EFS-Web submission and receipt download. Internal reduction-to-practice date 2026-02-22 is NOT a legal priority date."
+  },
+  "canonical_source": {
+    "repo": "fjkiani/crispro",
+    "commit": "d33f640",
+    "commit_date": "2026-05-21",
+    "path": ".cursor/ayesha/debrief/patent_ideas/8d_provisional_filing_pack_v0.5/",
+    "consolidated_pdf": "CrisPRO_001_PROV_COMPLETE.pdf"
+  },
+  "this_folder": {
+    "path": "patent_submission/",
+    "description": "Single source of truth. All content sourced verbatim from fjkiani/crispro commit d33f640. No reconstruction from memory.",
+    "files": [
+      {
+        "file": "README_submission.json",
+        "purpose": "This file. Entry point and status dashboard.",
+        "read_first": true
+      },
+      {
+        "file": "CrisPRO_001_PROV_master.json",
+        "purpose": "Master consolidation: specification sections, abstract, 8D axes, production formula, retroactive validation table, evidence of reduction to practice, trade secret registry, IP moat, version history, component file index.",
+        "read_second": true
+      },
+      {
+        "file": "claims_v0.5.json",
+        "purpose": "All 34 claims verbatim. Machine-readable with claim number, type, depends_on, version_added, purpose, and full text.",
+        "claim_count": 34,
+        "independent_claims": [1, 12, 16, 33]
+      },
+      {
+        "file": "legal_flags.json",
+        "purpose": "17 resolved risks (GAP-01 through GAP-17) and 4 open risks (RISK-A through RISK-D). Includes Guardant differentiation attorney brief verbatim.",
+        "open_risks": 4,
+        "blocking_filing": ["RISK-B (trade secret audit)", "RISK-C (publication blackout confirmation)"]
+      },
+      {
+        "file": "ads_cover_sheet.json",
+        "purpose": "Application Data Sheet fields. All TO_BE_COMPLETED fields flagged. Entity status options with fee amounts. Post-filing deadline schedule.",
+        "fields_to_complete": ["inventor residence", "inventor citizenship", "inventor mailing address", "entity status (Small $320 vs Micro $160)", "correspondence address/email/phone", "filing fee payment method"]
+      },
+      {
+        "file": "submission_checklist.json",
+        "purpose": "36-item pre-filing checklist. 17 COMPLETE (all documents and figures). 19 TO_BE_COMPLETED. 16 blocking filing.",
+        "total_items": 36,
+        "complete": 17,
+        "to_be_completed": 19,
+        "blocking_filing": 16
+      }
+    ]
+  },
+  "what_is_not_here": {
+    "figures": "Binary PNG/PDF files — exist in fjkiani/crispro commit d33f640 at figures/FIG_01-10. Cannot be JSON. Referenced by filename only.",
+    "consolidated_pdf": "CrisPRO_001_PROV_COMPLETE.pdf — exists in fjkiani/crispro commit d33f640. Not regenerated here.",
+    "ceacam5_companion_diagnostic": "Does not exist in any artifact. Separate filing if desired — not part of CrisPRO-001-PROV.",
+    "brenus_sanofi_content": "Separate work stream. Not included."
+  },
+  "retired_artifacts": [
+    {
+      "file": "14-provisional-patent-8d-vector-HARDENED.md",
+      "reason": "v0.4 — superseded by v0.5 in commit d33f640",
+      "action": "DO NOT USE"
+    },
+    {
+      "file": "8D_audit/provisional_8d_claims.md",
+      "reason": "Internal audit tracker, not a filing document",
+      "action": "DO NOT USE"
+    },
+    {
+      "file": ".cursor/ayesha/debrief/*.mdc working drafts",
+      "reason": "All superseded by 8d_provisional_filing_pack_v0.5/",
+      "action": "DO NOT USE"
+    }
+  ],
+  "submission_blockers": [
+    {
+      "id": "BLOCK-1",
+      "item": "ADS fields incomplete",
+      "action": "Fill inventor residence, citizenship, mailing address, entity status, correspondence address/email/phone in ads_cover_sheet.json, then update CrisPRO_001_PROV_COMPLETE.pdf"
+    },
+    {
+      "id": "BLOCK-2",
+      "item": "Trade secret audit not signed off",
+      "action": "Confirm TAG_VECTORS and trial_moa_vectors.json contents are absent from CrisPRO_001_PROV_COMPLETE.pdf. Attorney review recommended (RISK-B)."
+    },
+    {
+      "id": "BLOCK-3",
+      "item": "Prior public disclosure not confirmed absent",
+      "action": "Confirm no public disclosure of the 8D MoA Vector system has occurred before filing date (RISK-C). Any prior disclosure could invalidate priority date."
+    },
+    {
+      "id": "BLOCK-4",
+      "item": "Filing fee not authorized",
+      "action": "Verify entity status (Small $320 or Micro $160), then authorize payment via USPTO Patent Center: https://patentcenter.uspto.gov"
+    },
+    {
+      "id": "BLOCK-5",
+      "item": "Figure quality not verified",
+      "action": "Confirm all 10 figures are B&W line art, labeled 'FIG. N', with reference numerals consistent with specification §8"
+    }
+  ],
+  "next_steps_in_order": [
+    "1. Fill all TO_BE_COMPLETED fields in ads_cover_sheet.json",
+    "2. Run trade secret audit on CrisPRO_001_PROV_COMPLETE.pdf (confirm TAG_VECTORS absent)",
+    "3. Confirm no prior public disclosure",
+    "4. Verify figure quality (B&W, FIG. N labeling)",
+    "5. Verify entity status and authorize filing fee",
+    "6. Submit via USPTO Patent Center EFS-Web",
+    "7. Download receipt — record priority date",
+    "8. Docket: non-provisional deadline (priority + 12 months), PCT deadline (priority + 10 months)",
+    "9. Enforce publication blackout until receipt confirmed",
+    "10. Release defensive publications starting priority + 60 days"
+  ]
+}

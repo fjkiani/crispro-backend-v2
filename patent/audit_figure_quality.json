@@ -1,0 +1,268 @@
+{
+  "audit_id": "FQ-AUDIT-001",
+  "audit_type": "Figure Quality Audit — USPTO Compliance",
+  "application": "CrisPRO-001-PROV",
+  "version": "v0.5",
+  "audit_date": "2026-06-16",
+  "canonical_source": "fjkiani/crispro commit d33f640 (2026-05-21)",
+  "auditor": "Biomni / Phylo — pre-filing automated scan",
+  "source_documents": [
+    "04_Figure_List_v0.5.md — figure metadata, reference numerals, USPTO compliance declaration",
+    "09_Figure_Captions_v0.5.md — all 10 figure captions with reference numeral callouts"
+  ],
+  "limitation": "Visual inspection of PNG/PDF files not performed — figures exist only in GitHub binary storage and were not directly rendered. Audit is based on figure metadata, captions, and the v0.5 package declaration. Attorney must visually confirm B&W and 300 DPI before filing.",
+  "status": "CONDITIONAL PASS — visual confirmation required by attorney",
+
+  "package_declaration": {
+    "source": "04_Figure_List_v0.5.md header",
+    "text": "All figures are USPTO-compliant black-and-white line art with reference numerals. No fills, gradients, color, or product screenshots.",
+    "declared_by": "crispro-ai (commit d33f640, 2026-05-21)",
+    "attorney_must_verify": true
+  },
+
+  "figures": [
+    {
+      "fig_id": "FIG. 1",
+      "file_png": "FIG_01_system_architecture.png",
+      "file_pdf": "FIG_01_system_architecture.pdf",
+      "title": "Overall System Architecture",
+      "claims_supported": ["1", "2", "9", "11", "12"],
+      "reference_numerals": ["100", "110", "120", "130", "140", "150", "160", "170", "180", "190", "200", "210"],
+      "numeral_count": 12,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 1",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 2",
+      "file_png": "FIG_02_patient_vector_generation.png",
+      "file_pdf": "FIG_02_patient_vector_generation.pdf",
+      "title": "Patient-State Vector Generation",
+      "claims_supported": ["1(b)", "3", "17"],
+      "reference_numerals": ["110", "300", "310", "320", "330", "340", "350", "150"],
+      "numeral_count": 8,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 2",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 3",
+      "file_png": "FIG_03_intervention_vector_generation.png",
+      "file_pdf": "FIG_03_intervention_vector_generation.pdf",
+      "title": "Intervention-State Vector Generation and Aggregation",
+      "claims_supported": ["1(c)", "4", "7", "19", "20"],
+      "reference_numerals": ["120", "400", "410", "420", "430", "440", "160", "450"],
+      "numeral_count": 8,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 3",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 4",
+      "file_png": "FIG_04_scoring_engine.png",
+      "file_pdf": "FIG_04_scoring_engine.pdf",
+      "title": "Scoring Engine: Support, Contradiction, Net Alignment, Preferred Fit",
+      "claims_supported": ["1(d)", "1(e)", "1(f)", "5", "6", "7", "28", "34"],
+      "reference_numerals": ["150", "160", "170", "500", "510", "520", "530"],
+      "numeral_count": 7,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 4",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS",
+      "note": "FIG. 4 caption references 'preferred magnitude-weighted fit quantity (530)' and the formula — confirm no numerical formula constants appear in the figure itself beyond the symbolic expression."
+    },
+    {
+      "fig_id": "FIG. 5",
+      "file_png": "FIG_05_eligibility_gated_workflow.png",
+      "file_pdf": "FIG_05_eligibility_gated_workflow.pdf",
+      "title": "Eligibility-Gated Operational Workflow",
+      "claims_supported": ["1(g)", "2", "11", "12"],
+      "reference_numerals": ["180", "190", "200", "210"],
+      "numeral_count": 4,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 5",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 6",
+      "file_png": "FIG_06_structured_output_record.png",
+      "file_pdf": "FIG_06_structured_output_record.pdf",
+      "title": "Structured Output Record and Explanation Layer",
+      "claims_supported": ["9", "10", "25"],
+      "reference_numerals": ["600", "610", "620", "630", "640"],
+      "numeral_count": 5,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 6",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 7",
+      "file_png": "FIG_07_longitudinal_update.png",
+      "file_pdf": "FIG_07_longitudinal_update.pdf",
+      "title": "Longitudinal Update and Resistance-Aware Re-Ranking",
+      "claims_supported": ["8", "18"],
+      "reference_numerals": ["700", "710", "720", "730"],
+      "numeral_count": 4,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 7",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 8",
+      "file_png": "FIG_08_counterfactual_transition.png",
+      "file_pdf": "FIG_08_counterfactual_transition.pdf",
+      "title": "Counterfactual Transition Workflow",
+      "claims_supported": ["10"],
+      "reference_numerals": ["800", "810", "820", "830"],
+      "numeral_count": 4,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 8",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS"
+    },
+    {
+      "fig_id": "FIG. 9",
+      "file_png": "FIG_09_dual_vector_vs_prior_art.png",
+      "file_pdf": "FIG_09_dual_vector_vs_prior_art.pdf",
+      "title": "Dual-Vector Architecture vs. Single-Vector Prior Art Contrast",
+      "version_added": "v0.5",
+      "claims_supported": ["26", "27", "28", "30", "31", "32"],
+      "reference_numerals": ["900", "910", "920", "930", "940", "950", "960", "970"],
+      "numeral_count": 8,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 9",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS",
+      "note": "Two-panel figure (present invention vs. prior art). Confirm prior art panel (950) does not include any Guardant Health branding, logos, or product screenshots — must be generic schematic only."
+    },
+    {
+      "fig_id": "FIG. 10",
+      "file_png": "FIG_10_retroactive_validation.png",
+      "file_pdf": "FIG_10_retroactive_validation.pdf",
+      "title": "Retroactive Validation: System Fit Delta vs. Published Clinical Outcome",
+      "version_added": "v0.5",
+      "claims_supported": ["Specification §4.4 — evidence of reduction to practice"],
+      "reference_numerals": ["1000", "1010", "1020", "1030", "1040"],
+      "numeral_count": 5,
+      "caption_present": true,
+      "fig_label_in_caption": "FIG. 10",
+      "caption_references_numerals": true,
+      "declared_bw": true,
+      "declared_no_color": true,
+      "declared_no_screenshots": true,
+      "visual_confirmed": false,
+      "verdict": "CONDITIONAL PASS",
+      "note": "Rendered as structured comparison table figure (not a statistical plot). Confirm: (1) no p-values or statistical axes appear in the figure; (2) LATIFY row (1040) is labeled 'preliminary' in the figure itself, not just in the caption; (3) delta_fit values (0.138, 0.307, 0.108, 0.366) appear in the figure — confirm these are the only numerical values and no TAG_VECTORS entries are present."
+    }
+  ],
+
+  "coverage_check": {
+    "total_figures": 10,
+    "figures_with_captions": 10,
+    "figures_with_fig_n_label": 10,
+    "figures_with_reference_numerals": 10,
+    "figures_declared_bw": 10,
+    "figures_visually_confirmed": 0,
+    "minimum_filing_set": ["FIG. 1", "FIG. 2", "FIG. 3", "FIG. 4", "FIG. 5"],
+    "required_for_guardant_claims": ["FIG. 9"],
+    "required_for_validation_evidence": ["FIG. 10"],
+    "all_required_figures_present": true
+  },
+
+  "claim_figure_coverage": {
+    "claims_without_figure_support": ["Claim 16 (CRM — covered by method claims)", "Claim 33 (database product — covered by §4.14 text)"],
+    "note": "Claim 16 is a CRM claim covering Claims 1–11; no separate figure required. Claim 33 is a database product claim; §4.14 text provides enablement. No gap."
+  },
+
+  "uspto_requirements_checklist": [
+    {"requirement": "Figures labeled 'FIG. N' (not 'Figure N' or 'Fig. N')", "status": "PASS — all captions use 'FIG. N' format"},
+    {"requirement": "Reference numerals consistent between figures and specification", "status": "PASS — all numerals in 04_Figure_List_v0.5.md match captions in 09_Figure_Captions_v0.5.md"},
+    {"requirement": "Black-and-white line art (no color, no fills, no gradients)", "status": "DECLARED PASS — visual confirmation required"},
+    {"requirement": "300 DPI minimum resolution", "status": "DECLARED — cannot verify without rendering PNG files"},
+    {"requirement": "No product screenshots or UI exports", "status": "DECLARED PASS — visual confirmation required"},
+    {"requirement": "Each figure on separate page in PDF", "status": "CANNOT VERIFY — requires PDF inspection"},
+    {"requirement": "Figures referenced in specification text", "status": "PASS — FIG. 1–10 all referenced in §4.x sections and §4.4 validation table"}
+  ],
+
+  "required_actions_before_filing": [
+    {
+      "action_id": "FQ-ACTION-01",
+      "priority": "HIGH — BLOCKING",
+      "action": "Attorney or inventor must visually inspect all 10 PNG/PDF figures to confirm B&W line art, no color, no fills, no gradients, no product screenshots",
+      "responsible": "Fahad Kiani + patent counsel",
+      "files": ["FIG_01 through FIG_10 PNG and PDF in fjkiani/crispro commit d33f640"]
+    },
+    {
+      "action_id": "FQ-ACTION-02",
+      "priority": "HIGH — BLOCKING",
+      "action": "Confirm all PNG files are 300 DPI minimum",
+      "responsible": "Fahad Kiani",
+      "method": "Run: identify -verbose FIG_0*.png | grep 'Resolution' (ImageMagick) or equivalent"
+    },
+    {
+      "action_id": "FQ-ACTION-03",
+      "priority": "MEDIUM",
+      "action": "Confirm FIG. 9 prior art panel (950) contains no Guardant Health branding, logos, or product screenshots",
+      "responsible": "Fahad Kiani + patent counsel"
+    },
+    {
+      "action_id": "FQ-ACTION-04",
+      "priority": "MEDIUM",
+      "action": "Confirm FIG. 10 LATIFY row (1040) is labeled 'preliminary' in the figure itself (not just in the caption)",
+      "responsible": "Fahad Kiani"
+    },
+    {
+      "action_id": "FQ-ACTION-05",
+      "priority": "MEDIUM",
+      "action": "Confirm FIG. 10 contains only the four delta_fit values (0.138, 0.307, 0.108, 0.366) and no other floating-point values",
+      "responsible": "Fahad Kiani + patent counsel"
+    }
+  ],
+
+  "overall_verdict": "CONDITIONAL PASS",
+  "blocking_items": 2,
+  "non_blocking_items": 3,
+  "pass_items": 5
+}

@@ -1,0 +1,240 @@
+{
+  "_meta": {
+    "document": "legal_flags.json",
+    "application": "CrisPRO-001-PROV",
+    "version": "v0.5",
+    "date": "2026-05-20",
+    "source": "fjkiani/crispro commit d33f640 — 07_Open_Legal_Flags_v0.5.md",
+    "total_risks": 21,
+    "resolved": 17,
+    "open": 4,
+    "status": "CANONICAL"
+  },
+  "resolved_risks": [
+    {
+      "gap_id": "GAP-01",
+      "version_resolved": "v0.4",
+      "issue": "§101 Alice Risk — abstract idea without practical application anchor",
+      "severity_before": "HIGH",
+      "severity_after": "MEDIUM",
+      "resolution": "Claim 1 preamble amended to 'improving clinical trial enrollment efficiency and reducing mechanism-misaligned patient selection'; Claim 1(g) 'wherein' clause added tying output to concrete operational result; §4.0 practical application paragraph added"
+    },
+    {
+      "gap_id": "GAP-02",
+      "version_resolved": "v0.4",
+      "issue": "Guardant Health WO2025208027A1 overlap — single-vector prior art too close",
+      "severity_before": "HIGH",
+      "severity_after": "MEDIUM",
+      "resolution": "Claims 26, 27, 28 added with structural differentiation (dual-vector independence, drug-agnostic ranking, contradiction score independence); §3.2 Background strengthened with explicit structural gap statement"
+    },
+    {
+      "gap_id": "GAP-03",
+      "version_resolved": "v0.4",
+      "issue": "Claim 1 breadth vs. enablement §112(a) — multi-disease scope not enabled",
+      "severity_before": "HIGH",
+      "severity_after": "MEDIUM",
+      "resolution": "§4.13 autoimmune embodiment added with 8-axis set and worked example; Claim 29 added; enablement ladder: Claim 1 → Claim 17 → Claim 29 → Claim 24"
+    },
+    {
+      "gap_id": "GAP-04",
+      "version_resolved": "v0.4",
+      "issue": "Claim 6 'another geometric comparison' indefiniteness §112(b)",
+      "severity_before": "MEDIUM",
+      "severity_after": "LOW",
+      "resolution": "Replaced with 'distance or similarity metric defined in the shared biological mechanism space'; clarifying sentence added to §4.3"
+    },
+    {
+      "gap_id": "GAP-05",
+      "version_resolved": "v0.4",
+      "issue": "Claim 7 'non-summative rule' indefiniteness §112(b)",
+      "severity_before": "MEDIUM",
+      "severity_after": "LOW",
+      "resolution": "Replaced with 'maximum-selection rule, weighted-maximum rule, or another aggregation rule that prevents additive inflation'; clarified in §4.2.2"
+    },
+    {
+      "gap_id": "GAP-06",
+      "version_resolved": "v0.4",
+      "issue": "Claim 8 temporal update not enabled §112(a) — no worked example",
+      "severity_before": "MEDIUM",
+      "severity_after": "LOW",
+      "resolution": "Worked example added to §4.9 using CAPRI delta vector (efflux 0.1→0.4, Δfit=−0.108); evidence of reduction to practice statement added"
+    },
+    {
+      "gap_id": "GAP-07",
+      "version_resolved": "v0.4",
+      "issue": "Claim 23 ML risk §101 — 'actual trial outcomes' language implied gradient-based learning",
+      "severity_before": "MEDIUM",
+      "severity_after": "LOW",
+      "resolution": "Reframed as deterministic rule-based update; 'without requiring gradient-based optimization or model training' added; §4.3 clarifying paragraph added"
+    },
+    {
+      "gap_id": "GAP-08",
+      "version_resolved": "v0.4",
+      "issue": "Abstract autoimmune enablement gap — abstract implied co-equal oncology/autoimmune scope",
+      "severity_before": "LOW_MEDIUM",
+      "severity_after": "LOW",
+      "resolution": "Abstract revised to qualify autoimmune as 'other embodiments' not co-equal with oncology"
+    },
+    {
+      "gap_id": "GAP-09",
+      "version_resolved": "v0.4",
+      "issue": "LATIFY preliminary data vulnerability — ASCO 2025 abstract cited as primary validation",
+      "severity_before": "LOW",
+      "severity_after": "RESOLVED",
+      "resolution": "LATIFY moved to §4.4.1 'Additional Consistency Checks'; explicit statement that core validation rests on 3 fully published trials (Berzosertib, Adavosertib, Ceralasertib+Olaparib)"
+    },
+    {
+      "gap_id": "GAP-10",
+      "version_resolved": "v0.4",
+      "issue": "Claim 12 §112(f) means-plus-function risk — 'configured to' language",
+      "severity_before": "LOW",
+      "severity_after": "RESOLVED",
+      "resolution": "'Configured to' replaced with 'programmed to execute instructions that'; explicit §112(f) disclaimer added to claim text"
+    },
+    {
+      "gap_id": "GAP-11",
+      "version_resolved": "v0.5",
+      "issue": "No figure supporting Claims 26–28 — structural differentiation claims lacked visual support",
+      "severity_before": "HIGH",
+      "severity_after": "RESOLVED",
+      "resolution": "FIG. 9 added (dual-vector vs. prior art contrast); §4.2 cross-reference added"
+    },
+    {
+      "gap_id": "GAP-12",
+      "version_resolved": "v0.5",
+      "issue": "No figure for retroactive validation — evidence of reduction to practice not visualized",
+      "severity_before": "HIGH",
+      "severity_after": "RESOLVED",
+      "resolution": "FIG. 10 added (retroactive validation table figure); §4.4 cross-reference added"
+    },
+    {
+      "gap_id": "GAP-13",
+      "version_resolved": "v0.5",
+      "issue": "Claim dependency gap — Claims 26–28 not grounded in 8D preferred embodiment (Claim 17)",
+      "severity_before": "MEDIUM",
+      "severity_after": "RESOLVED",
+      "resolution": "Claims 30–32 added as 8D-specific versions of Claims 26–28, each depending from Claim 17"
+    },
+    {
+      "gap_id": "GAP-14",
+      "version_resolved": "v0.5",
+      "issue": "§112(b) 'resistance processes' indefiniteness — term not defined in specification",
+      "severity_before": "MEDIUM",
+      "severity_after": "RESOLVED",
+      "resolution": "Clarifying sentence added to §4.1: 'resistance processes refers to biological mechanisms by which a patient's tumor [loses] sensitivity to a therapeutic intervention, including but not limited to drug efflux pump activity, acquired genomic alterations conferring resistance, pathway bypass activation, and prior-exposure-induced tolerance'"
+    },
+    {
+      "gap_id": "GAP-15",
+      "version_resolved": "v0.5",
+      "issue": "No claim to vector database as independent product — 609-trial DB not separately protected",
+      "severity_before": "MEDIUM",
+      "severity_after": "RESOLVED",
+      "resolution": "§4.14 added (database as curated data product); Claim 33 added as independent database product claim"
+    },
+    {
+      "gap_id": "GAP-16",
+      "version_resolved": "v0.5",
+      "issue": "Magnitude-weighted asymmetric normalization formula not in claims — production formula unprotected",
+      "severity_before": "MEDIUM",
+      "severity_after": "RESOLVED",
+      "resolution": "Claim 34 added as dependent on Claim 6; formula fit = (p·t) / ‖t‖₂ fully described in §4.3 with explicit statement that this is the formula claimed in Claim 34"
+    },
+    {
+      "gap_id": "GAP-17",
+      "version_resolved": "v0.5",
+      "issue": "Cover sheet / ADS fields incomplete — no ADS document existed",
+      "severity_before": "LOW",
+      "severity_after": "RESOLVED",
+      "resolution": "00_Cover_Sheet_ADS.md added with all required fields; fields requiring human completion flagged TO_BE_COMPLETED"
+    }
+  ],
+  "open_risks": [
+    {
+      "risk_id": "RISK-A",
+      "status": "OPEN",
+      "severity": "MEDIUM",
+      "category": "prosecution",
+      "title": "§103 Obviousness",
+      "issue": "USPTO examiner may argue that the combination of cosine similarity, multi-dimensional biological vectors, and clinical trial matching is obvious in view of Guardant (WO2025208027A1) + Flatiron (US12237082B2) + OncoKB.",
+      "mitigation_available": [
+        "Dual-vector shared-space architecture (Claims 26–28, 30–32) not disclosed in any cited prior art",
+        "Contradiction score as independent signed quantity (Claims 28, 32) not disclosed in any cited prior art",
+        "Drug-agnostic database ranking (Claims 27, 31) not disclosed in any cited prior art",
+        "Magnitude-weighted asymmetric normalization formula (Claim 34) not disclosed in any cited prior art",
+        "Retroactive validation against 4 published Phase II/III failures (FIG. 10) provides secondary evidence of non-obviousness (unexpected results)"
+      ],
+      "attorney_action_required": "Prepare prosecution argument for §103 rejection. Draft declaration of unexpected results based on retroactive validation data if needed.",
+      "blocking_filing": false
+    },
+    {
+      "risk_id": "RISK-B",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "category": "trade_secret",
+      "title": "Trade-Secret Leakage",
+      "issue": "TAG_VECTORS dictionary and trial_moa_vectors.json database must never appear in any filed document. A public API or sandbox could allow competitors to infer scoring behavior through systematic queries.",
+      "mitigation_available": [
+        "All filed documents audited — no TAG_VECTORS values present (per 05_Redaction_Audit.md)",
+        "Specification describes method of curation (Claim 7) but not the specific values"
+      ],
+      "attorney_action_required": "Final counsel audit of consolidated PDF before filing. Confirm zero TAG_VECTORS values in any table, figure, or prose. Recommend rate-limiting and coarse-grained explanation outputs in production API.",
+      "blocking_filing": true,
+      "pre_filing_action": "Human sign-off required: confirm TAG_VECTORS and trial_moa_vectors.json contents are absent from CrisPRO_001_PROV_COMPLETE.pdf"
+    },
+    {
+      "risk_id": "RISK-C",
+      "status": "OPEN",
+      "severity": "HIGH",
+      "category": "publication_blackout",
+      "title": "Post-Filing Publication Blackout",
+      "issue": "Any public disclosure (arXiv, conference abstract, blog post, investor deck, demo) before the USPTO filing receipt is confirmed creates prior art that could invalidate the provisional's priority date.",
+      "mitigation_available": [
+        "Defensive publications scheduled for 60–90 days AFTER filing receipt",
+        "No public disclosure of the invention confirmed as of 2026-05-20 (to be verified)"
+      ],
+      "attorney_action_required": "Confirm no prior public disclosure. Enforce blackout on all team members until USPTO receipt is in hand.",
+      "blocking_filing": true,
+      "pre_filing_action": "Confirm: has any public disclosure of the 8D MoA Vector system occurred before filing date? If yes, assess impact on priority date."
+    },
+    {
+      "risk_id": "RISK-D",
+      "status": "OPEN",
+      "severity": "LOW",
+      "category": "inventorship",
+      "title": "Inventorship Accuracy",
+      "issue": "If any other person contributed to the conception of any claim, they must be listed as a co-inventor. Failure to list a true inventor is inequitable conduct and can invalidate the patent.",
+      "mitigation_available": [
+        "Current listing: Fahad Kiani (sole inventor)",
+        "Persons who only implemented code under direction are not inventors"
+      ],
+      "attorney_action_required": "Confirm with Fahad Kiani that no other person contributed to the conception of any of the 34 claims. Document the confirmation.",
+      "blocking_filing": false,
+      "pre_filing_action": "Fahad Kiani to confirm: sole inventor on all 34 claims. No other person conceived of any claimed subject matter."
+    }
+  ],
+  "guardant_differentiation_brief": {
+    "prior_art": "Guardant Health WO2025208027A1",
+    "arguments": [
+      {
+        "argument_id": "ARG-1",
+        "title": "Single-Vector vs. Dual-Vector Architecture",
+        "text": "Guardant's patent encodes only the tumor phenotype as a single vector. The present invention constructs TWO independent vectors in a shared coordinate space — one for the patient state and one for the intervention state — and computes geometric alignment between them. This dual-vector architecture is not disclosed in WO2025208027A1."
+      },
+      {
+        "argument_id": "ARG-2",
+        "title": "Drug-Specific vs. Drug-Agnostic Database Ranking",
+        "text": "Guardant's system evaluates a pre-selected KRAS agent. The present invention ranks a patient against an extensive database of interventions across all drug classes without pre-selecting a specific drug or drug class. This drug-agnostic database ranking is not disclosed in WO2025208027A1."
+      },
+      {
+        "argument_id": "ARG-3",
+        "title": "Support, Contradiction, and Net Scoring",
+        "text": "The present invention uniquely computes a contradiction score reflecting resistance, prior-exposure conflict, and negative predictive biomarkers, which is integrated with a support score to yield a net alignment score. WO2025208027A1 lacks this multi-component signed scoring architecture."
+      },
+      {
+        "argument_id": "ARG-4",
+        "title": "Structural Claim Support",
+        "text": "Claims 26, 27, 28 (N-dimensional) and Claims 30, 31, 32 (8D preferred embodiment) provide structural claim-level differentiation that is not merely specification prose."
+      }
+    ]
+  }
+}

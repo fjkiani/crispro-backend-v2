@@ -1,0 +1,522 @@
+{
+  "_meta": {
+    "document": "audit_protection_strength.json",
+    "application": "CrisPRO-001-PROV",
+    "version": "v0.5",
+    "audit_date": "2026-06-16",
+    "auditor": "Biomni / Phylo \u2014 pre-filing protection strength audit",
+    "canonical_source": "fjkiani/crispro commit d33f640 (2026-05-21)",
+    "source_files": [
+      "claims_v0.5.json",
+      "legal_flags.json",
+      "CrisPRO_001_PROV_master.json",
+      "audit_prior_disclosure.json",
+      "audit_trade_secret.json"
+    ],
+    "overall_verdict": "MEDIUM-STRONG \u2014 solid foundation with three fixable structural gaps",
+    "overall_score": "6.5 / 10",
+    "score_rationale": "Strong: 12 load-bearing claims with genuine novelty, no prior art for contradiction score or dual-vector architecture, Claim 22 blocks axis renaming, Claim 33 protects the database. Weak: DA-01 (drop contradiction score) is a viable full avoidance of Claim 1; Claim 34 (production formula) is three dependency levels deep; the 'research-only' disclaimer is a real route for academic competitors."
+  },
+  "claim1_breadth": {
+    "overall_difficulty": "3.3 / 5",
+    "summary": "Claim 1 requires seven elements (a)-(g). The weakest link is the requirement for BOTH a support score (d) AND a contradiction score (e) as separate computations. A competitor who collapses these into a single signed score avoids all of Claim 1.",
+    "elements": {
+      "(a) multi-dimensional biological mechanism space": {
+        "difficulty": 2,
+        "gap": "Interpretable axes only in dependent Claim 22 \u2014 learned embeddings may avoid (a)"
+      },
+      "(b) patient state vector": {
+        "difficulty": 3,
+        "gap": "None significant \u2014 broad and well-drafted"
+      },
+      "(c) intervention state vector": {
+        "difficulty": 4,
+        "gap": "'Generating' vs. retrieving \u2014 Claim 19 fixes this but only as a dependent claim"
+      },
+      "(d) support score": {
+        "difficulty": 3,
+        "gap": "Coined term \u2014 single combined score avoids (d) and (e) simultaneously"
+      },
+      "(e) contradiction score": {
+        "difficulty": 4,
+        "gap": "Most novel element \u2014 but only protected as part of the full Claim 1 element set"
+      },
+      "(f) net alignment score": {
+        "difficulty": 3,
+        "gap": "Competitor who skips contradiction avoids (e) and (f) together"
+      },
+      "(g) ranking with practical application": {
+        "difficulty": 4,
+        "gap": "Research-only disclaimer is a real avoidance route for academic competitors"
+      }
+    }
+  },
+  "moat_map": {
+    "load_bearing_claims": {
+      "count": 13,
+      "claims": [
+        1,
+        5,
+        7,
+        12,
+        17,
+        22,
+        26,
+        28,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "strongest": [
+        5,
+        7,
+        17,
+        22,
+        26,
+        28,
+        30,
+        31,
+        32,
+        33
+      ],
+      "rationale": "Claims 5 (contradiction definition), 7 (MAX aggregation), 17 (8D axes), 22 (anti-renaming), 26/28/30/31/32 (Guardant differentiation), 33 (database product) have no analog in any prior art."
+    },
+    "reinforcing_claims": {
+      "count": 15,
+      "claims": [
+        2,
+        6,
+        8,
+        9,
+        10,
+        13,
+        16,
+        18,
+        19,
+        20,
+        21,
+        23,
+        24,
+        27,
+        29
+      ],
+      "note": "Claim 19 (precomputed database) is particularly important \u2014 it closes the 'generating vs. retrieving' gap in Claim 1(c)."
+    },
+    "decorative_claims": {
+      "count": 6,
+      "claims": [
+        3,
+        4,
+        11,
+        14,
+        15,
+        25
+      ],
+      "note": "These add little protection. Claims 14 (UI) and 25 (dual output views) are especially weak."
+    }
+  },
+  "design_around_vectors": [
+    {
+      "vector_id": "DA-01",
+      "name": "Drop the contradiction score \u2014 use a single signed similarity score",
+      "priority": "CRITICAL",
+      "viability": "HIGH",
+      "claims_fully_avoided": [
+        1,
+        5,
+        12,
+        16,
+        28,
+        32
+      ],
+      "claims_still_hit": [],
+      "fix": "In the non-provisional: add a new independent claim that covers the dual-vector architecture WITHOUT requiring a separately-computed contradiction score. Example: 'A computer-implemented method comprising: generating a patient-state vector and an intervention-state vector independently in a shared multi-dimensional biological mechanism space; computing a geometric alignment score between the two vectors; and ranking therapeutic interventions based on the alignment score.' This broader claim captures the architecture even when a competitor drops the contradiction score. Then keep Claim 1 (with contradiction score) as the preferred embodiment claim."
+    },
+    {
+      "vector_id": "DA-02",
+      "name": "Use a learned embedding instead of named biological axes",
+      "priority": "HIGH",
+      "viability": "MEDIUM",
+      "claims_fully_avoided": [
+        17,
+        22,
+        30,
+        31,
+        32
+      ],
+      "claims_still_hit": [
+        1,
+        5,
+        7,
+        12,
+        26,
+        27,
+        28
+      ],
+      "fix": "Move Claim 22's 'interpretable axes' language into Claim 1(a) in the non-provisional: add 'wherein each dimension is associated with a defined biological function rather than a latent embedding coordinate.' This closes the learned embedding route at the independent claim level."
+    },
+    {
+      "vector_id": "DA-03",
+      "name": "Pre-select a drug class before scoring (Guardant-style)",
+      "priority": "LOW",
+      "viability": "LOW \u2014 already prior art",
+      "claims_fully_avoided": [
+        27,
+        31
+      ],
+      "claims_still_hit": [
+        1,
+        5,
+        7,
+        12,
+        17,
+        22,
+        26,
+        28,
+        30,
+        32
+      ],
+      "fix": "N/A \u2014 this is prior art territory."
+    },
+    {
+      "vector_id": "DA-04",
+      "name": "Build a 'research-only' tool \u2014 disclaim enrollment modification",
+      "priority": "HIGH",
+      "viability": "MEDIUM (academic); LOW (commercial)",
+      "claims_fully_avoided": [
+        1,
+        12,
+        16
+      ],
+      "claims_still_hit": [
+        33
+      ],
+      "fix": "In the non-provisional: add a broader independent claim that does NOT include the 'used to modify patient enrollment' limitation in Claim 1(g). Move that limitation to a dependent claim. The broader independent claim covers the system regardless of stated purpose."
+    },
+    {
+      "vector_id": "DA-05",
+      "name": "Use summation instead of MAX aggregation",
+      "priority": "LOW",
+      "viability": "HIGH",
+      "claims_fully_avoided": [
+        7
+      ],
+      "claims_still_hit": [
+        1,
+        5,
+        12,
+        17,
+        22,
+        26,
+        27,
+        28,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "fix": "N/A \u2014 avoids only a dependent claim, still hits Claim 1."
+    },
+    {
+      "vector_id": "DA-06",
+      "name": "Generate intervention vectors on-the-fly without a stored database",
+      "priority": "MEDIUM",
+      "viability": "MEDIUM",
+      "claims_fully_avoided": [
+        12,
+        33
+      ],
+      "claims_still_hit": [
+        1,
+        16
+      ],
+      "fix": "Claim 12(c)'s 'or data sufficient to generate' language partially addresses this."
+    },
+    {
+      "vector_id": "DA-07",
+      "name": "Use standard cosine similarity instead of asymmetric formula",
+      "priority": "LOW",
+      "viability": "HIGH",
+      "claims_fully_avoided": [
+        34
+      ],
+      "claims_still_hit": [
+        1,
+        6,
+        12,
+        17
+      ],
+      "fix": "N/A \u2014 avoids only Claim 34, still hits Claim 6 and Claim 1."
+    },
+    {
+      "vector_id": "DA-08",
+      "name": "Rename the axes",
+      "priority": "LOW",
+      "viability": "LOW \u2014 Claim 22 blocks this",
+      "claims_fully_avoided": [
+        17
+      ],
+      "claims_still_hit": [
+        1,
+        22,
+        26,
+        27,
+        28,
+        30,
+        31,
+        32
+      ],
+      "fix": "N/A \u2014 Claim 22 already closes this route."
+    }
+  ],
+  "prior_art_exposure": [
+    {
+      "threat_id": "PA-01",
+      "reference": "Guardant Health WO2025208027A1",
+      "risk_level": "MEDIUM",
+      "claims_at_risk": [
+        1,
+        6,
+        12
+      ],
+      "claims_differentiated": [
+        5,
+        7,
+        17,
+        22,
+        26,
+        27,
+        28,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "key_argument": "Dual-vector architecture, drug-agnostic ranking, and independent contradiction score are not in Guardant.",
+      "caveat": "Patent number carried from filing package \u2014 attorney should pull actual Guardant claims before prosecution."
+    },
+    {
+      "threat_id": "PA-02",
+      "reference": "Flatiron Health US12237082B2",
+      "risk_level": "MEDIUM",
+      "claims_at_risk": [
+        1,
+        2,
+        11
+      ],
+      "claims_differentiated": [
+        5,
+        7,
+        17,
+        22,
+        26,
+        27,
+        28,
+        33,
+        34
+      ],
+      "key_argument": "Flatiron covers eligibility-based matching; present invention covers mechanism-based alignment \u2014 structurally distinct.",
+      "caveat": "Patent number carried from filing package \u2014 attorney should pull actual Flatiron claims before prosecution."
+    },
+    {
+      "threat_id": "PA-03",
+      "reference": "OncoKB / CIViC / clinical decision support literature",
+      "risk_level": "MEDIUM",
+      "claims_at_risk": [
+        1,
+        3,
+        4,
+        7,
+        17
+      ],
+      "claims_differentiated": [
+        5,
+        22,
+        26,
+        27,
+        28,
+        33,
+        34
+      ],
+      "key_argument": "OncoKB is a lookup table; present invention is a geometric alignment system in a shared vector space."
+    },
+    {
+      "threat_id": "PA-04",
+      "reference": "CrisPRO own trial-matching abstract (public 2026-05-05)",
+      "risk_level": "HIGH for PCT; EXCLUDED for US (grace period)",
+      "claims_at_risk": [
+        1,
+        6,
+        7,
+        17,
+        27,
+        34
+      ],
+      "claims_differentiated": [
+        5,
+        22,
+        26,
+        28,
+        30,
+        31,
+        32,
+        33
+      ],
+      "key_argument": "Abstract discloses 7D predecessor. Novel over abstract: RSS axis (8th), contradiction score, eligibility gating, counterfactual, Guardant differentiation, database product claim.",
+      "caveat": "US grace period expires 2027-05-05. PCT filing likely already barred."
+    },
+    {
+      "threat_id": "PA-05",
+      "reference": "General ML/AI clinical decision support literature",
+      "risk_level": "LOW-MEDIUM",
+      "claims_at_risk": [
+        1,
+        6,
+        8,
+        9,
+        10
+      ],
+      "claims_differentiated": [
+        5,
+        7,
+        17,
+        22,
+        26,
+        27,
+        28,
+        33,
+        34
+      ],
+      "key_argument": "Retroactive validation (FIG. 10) provides secondary evidence of non-obviousness."
+    }
+  ],
+  "trade_secret_patent_boundary": [
+    {
+      "component": "8D Axis Space",
+      "mode": "PATENT",
+      "strength": "STRONG",
+      "gap": "None"
+    },
+    {
+      "component": "Dual-Vector Architecture",
+      "mode": "PATENT",
+      "strength": "MEDIUM",
+      "gap": "Not independently claimable without contradiction score (DA-01 avoids it)"
+    },
+    {
+      "component": "Contradiction Score",
+      "mode": "PATENT",
+      "strength": "STRONG",
+      "gap": "Only protected as part of Claim 1 full element set \u2014 no standalone independent claim"
+    },
+    {
+      "component": "Fit Formula fit=(p\u00b7t)/\u2016t\u2016\u2082",
+      "mode": "PATENT",
+      "strength": "MEDIUM",
+      "gap": "Three dependency levels deep (Claim 34 \u2192 Claim 6 \u2192 Claim 1)"
+    },
+    {
+      "component": "TAG_VECTORS Dictionary",
+      "mode": "TRADE SECRET",
+      "strength": "STRONG if never disclosed",
+      "gap": "CRITICAL: \u00a74.4 currently discloses path + line count \u2014 must redact (TS-01b)"
+    },
+    {
+      "component": "trial_moa_vectors.json contents",
+      "mode": "TRADE SECRET + PATENT (existence)",
+      "strength": "STRONG",
+      "gap": "Claim 33 requires non-additive aggregation \u2014 summation-based copy avoids it"
+    },
+    {
+      "component": "Ceiling constant 0.8898",
+      "mode": "TRADE SECRET",
+      "strength": "STRONG",
+      "gap": "None"
+    },
+    {
+      "component": "Validation Protocol",
+      "mode": "PATENT (evidence)",
+      "strength": "MEDIUM",
+      "gap": "None \u2014 correctly handled as evidence"
+    }
+  ],
+  "priority_fixes": [
+    {
+      "fix_id": "FIX-01",
+      "priority": "CRITICAL",
+      "timing": "Non-provisional filing (within 12 months of provisional priority date)",
+      "title": "Add a broader independent claim covering dual-vector architecture WITHOUT requiring separate contradiction score",
+      "problem": "DA-01: A competitor who uses dual vectors but a single signed score avoids ALL of Claim 1. There is currently no claim that covers the dual-vector architecture alone.",
+      "action": "Add new independent Claim A: 'A computer-implemented method comprising: (a) defining a multi-dimensional biological mechanism space; (b) generating a patient-state vector in the space from patient data; (c) independently generating an intervention-state vector in the same space from intervention data; (d) computing a geometric alignment score between the patient-state vector and the intervention-state vector; and (e) ranking therapeutic interventions based on the alignment score.' Keep current Claim 1 (with contradiction score) as the preferred embodiment. This creates a two-tier structure: broad claim (dual-vector alone) + narrow claim (with contradiction score)."
+    },
+    {
+      "fix_id": "FIX-02",
+      "priority": "HIGH",
+      "timing": "Non-provisional filing",
+      "title": "Move interpretable-axes language from Claim 22 into the new broad independent claim",
+      "problem": "DA-02: A competitor using a learned embedding avoids Claim 17 and Claim 22 (both dependent). The independent claim has no interpretability requirement.",
+      "action": "Add to the new broad independent claim (FIX-01): 'wherein each dimension of the biological mechanism space is associated with a defined biological function rather than a latent embedding coordinate.' This closes the learned embedding route at the independent claim level."
+    },
+    {
+      "fix_id": "FIX-03",
+      "priority": "HIGH",
+      "timing": "Non-provisional filing",
+      "title": "Remove 'used to modify patient enrollment' from the independent claim \u2014 move to dependent",
+      "problem": "DA-04: The 'wherein the ranked output is used to modify patient enrollment' language in Claim 1(g) is a \u00a7101 anchor but also a design-around route for research-only tools.",
+      "action": "In the non-provisional, split Claim 1(g) into two parts: (g) ranking or classifying therapeutic interventions based on the net alignment score [independent claim]; New dependent claim: 'wherein the ranked output is used to modify patient enrollment, arm assignment, cohort composition, or screen-failure rate.' The \u00a7101 anchor can be preserved in the specification's practical application section without being a claim element that creates a design-around route."
+    },
+    {
+      "fix_id": "FIX-04",
+      "priority": "HIGH",
+      "timing": "Before filing provisional (immediate)",
+      "title": "Redact \u00a74.4 evidence table \u2014 remove internal file path and line count",
+      "problem": "TS-01b: \u00a74.4 discloses 'api/resources/' path and '15,011 lines' for trial_moa_vectors.json.",
+      "action": "Replace: 'trial_moa_vectors.json | api/resources/ | 609-trial flat-file vector database (~457KB, 15,011 lines)' With: 'Intervention vector database | [internal] | 609-trial flat-file vector database (approximately 15,000 records)' Regenerate CrisPRO_001_PROV_COMPLETE.pdf after this change."
+    },
+    {
+      "fix_id": "FIX-05",
+      "priority": "MEDIUM",
+      "timing": "Non-provisional filing",
+      "title": "Elevate Claim 34 (production formula) to depend directly from Claim 1, not from Claim 6",
+      "problem": "Claim 34 is three dependency levels deep (34 \u2192 6 \u2192 1). If Claim 6 is invalidated, Claim 34 falls even if Claim 1 survives.",
+      "action": "In the non-provisional, add a version of Claim 34 that depends directly from Claim 1: 'The method of claim 1, wherein the net alignment score is computed as the dot product of the patient-state vector and the intervention-state vector divided by the L2 norm of the intervention-state vector, without normalizing by the L2 norm of the patient-state vector.' This creates a direct dependency path that survives Claim 6 invalidation."
+    },
+    {
+      "fix_id": "FIX-06",
+      "priority": "MEDIUM",
+      "timing": "Non-provisional filing",
+      "title": "Add an independent claim covering the contradiction score concept standalone",
+      "problem": "The contradiction score is the most novel element but is only protected as part of Claim 1's full 7-element set. No claim covers the contradiction score concept independently.",
+      "action": "Add new independent Claim B: 'A computer-implemented method for mechanism-aware patient-to-intervention alignment comprising: generating a patient-state vector encoding biological pathway activity; generating an intervention-state vector encoding mechanism-of-action contributions; computing a support score reflecting pathway alignment between the vectors; computing a contradiction score reflecting resistance features, pathway opposition, or prior-exposure conflicts that are independent of the features used to compute the support score; and producing an output based on the support score and the contradiction score.' This claim covers the contradiction score concept even if a competitor drops the ranking/enrollment modification elements."
+    },
+    {
+      "fix_id": "FIX-07",
+      "priority": "LOW",
+      "timing": "Immediately \u2014 operational",
+      "title": "Rate-limit and coarsen API explanation outputs to prevent TAG_VECTORS inference",
+      "problem": "A competitor who systematically queries the production API can infer TAG_VECTORS values through black-box probing.",
+      "action": "Implement: (1) rate limiting on the scoring API (max N queries per API key per day); (2) coarse-grained explanation outputs (show axis names but not axis contribution values); (3) add noise to axis-level scores in public-facing outputs. This is an operational control, not a patent fix."
+    }
+  ],
+  "overall_assessment": {
+    "what_is_well_protected": [
+      "The 8D axis space \u2014 Claim 17 (named axes) + Claim 22 (anti-renaming) together make axis copying very hard",
+      "The contradiction score concept \u2014 no prior art, clearly novel, well-defined in Claims 5 and 28",
+      "The MAX aggregation rule \u2014 Claim 7 is specific and novel",
+      "The Guardant differentiation \u2014 Claims 26-32 create a six-claim ladder that is hard to design around",
+      "The database product \u2014 Claim 33 is a unique independent claim with no prior art analog",
+      "The trade secrets \u2014 TAG_VECTORS and database contents are correctly kept out of the patent"
+    ],
+    "what_is_poorly_protected": [
+      "The dual-vector architecture alone \u2014 not independently claimable without the contradiction score (DA-01 gap)",
+      "The production formula \u2014 three dependency levels deep, falls if Claim 6 is invalidated",
+      "The system against research-only competitors \u2014 Claim 1(g) enrollment modification language creates a design-around route",
+      "The system against learned-embedding competitors \u2014 interpretable axes only in dependent Claim 22"
+    ],
+    "bottom_line": "The patent is a solid provisional with genuine novelty in the right places. The contradiction score, MAX aggregation, 8D axis space, and Guardant differentiation claims are strong and have no prior art. The critical vulnerability is DA-01: a competitor who builds the same dual-vector architecture but uses a single signed score instead of separate support/contradiction scores avoids ALL of Claim 1. This is fixable in the non-provisional with a broader independent claim. Fix this before the non-provisional is filed."
+  }
+}

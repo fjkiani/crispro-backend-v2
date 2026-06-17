@@ -1,0 +1,106 @@
+{
+  "_meta": {
+    "document": "ads_cover_sheet.json",
+    "application": "CrisPRO-001-PROV",
+    "version": "v0.5",
+    "date": "2026-05-20",
+    "source": "fjkiani/crispro commit d33f640 — 00_Cover_Sheet_ADS.md",
+    "status": "CANONICAL — fill TO_BE_COMPLETED fields before filing"
+  },
+  "application_information": {
+    "application_type": "Provisional",
+    "statute": "35 U.S.C. §111(b)",
+    "docket_number": "CrisPRO-001-PROV",
+    "title": "System and Method for Predictive Patient-to-Intervention Mechanism Alignment for Clinical Trial Stratification, Arm Selection, and Cohort Enrichment Using Shared Multi-Dimensional Biological Vector Spaces",
+    "filing_date": "TO_BE_COMPLETED — date of EFS-Web submission",
+    "entity_status": {
+      "value": "TO_BE_VERIFIED",
+      "options": {
+        "small_entity": {
+          "fee_usd": 320,
+          "qualifies_if": "Not a large entity (>500 employees) and not assigned to a large entity"
+        },
+        "micro_entity": {
+          "fee_usd": 160,
+          "qualifies_if": [
+            "Qualifies as Small Entity",
+            "Gross income in prior year does not exceed $239,000 (2026 threshold — verify current USPTO schedule)",
+            "Has not been named as inventor on more than 4 previously filed U.S. patent applications",
+            "Has not assigned/licensed/obligated to assign to an entity that does not qualify as micro entity"
+          ],
+          "recommendation": "Verify Micro Entity eligibility before filing. If eligible, use Micro Entity to reduce fee to $160."
+        }
+      }
+    }
+  },
+  "inventor": {
+    "last_name": "Kiani",
+    "first_name": "Fahad",
+    "middle_name": "TO_BE_COMPLETED_if_applicable",
+    "residence_city": "TO_BE_COMPLETED",
+    "residence_state": "TO_BE_COMPLETED",
+    "citizenship": "TO_BE_COMPLETED",
+    "mailing_address_line1": "TO_BE_COMPLETED",
+    "mailing_address_line2": "TO_BE_COMPLETED_if_applicable",
+    "inventorship_note": "A provisional application does not require a formal oath or declaration under 37 C.F.R. §1.63. ADS inventor information is sufficient for provisional filing. A formal declaration will be required when converting to non-provisional within 12 months.",
+    "inventorship_accuracy_check": "REQUIRED before filing — verify that no other contributors meet the statutory threshold for inventorship under 35 U.S.C. §101. Persons who only reduced the invention to practice (e.g., implemented code under direction) are not inventors. Persons who contributed to the conception of any claim are inventors and must be listed."
+  },
+  "correspondence": {
+    "name": "Fahad Kiani / CrisPRO",
+    "address_line1": "TO_BE_COMPLETED",
+    "address_line2": "TO_BE_COMPLETED_if_applicable",
+    "city": "TO_BE_COMPLETED",
+    "state": "TO_BE_COMPLETED",
+    "zip_code": "TO_BE_COMPLETED",
+    "country": "US",
+    "email": "TO_BE_COMPLETED",
+    "phone": "TO_BE_COMPLETED"
+  },
+  "filing_fee": {
+    "basic_filing_fee_small_entity_usd": 320,
+    "basic_filing_fee_micro_entity_usd": 160,
+    "search_fee_usd": 0,
+    "examination_fee_usd": 0,
+    "payment_method": "TO_BE_COMPLETED — credit card via USPTO Patent Center, or USPTO Deposit Account"
+  },
+  "filing_procedure": [
+    "Log in to USPTO Patent Center: https://patentcenter.uspto.gov",
+    "Start new application — select 'Provisional'",
+    "Upload Application Data Sheet (ADS) — complete all fields",
+    "Upload specification PDF (CrisPRO_001_PROV_COMPLETE.pdf)",
+    "Upload figures (FIG. 1–10 as separate PDFs or embedded in consolidated PDF)",
+    "Pay filing fee",
+    "Submit and download USPTO receipt",
+    "Record priority date from receipt",
+    "Docket 12-month non-provisional deadline",
+    "Docket 10-month PCT deadline",
+    "Enforce post-filing publication blackout until receipt confirmed"
+  ],
+  "post_filing_deadlines": [
+    {
+      "deadline": "Non-provisional conversion",
+      "trigger": "Priority date + 12 months",
+      "action": "File U.S. non-provisional utility application under 35 U.S.C. §111(a)"
+    },
+    {
+      "deadline": "PCT filing",
+      "trigger": "Priority date + 10 months",
+      "action": "File PCT application to enter international phase (EU, UK, Japan, Australia, China)"
+    },
+    {
+      "deadline": "Defensive publication 1",
+      "trigger": "Priority date + 60 days",
+      "action": "Release arXiv pre-print — method description, NO TAG_VECTORS data"
+    },
+    {
+      "deadline": "Defensive publication 2",
+      "trigger": "Priority date + 90 days",
+      "action": "Technical blog: RSS axis rationale (citing Konstantinopoulos 2021, PMID 34552099)"
+    },
+    {
+      "deadline": "Defensive publication 3",
+      "trigger": "Priority date + 90 days",
+      "action": "Technical blog: asymmetric normalization rationale (fit = (p·t)/‖t‖₂ vs. pure cosine)"
+    }
+  ]
+}

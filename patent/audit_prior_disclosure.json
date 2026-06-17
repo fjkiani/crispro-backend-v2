@@ -1,0 +1,246 @@
+{
+  "audit_id": "PD-AUDIT-001",
+  "audit_type": "Prior Disclosure / Public Disclosure Check",
+  "application": "CrisPRO-001-PROV",
+  "version": "v0.5",
+  "audit_date": "2026-06-16",
+  "canonical_source": "fjkiani/crispro commit d33f640 (2026-05-21)",
+  "auditor": "Biomni / Phylo — pre-filing automated scan",
+  "status": "CRITICAL RISK — ATTORNEY REVIEW REQUIRED BEFORE FILING",
+
+  "key_dates": {
+    "reduction_to_practice_claimed": "2026-02-22",
+    "v0.3_draft_created": "2026-03-25",
+    "v0.3_in_publications_tree": "before 2026-05-19 (removed from publications/01-metastasis-interception/ on 2026-05-19)",
+    "trial_matching_abstract_vendored_to_public_repo": "2026-05-05",
+    "patent_ideas_consolidated": "2026-05-19",
+    "v0.4_committed_to_public_repo": "2026-05-21T02:50:18Z",
+    "v0.5_committed_to_public_repo": "2026-05-21",
+    "filing_date": "NOT YET FILED — no USPTO receipt",
+    "us_grace_period_deadline_from_v0.4": "2027-05-21 (12 months from first public disclosure of v0.4)",
+    "us_grace_period_deadline_from_trial_matching": "2027-05-05 (12 months from trial-matching abstract publication)"
+  },
+
+  "repo_visibility": {
+    "repo": "fjkiani/crispro",
+    "visibility": "PUBLIC",
+    "stars": 0,
+    "forks": 0,
+    "confirmed_public": true,
+    "implication": "All commits to this repository constitute public disclosure under 35 U.S.C. §102(b)(1). The inventor is the disclosing party, which triggers the 12-month grace period under §102(b)(1)(A) — but ONLY for U.S. filing. PCT and foreign filings have NO grace period."
+  },
+
+  "disclosure_events": [
+    {
+      "event_id": "PD-01",
+      "date": "2026-03-25",
+      "event": "v0.3 draft created (00_original_annotated_draft_v0.3.mdc)",
+      "location": "publications/01-metastasis-interception/code/docs/cursor_rules/ (later moved to .cursor/ayesha/debrief/patent_ideas/)",
+      "content_disclosed": [
+        "8D axis space definition (DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux, RSS)",
+        "Dual-vector architecture (patient vector + intervention vector)",
+        "Cosine similarity formula",
+        "Magnitude-weighted fit formula: fit = (p·t)/‖t‖",
+        "MAX aggregation rule",
+        "TAG_VECTORS name (not values)",
+        "trial_moa_vectors.json name and existence",
+        "25 claims (v0.3 base)",
+        "Retroactive validation against published trials",
+        "IP moat strategy (what to patent vs. trade secret)"
+      ],
+      "severity": "CRITICAL",
+      "was_in_public_repo_at_creation": "UNKNOWN — requires git history of publications submodule to confirm exact date it became public",
+      "attorney_note": "The v0.3 draft was present in publications/01-metastasis-interception/ which was vendored into the public fjkiani/crispro repo. The exact date it first became publicly accessible requires inspection of the publications submodule history."
+    },
+    {
+      "event_id": "PD-02",
+      "date": "2026-05-05",
+      "event": "02-trial-matching publication abstract and manuscript outline vendored into public fjkiani/crispro repo (commit 8572f67)",
+      "location": "publications/02-trial-matching/PUBLICATION_ABSTRACT.md and MANUSCRIPT_OUTLINE.md",
+      "content_disclosed": [
+        "7D mechanism vector system (DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux) — predecessor to 8D",
+        "Magnitude-weighted fit formula: fit = (p·t)/‖t‖ — explicitly named and described",
+        "Dual-vector architecture (patient vector + trial MoA vector)",
+        "trial_moa_vectors.json path (oncology-coPilot/oncology-backend-minimal/api/resources/trial_moa_vectors.json)",
+        "n=59 trial drug registry",
+        "TCGA-OV validation (n=585)",
+        "Discrimination results (DDR-high: mean fit 0.874 vs 0.038, 23-fold ratio)",
+        "Precision-eligible prevalence (46.3%)",
+        "MECHANISM_FIT_ALPHA, MECHANISM_FIT_BETA constants referenced",
+        "Combined rank score formula: 0.7 × eligibility + 0.3 × mechanism_fit"
+      ],
+      "severity": "HIGH",
+      "was_in_public_repo": true,
+      "confirmed_public_date": "2026-05-05T00:00:00Z (commit 8572f67)",
+      "attorney_note": "This is a public disclosure of the core mechanism-based trial matching system by the inventor. Under 35 U.S.C. §102(b)(1)(A), this starts the 12-month U.S. grace period clock. U.S. provisional must be filed by 2027-05-05. PCT/foreign filing has NO grace period — any PCT or foreign filing must predate this disclosure or be barred."
+    },
+    {
+      "event_id": "PD-03",
+      "date": "2026-05-19T17:37:10Z",
+      "event": "Patent ideas consolidated under .cursor/ayesha/debrief/patent_ideas/ (commit 2b1ab9c)",
+      "location": ".cursor/ayesha/debrief/patent_ideas/ — 68 files, +1613 lines",
+      "content_disclosed": [
+        "v0.3 draft (00_original_annotated_draft_v0.3.mdc) — full 8D system description",
+        "All 8 figures (FIG. 1–8) as draw.io source and rendered PNG/PDF",
+        "Figure captions",
+        "Figure layout reference map",
+        "Submission checklist",
+        "Open legal flags",
+        "Redaction audit",
+        "IP moat strategy document",
+        "AI pseudo-counsel review stack"
+      ],
+      "severity": "HIGH",
+      "was_in_public_repo": true,
+      "confirmed_public_date": "2026-05-19T17:37:10Z",
+      "attorney_note": "Full v0.3 filing package including figures publicly committed. This is a comprehensive public disclosure of the invention."
+    },
+    {
+      "event_id": "PD-04",
+      "date": "2026-05-21T02:50:18Z",
+      "event": "v0.4 hardened provisional committed to public repo (commit da7673a)",
+      "location": ".cursor/ayesha/debrief/patent_ideas/14-provisional-patent-8d-vector-HARDENED.md",
+      "content_disclosed": [
+        "v0.4 full specification with 10-weakness remediation",
+        "29 claims",
+        "§101 safe harbor language",
+        "Guardant differentiation claims (26-28)",
+        "Autoimmune embodiment (Claim 29)",
+        "CAPRI worked example",
+        "LATIFY vulnerability mitigation"
+      ],
+      "severity": "HIGH",
+      "was_in_public_repo": true,
+      "confirmed_public_date": "2026-05-21T02:50:18Z"
+    },
+    {
+      "event_id": "PD-05",
+      "date": "2026-05-21",
+      "event": "v0.5 filing package committed to public repo (commit d33f640)",
+      "location": ".cursor/ayesha/debrief/patent_ideas/8d_provisional_filing_pack_v0.5/",
+      "content_disclosed": [
+        "34 claims (final v0.5)",
+        "10 USPTO-compliant figures",
+        "Consolidated PDF CrisPRO_001_PROV_COMPLETE.pdf",
+        "All supporting documents"
+      ],
+      "severity": "HIGH",
+      "was_in_public_repo": true,
+      "confirmed_public_date": "2026-05-21"
+    }
+  ],
+
+  "grace_period_analysis": {
+    "us_35_usc_102b1a": {
+      "applies": true,
+      "rule": "Disclosures made by the inventor within 1 year before the effective filing date are not prior art",
+      "earliest_confirmed_public_disclosure": "2026-05-05 (PD-02 — trial-matching abstract)",
+      "us_provisional_deadline": "2027-05-05",
+      "current_date": "2026-06-16",
+      "days_remaining": 323,
+      "status": "WITHIN GRACE PERIOD — U.S. provisional filing is not yet barred",
+      "caveat": "If v0.3 draft was publicly accessible before 2026-05-05 (e.g., via publications submodule), the deadline may be earlier. Attorney must verify."
+    },
+    "pct_and_foreign": {
+      "applies": false,
+      "rule": "Most PCT member states (EPO, JPO, CNIPA) do not recognize a grace period for inventor self-disclosure",
+      "implication": "Any PCT or foreign filing is BARRED if filed after the earliest public disclosure date",
+      "earliest_confirmed_public_disclosure": "2026-05-05",
+      "pct_filing_status": "BARRED unless filed before 2026-05-05",
+      "attorney_note": "CRITICAL: If international protection is desired, PCT filing is likely already barred by the 2026-05-05 public disclosure. Attorney must confirm whether any PCT-eligible grace period exception applies (e.g., Japan 6-month grace, Korea 12-month grace for inventor disclosure). EPO has no grace period."
+    }
+  },
+
+  "trial_matching_abstract_analysis": {
+    "document": "publications/02-trial-matching/PUBLICATION_ABSTRACT.md",
+    "public_since": "2026-05-05",
+    "overlap_with_crispro_001_prov": {
+      "magnitude_weighted_fit_formula": "DISCLOSED — '(p·t)/‖t‖' explicitly described in manuscript outline §4.3",
+      "dual_vector_architecture": "DISCLOSED — patient vector + trial MoA vector independently generated",
+      "7d_vs_8d": "7D disclosed (DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux) — RSS axis (8th) NOT in this abstract",
+      "trial_moa_vectors_path": "DISCLOSED — full path 'oncology-coPilot/oncology-backend-minimal/api/resources/trial_moa_vectors.json'",
+      "combined_rank_formula": "DISCLOSED — '0.7 × eligibility + 0.3 × mechanism_fit' with named constants MECHANISM_FIT_ALPHA, MECHANISM_FIT_BETA",
+      "tag_vectors": "NOT DISCLOSED — not mentioned in abstract or outline",
+      "contradiction_score": "NOT DISCLOSED — not present in 7D system description",
+      "eligibility_gating": "PARTIALLY DISCLOSED — referenced as 'eligibility filters' but not as a formal gated workflow"
+    },
+    "novel_elements_in_crispro_001_prov_not_in_abstract": [
+      "RSS axis (8th dimension)",
+      "Contradiction score (independent from support score)",
+      "Eligibility-gated workflow (formal Claims 2, 11)",
+      "Counterfactual transition (Claim 10)",
+      "Longitudinal update (Claim 8)",
+      "Guardant differentiation (Claims 26-32)",
+      "Database product claim (Claim 33)",
+      "Autoimmune embodiment (Claims 24, 29)"
+    ],
+    "attorney_note": "The trial-matching abstract constitutes prior art for the core dual-vector + magnitude-weighted fit architecture. The novel elements listed above are NOT disclosed in the abstract and remain patentable. Attorney should consider whether the abstract disclosure narrows the scope of Claims 1, 6, 7, 17, 26, 27 relative to the 7D predecessor system."
+  },
+
+  "manuscript_update_may_15": {
+    "commit": "Update manuscript.md — 2026-05-15",
+    "author": "unknown (no co-author listed in commit history excerpt)",
+    "content": "UNKNOWN — manuscript.md content not fetched. Attorney should review.",
+    "action_required": "Fetch and review manuscript.md content for any 8D system disclosure"
+  },
+
+  "yc_submission_brief": {
+    "commit": "docs(yc): add product+moat submission brief — 2026-05-03",
+    "content": "UNKNOWN — file path not accessible via WebFetch. Attorney should review.",
+    "action_required": "Locate and review YC product+moat submission brief for any 8D system disclosure. Filed 2026-05-03, 2 days before trial-matching abstract."
+  },
+
+  "required_actions_before_filing": [
+    {
+      "action_id": "PD-ACTION-01",
+      "priority": "CRITICAL — BLOCKING",
+      "action": "Attorney must confirm whether PCT/foreign filing is desired and advise on international bar",
+      "detail": "Public disclosure on 2026-05-05 (trial-matching abstract) likely bars PCT and EPO filing. If international protection is desired, attorney must assess whether any grace period exception applies (Japan, Korea) and advise immediately.",
+      "responsible": "Patent counsel"
+    },
+    {
+      "action_id": "PD-ACTION-02",
+      "priority": "HIGH — BLOCKING",
+      "action": "Attorney must verify exact date v0.3 draft first became publicly accessible in fjkiani/crispro",
+      "detail": "The v0.3 draft was in publications/01-metastasis-interception/ before being moved on 2026-05-19. If the publications submodule was public before 2026-05-05, the grace period clock started earlier. Requires inspection of publications submodule commit history.",
+      "responsible": "Patent counsel + Fahad Kiani"
+    },
+    {
+      "action_id": "PD-ACTION-03",
+      "priority": "HIGH",
+      "action": "Fetch and review manuscript.md (2026-05-15 commit) and YC product+moat brief (2026-05-03 commit) for 8D system disclosure",
+      "detail": "Both documents are in the public repo and may contain additional prior disclosure events. YC brief (2026-05-03) predates the trial-matching abstract (2026-05-05) and could be the earliest disclosure.",
+      "responsible": "Fahad Kiani + patent counsel"
+    },
+    {
+      "action_id": "PD-ACTION-04",
+      "priority": "HIGH",
+      "action": "File U.S. provisional before 2027-05-05 to remain within grace period",
+      "detail": "323 days remaining as of 2026-06-16. U.S. filing is not yet barred. File as soon as ADS fields are complete.",
+      "responsible": "Fahad Kiani + patent counsel"
+    },
+    {
+      "action_id": "PD-ACTION-05",
+      "priority": "MEDIUM",
+      "action": "Consider making fjkiani/crispro private or archiving patent-related content to a private repo",
+      "detail": "The public repo continues to accumulate disclosure events. Making it private does not undo past disclosures but prevents future ones.",
+      "responsible": "Fahad Kiani"
+    },
+    {
+      "action_id": "PD-ACTION-06",
+      "priority": "MEDIUM",
+      "action": "Attorney to assess whether trial-matching abstract narrows scope of Claims 1, 6, 7, 17, 26, 27",
+      "detail": "The 7D system in the abstract discloses the core dual-vector + magnitude-weighted fit architecture. Claims covering the 8D-specific elements (RSS axis, contradiction score, eligibility gating) are unaffected. Claims covering the general N-dimensional method may face §102 challenge based on the abstract.",
+      "responsible": "Patent counsel"
+    }
+  ],
+
+  "overall_verdict": "CRITICAL RISK",
+  "blocking_items": 2,
+  "high_priority_items": 3,
+  "medium_priority_items": 2,
+  "us_filing_barred": false,
+  "pct_filing_likely_barred": true,
+  "days_until_us_grace_period_expires": 323,
+  "summary": "The fjkiani/crispro repository is PUBLIC. Multiple public disclosures of the core invention have occurred, the earliest confirmed being 2026-05-05 (trial-matching abstract with 7D system, magnitude-weighted fit formula, dual-vector architecture). U.S. provisional filing remains within the 12-month grace period (deadline 2027-05-05, 323 days remaining). PCT and EPO filing is likely already barred. Attorney review is required before filing."
+}

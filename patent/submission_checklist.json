@@ -1,0 +1,395 @@
+{
+  "_meta": {
+    "document": "submission_checklist.json",
+    "application": "CrisPRO-001-PROV",
+    "version": "v0.5",
+    "date": "2026-05-20",
+    "last_updated": "2026-06-16",
+    "source": "fjkiani/crispro commit d33f640 — 06_Submission_Checklist_v0.5.md + 00_Cover_Sheet_ADS.md",
+    "audit_update": "Three pre-filing audits completed 2026-06-16: audit_trade_secret.json, audit_figure_quality.json, audit_prior_disclosure.json",
+    "status": "CANONICAL",
+    "summary": {
+      "total_items": 40,
+      "complete": 19,
+      "to_be_completed": 21,
+      "blocking_filing": 18,
+      "audit_findings": {
+        "trade_secret": "CONDITIONAL PASS — 1 blocking (§4.4 path/line count redaction required)",
+        "figure_quality": "CONDITIONAL PASS — 2 blocking (visual inspection + DPI confirmation required)",
+        "prior_disclosure": "CRITICAL RISK — PCT likely barred; US grace period expires 2027-05-05 (323 days remaining)"
+      }
+    }
+  },
+  "checklist": [
+    {
+      "id": "DOC-01",
+      "category": "required_documents",
+      "item": "00_Cover_Sheet_ADS — Application Data Sheet",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Template complete. Human-action fields (inventor address, entity status, correspondence) still TO_BE_COMPLETED — see ADS items below."
+    },
+    {
+      "id": "DOC-02",
+      "category": "required_documents",
+      "item": "01_Filing_Specification_v0.5.md — Full specification, all 17 gaps resolved",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "v0.5 — 17 weaknesses resolved across v0.3→v0.4→v0.5. NOTE: §4.4 evidence table requires one redaction before filing — see TS-01b."
+    },
+    {
+      "id": "DOC-03",
+      "category": "required_documents",
+      "item": "02_Final_Claims_v0.5.md — 34 claims with dependency map",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "4 independent claims (1, 12, 16, 33), 30 dependent claims. No TAG_VECTORS numerical values detected in claims."
+    },
+    {
+      "id": "DOC-04",
+      "category": "required_documents",
+      "item": "03_Abstract.md — Abstract (150 words max)",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": null
+    },
+    {
+      "id": "DOC-05",
+      "category": "required_documents",
+      "item": "04_Figure_List_v0.5.md — 10 figures listed with claim support",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": null
+    },
+    {
+      "id": "DOC-06",
+      "category": "required_documents",
+      "item": "09_Figure_Captions_v0.5.md — Captions for FIG. 1–10",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": null
+    },
+    {
+      "id": "FIG-01",
+      "category": "figures",
+      "item": "FIG_01_system_architecture.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-02",
+      "category": "figures",
+      "item": "FIG_02_patient_vector_generation.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-03",
+      "category": "figures",
+      "item": "FIG_03_intervention_vector_generation.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-04",
+      "category": "figures",
+      "item": "FIG_04_scoring_engine.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01. Confirm no numerical formula constants beyond symbolic expression."
+    },
+    {
+      "id": "FIG-05",
+      "category": "figures",
+      "item": "FIG_05_eligibility_gated_workflow.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-06",
+      "category": "figures",
+      "item": "FIG_06_structured_output_record.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-07",
+      "category": "figures",
+      "item": "FIG_07_longitudinal_update.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-08",
+      "category": "figures",
+      "item": "FIG_08_counterfactual_transition.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art. Visual confirmation required — see QC-01."
+    },
+    {
+      "id": "FIG-09",
+      "category": "figures",
+      "item": "FIG_09_dual_vector_vs_prior_art.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art — NEW v0.5, supports Claims 26–32. Confirm prior art panel (950) has no Guardant branding — see QC-05."
+    },
+    {
+      "id": "FIG-10",
+      "category": "figures",
+      "item": "FIG_10_retroactive_validation.png + .pdf",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "Declared USPTO B&W line art — NEW v0.5, evidence of reduction to practice. Confirm LATIFY row labeled 'preliminary' in figure — see QC-06."
+    },
+    {
+      "id": "PKG-01",
+      "category": "consolidated_package",
+      "item": "CrisPRO_001_PROV_COMPLETE.pdf — single-file submission package",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "note": "1.5MB consolidated PDF committed to fjkiani/crispro commit d33f640. Must be regenerated after TS-01b redaction is applied."
+    },
+    {
+      "id": "ADS-01",
+      "category": "ads_human_action",
+      "item": "Inventor name confirmed: Fahad Kiani",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": null
+    },
+    {
+      "id": "ADS-02",
+      "category": "ads_human_action",
+      "item": "Inventor residence (city, state) completed in ADS",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": null
+    },
+    {
+      "id": "ADS-03",
+      "category": "ads_human_action",
+      "item": "Inventor citizenship completed in ADS",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": null
+    },
+    {
+      "id": "ADS-04",
+      "category": "ads_human_action",
+      "item": "Inventorship accuracy verified — no other contributors meet statutory threshold",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": "See RISK-D in legal_flags.json"
+    },
+    {
+      "id": "ADS-05",
+      "category": "ads_human_action",
+      "item": "Entity status verified: Small Entity ($320) or Micro Entity ($160)",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": "Micro Entity requires: gross income ≤$239K, ≤4 prior U.S. applications as inventor, no large-entity assignment"
+    },
+    {
+      "id": "ADS-06",
+      "category": "ads_human_action",
+      "item": "Correspondence address, email, phone completed in ADS",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": null
+    },
+    {
+      "id": "TS-01",
+      "category": "trade_secret_audit",
+      "item": "TAG_VECTORS numerical values confirmed ABSENT from all filed documents",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "audit_result": "PASS — no TAG_VECTORS numerical values detected in specification or claims scan (2026-06-16)",
+      "note": "Name 'TAG_VECTORS' disclosed in §4.2.2 — intentional, required for enablement of Claim 7. Values absent. See audit_trade_secret.json TS-01."
+    },
+    {
+      "id": "TS-01b",
+      "category": "trade_secret_audit",
+      "item": "Redact internal file path and line count from §4.4 evidence table in specification",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani + attorney",
+      "blocking_filing": true,
+      "audit_finding": "CRITICAL — §4.4 currently reads: 'trial_moa_vectors.json | api/resources/ | 609-trial flat-file vector database (~457KB, 15,011 lines)'",
+      "required_change": "Replace with: 'Intervention vector database | [internal] | 609-trial flat-file vector database (approximately 15,000 records)'",
+      "note": "Discloses internal repo path (api/resources/) and exact line count (15,011). Must redact before filing. PDF must be regenerated after fix. See audit_trade_secret.json TS-CRITICAL-01."
+    },
+    {
+      "id": "TS-02",
+      "category": "trade_secret_audit",
+      "item": "trial_moa_vectors.json contents confirmed ABSENT from all filed documents",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "audit_result": "PASS — database contents not present in any filed document. Existence referenced (required for Claims 12, 19, 33). See audit_trade_secret.json TS-02.",
+      "note": "Path disclosure in §4.4 is a separate issue addressed in TS-01b."
+    },
+    {
+      "id": "TS-03",
+      "category": "trade_secret_audit",
+      "item": "No real patient data in any document",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "audit_result": "PASS — all patient examples use hypothetical profiles. See audit_trade_secret.json TS-05.",
+      "note": null
+    },
+    {
+      "id": "TS-04",
+      "category": "trade_secret_audit",
+      "item": "Attorney confirms four hypothetical patient profile values (0.8, 0.4, 0.75, 0.1) do not match TAG_VECTORS entries",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Patent counsel",
+      "blocking_filing": false,
+      "audit_finding": "Values appear in §4.4 as illustrative examples. Acceptable if they do not match actual TAG_VECTORS entries.",
+      "note": "See audit_trade_secret.json TS-ACTION-02. Non-blocking but should be confirmed."
+    },
+    {
+      "id": "QC-01",
+      "category": "document_quality",
+      "item": "All 10 figures visually confirmed as black-and-white line art (no color, no fills, no gradients, no screenshots)",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani + attorney",
+      "blocking_filing": true,
+      "audit_result": "CONDITIONAL PASS — package declares B&W compliance but visual inspection of PNG/PDF files not performed by automated audit",
+      "note": "Must open and visually inspect FIG_01–10 PNG and PDF files from fjkiani/crispro commit d33f640. See audit_figure_quality.json FQ-ACTION-01."
+    },
+    {
+      "id": "QC-02",
+      "category": "document_quality",
+      "item": "All figures labeled 'FIG. N' (not 'Fig N' or 'Figure N')",
+      "status": "COMPLETE",
+      "blocking_filing": false,
+      "audit_result": "PASS — all 10 captions in 09_Figure_Captions_v0.5.md use 'FIG. N' format. Reference numerals consistent between 04_Figure_List_v0.5.md and captions. See audit_figure_quality.json.",
+      "note": null
+    },
+    {
+      "id": "QC-03",
+      "category": "document_quality",
+      "item": "Abstract is 150 words or fewer",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": null
+    },
+    {
+      "id": "QC-04",
+      "category": "document_quality",
+      "item": "No internal review comments or [TO BE COMPLETED] fields remain in filing documents",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": "ADS has multiple TO_BE_COMPLETED fields that must be filled before PDF conversion"
+    },
+    {
+      "id": "QC-05",
+      "category": "document_quality",
+      "item": "FIG. 9 prior art panel (950) confirmed to contain no Guardant Health branding, logos, or product screenshots",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": false,
+      "audit_finding": "FIG. 9 is a two-panel figure (present invention vs. prior art). Prior art panel must be generic schematic only.",
+      "note": "See audit_figure_quality.json FQ-ACTION-03. Non-blocking but required before filing."
+    },
+    {
+      "id": "QC-06",
+      "category": "document_quality",
+      "item": "FIG. 10 LATIFY row (1040) labeled 'preliminary' in the figure itself (not just in caption)",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": false,
+      "audit_finding": "Caption labels LATIFY as preliminary. Must confirm the figure PNG/PDF also carries this label.",
+      "note": "See audit_figure_quality.json FQ-ACTION-04. Non-blocking but required for consistency with specification §4.4.1."
+    },
+    {
+      "id": "QC-07",
+      "category": "document_quality",
+      "item": "All PNG figures confirmed at 300 DPI minimum",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "audit_finding": "DPI not verifiable from GitHub metadata. Must run: identify -verbose FIG_0*.png | grep Resolution (ImageMagick) or equivalent.",
+      "note": "See audit_figure_quality.json FQ-ACTION-02."
+    },
+    {
+      "id": "FEE-01",
+      "category": "filing_fee",
+      "item": "Filing fee authorized and funded",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": "$320 Small Entity or $160 Micro Entity — verify entity status first (ADS-05)"
+    },
+    {
+      "id": "FEE-02",
+      "category": "filing_fee",
+      "item": "Payment method confirmed (credit card or USPTO Deposit Account)",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": true,
+      "note": "USPTO Patent Center: https://patentcenter.uspto.gov"
+    },
+    {
+      "id": "PUB-01",
+      "category": "publication_blackout",
+      "item": "Attorney confirms US grace period status and advises on PCT/foreign bar",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Patent counsel",
+      "blocking_filing": true,
+      "audit_result": "CRITICAL RISK — fjkiani/crispro is a PUBLIC repository. Earliest confirmed public disclosure: 2026-05-05 (trial-matching abstract with 7D system + magnitude-weighted fit formula). US grace period expires 2027-05-05 (323 days remaining as of 2026-06-16). PCT/EPO filing likely already barred.",
+      "note": "See audit_prior_disclosure.json for full timeline. Attorney must: (1) confirm PCT bar, (2) verify exact date v0.3 draft first became public, (3) review YC brief (2026-05-03) and manuscript.md (2026-05-15) for earlier disclosures."
+    },
+    {
+      "id": "PUB-02",
+      "category": "publication_blackout",
+      "item": "YC product+moat submission brief (committed 2026-05-03) reviewed for 8D system disclosure",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani + attorney",
+      "blocking_filing": true,
+      "audit_finding": "Commit 'docs(yc): add product+moat submission brief' dated 2026-05-03 — 2 days before trial-matching abstract. Content not fetched. May be earliest public disclosure event.",
+      "note": "See audit_prior_disclosure.json PD-ACTION-03. If this document discloses the 8D system, it becomes the earliest disclosure and the US grace period deadline moves to 2027-05-03."
+    },
+    {
+      "id": "POST-01",
+      "category": "post_filing",
+      "item": "USPTO receipt downloaded and priority date recorded",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": false,
+      "note": "Priority date is the date on the USPTO receipt — not the internal reduction-to-practice date of 2026-02-22"
+    },
+    {
+      "id": "POST-02",
+      "category": "post_filing",
+      "item": "12-month non-provisional deadline docketed (priority date + 12 months)",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": false,
+      "note": null
+    },
+    {
+      "id": "POST-03",
+      "category": "post_filing",
+      "item": "10-month PCT deadline docketed (priority date + 10 months)",
+      "status": "TO_BE_COMPLETED",
+      "owner": "Fahad Kiani",
+      "blocking_filing": false,
+      "note": "CRITICAL: PCT filing may already be barred by 2026-05-05 public disclosure. Attorney must advise before docketing PCT deadline."
+    }
+  ]
+}
