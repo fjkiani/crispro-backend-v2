@@ -26,7 +26,12 @@ from .models import (
     MultiModalQueryInput,
 )
 from .pharmacologic_analyzer import analyze_drug_screen, aggregate_by_axis
-from .literature_receipts import get_literature_receipts, get_calibration_narrative
+from .literature_receipts import (
+    get_literature_receipts,
+    get_calibration_narrative,
+    get_auxiliary_evidence,
+    get_manuscript_claim_type,
+)
 from .modality_fuser import fuse_matrix, build_agreement_report, build_updated_narrative
 from .replication_stress import compute_rs_score, assess_combinatorial_vulnerability
 
@@ -156,6 +161,7 @@ def build_evidence_matrix(
                     summary=(
                         f"Δdep={delta:+.3f}, FDR={fdr:.3f}, n_mut={n_mut}, n_wt={n_wt}"
                     ),
+                    origin_system="live_crispr",
                 )
             else:
                 # Axis-level targets not found in CRISPR results
@@ -163,6 +169,7 @@ def build_evidence_matrix(
                     modality=Modality.CRISPR_DEPENDENCY,
                     status=ModalityStatus.MISSING,
                     summary="No CRISPR SL partners identified for this axis target genes.",
+                    origin_system="live_crispr",
                 )
     else:
         for row in rows:
@@ -170,6 +177,7 @@ def build_evidence_matrix(
                 modality=Modality.CRISPR_DEPENDENCY,
                 status=ModalityStatus.MISSING,
                 summary="CRISPR analysis not run or no data available.",
+                origin_system="live_crispr",
             )
         warnings.append("CRISPR analysis not provided; CRISPR cells are all MISSING.")
 
@@ -223,6 +231,7 @@ def build_evidence_matrix(
                 modality=Modality.PRISM_PHARMACOLOGIC,
                 status=ModalityStatus.MISSING,
                 summary="PRISM data not loaded (data not available in this deployment).",
+                origin_system="live_prism",
             )
         elif not strat_ran:
             row.prism = ModalityEvidence(
@@ -232,12 +241,14 @@ def build_evidence_matrix(
                     "PRISM is available but MBD4-LOF vs WT pharmacologic stratification "
                     "was not executed (missing mutant/WT cohort assignment or stratification disabled)."
                 ),
+                origin_system="live_prism",
             )
         else:
             row.prism = ModalityEvidence(
                 modality=Modality.PRISM_PHARMACOLOGIC,
                 status=ModalityStatus.NEGATIVE,
                 summary=f"No significant PRISM signal for {row.axis_label} in MBD4-LOF vs WT.",
+                origin_system="live_prism",
             )
 
         if axis_key in gdsc_by_axis:
@@ -247,6 +258,7 @@ def build_evidence_matrix(
                 modality=Modality.GDSC_PHARMACOLOGIC,
                 status=ModalityStatus.MISSING,
                 summary="GDSC data not loaded (data not available in this deployment).",
+                origin_system="live_gdsc",
             )
         elif not strat_ran:
             row.gdsc = ModalityEvidence(
@@ -256,12 +268,14 @@ def build_evidence_matrix(
                     "GDSC is available but MBD4-LOF vs WT pharmacologic stratification "
                     "was not executed (missing mutant/WT cohort assignment or stratification disabled)."
                 ),
+                origin_system="live_gdsc",
             )
         else:
             row.gdsc = ModalityEvidence(
                 modality=Modality.GDSC_PHARMACOLOGIC,
                 status=ModalityStatus.NEGATIVE,
                 summary=f"No significant GDSC signal for {row.axis_label} in MBD4-LOF vs WT.",
+                origin_system="live_gdsc",
             )
 
     # ── Step 4: Fill literature receipts ─────────────────────────────────────
@@ -281,6 +295,23 @@ def build_evidence_matrix(
             # Step 3 when live GDSC stratification finds no signal for this axis.
             if "gdsc" in receipts:
                 row.gdsc = receipts["gdsc"]
+
+            # ── Step 4b: Load auxiliary manuscript-receipt cells ────────────
+            # These ride on row.auxiliary_evidence (a List[ModalityEvidence]),
+            # never on the 7-key cells() dict. The fuser counts them in a
+            # parallel summation pass; cells() and the existing rubric are
+            # unchanged. Source: literature_receipts._AUXILIARY_RECEIPTS.
+            aux_cells = get_auxiliary_evidence(gene, row.axis)
+            if aux_cells:
+                row.auxiliary_evidence = aux_cells
+
+            # ── Step 4c: Apply row-level manuscript_claim_type ──────────────
+            # Typed annotation that distinguishes a manuscript-backed primary
+            # candidate from generic pathway alignment (consumed by the fuser
+            # escalation branch and by downstream renderers).
+            claim_type = get_manuscript_claim_type(gene, row.axis)
+            if claim_type is not None:
+                row.manuscript_claim_type = claim_type
 
     # ── Step 5: Build matrix object ───────────────────────────────────────────
     cal_narrative = None
