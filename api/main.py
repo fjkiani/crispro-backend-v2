@@ -63,6 +63,8 @@ from .routers import tumor as tumor_router  # NEW: Sporadic Cancer Strategy (Day
 from .routers import care as care_router  # NEW: Resistance Playbook (Section 17)
 from .routers import canine as canine_router  # NEW: Canine TCC VetOnco module (May 2026)
 from .routers import ceacam5_demo as ceacam5_demo_router  # NEW: CEACAM5 Intelligence Demo — Brenus/STC-1010 (Jun 2026)
+from .routers import onboarding as onboarding_router  # NEW: 3-persona onboarding (Clerk migration, Jul 2026)
+from .routers import rag as rag_router  # NEW: Brenus RAG pipeline + WebSocket (Jul 2026)
 try:
     from .routers import ayesha_trials as ayesha_trials_router  # NEW: Ayesha clinical trials (Jan 13, 2025)
 except ImportError:
@@ -232,6 +234,9 @@ app.include_router(tumor_router.router)  # NEW: Sporadic Cancer Strategy (Day 1-
 app.include_router(canine_router.router)  # NEW: Canine TCC — VetOnco SaaS (May 2026)
 app.include_router(care_router.router)  # NEW: Resistance Playbook (Section 17)
 app.include_router(ceacam5_demo_router.router)  # NEW: CEACAM5 Intelligence Demo — Brenus/STC-1010 (Jun 2026)
+app.include_router(onboarding_router.router)  # NEW: Onboarding for patient/hospital/pharma (Jul 2026)
+app.include_router(rag_router.router)  # NEW: Brenus RAG endpoints (Jul 2026)
+app.include_router(rag_router.ws_router)  # NEW: Brenus RAG WebSocket (Jul 2026)
 if ayesha_trials_router and hasattr(ayesha_trials_router, 'router'):
     app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
 if ayesha_therapy_fit_router and hasattr(ayesha_therapy_fit_router, 'router'):

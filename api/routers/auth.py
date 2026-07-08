@@ -28,7 +28,7 @@ def get_auth_service() -> AuthService:
 # FIX-2: Server-side role allowlist — admin cannot be self-assigned at signup or profile update.
 # Admin promotion is handled exclusively via POST /api/admin/users/{user_id}/promote
 # which requires an existing admin token (require_admin dependency).
-ALLOWED_SIGNUP_ROLES: frozenset = frozenset({"researcher", "clinician", "patient"})
+ALLOWED_SIGNUP_ROLES: frozenset = frozenset({"researcher", "clinician", "patient", "pharma", "hospital"})
 
 
 # Pydantic models
@@ -514,3 +514,80 @@ async def get_mfa_status(user: Dict[str, Any] = Depends(get_current_user)):
     except Exception as e:
         logger.error(f"Get MFA status error: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to get MFA status: {str(e)}")
+
+
+# Clerk sync endpoint (Jul 2026)
+class ClerkSyncRequest(BaseModel):
+    """Request from the frontend after a successful Clerk sign-in/sign-up.
+
+    The Clerk JWT should be sent in the Authorization header (Bearer).
+    Body carries optional profile fields that Clerk doesn't own.
+    """
+    role: Optional[str] = Field(None, description="Requested role (pharma/hospital/patient/researcher/clinician)")
+    full_name: Optional[str] = None
+    institution: Optional[str] = None
+    company_name: Optional[str] = None
+
+
+@router.post("/api/auth/clerk-sync")
+async def clerk_sync(
+    request: ClerkSyncRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    """
+    Upsert a profile row for a Clerk-authenticated user.
+    Called by the frontend once after Clerk sign-in/sign-up completes.
+    """
+    user_id = user.get("user_id") or user.get("sub")
+    email = user.get("email")
+    if not user_id or not email:
+        raise HTTPException(status_code=400, detail="Clerk token missing user_id/email")
+
+    # Enforce role allowlist (same as signup)
+    requested_role = (request.role or user.get("role") or "patient").strip().lower()
+    if requested_role not in ALLOWED_SIGNUP_ROLES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid role '{requested_role}'. Allowed: {sorted(ALLOWED_SIGNUP_ROLES)}",
+        )
+
+    try:
+        auth_service = get_auth_service()
+        # Try to fetch existing profile first
+        existing = await auth_service.get_user_profile(user_id)
+        if existing:
+            # Update
+            updates = {"role": requested_role}
+            if request.full_name:
+                updates["full_name"] = request.full_name
+            if request.institution:
+                updates["institution"] = request.institution
+            if request.company_name:
+                updates["company_name"] = request.company_name
+            await auth_service.update_user_profile(user_id, updates)
+            profile = await auth_service.get_user_profile(user_id)
+            return {"success": True, "created": False, "data": profile}
+
+        # Create
+        metadata = {
+            "role": requested_role,
+            "full_name": request.full_name or email.split("@")[0],
+            "institution": request.institution,
+            "company_name": request.company_name,
+            "auth_provider": "clerk",
+        }
+        created = await auth_service.create_user_profile(user_id, email, metadata)
+        profile = await auth_service.get_user_profile(user_id)
+        return {"success": True, "created": bool(created), "data": profile}
+    except AuthBackendUnavailableError as e:
+        # Non-fatal — Clerk is source of truth for auth; Supabase profile is optional.
+        logger.warning(f"clerk-sync: Supabase profile sync failed: {e}")
+        return {
+            "success": True,
+            "created": False,
+            "data": {"user_id": user_id, "email": email, "role": requested_role},
+            "warning": "Profile sync to Supabase deferred (backend unavailable).",
+        }
+    except Exception as e:
+        logger.error(f"clerk-sync error: {e}")
+        raise HTTPException(status_code=500, detail=f"Profile sync failed: {e}")

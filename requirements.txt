@@ -71,3 +71,11 @@ statsmodels>=0.14.2
 # depmap-downloader: not used (v3/data/depmap_loader uses httpx+pandas). PyPI only has 0.0.x; do not pin fake >=0.1.5.
 chembl-webresource-client>=0.10.9
 diskcache>=5.6.3
+
+
+# --- Clerk auth + RAG (added Jul 2026) ---
+# PyJWT is already required above; needs [crypto] extra for RSA verification
+cryptography>=42.0.0
+qdrant-client>=1.7.0
+sentence-transformers>=2.5.0
+groq>=0.5.0
