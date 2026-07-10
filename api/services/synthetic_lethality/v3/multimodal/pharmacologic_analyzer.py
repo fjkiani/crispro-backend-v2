@@ -588,6 +588,11 @@ def aggregate_by_axis(
         modality = (
             Modality.PRISM_PHARMACOLOGIC if "PRISM" in ds0 else Modality.GDSC_PHARMACOLOGIC
         )
+        # Origin tag — derived from the modality so frontend / drug-bridge can
+        # distinguish a live screen hit from a manuscript receipt cell. Hard
+        # line per locked decision: live database hits must NEVER inherit the
+        # "manuscript_receipt" default.
+        origin = "live_prism" if modality == Modality.PRISM_PHARMACOLOGIC else "live_gdsc"
 
         aggregated[axis] = ModalityEvidence(
             modality=modality,
@@ -605,6 +610,7 @@ def aggregate_by_axis(
                 + "; ".join(summaries)
             ) if summaries else f"No significant hits. Best: {best.drug_name} p={best.p_value:.3f}",
             is_confound_flagged=is_confounded,
+            origin_system=origin,
         )
 
     return aggregated

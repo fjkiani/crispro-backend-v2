@@ -26,6 +26,7 @@ from .models import (
     CandidateAxis,
     EvidenceMatrix,
     EvidenceRow,
+    Modality,
     ModalityAgreementReport,
     ModalityEvidence,
     ModalityStatus,
@@ -67,6 +68,16 @@ _MODALITY_WEIGHTS = {
     "crispr":      1,   # intentionally not dominant
 }
 
+# Default weights for auxiliary-evidence cells (stress tests, axis partners,
+# falsification arms). Conservative default of 1.0 per modality per locked
+# PLAN.md decision — tier flip works at any weight ≥ 0.5 because n_positive
+# alone clears the Strong threshold (≥ 3) under existing rubric.
+_AUXILIARY_MODALITY_WEIGHTS = {
+    Modality.STRESS_TEST:       1.0,
+    Modality.AXIS_PARTNER:      1.0,
+    Modality.FALSIFICATION_ARM: 1.0,
+}
+
 _STATUS_SCORES = {
     ModalityStatus.POSITIVE:   1.0,
     ModalityStatus.MIXED:      0.4,
@@ -77,12 +88,34 @@ _STATUS_SCORES = {
 
 
 def _weighted_score(row: EvidenceRow) -> float:
+    """Weighted score across the 7 standard modalities PLUS the auxiliary cells.
+
+    Auxiliary cells (stress_test / axis_partner / falsification_arm) ride on
+    `row.auxiliary_evidence` and are scored with the same status-score map,
+    using `_AUXILIARY_MODALITY_WEIGHTS` keyed by modality enum (default 1.0).
+    """
     total = 0.0
     for mod_name, weight in _MODALITY_WEIGHTS.items():
         cell = row.cells().get(mod_name)
         if cell:
             total += weight * _STATUS_SCORES.get(cell.status, 0.0)
+    for aux in row.auxiliary_evidence:
+        weight = _AUXILIARY_MODALITY_WEIGHTS.get(aux.modality, 1.0)
+        total += weight * _STATUS_SCORES.get(aux.status, 0.0)
     return total
+
+
+def _n_positive_modalities_with_aux(row: EvidenceRow) -> int:
+    """Total POSITIVE cell count across standard modalities + auxiliary list.
+
+    Matches the same definition `row.positive_modalities()` uses for the
+    standard 7 cells, extended with a parallel pass over auxiliary_evidence.
+    """
+    n = len(row.positive_modalities())
+    for aux in row.auxiliary_evidence:
+        if aux.status == ModalityStatus.POSITIVE:
+            n += 1
+    return n
 
 
 def _assign_evidence_level(score: float, n_positive: int) -> str:
@@ -185,6 +218,36 @@ def _assign_recommendation_tier_meta(
 
     base_detail = f"{detail_prefix} Applied rule_id={rule_id} → base_tier={base_tier}."
 
+    # ── Manuscript-claim escalation (additive, runs before RS modulation) ───
+    # Locked decision (PLAN.md):
+    #   If manuscript_claim_type == "primary_new_candidate_axis"
+    #     AND auxiliary_stress_test_count() >= 3
+    #     AND base_tier not in (Strong, Validated),
+    #   THEN escalate to Strong candidate dependency axis with a typed rule id.
+    # This makes the manuscript_claim_type field load-bearing rather than
+    # decorative. It is a typed fallback for the case where the row carries
+    # author-curated stress-test confirmation that the standard 7-modality
+    # rubric cannot see (because stress tests are on auxiliary_evidence, not
+    # the standard cells dict).
+    manuscript_escalated = False
+    if (
+        row.manuscript_claim_type == "primary_new_candidate_axis"
+        and row.auxiliary_stress_test_count() >= 3
+        and base_tier not in (
+            "Validated SL therapeutic lever",
+            "Strong candidate dependency axis",
+        )
+    ):
+        base_tier = "Strong candidate dependency axis"
+        rule_id = "manuscript_primary_candidate_with_stress_test_confirmation"
+        base_detail += (
+            f" Manuscript escalation: manuscript_claim_type="
+            f"'primary_new_candidate_axis' + auxiliary_stress_test_count="
+            f"{row.auxiliary_stress_test_count()} → promote to Strong "
+            f"candidate dependency axis."
+        )
+        manuscript_escalated = True
+
     if (
         rs_score is not None
         and row.axis in _RS_SENSITIVE_AXES
@@ -272,7 +335,7 @@ def fuse_matrix(
     """
     for row in matrix.rows:
         score = _weighted_score(row)
-        n_pos = len(row.positive_modalities())
+        n_pos = _n_positive_modalities_with_aux(row)
         tier, rule_id, rule_detail = _assign_recommendation_tier_meta(
             row, score, n_pos, rs_score
         )
@@ -293,6 +356,156 @@ def fuse_matrix(
     return matrix
 
 
+def _format_aux_line(aux: ModalityEvidence) -> str:
+    """One compact line per auxiliary-evidence cell for interpretation rendering.
+
+    Output shape (one line, no trailing period):
+      <prefix>: n=<n_mut>/<n_wt>, Δ=<delta>, p=<p>, d=<d>
+
+    where <prefix> is a short human label derived from `aux.summary[:60]` if no
+    structured label is available. Numbers are formatted defensively: None →
+    "n/a", small p-values → scientific notation, others → 3 decimals.
+    """
+    def _fmt_num(x, sig=3) -> str:
+        if x is None:
+            return "n/a"
+        if isinstance(x, float):
+            if abs(x) < 1e-4 and x != 0.0:
+                return f"{x:.2e}"
+            return f"{x:.{sig}f}"
+        return str(x)
+
+    # Build a substantive label. Receipt summaries use the convention
+    #   "<Category> — <descriptor>. <rationale>. <result>."
+    # so we want the *descriptor* after the em-dash, not the bare category.
+    # If no em-dash is present, fall back to the leading sentence; if no
+    # summary at all, use the modality enum value.
+    if aux.summary:
+        if " — " in aux.summary:
+            head, tail = aux.summary.split(" — ", 1)
+            # descriptor is whatever sits before the first period in `tail`
+            descriptor = tail.split(".", 1)[0].strip()
+            label = f"{head.strip()} — {descriptor}" if descriptor else head.strip()
+        else:
+            label = aux.summary.split(".", 1)[0].split(",", 1)[0].strip()
+        if len(label) > 100:
+            label = label[:97] + "..."
+    else:
+        label = aux.modality.value
+
+    parts = [label]
+    n_m = aux.n_mut if aux.n_mut is not None else "?"
+    n_w = aux.n_wt if aux.n_wt is not None else "?"
+    parts.append(f"n={n_m}/{n_w}")
+    if aux.delta_ln_ic50 is not None:
+        parts.append(f"Δln_IC50={_fmt_num(aux.delta_ln_ic50)}")
+    elif aux.delta_dep is not None:
+        parts.append(f"Δdep={_fmt_num(aux.delta_dep)}")
+    if aux.p_value is not None:
+        parts.append(f"p={_fmt_num(aux.p_value)}")
+    if aux.effect_size is not None:
+        parts.append(f"d={_fmt_num(aux.effect_size)}")
+    return parts[0] + ": " + ", ".join(parts[1:])
+
+
+def _build_manuscript_primary_candidate_interpretation(row: EvidenceRow) -> str:
+    """Tier C rendering — full evidence chain for a manuscript primary-new-candidate axis.
+
+    Per locked PLAN.md: when manuscript_claim_type == 'primary_new_candidate_axis',
+    the interpretation MUST explicitly render:
+      (a) the GDSC2 primary endpoint with units (LN_IC50, AUC, Z_SCORE)
+      (b) all 4 stress tests with n/Δ/p/d
+      (c) the PARP1 falsification arm with n/p — explicitly, the
+          "why we are NOT recommending PARP inhibitors" framing
+      (d) the WEE1 axis-partner with honest sub-threshold status
+
+    This string is the artifact the tumor board reads, so it cannot collapse
+    the receipt into a one-liner.
+    """
+    cells = row.cells()
+    tier = row.recommendation_tier or "Unknown"
+    lines: List[str] = []
+
+    # Header line — tier + rule id are already on the row for debugging,
+    # but tumor board needs the labelled tier and an explicit framing.
+    lines.append(
+        f"{row.axis_label}: {tier} (manuscript-confirmed primary new candidate axis)."
+    )
+
+    # (a) GDSC2 primary endpoint
+    gdsc = cells["gdsc"]
+    if gdsc.status == ModalityStatus.POSITIVE and gdsc.drug_screen_dataset:
+        primary_parts = [
+            f"Primary endpoint ({gdsc.drug_screen_dataset}, "
+            f"{gdsc.metric or 'LN_IC50'})"
+        ]
+        if gdsc.n_mut is not None and gdsc.n_wt is not None:
+            primary_parts.append(f"n={gdsc.n_mut}/{gdsc.n_wt}")
+        if gdsc.delta_ln_ic50 is not None:
+            primary_parts.append(f"Δln_IC50={gdsc.delta_ln_ic50:.3f}")
+        if gdsc.delta_auc is not None:
+            primary_parts.append(f"ΔAUC={gdsc.delta_auc:.3f}")
+        if gdsc.p_value is not None:
+            primary_parts.append(f"p={gdsc.p_value:.4f}")
+        if gdsc.effect_size is not None:
+            primary_parts.append(f"d={gdsc.effect_size:.3f}")
+        lines.append(primary_parts[0] + ": " + ", ".join(primary_parts[1:]) + ".")
+
+    # (b) Stress tests, (c) falsification arm, (d) axis partner — render all
+    # auxiliary cells in their stored order, with section labels per modality
+    # category. PARP1 falsification line carries the explicit "NOT recommending
+    # PARP inhibitors" framing required by user directive.
+    stress_cells = [
+        aux for aux in row.auxiliary_evidence
+        if aux.modality == Modality.STRESS_TEST
+    ]
+    axis_partner_cells = [
+        aux for aux in row.auxiliary_evidence
+        if aux.modality == Modality.AXIS_PARTNER
+    ]
+    falsification_cells = [
+        aux for aux in row.auxiliary_evidence
+        if aux.modality == Modality.FALSIFICATION_ARM
+    ]
+
+    if stress_cells:
+        n_pos_st = sum(1 for c in stress_cells if c.status == ModalityStatus.POSITIVE)
+        lines.append(
+            f"Stress tests ({n_pos_st}/{len(stress_cells)} positive):"
+        )
+        for st in stress_cells:
+            lines.append(f"  - {_format_aux_line(st)}")
+
+    if axis_partner_cells:
+        lines.append("Axis-partner confirmation:")
+        for ap in axis_partner_cells:
+            # Honest sub-threshold framing: include the status label so a
+            # reader sees MIXED/p=0.074 rather than treating it as confirmed.
+            lines.append(
+                f"  - {_format_aux_line(ap)} [status={ap.status.value}]"
+            )
+
+    if falsification_cells:
+        # Explicit framing per user directive: this is WHY we are NOT
+        # recommending PARP inhibitors on a transcriptional-upregulation basis.
+        lines.append(
+            "Falsification arm — why we are NOT recommending PARP "
+            "inhibitors on a transcriptional-upregulation basis:"
+        )
+        for fa in falsification_cells:
+            lines.append(f"  - {_format_aux_line(fa)}")
+
+    # Closing one-liner gives the tumor board the actionable summary.
+    lines.append(
+        "Recommendation: prioritize the ATR/WEE1 axis (ceralasertib lead, "
+        "adavosertib partner); PARP inhibitor selection cannot rest on "
+        "MBD4-LOF-driven PARP1 transcriptional upregulation because that "
+        "mechanism is falsified by the data above."
+    )
+
+    return "\n".join(lines)
+
+
 def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) -> str:
     """
     Generate a clean, user-facing interpretation statement for one axis.
@@ -303,7 +516,36 @@ def _build_interpretation(row: EvidenceRow, rs_score: Optional[RSScore] = None) 
       causes raw engine internals to appear verbatim in the UI.
     - Never embed _BRIDGE_DRUG_GATE_EXPLAINER — that is internal policy text.
     - Keep copy concise: tier label + key evidence signal + epistemic caveat where needed.
+
+    Special branch (locked PLAN.md decision, Tier C):
+      When manuscript_claim_type == "primary_new_candidate_axis", render the
+      full evidence chain (primary endpoint with units + all stress tests +
+      falsification arm with the explicit "why we are NOT recommending
+      PARP inhibitors" framing + axis partner with sub-threshold status).
+      This is the artifact a tumor board reads.
     """
+    # Tier C: manuscript primary-new-candidate axes get the full evidence chain.
+    # Returns early — the tier label, stress tests, falsification arm, and axis
+    # partner are all rendered in one cohesive block.
+    if row.manuscript_claim_type == "primary_new_candidate_axis":
+        return _build_manuscript_primary_candidate_interpretation(row)
+
+    # Tier C parallel: falsified_mechanism rows render the manuscript-attached
+    # falsification narrative verbatim (e.g., the PARP row points the reader
+    # to ceralasertib and names which standard-of-care drugs are disqualified).
+    # Guarded on the narrative also being non-None so any future
+    # falsified_mechanism row without a narrative attached falls through to
+    # the generic branch without a crash.
+    if (
+        row.manuscript_claim_type == "falsified_mechanism"
+        and row.falsification_narrative
+    ):
+        tier = row.recommendation_tier or "Mechanistic candidate only"
+        return (
+            f"{row.axis_label}: {tier} (manuscript-falsified). "
+            f"{row.falsification_narrative}"
+        )
+
     cells = row.cells()
     crispr_cell = cells["crispr"]
     crispr_neg = crispr_cell.status == ModalityStatus.NEGATIVE

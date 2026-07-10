@@ -249,7 +249,7 @@
           "invitro": {
             "modality": "invitro_functional",
             "status": "positive",
-            "delta_ic50_log2": -2.3,
+            "delta_ln_ic50": -2.3,
             "n_mut": 3,
             "n_wt": 3,
             "summary": "Isogenic MBD4-KO lines show strong sensitivity with rescue validation.",
