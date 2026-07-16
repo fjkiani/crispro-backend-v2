@@ -1,0 +1,171 @@
+{
+  "generated_utc": "2026-07-16T04:47:00.178073Z",
+  "branch": "W3_benchmark",
+  "registry_n": 144,
+  "fixtures": {
+    "crc_mss": {
+      "patient_vector_nonzero": {
+        "mapk": 1.0,
+        "rss": 0.8
+      },
+      "expected_axes": [
+        "mapk",
+        "rss"
+      ],
+      "io_expected": false,
+      "io_ranked_at_top": false,
+      "invariant_ok": true,
+      "top3": [
+        {
+          "trial": "NCT03785249",
+          "fit": 1.0,
+          "primary": "mapk",
+          "axes": [
+            "mapk"
+          ],
+          "disease": "pancreatic"
+        },
+        {
+          "trial": "NCT04616183",
+          "fit": 1.0,
+          "primary": "mapk",
+          "axes": [
+            "mapk"
+          ],
+          "disease": "colorectal"
+        },
+        {
+          "trial": "NCT05009836",
+          "fit": 1.0,
+          "primary": "mapk",
+          "axes": [
+            "mapk"
+          ],
+          "disease": "nsclc"
+        }
+      ]
+    },
+    "msi_high": {
+      "patient_vector_nonzero": {
+        "io": 0.9,
+        "rss": 0.8
+      },
+      "expected_axes": [
+        "io"
+      ],
+      "io_expected": true,
+      "io_ranked_at_top": true,
+      "invariant_ok": true,
+      "top3": [
+        {
+          "trial": "NCT07405086",
+          "fit": 0.9,
+          "primary": "io",
+          "axes": [
+            "io"
+          ],
+          "disease": "nsclc"
+        },
+        {
+          "trial": "NCT03771651",
+          "fit": 0.9,
+          "primary": "io",
+          "axes": [
+            "io"
+          ],
+          "disease": "ovarian"
+        },
+        {
+          "trial": "NCT03113487",
+          "fit": 0.9,
+          "primary": "io",
+          "axes": [
+            "io"
+          ],
+          "disease": "ovarian"
+        }
+      ]
+    },
+    "brca_hrd": {
+      "patient_vector_nonzero": {
+        "ddr": 1.0
+      },
+      "expected_axes": [
+        "ddr"
+      ],
+      "io_expected": false,
+      "io_ranked_at_top": false,
+      "invariant_ok": true,
+      "top3": [
+        {
+          "trial": "NCT02659241",
+          "fit": 1.0,
+          "primary": "ddr",
+          "axes": [
+            "ddr"
+          ],
+          "disease": "ovarian"
+        },
+        {
+          "trial": "NCT03579316",
+          "fit": 1.0,
+          "primary": "ddr",
+          "axes": [
+            "ddr"
+          ],
+          "disease": "ovarian"
+        },
+        {
+          "trial": "NCT03943173",
+          "fit": 1.0,
+          "primary": "ddr",
+          "axes": [
+            "ddr"
+          ],
+          "disease": "ovarian"
+        }
+      ]
+    },
+    "her2_amp": {
+      "patient_vector_nonzero": {
+        "her2": 0.9
+      },
+      "expected_axes": [
+        "her2"
+      ],
+      "io_expected": false,
+      "io_ranked_at_top": false,
+      "invariant_ok": true,
+      "top3": [
+        {
+          "trial": "NCT04274426",
+          "fit": 0.9,
+          "primary": "her2",
+          "axes": [
+            "her2"
+          ],
+          "disease": "ovarian"
+        },
+        {
+          "trial": "NCT04928261",
+          "fit": 0.9,
+          "primary": "her2",
+          "axes": [
+            "her2"
+          ],
+          "disease": "breast"
+        },
+        {
+          "trial": "NCT05346224",
+          "fit": 0.9,
+          "primary": "her2",
+          "axes": [
+            "her2"
+          ],
+          "disease": "breast"
+        }
+      ]
+    }
+  },
+  "fixtures_sha256": "fcc8f5168fbda94de1e0f09634fa951b5b7b9785d917ecf885f43babcaa757cc"
+}

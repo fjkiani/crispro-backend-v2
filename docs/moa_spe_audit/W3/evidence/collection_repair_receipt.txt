@@ -1,0 +1,12 @@
+W3 pytest collection repair — 2026-07-16T04:43:43Z
+branch: W3_benchmark @ 0f28202
+
+BEFORE (no conftest, whole-tree discovery): INTERNALERROR — sys.exit at import in scripts/ and tests/test_cohere_with_key.py crashed collection.
+
+AFTER (root conftest confines collection; tests/trials/*.py converted to real pytest):
+!!!!!!!!!!!!!!!!!!! Interrupted: 3 errors during collection !!!!!!!!!!!!!!!!!!!!
+917 tests collected, 3 errors in 7.60s
+
+tests/trials/ converted-suite result:
+.............................                                            [100%]
+29 passed in 1.15s
