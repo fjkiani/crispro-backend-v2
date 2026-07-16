@@ -1,0 +1,314 @@
+{
+  "patient_id": null,
+  "disease": "ovarian_cancer",
+  "gating": {
+    "primary_sl_gene": "MBD4",
+    "request_genes": ["MBD4", "TP53"],
+    "matrix_axis_tiers": {
+      "CYTIDINE_ANALOGS": "Validated SL therapeutic lever",
+      "PARP_INHIBITORS": "Mechanistic candidate only",
+      "ATR_WEE1": "Not supported negative",
+      "WRN": "Not supported negative",
+      "IMMUNOTHERAPY": "Mechanistic candidate only",
+      "PKMYT1": "Not supported negative"
+    },
+    "negative_tier_literal": "Not supported negative",
+    "combinatorial_vulnerabilities_n": 0
+  },
+  "synthetic_lethality_detected": false,
+  "double_hit_description": null,
+  "essentiality_scores": [
+    {
+      "gene": "TAF5L",
+      "essentiality_score": 1.0,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.71",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "LARS2",
+      "essentiality_score": 0.8598,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.51",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "EARS2",
+      "essentiality_score": 0.8386,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.49",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "NDUFAF3",
+      "essentiality_score": 0.8315,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.48",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "NDUFA9",
+      "essentiality_score": 0.8218,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.47",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "NDUFS1",
+      "essentiality_score": 0.8162,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.47",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "NDUFB4",
+      "essentiality_score": 0.7996,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.45",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "NDUFA8",
+      "essentiality_score": 0.7967,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.45",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "HARS2",
+      "essentiality_score": 0.7857,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.44",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    },
+    {
+      "gene": "QRSL1",
+      "essentiality_score": 0.7657,
+      "essentiality_level": "high",
+      "sequence_disruption": 0.0,
+      "pathway_impact": "",
+      "functional_consequence": "Mutation-specific delta dep 0.42",
+      "flags": {
+        "v3engine": true,
+        "ruo": true,
+        "evo2used": false
+      },
+      "evo2_raw_delta": 0.0,
+      "evo2_window_used": 0,
+      "confidence": 0.0
+    }
+  ],
+  "broken_pathways": [],
+  "essential_pathways": [
+    {
+      "pathway_name": "PI3KAKTmTOR",
+      "pathway_id": "PI3KAKTMTOR",
+      "status": "functional",
+      "description": "Identified as synthetic lethal dependency v3 partner.",
+      "essentiality_metadata": {}
+    }
+  ],
+  "recommended_drugs": [],
+  "suggested_therapy": null,
+  "explanation": null,
+  "calculation_time_ms": 21568,
+  "evo2_used": false,
+  "provenance": {
+    "engine": "sl_v3_five_layer_matrix_bridge:v4.3.1",
+    "ruo": true,
+    "disclaimer": "Research use only. Not validated for clinical decision-making.",
+    "status": "success"
+  },
+  "primary_sl_gene": "MBD4",
+  "cancer_type": "ovary",
+  "evo2": {
+    "evo2_used": false,
+    "reason": "v3 synthetic lethality engine does not call Evo2 variant scoring",
+    "v2_style_evo2_receipt": {
+      "note": "omitted"
+    },
+    "note": "essentiality_scores reflect DepMap Chronos and matrix gating, not Evo2 deltas"
+  },
+  "evidence_matrix": {
+    "query_gene": "MBD4",
+    "cancer_type": "ovary",
+    "depmap_release": "unknown",
+    "rows": [
+      {
+        "axis": "cytidine_analogs",
+        "axis_label": "Cytidine Analogs (gemcitabine, cytarabine)",
+        "overall_evidence_level": "High",
+        "recommendation_tier": "Validated SL therapeutic lever",
+        "interpretation": "Validated across multiple modalities including clinical and in vivo data. Highest-confidence SL axis.",
+        "modalities": {
+          "crispr": {
+            "modality": "crispr_dependency",
+            "status": "missing",
+            "summary": "No CRISPR SL partners identified for this axis target genes.",
+            "pmids": []
+          },
+          "expression": {
+            "modality": "expression_association",
+            "status": "positive",
+            "summary": "MBD4 LOF causes BER substrate accumulation and chronic BER stress.",
+            "pmids": ["35428381"]
+          },
+          "prism": {
+            "modality": "prism_pharmacologic",
+            "status": "negative",
+            "summary": "No significant PRISM signal for cytidine analogs in MBD4-LOF vs WT.",
+            "pmids": []
+          },
+          "gdsc": {
+            "modality": "gdsc_pharmacologic",
+            "status": "missing",
+            "summary": "GDSC not loaded; optional enrichment only.",
+            "pmids": []
+          },
+          "invitro": {
+            "modality": "invitro_functional",
+            "status": "positive",
+            "delta_ic50_log2": -2.3,
+            "n_mut": 3,
+            "n_wt": 3,
+            "summary": "Isogenic MBD4-KO lines show strong sensitivity with rescue validation.",
+            "pmids": ["35428381"]
+          },
+          "invivo": {
+            "modality": "invivo_pdx",
+            "status": "positive",
+            "summary": "MBD4-deficient PDX shows dramatic durable response to gemcitabine.",
+            "pmids": ["35428381"]
+          },
+          "clinical": {
+            "modality": "clinical",
+            "status": "positive",
+            "summary": "Patient-level and additional cohort receipts support preferential response.",
+            "pmids": ["35428381"]
+          }
+        }
+      },
+      {
+        "axis": "parp_inhibitors",
+        "axis_label": "PARP Inhibitors (olaparib, niraparib, talazoparib, rucaparib)",
+        "overall_evidence_level": "Mechanistic-only",
+        "recommendation_tier": "Mechanistic candidate only",
+        "interpretation": "1 positive modality detected. Expression-level hook only; no direct validated MBD4 SL receipts."
+      },
+      {
+        "axis": "atr_wee1",
+        "axis_label": "ATR / WEE1 Inhibitors",
+        "overall_evidence_level": "Negative",
+        "recommendation_tier": "Not supported negative",
+        "interpretation": "No positive modalities detected."
+      },
+      {
+        "axis": "wrn",
+        "axis_label": "WRN Helicase Inhibitors",
+        "overall_evidence_level": "Negative",
+        "recommendation_tier": "Not supported negative",
+        "interpretation": "MSI-H context dependent, not MBD4-direct."
+      },
+      {
+        "axis": "immunotherapy",
+        "axis_label": "Immunotherapy Checkpoint Inhibitors (PD-1/PD-L1)",
+        "overall_evidence_level": "Mechanistic-only",
+        "recommendation_tier": "Mechanistic candidate only",
+        "interpretation": "Hypermutator/TMB-based rationale, not direct SL."
+      },
+      {
+        "axis": "pkmyt1",
+        "axis_label": "PKMYT1 Kinase Inhibitors",
+        "overall_evidence_level": "Negative",
+        "recommendation_tier": "Not supported negative",
+        "interpretation": "No positive modalities detected."
+      }
+    ],
+    "calibration_axis": "cytidine_analogs",
+    "gold_standard_summary": "MBD4 cytidine analogs define the validated bar: positive in expression, in vitro rescue, in vivo PDX, and clinical receipt.",
+    "notes": null,
+    "rs_score": null,
+    "combination_vulnerabilities": []
+  }
+}

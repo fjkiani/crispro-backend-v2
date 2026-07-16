@@ -1,0 +1,37 @@
+{
+  "nct_id": "NCT04065269",
+  "name": "ARID1A-selected ATRi + Olaparib/Durvalumab",
+  "drug": "Ceralasertib (ATRi) + Olaparib + Durvalumab",
+  "cancer": "Gynecological cancers (ovarian, endometrial) — ARID1A-stratified",
+  "expected_outcome": "success",
+  "published_ref": "Williamson et al., Cancer Discov 2016, PMID 27364482 — ARID1A-KO → ATR dependency in isogenic systems + PDX. NCT04065269 is ongoing (no published outcome yet). This is a PROSPECTIVE prediction.",
+  "why_failed_or_succeeded": "PREDICTION (not retrospective): ARID1A LOF causes chromatin remodeling failure → replication fork instability → constitutive ATR pathway activation. When ATR is inhibited, ARID1A-LOF cells cannot maintain fork stability and die. Backed by 4/7 evidence modalities POSITIVE in CrisPRO SL v4 frozen receipts: CRISPR (Δdep=-0.35, effect=1.2), expression, in_vitro isogenic (VX-970 sensitivity), in_vivo PDX. Clinical is MIXED (early trials). SL v4 tier: Strong candidate dependency axis.",
+
+  "responder": {
+    "label": "ARID1A-mutant, chromatin-remodeling-deficient (SWI/SNF loss)",
+    "vector": {
+      "ddr": 0.75,
+      "mapk": 0.05,
+      "pi3k": 0.10,
+      "vegf": 0.05,
+      "her2": 0.00,
+      "io": 0.10,
+      "efflux": 0.05,
+      "rss": 0.30
+    }
+  },
+  "non_responder": {
+    "label": "ARID1A-WT, chromatin-intact (no SWI/SNF dependency on ATR)",
+    "vector": {
+      "ddr": 0.30,
+      "mapk": 0.10,
+      "pi3k": 0.10,
+      "vegf": 0.05,
+      "her2": 0.00,
+      "io": 0.10,
+      "efflux": 0.10,
+      "rss": 0.05
+    }
+  },
+  "discriminating_axes": "ddr (0.75 vs 0.30) + rss (0.30 vs 0.05) — ARID1A LOF creates replication stress (high RSS) and ATR checkpoint dependency (high DDR). Backed by CRISPR Δdep=-0.35, isogenic VX-970 sensitivity, PDX response (PMID 27364482)."
+}

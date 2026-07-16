@@ -1,0 +1,135 @@
+{
+  "status": "SUCCESS",
+  "compound": "Green tea extract",
+  "alignment_score": 0.32,
+  "overall_score": 0.32,
+  "confidence": 0.365,
+  "verdict": "NOT_SUPPORTED",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.5,
+    "evidence": 0.1
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.6,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.7,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "Bacillus subtilis",
+    "Leishmania amazonensis",
+    "Leishmania chagasi"
+  ],
+  "pathways": [],
+  "mechanisms": [],
+  "mechanism_scores": {},
+  "evidence": {
+    "papers": [],
+    "evidence_grade": "INSUFFICIENT",
+    "total_papers": 0,
+    "rct_count": 0,
+    "mechanisms": [],
+    "query_used": "Green tea extract AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Green tea extract",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "With meals",
+      "with_food": true,
+      "timing_rationale": "Reduce gastrointestinal side effects",
+      "meal_suggestions": [
+        "Any meal",
+        "Add to food/drinks"
+      ]
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [],
+      "monitoring_rationale": "Monitor Green tea extract levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Green tea extract With meals"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "be0b9171-d5ae-4e17-bde6-c1084627d6a2",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": true
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations",
+      "research_intelligence"
+    ],
+    "timestamp": "2026-04-10T06:52:57.073805",
+    "compound_resolution": {
+      "original": "Green tea extract",
+      "canonical": "Green tea extract",
+      "source": "direct"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": {
+      "used": true,
+      "mechanisms_found": 0,
+      "pathways_found": 0,
+      "overall_confidence": null
+    }
+  }
+}

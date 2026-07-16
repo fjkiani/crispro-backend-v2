@@ -1,0 +1,103 @@
+{
+  "Vitamin D": {
+    "max_dose": "10000 IU/day",
+    "contraindications": ["Hypercalcemia", "Kidney stones", "Hyperparathyroidism"],
+    "precautions": ["Kidney disease", "Hypercalciuria"],
+    "monitoring": ["Serum 25(OH)D", "Calcium levels", "Parathyroid hormone"],
+    "target_range": "40-60 ng/mL (25(OH)D)",
+    "pregnancy_safety": "Safe up to 4000 IU/day",
+    "timing": "With meals containing fat",
+    "food_sources": ["Fatty fish (salmon, mackerel)", "Egg yolks", "Fortified dairy", "Sun exposure"]
+  },
+  "NAC": {
+    "max_dose": "3000mg/day",
+    "contraindications": ["Asthma (high doses may cause bronchospasm)"],
+    "precautions": ["May cause nausea", "Sulfur smell in urine"],
+    "monitoring": ["Liver function", "Kidney function"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Generally safe",
+    "timing": "With food to reduce nausea",
+    "food_sources": ["Supplement form recommended"]
+  },
+  "Curcumin": {
+    "max_dose": "8000mg/day (with piperine)",
+    "contraindications": ["Gallstones", "Bile duct obstruction"],
+    "precautions": ["Poor bioavailability without piperine/black pepper", "May interfere with iron absorption"],
+    "monitoring": ["Liver function (high doses)"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Safe in food amounts, limit supplements",
+    "timing": "With meals, preferably with black pepper",
+    "food_sources": ["Turmeric spice", "Curry dishes"]
+  },
+  "Omega-3": {
+    "max_dose": "3-4g EPA+DHA/day",
+    "contraindications": ["Fish allergy", "Bleeding disorders (high doses)"],
+    "precautions": ["May increase bleeding risk", "Fishy aftertaste", "May interact with blood thinners"],
+    "monitoring": ["Bleeding time (if on anticoagulants)"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Safe and recommended (DHA for brain development)",
+    "timing": "With meals",
+    "food_sources": ["Salmon", "Mackerel", "Sardines", "Walnuts", "Flaxseed"]
+  },
+  "Green Tea (EGCG)": {
+    "max_dose": "800mg EGCG/day",
+    "contraindications": ["Liver disease", "Iron deficiency (high doses)"],
+    "precautions": ["May cause liver toxicity (high doses)", "Caffeine content", "May interfere with iron absorption"],
+    "monitoring": ["Liver function"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Limit to 200mg caffeine/day (tea provides ~40mg)",
+    "timing": "Between meals (away from iron-rich foods)",
+    "food_sources": ["Green tea", "Matcha"]
+  },
+  "Folate": {
+    "max_dose": "1000mcg/day (unless prescribed higher)",
+    "contraindications": ["Vitamin B12 deficiency (may mask)", "Certain medications (methotrexate)"],
+    "precautions": ["May mask B12 deficiency", "Check B12 levels"],
+    "monitoring": ["Serum folate", "B12 levels"],
+    "target_range": ">7 ng/mL (serum)",
+    "pregnancy_safety": "Essential - 600-800mcg/day recommended",
+    "timing": "Any time, with or without food",
+    "food_sources": ["Leafy greens", "Beans", "Fortified grains"]
+  },
+  "Resveratrol": {
+    "max_dose": "500-1000mg/day",
+    "contraindications": ["Blood clotting disorders"],
+    "precautions": ["May interact with blood thinners", "Limited bioavailability"],
+    "monitoring": ["None required"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Limited data - avoid high doses",
+    "timing": "With meals",
+    "food_sources": ["Red wine", "Grapes", "Peanuts", "Berries"]
+  },
+  "Quercetin": {
+    "max_dose": "1000mg/day",
+    "contraindications": ["Kidney disease (high doses)"],
+    "precautions": ["May interact with some medications", "Limited bioavailability"],
+    "monitoring": ["None required"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Safe in food amounts",
+    "timing": "With meals",
+    "food_sources": ["Onions", "Apples", "Berries", "Red wine"]
+  },
+  "Sulforaphane": {
+    "max_dose": "No established limit (food-based safe)",
+    "contraindications": ["None known"],
+    "precautions": ["May cause gas/bloating"],
+    "monitoring": ["None required"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Safe in food amounts",
+    "timing": "With meals",
+    "food_sources": ["Broccoli", "Broccoli sprouts", "Cauliflower", "Kale"]
+  },
+  "Genistein": {
+    "max_dose": "100mg/day (supplement)",
+    "contraindications": ["Estrogen-sensitive cancers (debated)"],
+    "precautions": ["May have estrogenic effects", "Controversial for hormone-sensitive cancers"],
+    "monitoring": ["Hormone levels (if applicable)"],
+    "target_range": "N/A",
+    "pregnancy_safety": "Safe in food amounts (soy)",
+    "timing": "With meals",
+    "food_sources": ["Soybeans", "Tofu", "Tempeh", "Edamame"]
+  }
+}
+

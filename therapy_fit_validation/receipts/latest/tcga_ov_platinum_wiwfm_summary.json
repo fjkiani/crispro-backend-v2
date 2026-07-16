@@ -1,0 +1,97 @@
+{
+  "run": {
+    "generated_at": "2026-01-25T06:48:42.347286Z",
+    "cohort_path": "oncology-coPilot/oncology-backend-minimal/therapy_fit_validation/data/tcga_ov_469_runner_contract.json",
+    "api_base": "http://127.0.0.1:8000",
+    "n_cohort": 321,
+    "n_processed": 5,
+    "n_errors": 0,
+    "settings": {
+      "max_patients": 5,
+      "fast": false,
+      "limit_panel": 0
+    }
+  },
+  "outcome_linkage": {
+    "mapk": {
+      "geneset": [
+        "BRAF",
+        "KRAS",
+        "MAP2K1",
+        "MAP2K2",
+        "NF1",
+        "NRAS"
+      ],
+      "meta": {
+        "n_total": 321,
+        "n_used": 321,
+        "n_skipped_missing_label": 0,
+        "genes_found": [
+          "BRAF",
+          "KRAS",
+          "MAP2K1",
+          "NF1",
+          "NRAS"
+        ]
+      },
+      "contingency": {
+        "a_exposed_event": 10,
+        "b_exposed_no_event": 24,
+        "c_unexposed_event": 43,
+        "d_unexposed_no_event": 244
+      },
+      "rr": {
+        "relative_risk": 1.9631,
+        "ci_lower": 1.0891,
+        "ci_upper": 3.5384,
+        "risk_exposed": 0.2941,
+        "risk_unexposed": 0.1498,
+        "n_exposed": 34,
+        "n_unexposed": 287
+      }
+    },
+    "pi3k": {
+      "geneset": [
+        "AKT1",
+        "AKT2",
+        "PIK3CA",
+        "PIK3CB",
+        "PIK3R1",
+        "PTEN"
+      ],
+      "meta": {
+        "n_total": 321,
+        "n_used": 321,
+        "n_skipped_missing_label": 0,
+        "genes_found": [
+          "PIK3CA",
+          "PIK3CB",
+          "PIK3R1",
+          "PTEN"
+        ]
+      },
+      "contingency": {
+        "a_exposed_event": 4,
+        "b_exposed_no_event": 18,
+        "c_unexposed_event": 49,
+        "d_unexposed_no_event": 250
+      },
+      "rr": {
+        "relative_risk": 1.1095,
+        "ci_lower": 0.441,
+        "ci_upper": 2.7914,
+        "risk_exposed": 0.1818,
+        "risk_unexposed": 0.1639,
+        "n_exposed": 22,
+        "n_unexposed": 299
+      }
+    }
+  },
+  "artifacts": {
+    "per_patient_jsonl": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/therapy_fit_validation/receipts/latest/tcga_ov_platinum_wiwfm_per_patient.jsonl"
+  },
+  "notes": [
+    "This receipt validates outcome-linked separation using TCGA-OV platinum response labels.",
+    "Per-patient WIWFM calls are capped by --max-patients for practical runtime."
+  ]
+}

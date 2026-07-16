@@ -1,0 +1,248 @@
+{
+  "status": "SUCCESS",
+  "compound": "Vitamin D3",
+  "alignment_score": 0.665,
+  "overall_score": 0.665,
+  "confidence": 0.643,
+  "verdict": "WEAK_SUPPORT",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.2,
+    "evidence": 0.9
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.9,
+      "status": "appropriate",
+      "reason": "Appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.95,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "NON-PROTEIN TARGET",
+    "Molecular identity unknown",
+    "Unchecked",
+    "Thiosulfate sulfurtransferase",
+    "GroEL/GroES",
+    "HSP60/HSP10"
+  ],
+  "pathways": [
+    "Hormone receptor",
+    "Vitamin D signaling",
+    "Estrogen signaling",
+    "Androgen signaling"
+  ],
+  "mechanisms": [
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "hormone_signaling": 0.3333333333333333
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "25569817",
+        "title": "Efficacy of raloxifene hydrochloride for the prevention of health care problems in patients who undergo surgery for endometrial cancer: a multicenter randomized clinical trial.",
+        "abstract": "Removal of the ovaries is common during surgery for endometrial cancer. However, because loss of the ovaries can cause several health problems in patients, strategies for the prevention of such problems need to be established. Hence, we decided to conduct a multicenter randomized clinical trial to assess the effect of raloxifene on bone mineral density (BMD), bone metabolism, and the lipid profile of patients who had undergone surgery for patients with endometrial cancer. Patients with endometrial cancer were enrolled after treatment. The participants were randomized into 2 groups: group 1 included 39 women who received alfacalcidol (1 \u03bcg/d) alone and group 2 included 37 women who received alfacalcidol and the test drug, raloxifene hydrochloride, at a dose of 60 mg/d. The BMD of lumbar spine and femoral neck, serum bone markers, as well as lipid profile parameters were evaluated at enrollment as well as 6, 12, and 24 months after the enrollment. The primary efficacy end point was the percentage change from baseline to 24 months in lumbar spine (L2-L4) and femoral neck BMD. Sixty-four women completed the 24-month study. At 24 months, the lumbar and femoral neck BMDs were significantly increased in group 2 compared with group 1 (3.5% vs -0.8% and 2.3% vs -2.8%, respectively). In group 2, low-density lipoprotein-cholesterol levels were significantly reduced by 13.6% and serum N-terminal telopeptide of type I collagen as well as bone-specific alkaline phosphatase values were significantly reduced by 16.7% and 25.7%, respectively. The patients who received adjuvant therapy for endometrial cancer showed a significantly higher response to raloxifene (5.8% vs 1.9%). Recurrence was detected in 2 (2.6%) patients in group 1. No severe adverse events were noted in any patient during the study period. Raloxifene exerts positive effects on BMD, bone metabolism, and lipid profile parameters and could provide an improved therapeutic option for patients with endometrial cancer.",
+        "authors": [
+          "Nakamura",
+          "Sawada",
+          "Sugiyama"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 2
+      },
+      {
+        "pmid": "41825096",
+        "title": "Progestin and vitamin D synergistically inhibit fallopian tube carcinogenesis.",
+        "abstract": "We previously showed that progestins and vitamin D synergistically inhibit ovarian cancer cell viability in vitro, and independently inhibit fallopian tube (FT) carcinogenesis in vivo by clearing p53-altered cells via apoptosis. This study sought to investigate whether vitamin D enhances progestin-mediated inhibition of FT carcinogenesis in the mogp-TAg mouse model and examine the underlying cellular mechanisms. Female mogp-TAg mice (5-week-old) were assigned to four treatment groups: progestin-Depo-medroxyprogesterone acetate (DMPA), vitamin D (cholecalciferol, Chole), DMPA/Chole (Combo), or vehicle (DMPA solvent) for 3, 5 or 7\u00a0weeks. FT tissues and blood were collected for analysis. Human primary and p53-altered fallopian tube epithelial (FTE) cells were used to examine the cellular mechanisms involved in inhibition of FT carcinogenesis. At doses of progestin that modestly inhibited FT carcinogenesis in vivo, co-treatment with Chole synergistically reduced p53 signatures [Chou-Talalay Combination Index (CI); CI\u00a0=\u00a00.525], serous tubal intraepithelial carcinoma (CI\u00a0=\u00a00.603), and enhanced reduction in FT carcinoma incidence. In vitro, Combo treatment synergistically inhibited proliferation (CI\u00a0=\u00a00.491-0.858) and induced apoptosis and autophagy in p53-altered FTE cell lines, but not in normal FTE cells. Combo treatment of primary and p53-altered FTE cells led to significant reduction in the vitamin D inactivating enzyme CYP24A1. The induction of apoptosis was associated with CYP24A1 inhibition in p53-altered FTE cells in the combination treatment. Both progestin and vitamin D individually inhibit FT carcinogenesis, but their combination was more potent than each agent alone. These findings support the potential of the combination of progestin and vitamin D as a chemopreventive strategy for fallopian tube/ovarian cancer.",
+        "authors": [
+          "Nelson",
+          "Rosales",
+          "Turbov"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "35780325",
+        "title": "Vitamin D Supplementation and Antibiotic Use in Older Australian Adults: An Analysis of Data From the D-Health Trial.",
+        "abstract": "Vitamin D supplementation may reduce the risk or severity of infection, but this has been investigated in few large population-based trials. We analyzed data from the D-Health Trial, using prescription of antibiotics as a surrogate for infection. The D-Health Trial is a randomized, double-blind, placebo-controlled trial in which 21\u2005315 Australians aged 60-84 years were randomized to 60\u2005000 IU of supplementary vitamin D3 or placebo monthly for 5 years. For this analysis, the primary outcome was the number of antibiotic prescription episodes; secondary outcomes were total number of prescriptions, repeat prescription episodes, and antibiotics for urinary tract infection. We estimated incidence rate ratios (IRRs) using negative binomial regression, and odds ratios using logistic regression. Vitamin D supplementation slightly reduced the number of prescription episodes (IRR, 0.98; 95% confidence interval [CI], .95-1.01), total prescriptions (IRR, 0.97; 95% CI, .93-1.00), and repeat prescription episodes (IRR, 0.96; 95% CI, .93-1.00). There was stronger evidence of benefit in people predicted to have insufficient vitamin D at baseline (prescription episodes IRR, 0.93; 95% CI, .87-.99). Vitamin D may reduce the number of antibiotic prescriptions, particularly in people with low vitamin D status. This supports the hypothesis that vitamin D has a clinically relevant effect on the immune system. Australian New Zealand Clinical Trials Registry: ACTRN12613000743763. https://www.anzctr.org.au/.",
+        "authors": [
+          "Pham",
+          "Waterhouse",
+          "Baxter"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "35026158",
+        "title": "The D-Health Trial: a randomised controlled trial of the effect of vitamin D on mortality.",
+        "abstract": "The effect of supplementing unscreened adults with vitamin D We did a randomised, double-blind, placebo-controlled trial of oral vitamin D Between Feb 14, 2014, and June 17, 2015, we randomly assigned 21\u2009315 participants, including 10\u2009662 to the vitamin D group and 10\u2009653 to the placebo group. In 4441 blood samples collected from randomly sampled participants (N=3943) during follow-up, mean serum 25-hydroxy-vitamin D concentrations were 77 (SD 25) in the placebo group and 115 (SD 30) nmol/L in the vitamin D group. Following 5 years of intervention (median follow-up 5\u00b77 years [IQR 5\u00b74-6\u00b77]), 1100 deaths were recorded (placebo 538 [5\u00b71%]; vitamin D 562 [5\u00b73%]). 10\u2009661 participants in the vitamin D group and 10\u2009649 participants in the placebo group were included in the primary analysis. Five participants (one in the vitamin D group and four in the placebo group) were not included as they requested to be withdrawn and their data to be destroyed. The HR of vitamin D Administering vitamin D The D-Health Trial is funded by National Health and Medical Research Council.",
+        "authors": [
+          "Neale",
+          "Baxter",
+          "Romero"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "33227893",
+        "title": "Association among Vitamin D, Retinoic Acid-Related Orphan Receptors, and Vitamin D Hydroxyderivatives in Ovarian Cancer.",
+        "abstract": "Vitamin D and its derivatives, acting via the vitamin D receptor (VDR) and retinoic acid-related orphan receptors \u03b3 and \u03b1 (ROR\u03b3 and ROR\u03b1), show anticancer properties. Since pathological conditions are characterized by disturbances in the expression of these receptors, in this study, we investigated their expression in ovarian cancers (OCs), as well as explored the phenotypic effects of vitamin D hydroxyderivatives and ROR\u03b3/\u03b1 agonists on OC cells. The VDR and ROR\u03b3 showed both a nuclear and a cytoplasmic location, and their expression levels were found to be reduced in the primary and metastatic OCs in comparison to normal ovarian epithelium, as well as correlated to the tumor grade. This reduction in VDR and ROR\u03b3 expression correlated with a shorter overall disease-free survival. VDR, ROR\u03b3, and ROR\u03b1 were also detected in SKOV-3 and OVCAR-3 cell lines with increased expression in the latter line. 20-Hydroxy-lumisterol3 (20(OH)L",
+        "authors": [
+          "Bro\u017cyna",
+          "Kim",
+          "Zab\u0142ocka"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "STRONG",
+    "total_papers": 9,
+    "rct_count": 1,
+    "mechanisms": [
+      "Vitamin D and ROR\u03b3/\u03b1 agonists"
+    ],
+    "query_used": "Vitamin D3 AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Vitamin D3",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "Morning with breakfast",
+      "with_food": true,
+      "timing_rationale": "Fat-soluble vitamins require dietary fat for optimal absorption",
+      "meal_suggestions": [
+        "Eggs",
+        "Avocado",
+        "Nuts",
+        "Oily fish"
+      ]
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [
+        {
+          "lab": "Serum 25(OH)D",
+          "frequency": "q3-6 months",
+          "target": "40-60 ng/mL (25(OH)D)"
+        },
+        {
+          "lab": "Calcium levels",
+          "frequency": "q3-6 months",
+          "target": "40-60 ng/mL (25(OH)D)"
+        },
+        {
+          "lab": "Parathyroid hormone",
+          "frequency": "q3-6 months",
+          "target": "40-60 ng/mL (25(OH)D)"
+        }
+      ],
+      "monitoring_rationale": "Monitor Vitamin D3 levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [
+        "Healthy fats (avocado, nuts)"
+      ],
+      "avoid_with": [],
+      "food_sources": [
+        "Fatty fish",
+        "Egg yolks",
+        "Fortified dairy"
+      ],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Vitamin D3 Morning with breakfast"
+  },
+  "toxicity_mitigation": {
+    "mitigates": true,
+    "target_drug": "carboplatin",
+    "target_moa": "platinum_agent",
+    "pathway": "dna_repair",
+    "mechanism": "Modulates DNA repair gene expression (VDR-mediated)",
+    "timing": "continuous, with fatty meal",
+    "evidence_tier": "MODERATE",
+    "dose": "5000 IU daily",
+    "care_plan_ref": "Section 7: Vitamin D - HRD context repletion (DNA repair support)"
+  },
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "84c0550c-25d5-4832-b29b-b7bf2ecc592c",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:51:54.253318",
+    "compound_resolution": {
+      "original": "Vitamin D3",
+      "canonical": "Vitamin D3",
+      "source": "direct"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": {
+      "base_score": 0.515,
+      "cancer_type_boost": 0.15,
+      "biomarker_boost": 0.0,
+      "total_boost": 0.15,
+      "final_score": 0.665,
+      "boost_reasons": [
+        "Cancer type match (ovarian_cancer_hgs)",
+        "Treatment line match (L1)"
+      ]
+    },
+    "research_intelligence": null
+  }
+}

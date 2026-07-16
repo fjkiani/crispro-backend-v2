@@ -1,0 +1,601 @@
+{
+  "request": {
+    "mutations": [
+      {
+        "gene": "MBD4",
+        "hgvs_p": "p.K431Nfs*54",
+        "hgvs_c": "c.1293delA",
+        "consequence": "frameshift_variant",
+        "classification": "pathogenic"
+      },
+      {
+        "gene": "TP53",
+        "hgvs_p": null,
+        "consequence": "missense_variant",
+        "evidence": "IHC: p53 positive, favor mutant type"
+      }
+    ],
+    "disease": "ovarian_cancer"
+  },
+  "response": {
+    "drugs": [
+      {
+        "name": "olaparib",
+        "moa": "PARP inhibitor",
+        "efficacy_score": 0.67,
+        "confidence": 0.63,
+        "evidence_tier": "consider",
+        "badges": [
+          "PathwayAligned",
+          "SL-Detected"
+        ],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          },
+          {
+            "type": "synthetic_lethality",
+            "component": "Synthetic Lethality",
+            "explanation": "Synthetic lethality: Base Excision Repair pathway loss \u2192 Homologous Recombination dependency \u2192 olaparib targetable (PARP inhibition \u2192 synthetic lethality with HR-deficient cells)",
+            "confidence_impact": "+0.14",
+            "source": "SL analysis (Evo2-based)"
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "niraparib",
+        "moa": "PARP inhibitor",
+        "efficacy_score": 0.67,
+        "confidence": 0.63,
+        "evidence_tier": "consider",
+        "badges": [
+          "PathwayAligned",
+          "SL-Detected"
+        ],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          },
+          {
+            "type": "synthetic_lethality",
+            "component": "Synthetic Lethality",
+            "explanation": "Synthetic lethality: Base Excision Repair pathway loss \u2192 Homologous Recombination dependency \u2192 niraparib targetable (PARP inhibition \u2192 synthetic lethality with HR-deficient cells)",
+            "confidence_impact": "+0.14",
+            "source": "SL analysis (Evo2-based)"
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "rucaparib",
+        "moa": "PARP inhibitor",
+        "efficacy_score": 0.67,
+        "confidence": 0.63,
+        "evidence_tier": "consider",
+        "badges": [
+          "PathwayAligned",
+          "SL-Detected"
+        ],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          },
+          {
+            "type": "synthetic_lethality",
+            "component": "Synthetic Lethality",
+            "explanation": "Synthetic lethality: Base Excision Repair pathway loss \u2192 Homologous Recombination dependency \u2192 rucaparib targetable (PARP inhibition \u2192 synthetic lethality with HR-deficient cells)",
+            "confidence_impact": "+0.14",
+            "source": "SL analysis (Evo2-based)"
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "carboplatin",
+        "moa": "platinum alkylating agent",
+        "efficacy_score": 0.67,
+        "confidence": 0.49,
+        "evidence_tier": "consider",
+        "badges": [
+          "PathwayAligned"
+        ],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "adavosertib",
+        "moa": "WEE1 inhibitor",
+        "efficacy_score": 0.67,
+        "confidence": 0.49,
+        "evidence_tier": "consider",
+        "badges": [
+          "PathwayAligned"
+        ],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "ceralasertib",
+        "moa": "ATR inhibitor",
+        "efficacy_score": 0.67,
+        "confidence": 0.49,
+        "evidence_tier": "consider",
+        "badges": [
+          "PathwayAligned"
+        ],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "trametinib",
+        "moa": "MEK inhibitor",
+        "efficacy_score": 0.27,
+        "confidence": 0.44,
+        "evidence_tier": "consider",
+        "badges": [],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 0.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "bevacizumab",
+        "moa": "anti-VEGF",
+        "efficacy_score": 0.27,
+        "confidence": 0.44,
+        "evidence_tier": "consider",
+        "badges": [],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 0.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      },
+      {
+        "name": "pembrolizumab",
+        "moa": "anti-PD-1",
+        "efficacy_score": 0.27,
+        "confidence": 0.44,
+        "evidence_tier": "consider",
+        "badges": [],
+        "evidence_strength": 0.0,
+        "citations": [],
+        "citations_count": 0,
+        "clinvar": {
+          "classification": null,
+          "review_status": null,
+          "prior": 0.0
+        },
+        "evidence_manifest": {
+          "pubmed_query": "MBD4 p.K431Nfs*54 ovarian_cancer",
+          "citations": [],
+          "clinvar": {
+            "classification": null,
+            "review_status": null
+          }
+        },
+        "insights": {
+          "functionality": 0.0,
+          "chromatin": 0.0,
+          "essentiality": 0.0,
+          "regulatory": 0.0
+        },
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 0.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          }
+        ],
+        "meets_evidence_gate": false,
+        "insufficient_signal": false
+      }
+    ],
+    "provenance": {
+      "run_id": "6e205b79-72c8-4930-bcd2-b2d8f43c2834",
+      "profile": "baseline",
+      "cache": "miss",
+      "flags": {
+        "fusion_active": false,
+        "evo_use_delta_only": true,
+        "evidence_enabled": true,
+        "confidence_v2": false
+      },
+      "sequence_scoring": {
+        "mode": "curated_fallback_missing_alleles",
+        "count": 2
+      },
+      "primary_variant_selection": {
+        "strategy": "max(calibrated_seq_percentile, sequence_disruption)",
+        "primary_gene": "MBD4",
+        "primary_hgvs_p": "p.K431Nfs*54"
+      },
+      "synthetic_lethality": {
+        "detected": true,
+        "double_hit": "Base Excision Repair pathway loss",
+        "essential_pathways": [
+          "HR",
+          "PARP"
+        ],
+        "recommended_drugs": [
+          "Olaparib",
+          "Niraparib",
+          "Rucaparib"
+        ],
+        "calculation_time_ms": 0
+      },
+      "confidence_threshold_applied": 0.3,
+      "filtered_count": 9,
+      "rejected_count": 0,
+      "confidence_breakdown": {
+        "top_drug": "olaparib",
+        "confidence": 0.63,
+        "tier": "consider",
+        "badges": [
+          "PathwayAligned",
+          "SL-Detected"
+        ],
+        "rationale": [
+          {
+            "type": "sequence",
+            "value": 0.9,
+            "percentile": 0.9
+          },
+          {
+            "type": "pathway",
+            "percentile": 1.0,
+            "breakdown": {
+              "ras_mapk": 0.0,
+              "tp53": 0.3
+            }
+          },
+          {
+            "type": "evidence",
+            "strength": 0.0
+          },
+          {
+            "type": "synthetic_lethality",
+            "component": "Synthetic Lethality",
+            "explanation": "Synthetic lethality: Base Excision Repair pathway loss \u2192 Homologous Recombination dependency \u2192 olaparib targetable (PARP inhibition \u2192 synthetic lethality with HR-deficient cells)",
+            "confidence_impact": "+0.14",
+            "source": "SL analysis (Evo2-based)"
+          }
+        ],
+        "S_contribution": 0.9,
+        "P_contribution": 1.0,
+        "E_contribution": 0.0,
+        "pathway_disruption": {
+          "ddr": 0.9,
+          "tp53": 0.3
+        }
+      },
+      "lifts": {
+        "ablation_mode": "SPE"
+      }
+    }
+  }
+}

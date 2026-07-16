@@ -1,0 +1,135 @@
+{
+  "validation_date": "2026-04-09",
+  "endpoint": "/api/v1/longevity/assessment_level0",
+  "phenoage_cross_validation": {
+    "reference": "KyteProject/phenotypic-age-calc",
+    "our_value": 55.55,
+    "reference_value": 54.64,
+    "delta_years": 0.91,
+    "root_cause": "age rounding to int (NHANES training format)",
+    "pass": false,
+    "threshold": 0.5
+  },
+  "clinical_scenarios": [
+    {
+      "case": "A",
+      "description": "Inflamed executive, full panel",
+      "completeness_mode": "FULL_9BIOMARKERS_PLUS_AGE",
+      "phenoage_estimate": 53.16,
+      "top_hallmark": "altered_intercellular_communication",
+      "top_compound": "omega_3",
+      "top_relevance": 0.0898,
+      "interaction_flagged": false,
+      "match_expected": true
+    },
+    {
+      "case": "B",
+      "description": "Partial panel, insulin/HbA1c supplementary tier",
+      "completeness_mode": "PARTIAL_SUPPLEMENTARY_DOMINATES",
+      "phenoage_estimate": null,
+      "top_hallmark": "nutrient_sensing",
+      "top_compound": "berberine",
+      "top_relevance": 0.85,
+      "interaction_flagged": false,
+      "match_expected": true
+    },
+    {
+      "case": "C",
+      "description": "High CRP partial panel, inflammation ranking",
+      "completeness_mode": "PARTIAL_HIGH_CRP",
+      "phenoage_estimate": null,
+      "top_hallmark": "altered_intercellular_communication",
+      "top_compound": "omega_3",
+      "top_relevance": 0.0921,
+      "interaction_flagged": false,
+      "match_expected": true
+    },
+    {
+      "case": "D",
+      "description": "Optimal full panel, young chronological age",
+      "completeness_mode": "FULL_9BIOMARKERS_PLUS_AGE",
+      "phenoage_estimate": 26.2,
+      "top_hallmark": "altered_intercellular_communication",
+      "top_compound": "omega_3",
+      "top_relevance": 0.2007,
+      "interaction_flagged": false,
+      "match_expected": true
+    },
+    {
+      "case": "E",
+      "description": "High-risk full panel, older age, compound_queries",
+      "completeness_mode": "FULL_9BIOMARKERS_PLUS_AGE_COMPOUND_QUERIES",
+      "phenoage_estimate": 123.14,
+      "top_hallmark": "mitochondrial_dysfunction",
+      "top_compound": "berberine",
+      "top_relevance": 1.994,
+      "interaction_flagged": false,
+      "match_expected": true
+    },
+    {
+      "case": "F",
+      "description": "Warfarin + berberine safety / interaction surface",
+      "completeness_mode": "FULL_WITH_MEDICATIONS",
+      "phenoage_estimate": null,
+      "top_hallmark": "altered_intercellular_communication",
+      "top_compound": "berberine",
+      "top_relevance": 0.0,
+      "interaction_flagged": true,
+      "match_expected": true
+    },
+    {
+      "case": "G",
+      "description": "Lab aliases + metformin; metformin not top-ranked by relevance in this run",
+      "completeness_mode": "FULL_LAB_ALIASES",
+      "phenoage_estimate": 54.08,
+      "top_hallmark": "altered_intercellular_communication",
+      "top_compound": "metformin",
+      "top_relevance": 0.0,
+      "interaction_flagged": false,
+      "match_expected": false,
+      "mismatch_note": "Top compound was metformin with relevance 0.0 vs expectation of meaningful metformin rank; scenario counted as clinical miss for 6/7 scorecard."
+    }
+  ],
+  "pmid_spot_check": [
+    {
+      "compound": "metformin",
+      "hallmark": "cellular_senescence",
+      "pmid": "34421827",
+      "result": "PARTIAL_CONFIRMED"
+    },
+    {
+      "compound": "berberine",
+      "hallmark": "nutrient_sensing",
+      "pmid": "34956436",
+      "result": "CONFIRMED"
+    },
+    {
+      "compound": "nmn",
+      "hallmark": "nutrient_sensing",
+      "pmid": "36482258",
+      "result": "CONFIRMED"
+    },
+    {
+      "compound": "quercetin",
+      "hallmark": "cellular_senescence",
+      "pmid": "36857968",
+      "result": "CONFIRMED"
+    },
+    {
+      "compound": "fisetin",
+      "hallmark": "cellular_senescence",
+      "pmid": "30279143",
+      "result": "CONFIRMED"
+    }
+  ],
+  "scorecard": {
+    "clinical_scenarios": "6/7",
+    "safety_tests": "2/2",
+    "pmid_spot_check": "4/5 confirmed",
+    "phenoage_cross_validation": "FAIL (0.91yr > 0.5yr threshold)"
+  },
+  "repro": {
+    "http_e2e_source": "curl POST /api/v1/longevity/assessment_level0",
+    "pytest_alignment": "oncology-backend-minimal/tests/test_longevity_phenoage_level0.py"
+  }
+}

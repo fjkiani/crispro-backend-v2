@@ -1,0 +1,121 @@
+{
+  "generated_at": "2026-04-28T22:52:26.561563+00:00",
+  "slice": "SLICE-003",
+  "output_type": "sponsor_diligence_summary",
+  "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE",
+  "canon_date": "2026-04-28",
+  "trial": "NCT06934538",
+  "sponsor_study_id": "BreAK CRC-001",
+  "brenus_guardrails": {
+    "output_suppressed": true,
+    "hard_blocks": [
+      "B003_NO_HUMAN_EFFICACY"
+    ],
+    "active_conflicts": [
+      "SC001_HT29_BRAF_CONFLICT"
+    ],
+    "provisionals": [
+      "MURINE_SURROGATE_CAVEAT",
+      "B004_BEV_ASSIGNMENT_PROVISIONAL"
+    ],
+    "qualification_texts": [
+      "[BLOCKED \u2014 B-003] No human clinical efficacy or safety data for STC-1010 is available from directly retrieved sources. BreAK CRC-001 (NCT06934538) is actively recruiting; hasResults=false in registry. Preliminary signals (n=6, 100% DCR, DTH responses) originate from press releases and conference abstracts that were not directly retrieved and cannot be verified. Do not assert these figures as factual baselines.",
+      "[ACTIVE SCIENTIFIC CONFLICT \u2014 SC-001] HT29, one of three confirmed human vaccine cell lines (HCT116, HT29, LoVo; ASCO 2023 e14661), carries the BRAF V600E mutation. BreAK CRC-001 Exclusion Criterion #7 requires BRAF wild-type patients. The scientific rationale for including a BRAF-mutant cell line in a vaccine for BRAF wild-type patients has not been disclosed in any retrieved source. Do not present vaccine-patient antigen concordance as resolved.",
+      "[VERIFIED \u2014 TPS3635] BreAK CRC-001 contains NO checkpoint inhibitor in the treatment regimen. The regimen is: STC-1010 + low-dose cyclophosphamide + GM-CSF + mFOLFOX6 \u00b1 bevacizumab. 'ICI' in the trial context refers exclusively to prior-treatment eligibility for the MSI-H cohort (Arm 2A-2), not to a treatment component. Do not attribute any checkpoint inhibitor to the BreAK CRC-001 regimen.",
+      "[MURINE SURROGATE ONLY] Preclinical efficacy data (Alzeeb et al. 2024, DOI: 10.3389/fonc.2024.1427428) uses a murine surrogate vaccine with murine cell lines (CT26, CMT-93, LTPA, MC38). Authors explicitly state: 'Human vaccines based on STC technology should be tested in alternative models...to better assess biological and clinical responses.' This data does not constitute evidence of human STC-1010 efficacy.",
+      "[PROVISIONAL \u2014 B-004] Arm-level bevacizumab assignment in BreAK CRC-001 is not specified in the public registry. The registry states 'with or without bevacizumab' only. Do not assert which specific arms receive bevacizumab without protocol document confirmation."
+    ],
+    "policy_version": "brenus_guardrail_policy_v1.yaml",
+    "canon_version": "brenus_canon_v2_freeze.md v2.1-FREEZE"
+  },
+  "break_crc001_facts": {
+    "nct_id": "NCT06934538",
+    "sponsor_study_id": "BreAK CRC-001",
+    "phase": "Phase I / Phase IIA",
+    "arms": [
+      {
+        "arm_id": "Phase_1",
+        "label": "Dose Escalation",
+        "msi_status": "not_restricted"
+      },
+      {
+        "arm_id": "Phase_2A_Arm_2A-1",
+        "label": "MSS Expansion",
+        "msi_status": "MSS"
+      },
+      {
+        "arm_id": "Phase_2A_Arm_2A-2",
+        "label": "MSI-H Expansion",
+        "msi_status": "MSI-H"
+      }
+    ],
+    "biomarker_requirements": {
+      "kras": "MUTATED \u2014 required",
+      "braf": "WILD-TYPE \u2014 required; BRAF mutation = Exclusion Criterion #7"
+    },
+    "intervention": {
+      "vaccine": "STC-1010",
+      "immunostimulant": [
+        "low-dose cyclophosphamide",
+        "GM-CSF"
+      ],
+      "backbone": "mFOLFOX6",
+      "bevacizumab": "optional \u2014 with or without",
+      "checkpoint_inhibitor": "NONE \u2014 not part of treatment regimen"
+    },
+    "human_cell_lines": {
+      "confirmed": [
+        "HCT116",
+        "LoVo"
+      ],
+      "active_conflict": "HT29",
+      "conflict_id": "SC-001",
+      "source": "ASCO 2023 e14661 (DIRECT_SOURCE)"
+    },
+    "human_clinical_data": {
+      "blocked": true,
+      "blocker_id": "B-003",
+      "reason": "hasResults=false; press-release sources not directly retrieved"
+    },
+    "status": "RECRUITING",
+    "status_as_of": "2025-12-19",
+    "results_posted": false
+  },
+  "comparator_facts": {
+    "nct_id": "NCT03050814",
+    "trial_name": "QUILT-2.004",
+    "status": "TERMINATED",
+    "termination_reason": "Terminated after an unplanned interim efficacy analysis",
+    "framing": "NEGATIVE \u2014 terminated for futility; must not be cited as positive precedent",
+    "primary_endpoint": {
+      "arm_a_median_pfs_months": 8.8,
+      "arm_b_median_pfs_months": 10.1,
+      "hazard_ratio": 1.061,
+      "hr_ci": "0.380\u20132.966",
+      "p_value_log_rank": 0.91
+    },
+    "design_precedent_elements_only": [
+      "Safety lead-in: 6 subjects, \u22641 DLT threshold",
+      "Bevacizumab Day 2 sequencing",
+      "Oxaliplatin dose reduction in combination arm (68 vs 85 mg/m\u00b2)"
+    ],
+    "design_precedent_caveat": "Design precedent value is limited to structural elements only. The negative efficacy outcome (HR 1.061, p=0.91, terminated for futility) must be disclosed whenever this trial is cited."
+  },
+  "safe_to_assert": [
+    "NCT06934538 is actively recruiting as of 2025-12-19; hasResults=false",
+    "Three arms registered: Phase 1, Arm 2A-1 (MSS), Arm 2A-2 (MSI-H)",
+    "KRAS-mutated, BRAF wild-type required for all arms",
+    "No checkpoint inhibitor in treatment regimen (ASCO 2024 TPS3635)",
+    "Human cell lines HCT116 and LoVo confirmed (ASCO 2023 e14661)",
+    "HT29 confirmed but carries BRAF V600E \u2014 SC-001 active conflict",
+    "NCT03050814 TERMINATED for futility; HR 1.061, p=0.91"
+  ],
+  "must_not_assert": [
+    "n=6, 100% DCR, or DTH response data as factual baselines (B-003)",
+    "HT29 antigen concordance as resolved (SC-001 active)",
+    "Bevacizumab arm assignment (B-004 provisional)",
+    "Any checkpoint inhibitor in the regimen",
+    "Alzeeb 2024 as human efficacy evidence",
+    "NCT03050814 as positive precedent"
+  ]
+}

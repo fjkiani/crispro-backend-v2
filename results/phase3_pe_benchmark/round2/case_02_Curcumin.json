@@ -1,0 +1,246 @@
+{
+  "status": "SUCCESS",
+  "compound": "Curcumin",
+  "alignment_score": 0.53,
+  "overall_score": 0.53,
+  "confidence": 0.477,
+  "verdict": "WEAK_SUPPORT",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.2,
+    "evidence": 0.6
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.7,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.85,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "Human immunodeficiency virus type 1 integrase",
+    "HUVEC",
+    "Prostaglandin G/H synthase 2",
+    "LNCaP",
+    "PC-3",
+    "RmtA",
+    "Protein arginine N-methyltransferase 1",
+    "Histone acetyltransferase p300",
+    "Plasmodium falciparum",
+    "Unchecked"
+  ],
+  "pathways": [
+    "Histone modification",
+    "Estrogen signaling",
+    "Chromatin remodeling",
+    "Epigenetic regulation",
+    "Hormone receptor",
+    "Vitamin D signaling",
+    "DNA methylation",
+    "Androgen signaling"
+  ],
+  "mechanisms": [
+    "hormone_signaling",
+    "epigenetic"
+  ],
+  "mechanism_scores": {
+    "hormone_signaling": 0.4444444444444444,
+    "epigenetic": 0.2
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "40185946",
+        "title": "Curcumin suppresses malignant behaviors of ovarian cancer through regulation of tumor-associated macrophages.",
+        "abstract": "Curcumin, a natural polyphenol with established anti-tumor properties, has shown therapeutic potential in ovarian cancer. However, its mechanisms, particularly through modulation of tumor-associated macrophages (TAMs) in the tumor microenvironment, remain unexplored. This study aimed to elucidate how curcumin suppresses ovarian cancer progression by regulating TAM polarization. Primary TAMs isolated from ascites of ovarian cancer patients were co-cultured with SKOV3/OVCAR-3 cancer cells. Curcumin was administered at varying doses (5-80\u00a0\u03bcM) to assess its direct effects on cancer cell viability and its indirect effects via TAM modulation. Epithelial-mesenchymal transition (EMT), migration, invasion, and cytokine profiles were analyzed using CCK-8, flow cytometry, RT-PCR, Western blot, and functional assays. High-dose curcumin (40-80\u00a0\u03bcM) directly inhibited cancer cell proliferation. In contrast, low-dose curcumin (5-20\u00a0\u03bcM) suppressed TAM-induced malignant behaviors: it reduced M2 polarization (CD206\u207a TAMs decreased by 54.89% to 32.14%, p\u2009<\u20090.01) while increasing M1-associated cytokines (IL-12\u2191, IL-1\u03b2\u2191) and decreasing M2 markers (IL-10\u2193, TGF-\u03b2\u2193). TAM-conditioned medium primed with 20\u00a0\u03bcM curcumin significantly attenuated cancer cell migration (scratch closure: 65% vs. 85% in TAM-only group, p\u2009<\u20090.01), invasion, and EMT (E-cadherin\u2191, N-cadherin\u2193, Vimentin\u2193). Our study uncovered the mechanism of the anti-tumor effect of curcumin in low doses related to the regulation of TAMs, which might provide novel insight into the treatment of ovarian cancer.",
+        "authors": [
+          "Li",
+          "Su",
+          "Qian"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "36708211",
+        "title": "Nanocurcumin preserves kidney function and haematology parameters in DMBA-induced ovarian cancer treated with cisplatin via its antioxidative and anti-inflammatory effect in rats.",
+        "abstract": "Cisplatin, as a first-line treatment for ovarian cancer, is associated with debilitating adverse effects, including nephrotoxic and haematotoxic effects. This study determines whether nanocurcumin, combined with cisplatin, would give additional benefit to kidney function and haematological parameters in rats with ovarian cancer. Twenty-five Wistar rats were divided into five untreated rats and 20-dimethylbenz( Nanocurcumin alleviates the increase in kidney function markers and abnormalities in haematological indices in rats treated with cisplatin. Compared to cisplatin-treated rats, plasma urea levels decreased from 66.4 to 47.7\u2009mg/dL, creatinine levels lowered from 0.87 to 0.82\u2009mg/dL, and neutrophil gelatinase-associated lipocalin (NGAL) levels declined from 8.51 to 3.59 mIU/mg protein. Furthermore, the therapy increased glutathione activities (from 2.02 to 3.23\u2009U/\u00b5L), reduced lipid peroxidation (from 0.54 to 0.45\u2009nmol/mL), and decreased plasma TNF-\u03b1 (from 270.6 to 217.8\u2009pg/mL). Cisplatin with nanocurcumin in an ovarian cancer rat model may provide additional benefits as a preventive agent against renal impairment and cisplatin-induced haematological toxicity. However, further research is required to prove that using nanocurcumin for a more extended time would not affect its anticancer properties.",
+        "authors": [
+          "Louisa",
+          "Wanafri",
+          "Arozal"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "32875900",
+        "title": "Heterogeneous Differentiation of Highly Proliferative Embryonal Carcinoma PCC4 Cells Induced by Curcumin: An In Vitro Study.",
+        "abstract": "Curcumin, the yellow pigment derived from turmeric rhizomes, exhibits antioxidant, anti-inflammatory, antimicrobial, and anticancer properties. We have previously reported in a study that curcumin could induce differentiation in embryonal carcinoma cell (EC). EC cells are the primary constituents of teratocarcinoma tumors, and hence differentiating them to a non-proliferative cell type may be useful in anticancer therapies. Here, we conducted a detailed study using various molecular approaches to characterize this differentiation at the cellular and molecular levels. The cells were treated with 20\u2009\u00b5M curcumin, which was the optimal concentration to produce the highest amount of differentiated cells. Changes in protein and RNA expression, membrane dynamics, and migration of these cells after treatment with curcumin were then studied in a time-dependent manner. The differentiated cells were morphologically distinct from the precursor cells, and gene expression profiles were altered in curcumin-treated cells. Curcumin promoted cell motility and cell adhesion. Curcumin also induced changes in membrane fluidity and the lateral mobility of lipids in the plasma membrane. The findings of this study suggest that curcumin might have therapeutic potential in differentiation therapy for the treatment of teratocarcinomas or germ cell tumors (GCTs) such as testicular and ovarian GCTs.",
+        "authors": [
+          "Viswanathan",
+          "Chung",
+          "Srinivas"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "32183059",
+        "title": "Natural Compounds with Potential to Modulate Cancer Therapies and Self-Reactive Immune Cells.",
+        "abstract": "Cancer-related deaths are approaching 10 million each year. Survival statistics for some cancers, such as ovarian cancer, have remained unchanged for decades, with women diagnosed at stage III or IV having over 80% chance of a lethal cancer recurrence after standard first-line treatment (reductive surgery and chemotherapy). New treatments and adjunct therapies are needed. In ovarian cancer, as in other cancers, the immune response, particularly cytotoxic (CD8",
+        "authors": [
+          "Moody",
+          "Wilson",
+          "Jaworowski"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "27461697",
+        "title": "Response of primary culture of human ovarian cancer cells to chemotherapy: In vitro individualized therapy.",
+        "abstract": "This study focused on whether primary cultures of ovarian cancer (OC) cells established from ascites can be used to evaluate response to chemotherapeutic agents and if curcumin could enhance the efficacy of these agents. We established five primary cultures of ascitic cells from OC patients and treated them with curcumin, carboplatin, and paclitaxel singly and in combinations. The percentage of apoptotic cells was determined by flow cytometry. There was a wide variation in the response of individual primary cultures to treatment with the chemotherapeutic agents. Curcumin by itself was as good as carboplatin or paclitaxel in inducing apoptosis in the primary OC cells. Curcumin was not able to affect the carboplatin mediated cell killing. However, a combination of curcumin and paclitaxel was additive and was equally effective as a combination of carboplatin and paclitaxel. A combination of curcumin carboplatin, and paclitaxel was also found to be additive and, in fact, turned out to be the best combination that gave the highest percentage of apoptosis in vitro. This study highlights the fact that primary cultures of OC cells can be used to detect response to chemotherapeutic agents and help to individualize the treatment offered to OC patients.",
+        "authors": [
+          "Kar",
+          "Sharma",
+          "Sen"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "MODERATE",
+    "total_papers": 12,
+    "rct_count": 0,
+    "mechanisms": [
+      "Apoptosis Induction",
+      "Additive Effect"
+    ],
+    "query_used": "Curcumin AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Curcumin",
+    "dosage": {
+      "recommended_dose": "47.7 MG",
+      "dose_range": {
+        "min": 47.7,
+        "max": 47.7,
+        "unit": "MG"
+      },
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [
+        "36708211"
+      ],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "With meals",
+      "with_food": true,
+      "timing_rationale": "Reduce gastrointestinal side effects",
+      "meal_suggestions": [
+        "Any meal",
+        "Add to food/drinks"
+      ]
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [
+        {
+          "lab": "Liver function (high doses)",
+          "frequency": "q3-6 months",
+          "target": "N/A"
+        }
+      ],
+      "monitoring_rationale": "Monitor Curcumin levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "8000mg/day (with piperine)",
+      "contraindications": [
+        "Gallstones",
+        "Bile duct obstruction"
+      ],
+      "precautions": [
+        "Poor bioavailability without piperine/black pepper",
+        "May interfere with iron absorption"
+      ],
+      "pregnancy": "Safe in food amounts, limit supplements"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [
+        "Turmeric spice",
+        "Curry dishes"
+      ],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take 47.7 MG of Curcumin With meals"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "2c0217d0-a559-4687-9f93-48dc72575365",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:52:01.449714",
+    "compound_resolution": {
+      "original": "Curcumin",
+      "canonical": "curcumin",
+      "source": "pubchem"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": {
+      "base_score": 0.38,
+      "cancer_type_boost": 0.15,
+      "biomarker_boost": 0.0,
+      "total_boost": 0.15,
+      "final_score": 0.53,
+      "boost_reasons": [
+        "Cancer type match (ovarian_cancer_hgs)",
+        "Treatment line match (L1)"
+      ]
+    },
+    "research_intelligence": null
+  }
+}

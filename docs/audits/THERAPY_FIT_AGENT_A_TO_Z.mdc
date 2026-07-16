@@ -1,0 +1,239 @@
+## Therapy Fit Hardening Agent — A→Z Execution Guide (single file)
+**Scope**: Make Therapy Fit canonical surfaces trustworthy, extensible, and production-ready (RUO).
+**Audience**: The next agent who must learn “what exists” and ship verified closures (not new narrative).
+**Rule**: Use existing artifacts + tests; every fix is closure-tested; no silent degradation.
+
+---
+
+### A) **Absolute source of truth (what to read first)**
+- **Canonical router (bundle/analyze)**: `api/routers/ayesha_therapy_fit.py`
+  - This file defines what Therapy Fit “is” at runtime: profile build, efficacy, SL, resistance gate, RSS injection, IO/SPE.
+- **Profile builder**: `api/services/ayesha_fit/builder.py`
+- **Therapy Fit service**: `api/services/ayesha_fit/service.py`
+- **Efficacy engine (S/P/E)**: `api/services/efficacy_orchestrator/`
+- **IO policy gate**: `api/services/io_engine/io_risk_benefit_gate.py`
+- **SPE engine**: `api/services/spe_engine/scorer.py`
+- **Mechanism fit ranker (7D/8D/RSS)**: `api/services/mechanism_fit_ranker.py`
+- **Legacy V1 surfaces (quarantine)**: `api/routers/therapy_fit_router.py` + `api/services/therapy_fit/*`
+
+---
+
+### B) **Canonical surfaces (what must be treated as real)**
+- **GO (internal RUO development surface)**:
+  - `POST /api/ayesha/therapy-fit/bundle`
+  - `POST /api/ayesha/therapy-fit/analyze`
+- **NOT yet “clinically serious” until P0 honesty fixes close** (tracked below).
+
+---
+
+### C) **Quarantined legacy surfaces (must not co-equal canonical)**
+- `POST /api/ayesha/therapy-fit/targeted-brief` (legacy V1; mock grading/overrides exist)
+- `GET  /api/ayesha/therapy-fit/repurposing-arsenal` (legacy catalog; ovarian-only candidates + feasibility gate)
+
+**Required behavior** (staged quarantine):
+- Stage 0: legacy endpoints return **structured deprecation markers** (see section L).
+- Stage 1: move legacy paths off canonical prefix (optional).
+- Stage 2: retire old paths.
+
+---
+
+### D) **Audit artifacts already produced (do not recreate)**
+These files exist to prevent re-learning from partial context:
+- `docs/audits/ISSUE_REGISTER.yaml` — machine-readable issues + closure criteria + patch targets + tests
+- `docs/audits/DECISION_LOG.md` — one-page decision posture (canonical vs quarantined; fix order)
+- `tests/audit/test_therapy_fit_v2_slop_proofs.py` — proofs + closure tests (xfail→green)
+- `tests/audit/test_therapy_fit_v2_high_risk_behaviors.py` — high-risk behavioral invariants
+- `tests/audit/test_ovarian_resistance_stack_contracts.py` — ovarian resistance + RNA-seq contract closure tests (xfail→green)
+
+Backend-only transcriptomics docs (kept inside this repo so agents can see them):
+- `docs/internal/transcriptomics/PRODUCT_USAGE.md`
+- `docs/internal/transcriptomics/RNASEQ_INVENTORY.yaml`
+
+Historical deep audit (read-only reference, don’t extend unless asked):
+- `docs/audits/therapy_fit_v2_ground_truth.md`
+- `docs/audits/spe_runtime_truth.md`
+- `docs/audits/therapy_fit_v2_slop_register.md`
+- `docs/audits/therapy_fit_v2_call_graph.txt`
+- `docs/audits/therapy_fit_v2_heuristics_table.csv`
+
+---
+
+### E) **Operating mode (how you work)**
+You are an **Audit Execution + Issue Closure Lead**:
+1. Pick the next P0 issue from `ISSUE_REGISTER.yaml`.
+2. Implement the smallest patch at the listed `patch_targets`.
+3. Run the listed `validation_tests` with `python3 -m pytest ...`.
+4. Flip issue status only when closure tests go green:
+   - `OPEN` → `IN_PROGRESS` → `FIX_PENDING_VALIDATION` → `CLOSED_VERIFIED`
+
+---
+
+### F) **P0 issues to close (in order)**
+These are the current P0 blockers. See `docs/audits/ISSUE_REGISTER.yaml` for exact closure criteria.
+1. **TF2-SLOP-002** — SPE profile-shape mismatch
+2. **TF2-SLOP-003** — IO `p_resp` probability semantics leak
+3. **TF2-SLOP-008** — Trials provenance ambiguity (SQL provenance even when unavailable)
+4. **TF2-SLOP-001** — Canonical honesty labels for low-signal/heuristic states
+5. **TF2-SLOP-010** — Route quarantine + explicit surface markers
+6. **RNASEQ-P0-001** — RNA-seq contract hardening (units/transform + wiring + refusal on mismatch)
+7. **RES-OV-P0-001** — Resistance gate plumbing (no hardcoded drug_class; pass CA-125/timing context to Prophet)
+8. **RES-OV-P0-002** — Kill chain score semantics marker (**CLOSED_VERIFIED**; keep invariant test green)
+
+**Hard requirement**: keep the closure tests in `tests/audit/test_therapy_fit_v2_slop_proofs.py` strict.
+
+---
+
+### G) **How to run proofs (always use this form)**
+From `oncology-coPilot/oncology-backend-minimal/`:
+
+```bash
+PYTHONPATH=. python3 -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s
+PYTHONPATH=. python3 -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s
+PYTHONPATH=. python3 -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s
+```
+
+Notes:
+- The closure tests are currently `xfail(strict=True)` until fixes land.
+- A P0 is not closed until its closure test turns green.
+
+---
+
+### H) **Therapy Fit = composition, not a single engine**
+At runtime, canonical `bundle` composes (best-effort):
+- **Profile** (L1/L2/L3) from builder
+- **Efficacy** (S/P/E) from `run_therapy_fit_analysis`
+- **Synthetic Lethality** (optional) via `_run_sl_bundle`
+- **Resistance gate** via `_compute_resistance_gate`
+- **RSS axis** injection (8th dimension) if provided
+- **IO harm prevention** via `_compute_io_harm_prevention` (policy layer + optional SPE)
+
+This is why “production ready” means **contract honesty + provenance**, not just better scoring.
+
+---
+
+### I) **Explicit semantics you must preserve**
+- **Mechanism fit** is **alignment**, not efficacy.
+- **IO gate** is a **policy layer** consuming an input that must be labeled for semantics (`p_resp`).
+- **SPE** requires expression; if missing, gate must be explicit (LOCKED), not silent.
+- **Unknown ≠ 0.0**: avoid encoding missing as numeric zero when it could be misread as “low signal”.
+
+---
+
+### J) **How to extend Therapy Fit for the SL use case you pasted (NSCLC BrM archetypes)**
+The SL use case above is a *workflow* on top of Therapy Fit primitives:
+
+**J1. Represent trial failure classes and patient archetypes in the same vector space**
+- Use **8D mechanism vectors** (7D + RSS) with canonical ordering from `MechanismFitRanker`.
+- In canonical payloads, always emit:
+  - `vector_version` (`7D.v1` or `8D.v1`)
+  - `vector_origin` (`curated_prior` / `archetype` / `patient_derived`)
+  - `semantics` (`mechanism_alignment_only`)
+
+**J2. Add “route-around” overlays as policy outputs (do not pretend it’s efficacy)**
+Two must-exist overlays (from your narrative):
+- **Downstream driver mismatch**: KRAS-mut + EGFR TKI = high fit but wrong target
+- **Feedback loop trap**: PTEN-null + mTOR/PI3K = high fit but known resistance architecture
+
+Implementation pattern:
+- Keep `MechanismFitRanker` math unchanged.
+- Add a small post-processing overlay that emits:
+  - `policy_flags[]` (enum list)
+  - `policy_decision` (`ALLOW|WARN|DISALLOW`)
+  - `policy_rationale_short` (1–2 lines)
+  - optional `policy_penalty` (bounded) or “blocked-from-top” logic
+
+**J3. Make the “gap exploitation” computable**
+Your insight: SL exploits the gap between rank #1 (mechanistically overlapping) and rank #3 (actionable after selection).
+Emit a small machine-readable summary:
+- `gap_summary.top_fit_blocked_count`
+- `gap_summary.best_actionable_rank`
+- `gap_summary.route_around_targets[]` (e.g., ITGAV axis)
+
+**J4. Proof harness for SL expansion (minimum viable)**
+Add 3 tests (unit-level, deterministic):
+- KRAS-mut profile + EGFR TKI class → `policy_decision=DISALLOW`
+- EGFR-mut profile + EGFR TKI class → `policy_decision=ALLOW`
+- PTEN-null profile + mTOR/PI3K class → `policy_decision=WARN` + `FEEDBACK_LOOP_TRAP_AKT`
+
+These tests prevent the two “known false positives” from re-entering silently.
+
+---
+
+### K) **How to make Therapy Fit production-ready (definition)**
+Production-ready (RUO) means:
+1. **Canonical-only**: bundle/analyze are the only “serious” surfaces.
+2. **No silent degradation**: every subsystem failure/default is explicit in response.
+3. **Stable schemas**: additive evolution only; contract versioning is explicit.
+4. **Deterministic modes**: “fast” vs “comprehensive” must not change semantics silently; must be labeled.
+5. **Deprecation honesty**: legacy endpoints clearly labeled and point to canonical.
+6. **Proof harness**: closure tests + invariants run in CI.
+
+---
+
+### L) **Deprecation markers (required for legacy endpoints)**
+Add these fields (top-level or `meta`) to legacy endpoint responses:
+- `deprecated: true`
+- `surface_kind: legacy_v1 | legacy_catalog | legacy_repurposing_arsenal_v1`
+- `canonical_surface: "/api/ayesha/therapy-fit/bundle"`
+- `use_instead: "/api/ayesha/therapy-fit/analyze"` (or `/bundle` depending)
+
+Stage 0 is non-breaking: add markers first.
+
+---
+
+### M) **Contract honesty fields to standardize (canonical responses)**
+Add a compact, machine-readable block (don’t invent long prose):
+- `honesty.sequence_engine`: `EVO2|FUSION|HEURISTIC|DISABLED|UNKNOWN`
+- `honesty.evidence_status`: `ON|OFF|UNAVAILABLE|UNKNOWN`
+- `honesty.spe_status`: `SCORED|PARTIAL|LOCKED_NO_EXPRESSION|ERROR|NOT_EVALUATED`
+- `honesty.io_p_resp_semantics`: `proxy_probability|model_probability|unknown`
+- `honesty.trials_status`: `AVAILABLE|UNAVAILABLE|ERROR|UNKNOWN`
+
+These are exactly the kinds of items needed to close TF2-SLOP-001/002/003/008.
+
+---
+
+### N) **Performance/caching (don’t break correctness)**
+Allowed improvements (after P0 closures):
+- Cache previews and scenario bundles (already exists in scenarios precompute).
+- Add request-scoped timing + `x-run-id` correlation (if not already).
+- Never cache “unknown→0.0” (that’s correctness drift).
+
+---
+
+### O) **CI expectation**
+At minimum, CI must run:
+- `tests/audit/test_therapy_fit_v2_slop_proofs.py`
+- `tests/audit/test_therapy_fit_v2_high_risk_behaviors.py`
+
+No “green build” is acceptable if closure tests remain failing (xfail is fine until the fix lands; then flip).
+
+---
+
+### P) **Patch discipline**
+For P0 fixes:
+- Patch only the file(s) listed under `patch_targets` in `ISSUE_REGISTER.yaml`.
+- Add/adjust only the named validation tests.
+- Keep diffs small and attributable.
+
+---
+
+### Q) **Quick “what to do next”**
+1) Start with **TF2-SLOP-002** (shape fix) → make closure test green.
+2) Then **TF2-SLOP-003** (IO semantics markers) → make closure test green.
+3) Then **TF2-SLOP-008** (trials provenance) → make closure test green.
+4) Then **TF2-SLOP-001** (honesty labels) → make closure test green.
+5) Then **TF2-SLOP-010** (deprecation markers) → make closure test green.
+
+After that, extend for the SL/BrM workflow by adding overlays + proofs (section J).
+
+---
+
+### R) **Definition of done (for the agent)**
+Done means:
+- All P0 issues in `ISSUE_REGISTER.yaml` are `CLOSED_VERIFIED`
+- Closure tests are green (no xfail remaining for closed issues)
+- Legacy endpoints emit deprecation markers (or moved off prefix)
+- Canonical surfaces include explicit honesty/provenance fields
+- SL extension overlays are present + 3 proof tests lock the known traps
+

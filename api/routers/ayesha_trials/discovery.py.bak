@@ -1,0 +1,199 @@
+"""
+Ayesha Trials Router - Candidate Discovery
+
+Functions for discovering trial candidates from SQLite and other sources.
+Manager's Plan Concern A: Candidate Discovery (D2 - SQLite first pass)
+"""
+from typing import Dict, Any, List, Optional, Set
+import logging
+from api.services.database_connections import get_db_connections
+
+logger = logging.getLogger(__name__)
+
+def discover_ayesha_candidates(
+    location_state: Optional[str] = None,
+    max_candidates: int = 200
+) -> Dict[str, Any]:
+    """
+    ⚔️ MANAGER'S PLAN - Concern A: Candidate Discovery
+    
+    Turn patient profile into bounded candidate set (200-1000 trials) BEFORE heavy work.
+    Prefer SQLite as the first pass (fast, cheap) for "seeded corpus".
+    
+    Input: disease, location, treatment line, biomarker hints
+    Output: candidate_trial_ids: list[str] (NCT IDs) + provenance
+    
+    D2 — Fetch candidates from our local store: Prefer SQLite as the first pass
+    D3 — Enforce scope boundaries: Must produce bounded list and always return counts
+    
+    Args:
+        location_state: State code (e.g., "NY") for location filtering
+        max_candidates: Maximum number of candidates to return (default 200)
+    
+    Returns:
+        {
+            "candidate_trial_ids": List[str],  # NCT IDs
+            "total_candidates": int,
+            "provenance": {
+                "source": "sqlite_seeded_corpus",
+                "filters_applied": [...],
+                "query_executed": str
+            }
+        }
+    """
+    try:
+        db_conn = get_db_connections()
+        conn = db_conn.get_sqlite_connection()
+        
+        if not conn:
+            logger.warning("⚠️ SQLite connection unavailable - returning empty candidate set")
+            return {
+                "candidate_trial_ids": [],
+                "total_candidates": 0,
+                "provenance": {
+                    "source": "sqlite_seeded_corpus",
+                    "error": "SQLite connection unavailable",
+                    "filters_applied": []
+                }
+            }
+        
+        cur = conn.cursor()
+        
+        # Build patient-aligned query (ovarian/gynecologic + recruiting/active prioritized)
+        # Manager's plan: "ovarian/gynecologic + NYC metro + recruiting prioritized"
+        filters_applied = [
+            "ovarian/fallopian/peritoneal cancer (conditions OR title)",
+            "recruiting OR active status",
+            "recruiting prioritized over active",
+            "Phase 3 prioritized over Phase 2"
+        ]
+        
+        # Location filter (if provided)
+        location_filter = ""
+        if location_state:
+            filters_applied.append(f"location_state={location_state}")
+            # Note: SQLite schema may not have location_state column - we'll filter post-query if needed
+        
+        # Execute patient-aligned query
+        query = """
+        SELECT id, title, status, phases, conditions, interventions_json, scraped_at
+        FROM trials
+        WHERE (
+          lower(coalesce(conditions,'')) LIKE '%ovarian%'
+          OR lower(coalesce(conditions,'')) LIKE '%fallopian%'
+          OR lower(coalesce(conditions,'')) LIKE '%peritoneal%'
+          OR lower(coalesce(title,'')) LIKE '%ovarian%'
+          OR lower(coalesce(title,'')) LIKE '%fallopian%'
+          OR lower(coalesce(title,'')) LIKE '%peritoneal%'
+        )
+        AND (
+          lower(coalesce(status,'')) LIKE '%recruiting%'
+          OR lower(coalesce(status,'')) LIKE '%active%'
+        )
+        ORDER BY 
+          CASE
+            WHEN lower(coalesce(status,'')) LIKE '%recruiting%' THEN 0
+            WHEN lower(coalesce(status,'')) LIKE '%active%' THEN 1
+            ELSE 2
+          END,
+          CASE
+            WHEN lower(coalesce(phases,'')) LIKE '%phase 3%' OR lower(coalesce(phases,'')) LIKE '%phase iii%' THEN 0
+            WHEN lower(coalesce(phases,'')) LIKE '%phase 2%' OR lower(coalesce(phases,'')) LIKE '%phase ii%' THEN 1
+            ELSE 2
+          END,
+          coalesce(scraped_at, '') DESC
+        LIMIT ?
+        """
+        
+        cur.execute(query, (max_candidates,))
+        rows = cur.fetchall()
+        
+        candidate_ids = [row['id'] for row in rows]
+        
+        logger.info(f"✅ Candidate discovery: {len(candidate_ids)} trials from SQLite (max={max_candidates})")
+        
+        return {
+            "candidate_trial_ids": candidate_ids,
+            "total_candidates": len(candidate_ids),
+            "provenance": {
+                "source": "sqlite_seeded_corpus",
+                "filters_applied": filters_applied,
+                "query_executed": query.replace("?", str(max_candidates)),
+                "max_candidates": max_candidates
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Candidate discovery failed: {e}", exc_info=True)
+        return {
+            "candidate_trial_ids": [],
+            "total_candidates": 0,
+            "provenance": {
+                "source": "sqlite_seeded_corpus",
+                "error": str(e),
+                "filters_applied": []
+            } # Syntax fixed
+        }
+
+def enrich_sqlite_candidates(candidate_ids: List[str], max_trials: int = 100) -> List[Dict[str, Any]]:
+    """
+    Enrich candidate IDs with basic details from SQLite.
+    Returns list of minimal trial objects.
+    """
+    if not candidate_ids:
+        return []
+        
+    try:
+        db_conn = get_db_connections()
+        conn = db_conn.get_sqlite_connection()
+        if not conn:
+            return []
+            
+        cur = conn.cursor()
+        candidate_list = list(candidate_ids)[:max_trials]
+        placeholders = ','.join(['?'] * len(candidate_list))
+        
+        query = f"""
+            SELECT id, title, status, phases, conditions, interventions_json, locations_full_json, inclusion_criteria
+            FROM trials
+            WHERE id IN ({placeholders})
+        """
+        cur.execute(query, candidate_list)
+        rows = cur.fetchall()
+        
+        import json
+        
+        trials = []
+        for row in rows:
+            # Parse JSON columns
+            interventions = []
+            if row['interventions_json']:
+                try:
+                    interventions = json.loads(row['interventions_json'])
+                except:
+                    interventions = []
+                    
+            locations = []
+            if row['locations_full_json']:
+                try:
+                    locations = json.loads(row['locations_full_json'])
+                except:
+                    locations = []
+            
+            trials.append({
+                "nct_id": row['id'],
+                "title": row['title'] or "Unknown",
+                "status": row['status'] or "Unknown",
+                "phase": row['phases'] or "Unknown",
+                "conditions": row['conditions'] or "Ovarian cancer",
+                "interventions": interventions,
+                "locations": locations,
+                "eligibility": row['inclusion_criteria'] or "",
+                "source": "sqlite_candidate_discovery"
+            })
+            
+        return trials
+            
+    except Exception as e:
+        logger.error(f"Failed to enrich SQLite candidates: {e}")
+        return []

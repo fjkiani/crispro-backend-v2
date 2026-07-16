@@ -1,0 +1,431 @@
+"""
+MOAT Orchestrator — Thin Coordinator v2 (Modular)
+
+Refactored from 1,266-line monolith to ~350-line pure coordinator (Feb 23 2026).
+All business logic has been extracted into the agents/ and utils/ sub-packages.
+
+Pipeline Phases:
+1. EXTRACTING: Parse uploaded files, extract mutations
+2. ANALYZING: Biomarker, Resistance, Nutrition agents (parallel)
+3. RANKING: Drug efficacy ranking + Synthetic Lethality
+4. MATCHING: Trial matching
+5. PLANNING: Care plan generation
+6. MONITORING: Monitoring setup
+7. COMPLETE
+
+Public API is backward-compatible:
+    orchestrator = get_orchestrator()
+    result = await orchestrator.run_full_pipeline(
+        mutations=[{"gene": "BRAF", "hgvs_p": "p.V600E"}],
+        disease="ovarian"
+    )
+"""
+
+from typing import Optional, Dict, Any, List, BinaryIO
+from datetime import datetime
+import asyncio
+import logging
+import uuid
+
+from .state import PatientState, StatePhase, AlertSeverity
+from .state_store import StateStore, get_state_store
+from .message_bus import MessageBus, get_message_bus
+from .agents import (
+    run_biomarker_agent,
+    run_resistance_agent,
+    run_monitoring_agent,
+    run_care_plan_agent,
+    run_drug_efficacy_agent,
+    run_synthetic_lethality_agent,
+    run_trial_matching_agent,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class Orchestrator:
+    """
+    Central orchestrator for the MOAT patient care pipeline.
+
+    Responsibilities:
+    - Coordinate agent execution in correct order
+    - Manage patient state across all agents
+    - Handle parallel execution where dependencies allow
+    - Provide error handling and recovery
+    - Track execution for audit trail
+
+    All business logic lives in orchestrator/agents/ — this class is a
+    pure coordinator only.
+    """
+
+    def __init__(
+        self,
+        state_store: StateStore = None,
+        message_bus: MessageBus = None,
+        api_base: str = "http://127.0.0.1:8000"
+    ):
+        self.state_store = state_store or get_state_store()
+        self.message_bus = message_bus or get_message_bus()
+        self.api_base = api_base
+
+    # ========================================================================
+    # MAIN PIPELINE
+    # ========================================================================
+
+    async def run_full_pipeline(
+        self,
+        mutations: List[Dict] = None,
+        disease: str = None,
+        file: BinaryIO = None,
+        file_type: str = None,
+        patient_profile: Dict = None,
+        patient_id: str = None,
+        cytogenetics: Dict = None,
+        treatment_line: int = 1,
+        prior_therapies: List[str] = None,
+        current_regimen: str = None,
+        run_async: bool = False,
+        skip_agents: List[str] = None
+    ) -> PatientState:
+        """
+        Run the complete end-to-end pipeline.
+
+        Three invocation modes:
+        1. Provide mutations directly: mutations=[{"gene": "BRAF", ...}]
+        2. Provide file for extraction: file=uploaded_file, file_type='vcf'
+        3. Provide patient profile: patient_profile={...}
+        """
+        if not patient_id:
+            patient_id = self._generate_patient_id()
+
+        state = PatientState(patient_id=patient_id)
+        state.disease = disease
+
+        if mutations:
+            state.mutations = mutations
+            state.patient_profile = {
+                'patient_id': patient_id,
+                'disease': disease,
+                'mutations': mutations,
+                'cytogenetics': cytogenetics,
+                'treatment_line': treatment_line,
+                'prior_therapies': prior_therapies,
+                'current_regimen': current_regimen
+            }
+
+        await self.state_store.save(state)
+        logger.info(f"Starting pipeline for patient {patient_id} (disease: {disease})")
+
+        skip_agents = skip_agents or []
+
+        try:
+            # Phase 1: Data Extraction
+            if file:
+                state = await self._run_extraction_phase(state, file, file_type)
+            elif patient_profile:
+                state.patient_profile = patient_profile
+                state.mutations = patient_profile.get('mutations', [])
+                state.disease = patient_profile.get('disease', disease)
+
+            if not state.mutations and not state.patient_profile:
+                raise ValueError("No patient data provided — need mutations, file, or patient_profile")
+
+            # Phase 2: Parallel Analysis
+            state = await self._run_analysis_phase(state, skip_agents)
+
+            # Phase 3: Drug Efficacy Ranking
+            if 'drug_efficacy' not in skip_agents:
+                state = await self._run_drug_efficacy_phase(state)
+
+            # Phase 3.5: Synthetic Lethality
+            if 'synthetic_lethality' not in skip_agents:
+                state = await self._run_synthetic_lethality_phase(state)
+
+            # Phase 4: Trial Matching
+            if 'trial_matching' not in skip_agents:
+                state = await self._run_trial_matching_phase(state)
+
+            # Phase 5: Care Plan
+            if 'care_plan' not in skip_agents:
+                state = await self._run_care_plan_phase(state)
+
+            # Phase 6: Monitoring
+            if 'monitoring' not in skip_agents:
+                state = await self._run_monitoring_phase(state)
+
+            state.phase = StatePhase.COMPLETE
+            await self.state_store.save(state)
+            logger.info(f"Pipeline complete for {patient_id} in {self._get_duration(state)}ms")
+            return state
+
+        except Exception as e:
+            state.phase = StatePhase.ERROR
+            state.add_alert(
+                alert_type='pipeline_error',
+                message=str(e),
+                severity=AlertSeverity.CRITICAL,
+                source_agent='orchestrator'
+            )
+            await self.state_store.save(state)
+            logger.error(f"Pipeline failed for {patient_id}: {e}")
+            raise
+
+    # ========================================================================
+    # PIPELINE PHASE COORDINATORS
+    # ========================================================================
+
+    async def _run_extraction_phase(self, state: PatientState, file: BinaryIO, file_type: str) -> PatientState:
+        """Phase 1: Extract data from uploaded file."""
+        from ..extraction import DataExtractionAgent
+
+        state.phase = StatePhase.EXTRACTING
+        await self.state_store.save(state)
+        execution = state.start_agent('extraction')
+
+        try:
+            agent = DataExtractionAgent()
+            profile = await agent.extract(
+                file=file,
+                file_type=file_type,
+                metadata={'patient_id': state.patient_id}
+            )
+            state.patient_profile = profile.to_dict()
+            state.mutations = [m.to_dict() for m in profile.mutations]
+            state.disease = profile.disease
+            state.update('patient_profile', state.patient_profile, agent='extraction', reason='File extraction complete')
+            state.update('mutations', state.mutations, agent='extraction', reason='Mutations extracted')
+            state.update('disease', state.disease, agent='extraction', reason='Disease identified')
+            execution.complete({
+                'mutation_count': len(state.mutations),
+                'disease': state.disease,
+                'extraction_method': profile.extraction_provenance.get('extraction_method'),
+                'confidence': profile.extraction_provenance.get('confidence', 0)
+            })
+            logger.info(f"Extraction complete: {len(state.mutations)} mutations, disease={state.disease}")
+        except Exception as e:
+            execution.fail(str(e))
+            state.add_alert(alert_type='extraction_error', message=str(e), severity=AlertSeverity.WARNING, source_agent='extraction')
+            logger.error(f"Extraction failed: {e}")
+            raise
+
+        await self.state_store.save(state)
+        return state
+
+    async def _run_analysis_phase(self, state: PatientState, skip_agents: List[str]) -> PatientState:
+        """Phase 2: Run analysis agents in parallel."""
+        state.phase = StatePhase.ANALYZING
+        await self.state_store.save(state)
+
+        tasks = []
+        task_names = []
+
+        if 'biomarker' not in skip_agents:
+            tasks.append(run_biomarker_agent(state))
+            task_names.append('biomarker')
+        if 'resistance' not in skip_agents:
+            tasks.append(run_resistance_agent(state))
+            task_names.append('resistance')
+        if 'nutrition' not in skip_agents:
+            tasks.append(self._run_nutrition_agent(state))
+            task_names.append('nutrition')
+
+        if tasks:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            for name, result in zip(task_names, results):
+                if isinstance(result, Exception):
+                    logger.error(f"Agent {name} failed: {result}")
+                    state.add_alert(alert_type=f'{name}_error', message=str(result), severity=AlertSeverity.WARNING, source_agent=name)
+                else:
+                    if name == 'biomarker':
+                        state.biomarker_profile = result
+                    elif name == 'resistance':
+                        state.resistance_prediction = result
+                    elif name == 'nutrition':
+                        state.nutrition_plan = result
+
+        await self.state_store.save(state)
+        return state
+
+    async def _run_drug_efficacy_phase(self, state: PatientState) -> PatientState:
+        """Phase 3: Drug efficacy ranking."""
+        state.phase = StatePhase.RANKING
+        await self.state_store.save(state)
+        execution = state.start_agent('drug_efficacy')
+        try:
+            result = await run_drug_efficacy_agent(state, api_base=self.api_base)
+            state.drug_ranking = result.get('ranked_drugs', [])
+            state.mechanism_vector = result.get('mechanism_vector', [0.0] * 7)
+            execution.complete({
+                'drugs_ranked': len(state.drug_ranking),
+                'top_drug': state.drug_ranking[0]['drug_name'] if state.drug_ranking else None
+            })
+        except Exception as e:
+            execution.fail(str(e))
+            state.add_alert(alert_type='drug_efficacy_error', message=str(e), severity=AlertSeverity.WARNING, source_agent='drug_efficacy')
+        await self.state_store.save(state)
+        return state
+
+    async def _run_synthetic_lethality_phase(self, state: PatientState) -> PatientState:
+        """Phase 3.5: Synthetic lethality & essentiality analysis."""
+        state.phase = StatePhase.RANKING
+        await self.state_store.save(state)
+        execution = state.start_agent('synthetic_lethality')
+        try:
+            result = await run_synthetic_lethality_agent(state)
+            state.synthetic_lethality_result = result
+            execution.complete({
+                'sl_detected': result.get('synthetic_lethality_detected', False),
+                'genes_scored': len(result.get('essentiality_scores', [])),
+                'drugs_recommended': len(result.get('recommended_drugs', [])),
+                'calculation_time_ms': result.get('calculation_time_ms', 0)
+            })
+        except Exception as e:
+            execution.fail(str(e))
+            state.add_alert(alert_type='synthetic_lethality_error', message=str(e), severity=AlertSeverity.WARNING, source_agent='synthetic_lethality')
+        await self.state_store.save(state)
+        return state
+
+    async def _run_trial_matching_phase(self, state: PatientState) -> PatientState:
+        """Phase 4: Clinical trial matching."""
+        state.phase = StatePhase.MATCHING
+        await self.state_store.save(state)
+        execution = state.start_agent('trial_matching')
+        try:
+            result = await run_trial_matching_agent(state)
+            state.update('trial_matches', result.get('matches', []), agent='trial_matching', reason='Trial matching complete')
+            execution.complete({
+                'trials_matched': len(state.trial_matches),
+                'top_trial': state.trial_matches[0].get('nct_id') if state.trial_matches else None,
+                'queries_used': len(result.get('queries_used', [])),
+                'search_time_ms': result.get('search_time_ms', 0)
+            })
+        except Exception as e:
+            execution.fail(str(e))
+            state.add_alert(alert_type='trial_matching_error', message=str(e), severity=AlertSeverity.WARNING, source_agent='trial_matching')
+        await self.state_store.save(state)
+        return state
+
+    async def _run_care_plan_phase(self, state: PatientState) -> PatientState:
+        """Phase 5: Care plan generation."""
+        state.phase = StatePhase.PLANNING
+        await self.state_store.save(state)
+        try:
+            state.care_plan = await run_care_plan_agent(state)
+        except Exception as e:
+            state.add_alert(alert_type='care_plan_error', message=str(e), severity=AlertSeverity.CRITICAL, source_agent='care_plan')
+        await self.state_store.save(state)
+        return state
+
+    async def _run_monitoring_phase(self, state: PatientState) -> PatientState:
+        """Phase 6: Set up monitoring."""
+        state.phase = StatePhase.MONITORING
+        await self.state_store.save(state)
+        execution = state.start_agent('monitoring')
+        try:
+            result = await run_monitoring_agent(state)
+            state.monitoring_config = result
+            execution.complete({'configured': True})
+        except Exception as e:
+            execution.fail(str(e))
+            state.add_alert(alert_type='monitoring_error', message=str(e), severity=AlertSeverity.WARNING, source_agent='monitoring')
+        await self.state_store.save(state)
+        return state
+
+    # ========================================================================
+    # NUTRITION AGENT (kept inline — requires NutritionAgent which is unique)
+    # ========================================================================
+
+    async def _run_nutrition_agent(self, state: PatientState) -> Dict:
+        """Run the nutrition planning agent."""
+        execution = state.start_agent('nutrition')
+        try:
+            from ..nutrition import NutritionAgent
+
+            germline_genes = []
+            if state.patient_profile:
+                germline_panel = state.patient_profile.get('germline_panel', {})
+                if isinstance(germline_panel, dict):
+                    germline_genes = [v.get('gene', '') for v in germline_panel.get('variants', []) if v.get('gene')]
+                elif hasattr(germline_panel, 'variants'):
+                    germline_genes = [v.gene for v in germline_panel.variants if hasattr(v, 'gene')]
+
+            current_drugs = []
+            if state.patient_profile:
+                current_regimen = state.patient_profile.get('current_regimen', '')
+                if current_regimen:
+                    current_drugs = [d.strip() for d in current_regimen.replace(',', ' ').replace('+', ' ').split() if d.strip()]
+
+            if not current_drugs and state.drug_ranking:
+                for drug in state.drug_ranking[:3]:
+                    if isinstance(drug, dict):
+                        drug_name = drug.get('name') or drug.get('drug_name') or drug.get('drug') or drug.get('compound')
+                        if drug_name:
+                            current_drugs.append(str(drug_name))
+
+            if not germline_genes and state.mutations:
+                for mut in state.mutations:
+                    if isinstance(mut, dict) and mut.get('gene') and mut['gene'] not in germline_genes:
+                        germline_genes.append(mut['gene'])
+
+            treatment_line = None
+            if state.patient_profile:
+                line = state.patient_profile.get('treatment_line', 1)
+                if isinstance(line, int):
+                    treatment_line = f"{line}-line"
+
+            agent = NutritionAgent(enable_llm=True)
+            nutrition_plan = await agent.generate_nutrition_plan(
+                patient_id=state.patient_id,
+                mutations=state.mutations,
+                germline_genes=germline_genes,
+                current_drugs=current_drugs,
+                disease=state.disease,
+                treatment_line=treatment_line
+            )
+            result = nutrition_plan.to_dict()
+            execution.complete(result)
+            return result
+
+        except Exception as e:
+            execution.fail(str(e))
+            logger.error(f"Nutrition agent failed: {e}. Refusing to return placeholder nutrition plan per Zeta doctrine.")
+            raise
+
+    # ========================================================================
+    # STATE QUERIES
+    # ========================================================================
+
+    async def get_state(self, patient_id: str) -> Optional[PatientState]:
+        """Get current state for a patient."""
+        return await self.state_store.get(patient_id)
+
+    async def get_all_states(self, limit: int = 50, phase: str = None) -> List[PatientState]:
+        """Get all patient states with optional filtering."""
+        return await self.state_store.get_all(limit=limit, phase=phase)
+
+    async def get_care_plan(self, patient_id: str) -> Optional[Dict]:
+        """Get just the care plan for a patient."""
+        state = await self.state_store.get(patient_id)
+        return state.care_plan if state else None
+
+    # ========================================================================
+    # UTILITIES
+    # ========================================================================
+
+    def _generate_patient_id(self) -> str:
+        return f"PT-{uuid.uuid4().hex[:8].upper()}"
+
+    def _get_duration(self, state: PatientState) -> float:
+        return (datetime.utcnow() - state.created_at).total_seconds() * 1000
+
+
+# Singleton
+_orchestrator: Optional[Orchestrator] = None
+
+
+def get_orchestrator() -> Orchestrator:
+    """Get the global orchestrator instance."""
+    global _orchestrator
+    if _orchestrator is None:
+        _orchestrator = Orchestrator()
+    return _orchestrator

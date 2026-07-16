@@ -1,0 +1,19 @@
+{
+  "disease": "ovarian_cancer",
+  "mutations": [
+    {
+      "gene": "PDGFRA",
+      "consequence": "missense_variant",
+      "chrom": "4",
+      "pos": 54280422,
+      "ref": "T",
+      "alt": "C",
+      "hgvs_p": "p.S755P"
+    }
+  ],
+  "options": {
+    "model_id": "evo2_1b",
+    "include_explanations": true,
+    "explanation_provider": "llama"
+  }
+}

@@ -1,0 +1,32 @@
+---
+description: Synthetic Lethality V3 Architecture & Evidence Matrix Rules
+globs: src/components/SyntheticLethality/**/*, src/components/ayesha/SyntheticLethality*.jsx, api/services/synthetic_lethality/v3/**/*.py
+---
+# Synthetic Lethality V3 Architecture Rules
+
+## Core Directive: Anti-Hallucination
+The frontend MUST NEVER hallucinate, guess, or hardcode Synthetic Lethality mappings.
+Previous agents inserted "AI slop" (e.g., `AYESHA_STATIC_SL` in `SyntheticLethalityFlow.jsx` and `analyzePathways()` in `useSyntheticLethality.js`). These have been strictly purged.
+
+If the backend does not return `synthetic_lethality_detected: true` or omits `evidence_matrix`, the UI must gracefully report "No Synthetic Lethality Detected". 
+
+## The Evidence Matrix
+The V3 Engine computes a 5-layer multi-modal evidence matrix for SL dependencies:
+1. **CRISPR** (DepMap / Project Achilles)
+2. **Expression** (CCLE RNA-seq)
+3. **PRISM** (Drug Repurposing Hub viability)
+4. **GDSC** (Genomics of Drug Sensitivity)
+5. **Clinical** (Trial receipts & Gating)
+
+### Frontend Rendering
+The matrix is rendered using the globally shared component:
+`src/components/SyntheticLethality/components/EvidenceMatrixTable.jsx`
+
+This component is consumed symmetrically by both the Ayesha AK profile (`SyntheticLethalityCard.jsx`) and the standalone SL page (`SyntheticLethalityAnalyzer.jsx`).
+
+## Backend Requirements (`v3_adapter.py`)
+- The `Evidence Matrix` is injected directly into `provenance.evidence_matrix`.
+- `recommended_drugs` must include `drug_name`, `target`, `confidence`, `mechanism`, and `evidence_tier`.
+- `essential_pathways` and `broken_pathways` must be strictly derived from pan-cancer and lineage-specific essentiality stratification (`sl_engine.py`).
+
+**NEVER BYPASS THE V3 VIRTUAL MACHINE TO FORCE A POSITIVE SL RESULT.**

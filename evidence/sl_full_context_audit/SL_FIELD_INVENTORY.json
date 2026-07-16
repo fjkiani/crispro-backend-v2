@@ -1,0 +1,1485 @@
+{
+  "capture": {
+    "url": "https://crispro-backend-v2-1.onrender.com/api/agents/synthetic_lethality",
+    "folder": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/evidence/sl_full_context_audit/live_2026-03-31",
+    "utc_log": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/evidence/sl_full_context_audit/live_2026-03-31/capture_log.txt"
+  },
+  "cases": {
+    "A": "MBD4+TP53",
+    "B": "TP53_only",
+    "C": "PDGFRA_only",
+    "D": "invalid_ZZZFAKE"
+  },
+  "union_paths_count": 140,
+  "paths": [
+    {
+      "path": "broken_pathways",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "array"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "broken_pathways[*].description",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "broken_pathways[*].disruption_score",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "number"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "broken_pathways[*].essentiality_metadata",
+      "types_by_case": {
+        "A": "empty_object",
+        "B": "empty_object",
+        "C": "empty_object",
+        "D": "empty_object"
+      },
+      "null_or_empty_cases": [
+        "A:empty",
+        "B:empty",
+        "C:empty",
+        "D:empty"
+      ]
+    },
+    {
+      "path": "broken_pathways[*].genes_affected",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "array"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "broken_pathways[*].pathway_id",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "broken_pathways[*].pathway_name",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "broken_pathways[*].status",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "calculation_time_ms",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "integer"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "double_hit_description",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "null",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "C",
+        "D"
+      ]
+    },
+    {
+      "path": "essential_pathways",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "empty_array",
+        "D": "empty_array"
+      },
+      "null_or_empty_cases": [
+        "C:empty",
+        "D:empty"
+      ]
+    },
+    {
+      "path": "essential_pathways[*].description",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essential_pathways[*].essentiality_metadata",
+      "types_by_case": {
+        "A": "empty_object",
+        "B": "empty_object",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": [
+        "A:empty",
+        "B:empty"
+      ]
+    },
+    {
+      "path": "essential_pathways[*].pathway_id",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essential_pathways[*].pathway_name",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essential_pathways[*].status",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "array"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].confidence",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "number"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].essentiality_level",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].essentiality_score",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "number"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].evo2_raw_delta",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "number"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].evo2_window_used",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "integer"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_called",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.engine",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.error",
+      "types_by_case": {
+        "A": "null",
+        "B": "null",
+        "C": "null",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.http_status",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "integer"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.ok",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.request",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.request.alt",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.request.assembly",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.request.chrom",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.request.pos",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "integer"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.request.ref",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.min_delta",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "D"
+      ]
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.assembly",
+      "types_by_case": {
+        "A": "string",
+        "B": "absent",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.cache_hit",
+      "types_by_case": {
+        "A": "absent",
+        "B": "boolean",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.cache_layer",
+      "types_by_case": {
+        "A": "absent",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.fallback",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.flank_used",
+      "types_by_case": {
+        "A": "integer",
+        "B": "absent",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.method",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.provenance.model",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.evo2_receipt.response.window_used",
+      "types_by_case": {
+        "A": "null",
+        "B": "null",
+        "C": "null",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "path": "essentiality_scores[*].flags.frameshift",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.hotspot",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.missense",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.splice",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].flags.truncation",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].functional_consequence",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].gene",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].pathway_impact",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "essentiality_scores[*].sequence_disruption",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "number"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "evo2_used",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "explanation",
+      "types_by_case": {
+        "A": "null",
+        "B": "null",
+        "C": "null",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "path": "provenance",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.agent",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.benchmark_validation",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.decision_rule",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.decision_rule.sl_detected_criteria",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.decision_rule.sl_detected_criteria.has_broken_pathway_status_in",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "array"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.decision_rule.sl_detected_criteria.has_essential_backups",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.delta_role",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.detection_method",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hc",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hc.actions_applied",
+      "types_by_case": {
+        "A": "empty_array",
+        "B": "empty_array",
+        "C": "empty_array",
+        "D": "empty_array"
+      },
+      "null_or_empty_cases": [
+        "A:empty",
+        "B:empty",
+        "C:empty",
+        "D:empty"
+      ]
+    },
+    {
+      "path": "provenance.hc.flags",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "empty_array"
+      },
+      "null_or_empty_cases": [
+        "D:empty"
+      ]
+    },
+    {
+      "path": "provenance.hc.flags[*].id",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hc.flags[*].message",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hc.flags[*].severity",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hc.inferred_detection_method",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hc.version",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.hgvs_resolution",
+      "types_by_case": {
+        "A": "empty_array",
+        "B": "empty_array",
+        "C": "empty_array",
+        "D": "empty_array"
+      },
+      "null_or_empty_cases": [
+        "A:empty",
+        "B:empty",
+        "C:empty",
+        "D:empty"
+      ]
+    },
+    {
+      "path": "provenance.pipeline",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "array"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.engine_used",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded",
+      "types_by_case": {
+        "A": "empty_array",
+        "B": "empty_array",
+        "C": "empty_array",
+        "D": "array"
+      },
+      "null_or_empty_cases": [
+        "A:empty",
+        "B:empty",
+        "C:empty"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.engine",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.error",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "D"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.http_status",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "integer"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.ok",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.request",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.request.alt",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.request.assembly",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.request.chrom",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.request.pos",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "integer"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.request.ref",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.response",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.response.min_delta",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "D"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.response.provenance",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "object"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.response.provenance.fallback",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.response.provenance.model",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].evo2_receipt.response.window_used",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "null"
+      },
+      "null_or_empty_cases": [
+        "D"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].gene",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_excluded[*].reason",
+      "types_by_case": {
+        "A": "absent",
+        "B": "absent",
+        "C": "absent",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "array",
+        "D": "empty_array"
+      },
+      "null_or_empty_cases": [
+        "D:empty"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_raw_delta",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.engine",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.error",
+      "types_by_case": {
+        "A": "null",
+        "B": "null",
+        "C": "null",
+        "D": "absent"
+      },
+      "null_or_empty_cases": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.http_status",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.ok",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.request",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.request.alt",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.request.assembly",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.request.chrom",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.request.pos",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.request.ref",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.min_delta",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "number",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance",
+      "types_by_case": {
+        "A": "object",
+        "B": "object",
+        "C": "object",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance.assembly",
+      "types_by_case": {
+        "A": "string",
+        "B": "absent",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance.cache_hit",
+      "types_by_case": {
+        "A": "absent",
+        "B": "boolean",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance.cache_layer",
+      "types_by_case": {
+        "A": "absent",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance.flank_used",
+      "types_by_case": {
+        "A": "integer",
+        "B": "absent",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance.method",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.provenance.model",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_receipt.response.window_used",
+      "types_by_case": {
+        "A": "null",
+        "B": "null",
+        "C": "null",
+        "D": "absent"
+      },
+      "null_or_empty_cases": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].evo2_window_used",
+      "types_by_case": {
+        "A": "integer",
+        "B": "integer",
+        "C": "integer",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.sequence_scoring.variants_sent_to_engine[*].gene",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.signals_used",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.status",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.true_scoring_required",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "provenance.version",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "empty_array",
+        "D": "empty_array"
+      },
+      "null_or_empty_cases": [
+        "C:empty",
+        "D:empty"
+      ]
+    },
+    {
+      "path": "recommended_drugs[*].approval_status",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].clinical_context",
+      "types_by_case": {
+        "A": "null",
+        "B": "null",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "path": "recommended_drugs[*].confidence",
+      "types_by_case": {
+        "A": "number",
+        "B": "number",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].drug_class",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].drug_name",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].evidence_tier",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].fda_approved",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].mechanism",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].rationale",
+      "types_by_case": {
+        "A": "array",
+        "B": "array",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "recommended_drugs[*].target_pathway",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "absent",
+        "D": "absent"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "suggested_therapy",
+      "types_by_case": {
+        "A": "string",
+        "B": "string",
+        "C": "string",
+        "D": "string"
+      },
+      "null_or_empty_cases": []
+    },
+    {
+      "path": "synthetic_lethality_detected",
+      "types_by_case": {
+        "A": "boolean",
+        "B": "boolean",
+        "C": "boolean",
+        "D": "boolean"
+      },
+      "null_or_empty_cases": []
+    }
+  ]
+}

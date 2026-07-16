@@ -1,0 +1,24 @@
+{
+  "synapse_root": "syn25569736",
+  "n_pairs": 1,
+  "n_escape": 0,
+  "escape_genes": [
+    "CDK12",
+    "BRCA1",
+    "BRCA2",
+    "CCNE1",
+    "TP53",
+    "RB1",
+    "RAD51C",
+    "RAD51D"
+  ],
+  "kill_chain_wiring": {
+    "CDK12": "CDK12_TDP",
+    "BRCA1": "BRCA_REVERSION",
+    "BRCA2": "BRCA_REVERSION",
+    "CCNE1": "CCNE1_AMPLIFICATION",
+    "RB1": "LINEAGE_PLASTICITY",
+    "RAD51C": "BRCA_REVERSION",
+    "RAD51D": "BRCA_REVERSION"
+  }
+}
