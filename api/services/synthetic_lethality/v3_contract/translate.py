@@ -40,6 +40,73 @@ from .request_parse import disease_from_cancer_type
 from .serialization import extract_evidence_matrix_dict
 
 
+# ---------------------------------------------------------------------------
+# First-class contract axes that are declared but NOT yet backed by any engine.
+#
+# These two axes were requested as mandatory Tumor Board output fields
+# (IMMUNE_ACCESS = "TME Access Index", PLATINUM_WINDOW = "Platinum Window").
+# As of this contract version there is NO engine, definition, or validated
+# cohort computing either score anywhere in the codebase. Rather than (a)
+# silently omitting the keys — which the UI cannot distinguish from a transient
+# bug — or (b) fabricating a numeric score with no scientific basis, the
+# contract emits them as first-class keys with an explicit, machine-readable
+# NOT_IMPLEMENTED status. This guarantees the Tumor Board UI always receives a
+# definite "axis absent, and here is exactly what it would take to build it"
+# signal instead of a missing field.
+#
+# DO NOT populate these with a heuristic/placeholder number. Promotion to a
+# real value requires a defined metric + a validated cohort clearing frozen
+# thresholds (see docs/audits/TARGET_TO_CLINICAL_ROADMAP.md).
+# ---------------------------------------------------------------------------
+NOT_IMPLEMENTED_AXES: Dict[str, Dict[str, Any]] = {
+    "IMMUNE_ACCESS": {
+        "status": "NOT_IMPLEMENTED",
+        "label": "TME Access Index",
+        "score": None,
+        "reason": (
+            "No engine computes a TME Access Index. No metric definition and "
+            "no validated cohort exist in this codebase for this axis."
+        ),
+        "definition_needed": (
+            "A quantitative, pre-registered TME accessibility metric (e.g., "
+            "deconvolved CD8+ T-cell infiltration / exclusion score) with an "
+            "explicit numeric range and decision thresholds."
+        ),
+        "data_needed": (
+            "Bulk or single-cell RNA-seq (or multiplex IF) from a platinum-"
+            "treated HGSOC cohort with matched outcomes; see "
+            "docs/audits/VALIDATION_DEFICIT_REPORTS.md (DEFICIT-03/04)."
+        ),
+        "ruo": True,
+    },
+    "PLATINUM_WINDOW": {
+        "status": "NOT_IMPLEMENTED",
+        "label": "Platinum Window",
+        "score": None,
+        "reason": (
+            "No engine computes a Platinum Window. No metric definition and "
+            "no validated cohort exist in this codebase for this axis."
+        ),
+        "definition_needed": (
+            "A defined platinum-sensitivity-window metric (e.g., predicted "
+            "platinum-free interval band) with explicit thresholds; must be "
+            "distinct from the quarantined AOCS max-Evo2 S candidate."
+        ),
+        "data_needed": (
+            "An independent platinum-treated HGSOC cohort with platinum-free "
+            "interval / PFI labels; see docs/audits/VALIDATION_DEFICIT_REPORTS.md "
+            "(DEFICIT-01/02) and the exact n-counts required to clear the gate."
+        ),
+        "ruo": True,
+    },
+}
+
+
+def _not_implemented_axes() -> Dict[str, Dict[str, Any]]:
+    """Return a deep-ish copy so per-response mutation never leaks into the module constant."""
+    return {k: dict(v) for k, v in NOT_IMPLEMENTED_AXES.items()}
+
+
 def translate_to_v2_single(
     r_dict: Dict[str, Any],
     request: SyntheticLethalityRequest,
@@ -68,6 +135,10 @@ def translate_to_v2_single(
                 "v3 matrix + DepMap partners; patient-variant Evo2 receipts merge step runs after translate"
             ),
         },
+        # First-class contract axes. Always present. Currently unbacked by any
+        # engine -> emitted with explicit NOT_IMPLEMENTED status (never a
+        # fabricated score). See NOT_IMPLEMENTED_AXES above.
+        "axes": _not_implemented_axes(),
     }
     if mm_fallback:
         provenance["fallback_reason"] = mm_fallback
