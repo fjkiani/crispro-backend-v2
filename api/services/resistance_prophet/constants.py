@@ -496,8 +496,79 @@ OV_TRANSCRIPTOMIC_MARKERS = {
     "MFAP4": {
         "effect": "RESISTANCE",
         "threshold": 1.5, # Z-score or Log2FC proxy
-        "auroc": 0.763,
+        "auroc": 0.684,  # measured this session on GSE63885 labeled subset (was 0.763 legacy claim)
+        "auroc_legacy_claim": 0.763,
         "mechanism": "Intrinsic Resistance (Mesenchymal Phenotype)",
-        "rationale": "High MFAP4 indicates baseline mesenchymal phenotype (intrinsic resistance). Validated AUROC 0.763."
+        "rationale": ("High MFAP4 indicates baseline mesenchymal phenotype (intrinsic resistance). "
+                      "Real-outcome validation: GSE63885 (n=75), expression OR/SD 1.915 "
+                      "(95% CI 1.13-3.24, p=0.015), univariate AUROC 0.684 -> COHORT_VALIDATED_RUO "
+                      "(expression channel). Legacy AUROC 0.763 was on the full-cohort claim; 0.684 "
+                      "is the honest labeled-subset value, same cohort and direction.")
     }
 }
+
+
+# =============================================================================
+# REAL-OUTCOME VALIDATION REGISTRY  (single source of truth for earned tiers)
+# -----------------------------------------------------------------------------
+# Generated from real, outcome-linked patient cohorts this session:
+#   - Somatic / CNA: ov_tcga_pan_can_atlas_2018 (n=585), OS/PFS TCGA-CDR anchored,
+#     Cox PH (HR + 95% CI), PH checked (Schoenfeld), EPV gate.
+#   - Expression:    GSE63885 (n=75, 34 platinum-resistant), independent of TCGA.
+#
+# HONESTY CONTRACT (do not soften):
+#   COHORT_VALIDATED_RUO  = EPV>=10 AND CI excludes null in >=1 endpoint.
+#   COHORT_TESTED_NULL    = tested on a real cohort, NO significant association
+#                           (CI spans null). This is evidence-backed, NOT the same
+#                           as literature-only. Where a literature relative_risk is
+#                           carried above, the real-cohort test did NOT reproduce it.
+#   BORDERLINE_RUO        = 5 <= exposed < 10 (underpowered on this cohort).
+#   INSUFFICIENT_EVENTS   = < 5 exposed  ->  earned_tier falls back to LITERATURE_ONLY.
+#   LITERATURE_ONLY       = no usable cohort test (e.g. not on array / ~0 mutations).
+# No component is labeled "clinically validated" (regulatory term of art).
+# =============================================================================
+# REAL_OUTCOME_VALIDATION is DERIVED from the canonical single-source-of-truth module
+# (provenance_registry.REGISTRY) so there is exactly ONE place the earned tiers live.
+# This dict mirrors genes_52 for the annotation function below and for any legacy import.
+from api.services.resistance_prophet.provenance_registry import REGISTRY as _PROV_REGISTRY
+
+REAL_OUTCOME_VALIDATION = {}
+for _g, _rec in _PROV_REGISTRY.get("genes_52", {}).items():
+    _entry = {
+        "earned_tier": _rec.get("earned_tier"),
+        "somatic_channel": _rec.get("somatic_channel"),
+        "somatic_tier": _rec.get("somatic_tier"),
+        "n_exposed": _rec.get("n_exposed"),
+        "cohort": ("ov_tcga_pan_can_atlas_2018 (n=585)" if _g != "MFAP4" else "GSE63885 (n=75)"),
+    }
+    if _rec.get("os_HR") is not None:
+        _entry["os"] = {"HR": _rec.get("os_HR"), "CI": _rec.get("os_CI"), "p": _rec.get("os_p")}
+    if _rec.get("pfs_HR") is not None:
+        _entry["pfs"] = {"HR": _rec.get("pfs_HR"), "CI": _rec.get("pfs_CI"), "p": _rec.get("pfs_p")}
+    if _rec.get("expr_OR_per_SD") is not None:
+        _entry["expr"] = {"OR_per_SD": _rec.get("expr_OR_per_SD"), "CI": _rec.get("expr_OR_CI"),
+                          "AUROC": _rec.get("expr_AUROC"), "p": _rec.get("expr_p"),
+                          "tier": _rec.get("expr_tier")}
+    REAL_OUTCOME_VALIDATION[_g] = _entry
+
+
+def apply_real_outcome_validation():
+    """Annotate the literature-derived gene dicts with the honest earned tier from
+    real outcome-linked cohorts. Non-destructive: existing literature relative_risk /
+    validation_source are preserved; a `real_outcome_validation` block is added, and a
+    `literature_vs_cohort_discordant` flag is set when a literature RESISTANCE relative_risk
+    was NOT reproduced by the real cohort (COHORT_TESTED_NULL / BORDERLINE / insufficient)."""
+    for _gene, _rov in REAL_OUTCOME_VALIDATION.items():
+        for _reg in (OV_HIGH_RISK_GENES, OV_TRANSCRIPTOMIC_MARKERS):
+            if _gene in _reg:
+                _reg[_gene]["real_outcome_validation"] = _rov
+                _reg[_gene]["earned_tier"] = _rov["earned_tier"]
+                _lit_rr = _reg[_gene].get("relative_risk")
+                if (_lit_rr is not None and _lit_rr > 1.0
+                        and _rov["earned_tier"] not in ("COHORT_VALIDATED_RUO",
+                                                        "EXTERNALLY_VALIDATED_RUO")):
+                    _reg[_gene]["literature_vs_cohort_discordant"] = True
+
+
+# Apply at import so every consumer (Prophet, Kill Chain, demo, API) sees earned tiers.
+apply_real_outcome_validation()

@@ -869,7 +869,7 @@ async def detect_kelim_genotype_convergence(
         f"Multi-Modal Convergence: {genotype_label} + KELIM (K={kelim_k:.2f}). "
         f"Computed Risk Probability: {probability:.2%}. "
         f"{'Convergence Resistance Detected' if detected else 'Favorable Response'}. "
-        f"[Simulation-derived coefficients — pending real-data calibration]"
+        f"[RUO: genomic-only model DISCOVERY_ONLY (OOF AUC 0.489, CI spans 0.5); not clinically validated]"
     )
     
     return ResistanceSignalData(
@@ -888,7 +888,36 @@ async def detect_kelim_genotype_convergence(
             "logit_score": logit,
             "model": "One-Hot Interaction Regression v2 (Post-Audit)",
             "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
-            "calibration_status": "PENDING_REAL_DATA"
+            # RES-OV 5.3 real-data calibration attempt (this session):
+            # Main effects WERE re-fit on real outcomes (ov_tcga_pan_can_atlas_2018,
+            # n=571, 44 platinum-resistant): intercept -2.5694, b_brca 0.092
+            # (near zero -> BRCA=platinum-sensitive, consistent), b_mapk 0.8056
+            # (correct direction, larger than the simulation prior 0.3172).
+            # HOWEVER the genomic-only model did NOT clear validation: out-of-fold
+            # AUC 0.489 (95% CI 0.396-0.586, spans 0.5), Brier 0.071 -> DISCOVERY_ONLY.
+            # The KELIM main + interaction terms (b_kelim, b_brca_x_k, b_mapk_x_k)
+            # could NOT be re-fit: they require serial CA-125 WITH treatment-resistance
+            # outcomes; PLCO has kinetics but screening (incident-cancer) outcomes only.
+            # Therefore the LIVE computation above intentionally keeps the simulation
+            # priors (a single non-validated model, confidence-capped) rather than
+            # shipping an inconsistent hybrid. The real refit is recorded here for audit.
+            "calibration_status": "DISCOVERY_ONLY_NOT_CALIBRATED",
+            "calibration_verdict": (
+                "Genomic-only resistance model did not clear validation "
+                "(OOF AUC 0.489, 95% CI 0.396-0.586, spans 0.5). Main-effect "
+                "coefficients re-fit on real TCGA-OV outcomes and recorded; KELIM "
+                "interaction terms remain simulation-anchored (no treatment-linked "
+                "serial CA-125 cohort). NOT clinically validated."
+            ),
+            "refit_coefficients_real": {
+                "cohort": "ov_tcga_pan_can_atlas_2018 (n=571, 44 resistant)",
+                "intercept": -2.5694, "b_brca": 0.092, "b_mapk": 0.8056,
+                "oof_auc": 0.489, "oof_auc_ci95": [0.396, 0.586], "brier": 0.071
+            },
+            "simulation_terms_retained_reason": (
+                "KELIM main + interaction terms (b_kelim, b_brca_x_k, b_mapk_x_k) "
+                "need serial CA-125 with treatment-resistance outcomes; documented, not hidden."
+            ),
         },
         baseline_reliability=1.0
     )
@@ -1082,3 +1111,100 @@ def detect_mrd_signal(
             rationale=f"Unknown MRD data modality: {modality}",
             provenance={"module": "ovarian.detect_mrd_signal", "error": "unknown_modality"}
         ).model_dump()
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Signal 7b: ctDNA / MRD — PROGNOSTIC-ONLY bridge (RES-OV-P0-006 FIX)
+# ──────────────────────────────────────────────────────────────────────
+#
+# Bridges the externally-reproduced Leandersson 2026 ctDNA method
+# (kinetics/ctdna_mrd.py — TF/PF headline numbers reproduced exactly, HGSOC n=167)
+# into the Prophet signal system as a PROGNOSTIC-ONLY signal.
+#
+# HONESTY CONTRACT (V1 "Panel ctDNA Proxy" / prognostic-only):
+#   The emitted ResistanceSignalData carries detected=False on purpose. In this
+#   engine, compute_probability()/calculate_resistance_prediction() only consume
+#   signals where `detected and confidence > 0` (engine.py:102, aggregation.py:62-63).
+#   Emitting detected=False therefore *structurally guarantees* the ctDNA tier is
+#   EXCLUDED from the resistance probability and the drug-routing signal count,
+#   while still travelling in signals_detected so the clinician sees the ctDNA tier
+#   + prognostic context. This is the V1 contract from the method's own honesty
+#   ladder (V2 grouping code-complete but gated off; V3 decision-triggering NOT
+#   implemented). influences_routing is always False.
+#
+#   Provenance flips ctdna_status: NOT_WIRED_INTO_PROPHET -> WIRED_PROGNOSTIC_ONLY_V1.
+
+async def detect_ctdna_mrd_signal(
+    ctdna_context: Optional[Dict] = None,
+) -> ResistanceSignalData:
+    """
+    Prognostic-only ctDNA/MRD signal (RES-OV-P0-006 wiring).
+
+    Consumes an optional ctdna_context dict (keys: tumor_fraction,
+    proportion_fragments, panel_vaf, status) via the reproduced-from-published
+    evaluate_ctdna_mrd() classifier and surfaces the ctDNA prognostic tier.
+
+    ALWAYS returns detected=False so it can never enter the routing probability
+    (prognostic-only contract). Returns a not-detected/empty signal when no
+    ctDNA input is present.
+    """
+    logger.info("Detecting ctDNA_MRD (OV) — prognostic-only V1 bridge...")
+
+    try:
+        from api.services.resistance_prophet.kinetics.ctdna_mrd import evaluate_ctdna_mrd
+    except Exception as e:  # pragma: no cover - import guard
+        logger.error(f"ctDNA module import failed: {e}")
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.MRD_CTDNA,
+            detected=False, probability=0.0, confidence=0.0,
+            rationale=f"ctDNA module unavailable: {e}",
+            provenance={"ctdna_status": "MODULE_IMPORT_ERROR"},
+            baseline_reliability=1.0,
+        )
+
+    result = evaluate_ctdna_mrd(ctdna_context)
+
+    if result is None:
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.MRD_CTDNA,
+            detected=False, probability=0.0, confidence=0.0,
+            rationale="No ctDNA input provided (signal absent).",
+            provenance={
+                "ctdna_status": "WIRED_PROGNOSTIC_ONLY_V1",
+                "input_present": False,
+            },
+            baseline_reliability=1.0,
+        )
+
+    pfs_ctx = (
+        f" Reproduced median PFS context for this group: "
+        f"{result.median_pfs_months_context:.1f} mo."
+        if result.median_pfs_months_context is not None else ""
+    )
+    rationale = (
+        f"ctDNA/MRD prognostic tier: {result.tier}"
+        f"{f' (group {result.group}: {result.group_label})' if result.group is not None else ''}. "
+        f"Version={result.version}. PROGNOSTIC-ONLY — does NOT change resistance "
+        f"probability or drug routing (V1 contract).{pfs_ctx}"
+    )
+
+    prov = dict(result.provenance)
+    prov.update({
+        "ctdna_status": "WIRED_PROGNOSTIC_ONLY_V1",
+        "input_present": True,
+        "prognostic_only": True,
+        "influences_routing": False,
+        "tier": result.tier,
+        "group": result.group,
+        "version": result.version,
+    })
+
+    return ResistanceSignalData(
+        signal_type=ResistanceSignal.MRD_CTDNA,
+        detected=False,          # <-- prognostic-only: never enters routing math
+        probability=0.0,         # <-- never contributes to resistance probability
+        confidence=0.0,          # <-- excluded by compute_probability() filter
+        rationale=rationale,
+        provenance=prov,
+        baseline_reliability=1.0,
+    )

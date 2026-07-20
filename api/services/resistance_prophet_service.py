@@ -38,6 +38,7 @@ class ClinicalHeuristicEngine:
         is_post_treatment: bool = False,
         timing_context: Optional[PatientRegimenFeatureTable] = None,
         ca125_series: Optional[List[Dict[str, Any]]] = None,  # RES-OV-P0-001: raw series for kinetics
+        ctdna_context: Optional[Dict[str, Any]] = None,  # RES-OV-P0-006: prognostic-only ctDNA
     ) -> ResistancePrediction:
         
         signals = []
@@ -52,7 +53,8 @@ class ClinicalHeuristicEngine:
                 ovarian.detect_kelim_genotype_convergence(mutations or [], timing_context=timing_context),
                 ovarian.detect_diamond_features(current_sae_features or {}),
                 ovarian.detect_transcriptomic_risk(current_sae_features or {}),
-                ovarian.detect_engine_pfi(timing_context)
+                ovarian.detect_engine_pfi(timing_context),
+                ovarian.detect_ctdna_mrd_signal(ctdna_context)  # RES-OV-P0-006: prognostic-only
             )
             signals.extend(results)
         else:
@@ -83,12 +85,25 @@ class ClinicalHeuristicEngine:
         prediction.provenance["sae_mode"] = "heuristic"
         prediction.provenance["engine"] = "ClinicalHeuristicEngine"
         prediction.provenance["certified_by"] = "Zo_Audit_2026_01_29"
-        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label (both return paths)
-        prediction.provenance["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+        # RES-OV-P0-006 FIX: ctDNA/MRD is now wired as a PROGNOSTIC-ONLY signal
+        # (detect_ctdna_mrd_signal, gathered above). It surfaces to clinicians via
+        # signals_detected but is structurally excluded from the resistance
+        # probability / drug routing (detected=False, confidence=0.0 filtered by
+        # engine.py:102 + aggregation.py:62-63). Derive the status from whether a
+        # ctDNA signal is actually present in signals_detected.
+        _ctdna_sig = next(
+            (s for s in (prediction.signals_detected or [])
+             if getattr(s, "signal_type", None) == ResistanceSignal.MRD_CTDNA), None)
+        prediction.provenance["ctdna_status"] = "WIRED_PROGNOSTIC_ONLY_V1"
         prediction.provenance["ctdna_note"] = (
-            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
-            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
+            "ctDNA/MRD is wired as a PROGNOSTIC-ONLY signal (V1 Panel ctDNA Proxy / "
+            "Leandersson 2026 reproduced). It surfaces the ctDNA prognostic tier to the "
+            "clinician but never changes resistance probability or drug routing "
+            "(prognostic-only contract; RES-OV-P0-006 closed)."
         )
+        if _ctdna_sig is not None:
+            prediction.provenance["ctdna_tier"] = (_ctdna_sig.provenance or {}).get("tier")
+            prediction.provenance["ctdna_influences_routing"] = False
         
         return prediction
 
@@ -328,14 +343,23 @@ class ResistanceProphetService:
         data["provenance"]["sae_mode"] = "heuristic"
         data["provenance"]["engine"] = "ClinicalHeuristicEngine"
         data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
-        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label
-        # ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are NOT
-        # wired into Prophet resistance probability. This is a known gap.
-        data["provenance"]["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+        # RES-OV-P0-006 CLOSED: derive ctDNA status from the same prediction object (in scope
+        # here, pre-serialization) exactly as the return_object path does, so both paths agree.
+        # ctDNA surfaces via signals_detected but is structurally excluded from resistance
+        # probability / drug routing (engine.py:102 + aggregation.py:62-63) -- prognostic-only.
+        _ctdna_sig_ser = next(
+            (s for s in (prediction.signals_detected or [])
+             if getattr(s, "signal_type", None) == ResistanceSignal.MRD_CTDNA), None)
+        data["provenance"]["ctdna_status"] = "WIRED_PROGNOSTIC_ONLY_V1"
         data["provenance"]["ctdna_note"] = (
-            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
-            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
+            "ctDNA/MRD is wired as a PROGNOSTIC-ONLY signal (V1 Panel ctDNA Proxy / "
+            "Leandersson 2026 reproduced). It surfaces the ctDNA prognostic tier to the "
+            "clinician but never changes resistance probability or drug routing "
+            "(prognostic-only contract; RES-OV-P0-006 closed)."
         )
+        if _ctdna_sig_ser is not None:
+            data["provenance"]["ctdna_tier"] = (_ctdna_sig_ser.provenance or {}).get("tier")
+            data["provenance"]["ctdna_influences_routing"] = False
         
         return data
 

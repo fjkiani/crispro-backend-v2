@@ -42,6 +42,57 @@ _SCENARIO_PREVIEW_CACHE: Dict[str, Any] = {
     "errors": [],
 }
 
+
+def enrich_with_earned_tier_provenance(mutations: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Given the patient's mutation list, return the real-outcome earned-tier evidence
+    (from the canonical provenance_registry) for every tracked gene the patient carries.
+
+    This surfaces cohort-backed evidence grades in the AK / Ayesha demo (always on, not
+    debug-gated) so a clinician sees e.g. "CCNE1 amp: COHORT_VALIDATED_RUO (OS HR 1.51,
+    95% CI 1.17-1.94, p=0.0015; ov_tcga_pan_can_atlas_2018 n=585)" instead of a bare label.
+    HONESTY: earned tiers come straight from the registry; null/underpowered genes are shown
+    as such, and no component is labeled "clinically validated"."""
+    try:
+        from api.services.resistance_prophet.provenance_registry import (
+            get_gene_tier, PROVENANCE_SCHEMA_VERSION,
+        )
+    except Exception:
+        return {}
+
+    patient_genes = sorted({
+        str(m.get("gene") or "").strip().upper()
+        for m in (mutations or []) if isinstance(m, dict) and m.get("gene")
+    })
+    rows: List[Dict[str, Any]] = []
+    for g in patient_genes:
+        rec = get_gene_tier(g)
+        if not rec:
+            continue
+        headline = None
+        if rec.get("os_HR") is not None and (rec.get("os_CI") or [None])[0] is not None:
+            headline = (f"OS HR {rec['os_HR']} (95% CI {rec['os_CI'][0]}-{rec['os_CI'][1]}, "
+                        f"p={rec.get('os_p')})")
+        elif rec.get("expr_OR_per_SD") is not None:
+            ci = rec.get("expr_OR_CI") or [None, None]
+            headline = (f"expr OR/SD {rec['expr_OR_per_SD']} (95% CI {ci[0]}-{ci[1]}, "
+                        f"AUROC {rec.get('expr_AUROC')}, p={rec.get('expr_p')})")
+        rows.append({
+            "gene": g,
+            "earned_tier": rec.get("earned_tier"),
+            "cohort": ("ov_tcga_pan_can_atlas_2018 (n=585)" if g != "MFAP4" else "GSE63885 (n=75)"),
+            "evidence": headline,
+            "somatic_tier": rec.get("somatic_tier"),
+        })
+    if not rows:
+        return {}
+    return {
+        "schema_version": PROVENANCE_SCHEMA_VERSION,
+        "note": ("Real-outcome earned tiers for this patient's genes. No component is labeled "
+                 "'clinically validated'; tiers are the strongest honest evidence grade."),
+        "genes": rows,
+    }
+
+
 async def run_therapy_fit_analysis(
     profile: Dict[str, Any],
     level: str,
@@ -172,6 +223,16 @@ async def run_therapy_fit_analysis(
                 response.provenance = prov
             except Exception:
                 pass
+
+        # Attach real-outcome earned-tier provenance for the patient's genes (always on).
+        try:
+            _etp = enrich_with_earned_tier_provenance(mutations)
+            if _etp:
+                _prov2 = dict(response.provenance or {})
+                _prov2["resistance_biomarker_provenance"] = _etp
+                response.provenance = _prov2
+        except Exception:
+            pass
         
         # --- BIOHACKING LAYER REMOVED (Legacy Hallucination Purge) ---
         # Logic relying on hardcoded "MBD4 implies..." strings has been removed.
