@@ -8,8 +8,8 @@ from api.services.resistance_prophet import constants as C
 
 
 def test_registry_loads_and_has_all_genes():
-    # v2.0: cohort-expansion + external-replication upgrade (backward-compatible schema).
-    assert PR.REGISTRY.get("registry_version") == "2.0"
+    # v3.0: survival outcome-validation + parsimonious recalibration (backward-compatible schema).
+    assert PR.REGISTRY.get("registry_version") == "3.0"
     genes = PR.REGISTRY["genes_52"]
     # 20 tracked components (19 somatic-channel genes + MFAP4 RNA-only)
     assert len(genes) == 20
@@ -25,23 +25,33 @@ def test_honesty_boundary_no_clinically_validated_phrase():
         assert rec.get("earned_tier") != "CLINICALLY_VALIDATED"
 
 
-def test_genuinely_validated_gene_set_v2():
-    # v2.0 validated set: the three original single-cohort-validated genes
-    #   CCNE1 (CNA amp), BRCA2 (protective control), MFAP4 (expression)
-    # PLUS KRAS, upgraded to COHORT_VALIDATED_RUO by the Stream B pooled expression-vs-OS
-    # re-test across 16 independent cohorts (pooled HR/SD 1.124 [1.060,1.191], BH-FDR
-    # q=0.0013). No other gene crosses the bar; this locks the set so nothing silently inflates.
+def test_genuinely_validated_gene_set_v3():
+    # v3.0 outcome-validated set: four markers cross the survival outcome-validation bar
+    # (univariable OS Cox on per-SD z-scored expression, DerSimonian-Laird random-effects
+    # meta across INDEPENDENT non-TCGA serous cohorts, BH-FDR q<0.05):
+    #   MFAP4  (pooled HR/SD 1.226 [1.154,1.303], q=7.0e-10, I2=0%, 15 cohorts)
+    #   CCNE1  (pooled HR/SD 1.128 [1.060,1.200], q=9.9e-4,  I2=0%, 16 cohorts)
+    #   KRAS   (pooled HR/SD 1.120 [1.037,1.210], q=0.015,   I2=17.5%, 14 cohorts)
+    #   BRCA2  (pooled HR/SD 1.095 [1.031,1.163], q=0.015,   I2=0%, 16 cohorts)
+    # No other gene crosses the bar; this locks the set so nothing silently inflates.
     assert set(PR.validated_genes()) == {"CCNE1", "BRCA2", "MFAP4", "KRAS"}
-    # MFAP4 specifically reaches the stronger external-replication tier.
-    assert PR.get_gene_tier("MFAP4")["earned_tier"] == "EXTERNALLY_VALIDATED_RUO"
-    # KRAS validation is the pooled-expression channel, distinct from its (still-borderline)
-    # mutation-resistance channel — its single-cohort TCGA OS HR remained non-significant.
-    assert PR.get_gene_tier("KRAS")["earned_tier"] == "COHORT_VALIDATED_RUO"
+    # All four reach EXTERNALLY_VALIDATED_RUO via the survival outcome channel.
+    for g in ["MFAP4", "CCNE1", "KRAS", "BRCA2"]:
+        assert PR.get_gene_tier(g)["earned_tier"] == "EXTERNALLY_VALIDATED_RUO", g
+        so = PR.get_gene_tier(g).get("survival_outcome") or {}
+        assert str(so.get("verdict", "")).startswith("OUTCOME_VALIDATED"), g
+        # each outcome-validated gene's pooled OS-HR/SD CI must exclude 1.0
+        ci = so.get("pooled_CI") or [None, None]
+        assert ci[0] is not None and ci[0] > 1.0, g
+        # BH-FDR q must be < 0.05
+        assert so.get("p_bh_fdr") is not None and so["p_bh_fdr"] < 0.05, g
 
 
 def test_ccne1_amp_is_significant_and_validated():
     r = PR.get_gene_tier("CCNE1")
-    assert r["earned_tier"] == "COHORT_VALIDATED_RUO"
+    # v3.0: CCNE1 now reaches EXTERNALLY_VALIDATED_RUO via survival outcome-validation;
+    # its CNA-amplification single-cohort channel (OS HR 1.508) remains significant.
+    assert r["earned_tier"] == "EXTERNALLY_VALIDATED_RUO"
     assert r["somatic_channel"] == "amp_CCNE1"  # CNA channel closes TF2-SLOP-004
     # OS HR CI must exclude 1.0 (significant)
     assert r["os_CI"][0] > 1.0
@@ -105,7 +115,65 @@ def test_frontend_serialization_shape():
     # sorted strongest-first
     ranks = [row["tier_rank"] for row in fe["genes"]]
     assert ranks == sorted(ranks, reverse=True)
-    # v2.0: top row is now the externally-validated gene (MFAP4), the strongest earned tier.
+    # v3.0: top row is an externally-validated gene, the strongest earned tier.
     assert fe["genes"][0]["earned_tier"] == "EXTERNALLY_VALIDATED_RUO"
-    assert fe["genes"][0]["gene"] == "MFAP4"
+    assert fe["genes"][0]["gene"] in {"MFAP4", "CCNE1", "KRAS", "BRCA2"}
     assert fe["model_53"]["verdict"] is not None
+    # v3.0: the serialized payload carries the new outcome blocks + per-gene survival_outcome.
+    assert fe.get("model_53_v3") is not None
+    assert fe.get("ctdna_outcome") is not None
+    assert fe.get("plco_outcome_context") is not None
+    assert fe.get("analytical_validation") is not None
+    mfap4_row = [row for row in fe["genes"] if row["gene"] == "MFAP4"][0]
+    assert mfap4_row.get("survival_outcome") is not None
+    assert abs(mfap4_row["survival_outcome"]["pooled_HR_per_SD"] - 1.2263) < 0.01
+
+
+def test_v3_model_53_track_b_is_honestly_calibrated():
+    # v3.0: the parsimonious 5-gene classifier legitimately clears the internal calibration
+    # bar (permutation p<0.05, OOF-AUC CI excludes 0.5) -> CALIBRATED_RUO. This is EARNED,
+    # not an overclaim; the base 5.3 genomic-logit model stays DISCOVERY_ONLY.
+    v3 = PR.REGISTRY.get("model_53_v3", {})
+    tb = v3.get("track_B_parsimonious_resistance_classifier") or v3.get("track_B") or {}
+    assert tb.get("verdict") == "CALIBRATED_RUO"
+    assert tb.get("permutation_p") is not None and tb["permutation_p"] < 0.05
+    ci = tb.get("oof_auc_ci") or [None, None]
+    assert ci[0] is not None and ci[0] > 0.5  # OOF-AUC CI excludes chance
+    # feature set is the parsimonious 5-gene panel
+    assert set(tb.get("feature_set", [])) == {"MFAP4", "KRAS", "CCNE1", "NF1", "PTEN"}
+    # Track A held-out survival risk score: pooled C-index CI excludes 0.5.
+    ta = v3.get("track_A_survival_risk_score", {})
+    pc = ta.get("pooled_c_index", {})
+    assert pc.get("ci") and pc["ci"][0] > 0.5
+
+
+def test_v3_ctdna_is_prognostic_only_not_clinically_validated():
+    # v3.0: ctDNA outcome channel is OUTCOME_VALIDATED as a PROGNOSTIC signal only, and is
+    # structurally excluded from resistance / routing. It must never be clinically validated.
+    co = PR.REGISTRY.get("ctdna_outcome", {})
+    assert "PROGNOSTIC" in str(co.get("prognostic_channel_verdict", ""))
+    assert "PROGNOSTIC ONLY" in str(co.get("decision_scope", "")).upper()
+    # correct source attribution (MITO16a/MaNGO-OV2a reference cohort)
+    assert "Paracchini" in str(co.get("source", ""))
+
+
+def test_v3_plco_outcome_context_is_honest_null():
+    # v3.0: PLCO is a SCREENING cohort. Directly testing pre-diagnosis CA-125 kinetics against
+    # stage-at-diagnosis and post-diagnosis survival returns NULL — a screening early-signal
+    # method does NOT transfer to a treatment-resistance / outcome predictor. The screening
+    # anchor (incident-cancer AUROC) is preserved. This honest null must be recorded, not hidden.
+    p = PR.REGISTRY.get("plco_outcome_context", {})
+    assert p.get("analysis_1_stage", {}).get("tier") == "OUTCOME_CONTEXT_NULL_RUO"
+    assert p.get("analysis_2_survival_after_dx", {}).get("tier") == "OUTCOME_CONTEXT_NULL_RUO"
+    # screening anchor preserved
+    anchor = p.get("screening_anchor_unchanged", {})
+    assert anchor.get("log_slope_auroc_incident_cancer") is not None
+
+
+def test_v3_analytical_validation_is_in_silico_only():
+    # v3.0: analytical validation is IN-SILICO (precision/reproducibility/robustness analogs),
+    # explicitly NOT wet-lab analytical validation under a quality system.
+    av = PR.REGISTRY.get("analytical_validation", {})
+    disc = str(av.get("disclaimer", ""))
+    assert "IN-SILICO" in disc.upper()
+    assert "NOT" in disc.upper() and "quality system" in disc.lower()

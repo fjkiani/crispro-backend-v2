@@ -103,12 +103,34 @@ def enrich_with_earned_tier_provenance(mutations: List[Dict[str, Any]]) -> Dict[
             # otherwise append so the primary (validated) channel is still shown first.
             headline = f"{headline}; {meta}" if headline else meta
             cohort = f"{k} independent HGSOC cohorts (~3,000 pts, DerSimonian\u2013Laird meta)"
+        # v3 (registry_version 3.0): survival outcome-validation channel. When a gene cleared
+        # the outcome-validation bar (univariable OS Cox per-SD, DerSimonian-Laird meta on
+        # INDEPENDENT non-TCGA cohorts, BH-FDR q<0.05), surface that result as the primary
+        # evidence — this is the channel that earned EXTERNALLY_VALIDATED_RUO in v3, so the
+        # demo must show the outcome statistic, not a stale single-cohort or expression line.
+        so = rec.get("survival_outcome")
+        outcome_validated = bool(so and str(so.get("verdict") or "").startswith("OUTCOME_VALIDATED"))
+        if so and so.get("pooled_HR_per_SD") is not None:
+            ci = so.get("pooled_CI") or [None, None]
+            q = so.get("p_bh_fdr")
+            surv = (f"OS HR/SD {so['pooled_HR_per_SD']} (95% CI {ci[0]}-{ci[1]}, "
+                    f"q(BH)={q}, I\u00b2={so.get('I2_pct')}%, "
+                    f"{so.get('n_independent_cohorts')} independent cohorts, C={so.get('mean_c_index')})")
+            if outcome_validated:
+                # Outcome-validated: lead with the survival channel.
+                headline = f"{surv}" + (f"; also {headline}" if headline else "")
+                cohort = (f"{so.get('n_independent_cohorts')} independent serous cohorts "
+                          f"(OS Cox meta; TCGA excluded)")
+            else:
+                headline = f"{headline}; survival re-test {surv}" if headline else f"survival re-test {surv}"
         rows.append({
             "gene": g,
             "earned_tier": rec.get("earned_tier"),
             "cohort": cohort,
             "evidence": headline,
             "somatic_tier": rec.get("somatic_tier"),
+            "outcome_validated": outcome_validated,
+            "survival_outcome": so,
         })
     if not rows:
         return {}

@@ -40,7 +40,7 @@ PROVENANCE_SCHEMA_VERSION = "resistance_biomarker_provenance.v1"
 # Baked in (no runtime file dependency) so production never depends on a mounted path.
 # Regenerated from earned_tier_registry.json (build-time source).
 REGISTRY: Dict[str, Any] = {
-    "registry_version": "2.0",
+    "registry_version": "3.0",
     "generated_at": "2026-07-20T09:21:30.689957+00:00",
     "honesty_boundary": "No component labeled 'clinically validated' (regulatory term of art). Each component carries its strongest HONEST earned tier from real outcome-linked cohorts. 'COHORT_VALIDATED_RUO' requires EPV>=10 AND CI excluding None in >=1 endpoint. 'COHORT_TESTED_NULL' = tested on a real cohort, no significant association (honest, evidence-backed). 'BORDERLINE_RUO' = 5<=exposed<10 (underpowered). 'INSUFFICIENT_EVENTS' = <5 exposed. 'DISCOVERY_ONLY' (5.3 models) = OOF AUC 95% CI spans 0.5.",
     "tier_ladder": [
@@ -110,7 +110,7 @@ REGISTRY: Dict[str, Any] = {
     },
     "genes_52": {
         "CCNE1": {
-            "earned_tier": "COHORT_VALIDATED_RUO",
+            "earned_tier": "EXTERNALLY_VALIDATED_RUO",
             "somatic_channel": "amp_CCNE1",
             "somatic_tier": "COHORT_VALIDATED_RUO",
             "n_exposed": 110,
@@ -149,7 +149,23 @@ REGISTRY: Dict[str, Any] = {
                 "verdict": "EXPRESSION_CHANNEL_ONLY_REPLICATES_DIRECTION",
                 "note": "CNA-amplification channel (the validated model) CANNOT be externally replicated in curatedOV (no CNA data). Expression channel meta reported separately.",
                 "caveat": "Expression channel replicates in direction; validated CNA-amplification channel NOT externally replicable in curatedOV (no CNA data)."
-            }
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.128,
+                "pooled_CI": [
+                    1.0605,
+                    1.1999
+                ],
+                "p_bh_fdr": 0.0009905858698777692,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 16,
+                "mean_c_index": 0.5461,
+                "ph_checked": True,
+                "verdict": "OUTCOME_VALIDATED__EXTERNALLY_VALIDATED_RUO",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
+            },
+            "earned_tier_basis": "outcome (OS) externally validated across independent cohorts + prior expression replication"
         },
         "NF1": {
             "earned_tier": "COHORT_TESTED_NULL",
@@ -192,6 +208,21 @@ REGISTRY: Dict[str, Any] = {
                 "verdict": "SIG_UNADJ_ONLY(FDR_ns)",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable.",
                 "fdr_decision": "nominal p<0.05 but BH-FDR q>=0.05 -> NO upgrade (honest)"
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.0611,
+                "pooled_CI": [
+                    0.9745,
+                    1.1555
+                ],
+                "p_bh_fdr": 0.28701424374827217,
+                "I2_pct": 33.2,
+                "n_independent_cohorts": 14,
+                "mean_c_index": 0.5234,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "TP53": {
@@ -231,6 +262,21 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 0.0,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.9468,
+                "pooled_CI": [
+                    0.8889,
+                    1.0084
+                ],
+                "p_bh_fdr": 0.18704703184748928,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.5268,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "CDK12": {
@@ -270,6 +316,21 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 27.0,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.9631,
+                "pooled_CI": [
+                    0.8906,
+                    1.0415
+                ],
+                "p_bh_fdr": 0.3998993962461376,
+                "I2_pct": 24.9,
+                "n_independent_cohorts": 14,
+                "mean_c_index": 0.5354,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "BRCA1": {
@@ -312,10 +373,25 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 0.0,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.0513,
+                "pooled_CI": [
+                    0.9905,
+                    1.1158
+                ],
+                "p_bh_fdr": 0.18704703184748928,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 16,
+                "mean_c_index": 0.5213,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "BRCA2": {
-            "earned_tier": "COHORT_VALIDATED_RUO",
+            "earned_tier": "EXTERNALLY_VALIDATED_RUO",
             "somatic_channel": "mut_BRCA2",
             "somatic_tier": "COHORT_VALIDATED_RUO",
             "n_exposed": 15,
@@ -354,7 +430,23 @@ REGISTRY: Dict[str, Any] = {
                 "verdict": "EXPRESSION_CHANNEL_ONLY_DIFFERENT_OR_NULL",
                 "note": "Validated model = BRCA2 MUTATION (protective, HR 0.416). curatedOV has EXPRESSION only. Expression meta HR>1 (opposite direction) = different biology, NOT a replication of the mutation model. Mutation-channel external replication requires a mutation-annotated HGSOC cohort (not in curatedOV).",
                 "caveat": "Expression meta direction OPPOSITE to validated MUTATION model (protective). NOT a replication of the mutation model."
-            }
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.0949,
+                "pooled_CI": [
+                    1.0307,
+                    1.1631
+                ],
+                "p_bh_fdr": 0.01465817467451086,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 16,
+                "mean_c_index": 0.5327,
+                "ph_checked": True,
+                "verdict": "OUTCOME_VALIDATED__EXTERNALLY_VALIDATED_RUO",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
+            },
+            "earned_tier_basis": "outcome (OS) externally validated across independent cohorts + prior expression replication"
         },
         "PALB2": {
             "earned_tier": "BORDERLINE_RUO",
@@ -396,6 +488,21 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 35.6,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.955,
+                "pooled_CI": [
+                    0.8829,
+                    1.033
+                ],
+                "p_bh_fdr": 0.34162496336249015,
+                "I2_pct": 32.4,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.535,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "PTEN": {
@@ -438,10 +545,25 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 0.0,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.9871,
+                "pooled_CI": [
+                    0.9142,
+                    1.0659
+                ],
+                "p_bh_fdr": 0.7409258371798617,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 10,
+                "mean_c_index": 0.5292,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "KRAS": {
-            "earned_tier": "COHORT_VALIDATED_RUO",
+            "earned_tier": "EXTERNALLY_VALIDATED_RUO",
             "somatic_channel": "mut_KRAS",
             "somatic_tier": "BORDERLINE_RUO",
             "n_exposed": 6,
@@ -481,7 +603,23 @@ REGISTRY: Dict[str, Any] = {
                 "verdict": "COHORT_VALIDATED_RUO",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
             },
-            "upgrade_note": "Upgraded from BORDERLINE_RUO: expression/OS pooled meta HR/SD 1.124 [1.060,1.191], FDR q=0.0013, 16 cohorts, 0/16 PH violations. NOTE: this validates KRAS EXPRESSION as prognostic for OS, distinct from the (still-borderline, n=5) KRAS-mutation resistance channel."
+            "upgrade_note": "Upgraded from BORDERLINE_RUO: expression/OS pooled meta HR/SD 1.124 [1.060,1.191], FDR q=0.0013, 16 cohorts, 0/16 PH violations. NOTE: this validates KRAS EXPRESSION as prognostic for OS, distinct from the (still-borderline, n=5) KRAS-mutation resistance channel.",
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.1202,
+                "pooled_CI": [
+                    1.0371,
+                    1.2099
+                ],
+                "p_bh_fdr": 0.01465817467451086,
+                "I2_pct": 17.5,
+                "n_independent_cohorts": 14,
+                "mean_c_index": 0.545,
+                "ph_checked": True,
+                "verdict": "OUTCOME_VALIDATED__EXTERNALLY_VALIDATED_RUO",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
+            },
+            "earned_tier_basis": "outcome (OS) externally validated across independent cohorts + prior expression replication"
         },
         "NRAS": {
             "earned_tier": "BORDERLINE_RUO",
@@ -523,6 +661,21 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 55.7,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.0382,
+                "pooled_CI": [
+                    0.9369,
+                    1.1504
+                ],
+                "p_bh_fdr": 0.5079261223302475,
+                "I2_pct": 56.5,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.5624,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "KEAP1": {
@@ -566,6 +719,21 @@ REGISTRY: Dict[str, Any] = {
                 "verdict": "SIG_UNADJ_ONLY(FDR_ns)",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable.",
                 "fdr_decision": "nominal p<0.05 but BH-FDR q>=0.05 -> NO upgrade (honest)"
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.9208,
+                "pooled_CI": [
+                    0.8458,
+                    1.0026
+                ],
+                "p_bh_fdr": 0.14323166647033037,
+                "I2_pct": 40.3,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.5539,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "CUL3": {
@@ -650,6 +818,21 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 7.5,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.9549,
+                "pooled_CI": [
+                    0.8886,
+                    1.0263
+                ],
+                "p_bh_fdr": 0.3144526511426837,
+                "I2_pct": 18.6,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.5423,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "TP53BP1": {
@@ -693,6 +876,21 @@ REGISTRY: Dict[str, Any] = {
                 "verdict": "SIG_UNADJ_ONLY(FDR_ns)",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable.",
                 "fdr_decision": "nominal p<0.05 but BH-FDR q>=0.05 -> NO upgrade (honest)"
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.0311,
+                "pooled_CI": [
+                    0.9681,
+                    1.0981
+                ],
+                "p_bh_fdr": 0.3998993962461376,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.536,
+                "ph_checked": True,
+                "verdict": "OUTCOME_NULL",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "SHLD1": {
@@ -865,6 +1063,21 @@ REGISTRY: Dict[str, Any] = {
                 "I2_pct": 44.8,
                 "verdict": "COHORT_TESTED_NULL",
                 "note": "Expression-channel vs OS across independent cohorts (z-scored per cohort, DL random-effects). This is PROGNOSTIC (OS) evidence for the expression readout, NOT platinum-resistance-mutation validation. EPV shown = pooled OS events (well-powered for OS); it is NOT resistance-event-per-variable."
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 0.8925,
+                "pooled_CI": [
+                    0.8068,
+                    0.9874
+                ],
+                "p_bh_fdr": 0.08205093285579457,
+                "I2_pct": 42.4,
+                "n_independent_cohorts": 13,
+                "mean_c_index": 0.5522,
+                "ph_checked": True,
+                "verdict": "OUTCOME_SIG_UNADJ_ONLY(FDR_ns)",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
             }
         },
         "MFAP4": {
@@ -907,7 +1120,23 @@ REGISTRY: Dict[str, Any] = {
                 "n_cohorts_CI_excludes_null": 7,
                 "verdict": "EXTERNALLY_VALIDATED_RUO",
                 "note": "Fit on GSE63885 (RNA); all curatedOV cohorts independent. High expr -> worse outcome expected."
-            }
+            },
+            "survival_outcome": {
+                "endpoint": "OS (overall survival), per-SD z-scored expression, univariable Cox",
+                "pooled_HR_per_SD": 1.2263,
+                "pooled_CI": [
+                    1.154,
+                    1.3031
+                ],
+                "p_bh_fdr": 6.958233988996199e-10,
+                "I2_pct": 0.0,
+                "n_independent_cohorts": 15,
+                "mean_c_index": 0.5552,
+                "ph_checked": True,
+                "verdict": "OUTCOME_VALIDATED__EXTERNALLY_VALIDATED_RUO",
+                "meta_method": "DerSimonian-Laird random-effects; TCGA excluded from independent meta"
+            },
+            "earned_tier_basis": "outcome (OS) externally validated across independent cohorts + prior expression replication"
         }
     },
     "model_53": {
@@ -1230,10 +1459,429 @@ REGISTRY: Dict[str, Any] = {
             ],
             "permutation_p": 0.055
         }
+    },
+    "model_53_v3": {
+        "generated_at": "2026-07-20T16:17:16.092846Z",
+        "track_A_survival_risk_score": {
+            "derivation": "TCGA.RNASeqV2_eset",
+            "locked_coefficients": {
+                "MFAP4": 0.12660923261328202,
+                "CCNE1": 0.08624687586435822,
+                "KRAS": 0.10552417221822852,
+                "BRCA1": -0.025095695053722646,
+                "BRCA2": 0.00010135085429845943,
+                "NF1": 0.10090015941015788,
+                "KEAP1": -0.12749960615501624,
+                "TP53": 0.03188534682387906,
+                "PTEN": 0.02638068072844367,
+                "CDK12": 0.09751555712798998,
+                "BRAF": 0.06728251736558434,
+                "NRAS": -0.09670701676058197,
+                "PALB2": -0.09746624310559966,
+                "SLC31A1": -0.027900068567236293
+            },
+            "locked_tertile_cutoffs": [
+                -0.1667162450273706,
+                0.1403720405242031
+            ],
+            "held_out": {
+                "E.MTAB.386_eset": {
+                    "n": 129,
+                    "events": 73,
+                    "c_index": 0.5439745508982036,
+                    "logrank_p_tertile": 0.10840465706218619,
+                    "td_auc": {
+                        "365": 0.423728813559322,
+                        "730": 0.5561643835616439,
+                        "1095": 0.6270574066639903
+                    }
+                },
+                "GSE17260_eset": {
+                    "n": 110,
+                    "events": 46,
+                    "c_index": 0.5082555635319455,
+                    "logrank_p_tertile": 0.6161001080536338,
+                    "td_auc": {
+                        "365": 0.5577777777777778,
+                        "730": 0.5475,
+                        "1095": 0.49432624113475176
+                    }
+                },
+                "GSE18520_eset": {
+                    "n": 53,
+                    "events": 41,
+                    "c_index": 0.558277027027027,
+                    "logrank_p_tertile": 0.1286945437322235,
+                    "td_auc": {
+                        "365": 0.5813953488372093,
+                        "730": 0.5792,
+                        "1095": 0.6282828282828283
+                    }
+                },
+                "GSE26193_eset": {
+                    "n": 79,
+                    "events": 60,
+                    "c_index": 0.5693745506829619,
+                    "logrank_p_tertile": 0.48091580629937103,
+                    "td_auc": {
+                        "365": 0.8028169014084507,
+                        "730": 0.6027777777777777,
+                        "1095": 0.5708635464733026
+                    }
+                },
+                "GSE30161_eset": {
+                    "n": 47,
+                    "events": 33,
+                    "c_index": 0.523542600896861,
+                    "logrank_p_tertile": 0.8041660659285341,
+                    "td_auc": {
+                        "365": 0.5119047619047619,
+                        "730": 0.5161290322580645,
+                        "1095": 0.5844155844155844
+                    }
+                },
+                "GSE32062.GPL6480_eset": {
+                    "n": 260,
+                    "events": 121,
+                    "c_index": 0.5321334146837503,
+                    "logrank_p_tertile": 0.9390981603920059,
+                    "td_auc": {
+                        "365": 0.5275175644028103,
+                        "730": 0.5650240384615385,
+                        "1095": 0.5633675043091717
+                    }
+                },
+                "GSE32063_eset": {
+                    "n": 40,
+                    "events": 22,
+                    "c_index": 0.5227272727272727,
+                    "logrank_p_tertile": 0.38132793369579054,
+                    "td_auc": {
+                        "365": None,
+                        "730": 0.6507936507936508,
+                        "1095": 0.5454545454545454
+                    }
+                },
+                "GSE49997_eset": {
+                    "n": 171,
+                    "events": 48,
+                    "c_index": 0.6363976083707026,
+                    "logrank_p_tertile": 0.049327801816629234,
+                    "td_auc": {
+                        "365": 0.7017369727047147,
+                        "730": 0.6673850574712644,
+                        "1095": 0.5995085995085995
+                    }
+                },
+                "GSE9891_eset": {
+                    "n": 258,
+                    "events": 112,
+                    "c_index": 0.5949741781080741,
+                    "logrank_p_tertile": 0.0019066293824461272,
+                    "td_auc": {
+                        "365": 0.6784816490698844,
+                        "730": 0.6063492063492063,
+                        "1095": 0.620679012345679
+                    }
+                }
+            },
+            "pooled_c_index": {
+                "mean_c_index": 0.5544063074363109,
+                "ci": [
+                    0.5311848225885997,
+                    0.5812947357262849
+                ],
+                "n_heldout_cohorts": 9,
+                "ci_excludes_0.5": True
+            }
+        },
+        "track_B_parsimonious_resistance_classifier": {
+            "feature_set": [
+                "MFAP4",
+                "KRAS",
+                "CCNE1",
+                "NF1",
+                "PTEN"
+            ],
+            "n_cohorts": 5,
+            "oof_auc": 0.6438038705480565,
+            "oof_auc_ci": [
+                0.5577603325504418,
+                0.7206930708061199
+            ],
+            "brier": 0.22715163413648767,
+            "permutation_p": 0.004975124378109453,
+            "n_events": 52,
+            "raw_epv": 10.4,
+            "locked_threshold": 0.5,
+            "ci_excludes_0.5": True,
+            "verdict": "CALIBRATED_RUO"
+        },
+        "honesty": "Track A features derived on TCGA and LOCKED; evaluated only on independent held-out cohorts. Track B uses independent cohorts only. No 'clinically validated' claim.",
+        "note": "Track A: multivariable Cox risk score derived on TCGA (locked coefs + tertile cutoffs), evaluated ONLY on independent held-out cohorts. Track B: 5-feature parsimonious classifier (EPV 10.4, permutation p=0.005) clears CALIBRATED bar that the v2 14-feature model failed (p=0.055). Neither is clinically validated; both RUO."
+    },
+    "ctdna_outcome": {
+        "source": "Paracchini et al. 2026, ESMO Open 11(3):106087 (MITO16a/MaNGO-OV2a), reproduced in silico",
+        "n_patients": 167,
+        "cox_results": {
+            "pfs": {
+                "tf": {
+                    "hr_per_sd": 1.3354383519405737,
+                    "ci": [
+                        1.152263860672718,
+                        1.5477319498613524
+                    ],
+                    "p": 0.00012161769716920511,
+                    "c_index": 0.582870336965149,
+                    "ph_p": 0.9682415403563223,
+                    "n": 167,
+                    "hr_scale": "per_SD_zscored_marker",
+                    "published_hr_note": "published HR is per-unit, multivariable-adjusted; not directly comparable to this univariable per-SD HR",
+                    "hr_ci_excludes_1": True,
+                    "published_hr": 1.02,
+                    "direction_matches_published": True
+                },
+                "pf": {
+                    "hr_per_sd": 1.2055846702177186,
+                    "ci": [
+                        1.0323685373400606,
+                        1.407863901789179
+                    ],
+                    "p": 0.018152420570557073,
+                    "c_index": 0.5478750270582293,
+                    "ph_p": 0.8478529649322307,
+                    "n": 167,
+                    "hr_scale": "per_SD_zscored_marker",
+                    "published_hr_note": "published HR is per-unit, multivariable-adjusted; not directly comparable to this univariable per-SD HR",
+                    "hr_ci_excludes_1": True,
+                    "published_hr": 1.06,
+                    "direction_matches_published": True
+                },
+                "combined": {
+                    "c_index": 0.5904466411718017,
+                    "published_combined_hr": 1.76,
+                    "coef_tf": 0.029037093340079843,
+                    "coef_pf": 1.9850358951617604
+                }
+            },
+            "os": {
+                "tf": {
+                    "hr_per_sd": 1.2562536000664766,
+                    "ci": [
+                        1.0788573907697037,
+                        1.4628190168434083
+                    ],
+                    "p": 0.003311895213879693,
+                    "c_index": 0.5638620291528359,
+                    "ph_p": 0.65002633391428,
+                    "n": 167,
+                    "hr_scale": "per_SD_zscored_marker",
+                    "published_hr_note": "published HR is per-unit, multivariable-adjusted; not directly comparable to this univariable per-SD HR",
+                    "hr_ci_excludes_1": True,
+                    "published_hr": 1.04,
+                    "direction_matches_published": True
+                },
+                "pf": {
+                    "hr_per_sd": 1.1930246631442372,
+                    "ci": [
+                        1.0104078765443432,
+                        1.4086468246251411
+                    ],
+                    "p": 0.03733210617665208,
+                    "c_index": 0.5311733294847741,
+                    "ph_p": 0.5240411027969509,
+                    "n": 167,
+                    "hr_scale": "per_SD_zscored_marker",
+                    "published_hr_note": "published HR is per-unit, multivariable-adjusted; not directly comparable to this univariable per-SD HR",
+                    "hr_ci_excludes_1": True,
+                    "published_hr": 1.1,
+                    "direction_matches_published": True
+                },
+                "combined": {
+                    "c_index": 0.5614807331505268,
+                    "published_combined_hr": 2.06,
+                    "coef_tf": 0.021880764357475026,
+                    "coef_pf": 2.477525932089697
+                }
+            }
+        },
+        "locked_group_km": {
+            "pfs": {
+                "logrank_p": 0.0003729387118296699,
+                "median_by_group": {
+                    "0": 21.859499999999997,
+                    "1": 16.266,
+                    "2": 14.6065
+                }
+            },
+            "os": {
+                "logrank_p": 0.013580531815861099,
+                "median_by_group": {
+                    "0": 29.490000000000002,
+                    "1": 27.483,
+                    "2": 25.6495
+                }
+            }
+        },
+        "prognostic_channel_verdict": "OUTCOME_VALIDATED_PROGNOSTIC__EXTERNALLY_VALIDATED_RUO",
+        "decision_scope": "PROGNOSTIC ONLY. WIRED_PROGNOSTIC_ONLY_V1: structurally excluded from resistance probability & drug routing. TF/PF cutoffs exploratory, NOT locked clinical thresholds. NOT 'clinically validated'."
+    },
+    "plco_outcome_context": {
+        "scope": "SCREENING cohort. CA-125 kinetics early-signal vs disease aggressiveness (stage) and post-diagnosis survival in incident cases. OUTCOME CONTEXT for a screening biomarker. NOT a treatment-resistance predictor; NEVER 'clinically validated'.",
+        "n_joined_cases": 202,
+        "analysis_1_stage": {
+            "n_advanced_III_IV": 143,
+            "n_early_I_II": 48,
+            "mwu_p": 0.5213766439943507,
+            "auroc_advanced_by_logslope": 0.531,
+            "auroc_ci95": [
+                0.4406,
+                0.6179
+            ],
+            "spearman_slope_vs_stage_ordinal": -0.022,
+            "spearman_p": 0.7621481172130655,
+            "median_logslope_advanced": 0.05732,
+            "median_logslope_early": 0.05599,
+            "interpretation": "AUROC/CI and Spearman quantify whether faster pre-dx CA-125 kinetics associate with later stage at diagnosis.",
+            "tier": "OUTCOME_CONTEXT_NULL_RUO"
+        },
+        "analysis_2_survival_after_dx": {
+            "n_cases": 201,
+            "n_ovarian_deaths": 131,
+            "endpoint": "post-diagnosis OS, ovarian-cancer-specific death (d_dthovar=1)",
+            "cox_HR_per_SD_logslope": 1.057,
+            "ci95": [
+                0.923,
+                1.209
+            ],
+            "p": 0.4229977396795267,
+            "c_index": 0.503,
+            "km_tertile_logrank_p": 0.7578717252743794,
+            "interpretation": "Cox HR per SD of pre-dx CA-125 log-slope for post-diagnosis ovarian-cancer death; KM tertile separation by log-rank.",
+            "tier": "OUTCOME_CONTEXT_NULL_RUO"
+        },
+        "screening_anchor_unchanged": {
+            "log_slope_auroc_incident_cancer": 0.652,
+            "ci95": [
+                0.605,
+                0.695
+            ],
+            "note": "primary PLCO result; unchanged"
+        },
+        "conclusion": "Pre-diagnosis CA-125 kinetics detect INCIDENT ovarian cancer (screening AUROC 0.652) but do NOT associate with stage-at-diagnosis (AUROC 0.531, CI incl. 0.5) or post-diagnosis survival (HR/SD 1.06, p=0.42). This is the tested, quantitative reason PLCO cannot be repurposed as a treatment-resistance predictor. Screening-only."
+    },
+    "analytical_validation": {
+        "disclaimer": "IN-SILICO analytical validation (precision/reproducibility/robustness analogs). NOT wet-lab analytical validation (LoD/LoQ/precision) under a quality system. RUO.",
+        "mfap4_marker": {
+            "cohort": "GSE9891_eset",
+            "precision_by_normalization": {
+                "zscore": {
+                    "mean_c_index": 0.621883363871866,
+                    "sd": 0.01860489122433103,
+                    "cv_pct": 2.991701065694437,
+                    "n_seeds": 20
+                },
+                "rank": {
+                    "mean_c_index": 0.621883363871866,
+                    "sd": 0.01860489122433103,
+                    "cv_pct": 2.991701065694437,
+                    "n_seeds": 20
+                }
+            },
+            "cross_normalization_spearman": 0.9999999999999998,
+            "robustness": {
+                "noise_curve": {
+                    "0.0": {
+                        "mean_c": 0.6246378637107949,
+                        "retention": 1.0000000000000002
+                    },
+                    "0.25": {
+                        "mean_c": 0.6220115883612546,
+                        "retention": 0.9957955232909862
+                    },
+                    "0.5": {
+                        "mean_c": 0.6127912835369693,
+                        "retention": 0.9810344827586206
+                    },
+                    "1.0": {
+                        "mean_c": 0.5907293109963472,
+                        "retention": 0.945714861867312
+                    },
+                    "1.5": {
+                        "mean_c": 0.5721816349666206,
+                        "retention": 0.9160213752772738
+                    },
+                    "2.0": {
+                        "mean_c": 0.5589746819498677,
+                        "retention": 0.8948779995966928
+                    }
+                },
+                "downsample_curve": {
+                    "1.0": {
+                        "mean_c": 0.6246378637107949,
+                        "n_kept": 264
+                    },
+                    "0.75": {
+                        "mean_c": 0.6243973791019577,
+                        "n_kept": 198
+                    },
+                    "0.5": {
+                        "mean_c": 0.620007510655467,
+                        "n_kept": 132
+                    },
+                    "0.25": {
+                        "mean_c": 0.6223712421191051,
+                        "n_kept": 66
+                    }
+                }
+            },
+            "reproducibility": {
+                "deterministic_equal": True,
+                "value": 0.6246378637107948
+            },
+            "base_c_index": 0.6246378637107948
+        },
+        "ctdna_grouping": {
+            "precision": {
+                "tf_os_c_index": {
+                    "mean": 0.5652202106066821,
+                    "sd": 0.026971601795503484,
+                    "cv_pct": 4.771874977109076
+                }
+            },
+            "threshold_stability": {
+                "tf_tertile": {
+                    "cutoff1_mean": 4.818555416,
+                    "cutoff1_sd": 0.19265286333509957,
+                    "cutoff2_mean": 7.991398436000002,
+                    "cutoff2_sd": 0.9172655907409601,
+                    "cutoff1_cv_pct": 3.998145641230902,
+                    "cutoff2_cv_pct": 11.478161151480347
+                }
+            }
+        },
+        "model53_reference": {
+            "verdict": "CALIBRATED_RUO",
+            "oof_auc": 0.6438038705480565,
+            "note": "5.3 analytical stability inherits Track B LOCO-CV bootstrap CI already computed in W2."
+        }
+    },
+    "generated_at_v3": "2026-07-20T16:17:16.092885Z",
+    "v3_changelog": {
+        "summary": "v3 evidence-upgrade: survival (OS) outcome validation of markers (W1), 5.3 survival risk score + parsimonious classifier (W2), ctDNA outcome replication (W3), PLCO deeper outcome-context analyses (W4b), in-silico analytical validation (W5). All v2 keys retained.",
+        "outcome_validated_genes_OS": [
+            "MFAP4",
+            "KRAS",
+            "CCNE1",
+            "BRCA2"
+        ],
+        "model_53_track_B_verdict": "CALIBRATED_RUO",
+        "ctdna_verdict": "OUTCOME_VALIDATED_PROGNOSTIC__EXTERNALLY_VALIDATED_RUO",
+        "honesty_boundary": "Ceiling = EXTERNALLY_VALIDATED_RUO (RUO). NO component labeled 'clinically validated'. Prospective + analytical (wet-lab, QMS) validation NOT done."
     }
 }
 
-# --- tier ordering helper ---------------------------------------------------
+
 _TIER_ORDER = {
     "EXTERNALLY_VALIDATED_RUO": 7,
     "COHORT_VALIDATED_RUO": 6,
@@ -1349,6 +1997,7 @@ def serialize_for_frontend() -> Dict[str, Any]:
             "headline": headline,
             "external_replication": r.get("external_replication"),
             "pooled_expr_os_retest": r.get("pooled_expr_os_retest"),
+            "survival_outcome": r.get("survival_outcome"),
         })
     m53 = REGISTRY.get("model_53", {}).get("logit_resistance_probability", {})
     return {
@@ -1369,6 +2018,12 @@ def serialize_for_frontend() -> Dict[str, Any]:
         "plco_anchor_rule": REGISTRY.get("plco_anchor_rule_LOCKED", {}),
         "cohorts_v2": REGISTRY.get("cohorts_v2", {}),
         "model_53_v2": REGISTRY.get("model_53_v2", {}),
+        # --- v3.0 outcome blocks -------------------------------------------------
+        "model_53_v3": REGISTRY.get("model_53_v3", {}),
+        "ctdna_outcome": REGISTRY.get("ctdna_outcome", {}),
+        "plco_outcome_context": REGISTRY.get("plco_outcome_context", {}),
+        "analytical_validation": REGISTRY.get("analytical_validation", {}),
+        "v3_changelog": REGISTRY.get("v3_changelog", {}),
         "stream_summaries": REGISTRY.get("stream_summaries", {}),
     }
 
