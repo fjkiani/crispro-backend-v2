@@ -12,7 +12,7 @@ from datetime import datetime
 from api.services.resistance_prophet.engine import calculate_resistance_prediction
 from api.services.resistance_prophet.shim import serialize_to_legacy
 from api.services.resistance_prophet.schemas import ResistancePrediction
-from api.services.resistance_prophet.schemas import ResistancePrediction
+from api.services.resistance_prophet.schemas import ResistanceSignal  # RES-OV-P0-006: MRD_CTDNA enum for ctDNA signal detection
 from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed, TimingContextSource
 from api.services.resistance_prophet.signals import ovarian
 from api.services.resistance_prophet.spine import ResistanceDataSpine
@@ -269,7 +269,8 @@ class ResistanceProphetService:
         is_post_treatment: bool = False,
         mode: str = "heuristic", # Options: 'heuristic' (default), 'ruo'
         timing_context: Optional[Dict[str, Any]] = None, # Input Contract
-        spine: Optional[ResistanceDataSpine] = None # NEW: V1 Spine
+        spine: Optional[ResistanceDataSpine] = None, # NEW: V1 Spine
+        ctdna_context: Optional[Dict[str, Any]] = None, # RES-OV-P0-006: prognostic-only ctDNA (TF/PF)
     ) -> Union[Dict[str, Any], ResistancePrediction]:
         
         # 0. Shim: Convert Spine -> Timing Context (if provided)
@@ -312,6 +313,14 @@ class ResistanceProphetService:
         else:
              logger.warning("Timing Engine unavailable, falling back to heuristic PFI")
 
+        # RES-OV-P0-006: ctDNA context may arrive as an explicit arg OR embedded in the
+        # timing_context bundle (key 'ctdna_context'). Prefer explicit arg; fall back to
+        # the bundle so spine/timing-driven callers also wire ctDNA (prognostic-only).
+        _ctdna_context = ctdna_context
+        if _ctdna_context is None and isinstance(timing_context, dict):
+            _ctdna_context = timing_context.get('ctdna_context')
+        if _ctdna_context is not None:
+            logger.info(f"Prophet: ctDNA context provided (keys={list(_ctdna_context.keys())}); wiring PROGNOSTIC-ONLY (RES-OV-P0-006).")
         # Default: Production Heuristic
         prediction = await self.heuristic_engine.run(
             patient_id, disease_type, current_sae_features, 
@@ -319,6 +328,7 @@ class ResistanceProphetService:
             mutations, is_post_treatment,
             timing_context=validated_timing_context,
             ca125_series=_raw_ca125_series,
+            ctdna_context=_ctdna_context,  # RES-OV-P0-006: end-to-end wiring
         )
         
         # TRUTH CONTRACT: Add Provenance

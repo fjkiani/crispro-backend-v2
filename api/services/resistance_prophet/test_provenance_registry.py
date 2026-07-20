@@ -8,7 +8,8 @@ from api.services.resistance_prophet import constants as C
 
 
 def test_registry_loads_and_has_all_genes():
-    assert PR.REGISTRY.get("registry_version") == "1.0"
+    # v2.0: cohort-expansion + external-replication upgrade (backward-compatible schema).
+    assert PR.REGISTRY.get("registry_version") == "2.0"
     genes = PR.REGISTRY["genes_52"]
     # 20 tracked components (19 somatic-channel genes + MFAP4 RNA-only)
     assert len(genes) == 20
@@ -24,9 +25,18 @@ def test_honesty_boundary_no_clinically_validated_phrase():
         assert rec.get("earned_tier") != "CLINICALLY_VALIDATED"
 
 
-def test_only_three_genes_genuinely_validated():
-    # CCNE1 (CNA amp), BRCA2 (protective control), MFAP4 (expression) — nothing else.
-    assert set(PR.validated_genes()) == {"CCNE1", "BRCA2", "MFAP4"}
+def test_genuinely_validated_gene_set_v2():
+    # v2.0 validated set: the three original single-cohort-validated genes
+    #   CCNE1 (CNA amp), BRCA2 (protective control), MFAP4 (expression)
+    # PLUS KRAS, upgraded to COHORT_VALIDATED_RUO by the Stream B pooled expression-vs-OS
+    # re-test across 16 independent cohorts (pooled HR/SD 1.124 [1.060,1.191], BH-FDR
+    # q=0.0013). No other gene crosses the bar; this locks the set so nothing silently inflates.
+    assert set(PR.validated_genes()) == {"CCNE1", "BRCA2", "MFAP4", "KRAS"}
+    # MFAP4 specifically reaches the stronger external-replication tier.
+    assert PR.get_gene_tier("MFAP4")["earned_tier"] == "EXTERNALLY_VALIDATED_RUO"
+    # KRAS validation is the pooled-expression channel, distinct from its (still-borderline)
+    # mutation-resistance channel — its single-cohort TCGA OS HR remained non-significant.
+    assert PR.get_gene_tier("KRAS")["earned_tier"] == "COHORT_VALIDATED_RUO"
 
 
 def test_ccne1_amp_is_significant_and_validated():
@@ -95,6 +105,7 @@ def test_frontend_serialization_shape():
     # sorted strongest-first
     ranks = [row["tier_rank"] for row in fe["genes"]]
     assert ranks == sorted(ranks, reverse=True)
-    # top row is a validated gene
-    assert fe["genes"][0]["earned_tier"] == "COHORT_VALIDATED_RUO"
+    # v2.0: top row is now the externally-validated gene (MFAP4), the strongest earned tier.
+    assert fe["genes"][0]["earned_tier"] == "EXTERNALLY_VALIDATED_RUO"
+    assert fe["genes"][0]["gene"] == "MFAP4"
     assert fe["model_53"]["verdict"] is not None

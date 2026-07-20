@@ -49,8 +49,28 @@ outcomes were used anywhere.
 |---|---|---|---|---|
 | `ov_tcga_pan_can_atlas_2018` | 585 | Primary somatic + CNA | OS / PFS (TCGA-CDR anchored); platinum-resistance label (progressed & PFS < 6 mo, n_resistant = 44/571) | cBioPortal public API |
 | GSE63885 (Lisowska et al.) | 75 | Independent expression | Platinum-resistance label (n_resistant = 34) | GEO (GPL570) |
+| **curatedOvarianData harmonized set** | **29 cohorts (21 with OS ≈ 3,031 pts; 7 with PFS)** | **External replication + pooled re-test + 5.3 recalibration** | OS (deceased/living) + PFS/relapse where annotated; serous-filtered at analysis | **Bioconductor `curatedOvarianData`, Rscript export to gene-symbol CSV + pData** |
 | Leandersson 2026 (HGSOC) | 167 | ctDNA reference (reproduced) | Prognostic; cutoffs exploratory | crispro `publications/09-ctdna` |
 | PLCO | 78,209 patients / 234,618 CA-125 rows | Kinetics anchor | Screening kinetics (CA-125 log-slope) | Supabase `xfhiwodulrbbtfcqneqt` |
+
+**curatedOvarianData cohort expansion (this iteration — the replication engine).** To move the
+single-cohort-validated genes toward genuine *external* replication, 29 uniformly-annotated HGSOC
+ExpressionSets were acquired from Bioconductor `curatedOvarianData`, exported to gene-symbol
+expression matrices + `pData` via `Rscript`, and harmonized to a tidy per-patient schema. **21
+carry usable overall survival** (n_os ≥ 20 after serous filtering; ≈ 3,031 patients total) and **7
+carry PFS/relapse**. Each cohort has a full provenance stamp (dataset id, platform, n_serous_with_OS,
+n_serous_with_PFS). **Independence rule (enforced, critical):** `TCGA_eset` and `TCGA.RNASeqV2_eset`
+are **excluded** from replicating any gene originally fit on TCGA-OV; `GSE63885` is not in this set,
+so every curatedOvarianData cohort is independent for MFAP4. **Anti-fabrication:** the resistance
+label is derived only from documented relapse + PFS fields (recurred & PFS < 183 d → resistant;
+event-free or PFS ≥ 365 d → sensitive; otherwise **NaN, never imputed**); any cohort whose survival
+fields could not be parsed unambiguously was excluded with a logged reason. No synthetic outcomes.
+
+The OS-bearing cohorts used for replication/pooled re-test: E.MTAB.386 (129), GSE13876 (157),
+GSE14764 (80), GSE17260 (110), GSE18520, GSE26193 (107), GSE26712, GSE30161 (58), GSE32062.GPL6480,
+GSE32063, GSE49997 (194), GSE51088, GSE8842, GSE9891 (275), PMID17290060, PMID19318476, and others
+(serous-annotated subsets). PFS-bearing cohorts feeding the 5.3 recalibration label pool: GSE17260,
+GSE26193, GSE30161, GSE49997, GSE9891 (TCGA excluded).
 
 **PLCO series-count resolution (locked anchor rule).** The deployed PLCO series tables have more
 rows than official PLCO exam counts (CA-125 234,618 vs ~150,000; TVU 156,412 vs ~106,000). This was
@@ -86,8 +106,14 @@ routing-influencing is a pre-specified protocol item (Section 6).
 Every gene from the 5.2 register (LITERATURE_ONLY / HEURISTIC / LOGIT_MODEL_ONLY), plus CCNE1's CNA
 gap and MFAP4's RNA-only gap, was tested against real OS/PFS (Cox proportional hazards, HR + 95% CI)
 and, where an expression cohort exists, against the platinum-resistance label (logistic OR per SD +
-AUROC). Genes are relabeled at their earned tier. **20 genes total: 3 validated, 4 borderline,
-11 tested-null, 2 literature-only.**
+AUROC). Genes are relabeled at their earned tier.
+
+**Tier distribution after this iteration's cohort expansion — 20 genes total: 1 externally validated
+(MFAP4), 3 cohort-validated (CCNE1, BRCA2, KRAS), 3 borderline, 11 tested-null, 2 literature-only.**
+Two upgrades were *earned* on independent data this iteration and are receipted in Section 3.5:
+**MFAP4 → `EXTERNALLY_VALIDATED_RUO`** (replicated across 17 independent cohorts) and
+**KRAS → `COHORT_VALIDATED_RUO`** (pooled expression-vs-OS re-test surviving BH-FDR). No tier changed
+silently; every change traces to a pre-specified test with n, CI, PH, and FDR.
 
 > **Correction applied this effort:** an earlier pass assigned `COHORT_VALIDATED_RUO` on EPV ≥ 10
 > *alone*, without a significance check — producing false "validated" labels for null genes. The rule
@@ -95,12 +121,13 @@ AUROC). Genes are relabeled at their earned tier. **20 genes total: 3 validated,
 > significance are now `COHORT_TESTED_NULL`. This is why NF1, TP53, and CDK12 — despite adequate
 > event counts — are honest negatives here, not "validated."
 
-### 3.1 COHORT_VALIDATED_RUO (3) — genuine real-outcome associations
-| Gene | Channel | n exposed | Overall survival | PFS | Expression |
-|---|---|---|---|---|---|
-| **CCNE1** | CNA amplification | 110 | **HR 1.508 (1.169–1.944), p = 0.0015** | HR 1.359 (1.07–1.727), p = 0.0119 | OR/SD 1.215 (n.s.) |
-| **BRCA2** *(positive control)* | somatic mutation | 15 | **HR 0.416 (0.196–0.881), p = 0.022** (protective) | HR 0.356 (0.168–0.753), p = 0.007 | n.s. |
-| **MFAP4** | expression (RNA-only) | 75 (GSE63885) | — | — | **OR/SD 1.915 (1.134–3.236), AUROC 0.684, p = 0.0152** |
+### 3.1 Validated genes (4) — genuine real-outcome associations
+| Gene | Tier | Channel | n exposed | Overall survival | PFS | Expression |
+|---|---|---|---|---|---|---|
+| **MFAP4** | **EXTERNALLY_VALIDATED_RUO** | expression (RNA-only) | 75 (GSE63885) + 17 indep. cohorts | pooled HR/SD **1.214 (1.153–1.277)**, I²=0% | — | **OR/SD 1.915 (1.134–3.236), AUROC 0.684, p = 0.0152** |
+| **CCNE1** | COHORT_VALIDATED_RUO | CNA amplification | 110 | **HR 1.508 (1.169–1.944), p = 0.0015** | HR 1.359 (1.07–1.727), p = 0.0119 | OR/SD 1.215 (n.s.); expr replicates dir. (Sec 3.5) |
+| **BRCA2** *(positive control)* | COHORT_VALIDATED_RUO | somatic mutation | 15 | **HR 0.416 (0.196–0.881), p = 0.022** (protective) | HR 0.356 (0.168–0.753), p = 0.007 | n.s. |
+| **KRAS** | COHORT_VALIDATED_RUO | expression (pooled) | 16 cohorts | pooled HR/SD **1.124 (1.060–1.191)**, q(BH)=0.0013 | — | validated on pooled expression channel |
 
 - **CCNE1** closes the CNA input gap (TF2-SLOP-004): its resistance signal is driven by **amplification**,
   not point mutation, and the amplification channel now carries a real, significant OS/PFS association.
@@ -110,13 +137,20 @@ AUROC). Genes are relabeled at their earned tier. **20 genes total: 3 validated,
 - **MFAP4** is expression-channel only (no somatic/Kill-Chain path); it fires only when RNA data is
   present. **AUROC is reported as 0.684** — the honest labeled-subset value. The register's prior
   0.763 was an over-optimistic legacy claim and is retained only as `auroc_legacy_claim` for audit.
+  **This iteration MFAP4 replicated across 17 independent cohorts (Section 3.5) and is the one gene at
+  the `EXTERNALLY_VALIDATED_RUO` ceiling.**
+- **KRAS** was upgraded from `BORDERLINE_RUO` → `COHORT_VALIDATED_RUO` **on its pooled expression
+  channel** (16 independent cohorts, pooled HR/SD 1.124 [1.060–1.191], p = 8.5e-5, BH-FDR
+  q = 0.0013, 0/16 PH violations). This validates *KRAS expression as prognostic for OS* — it is a
+  **distinct channel** from the KRAS-mutation resistance signal, which remains underpowered (n = 6,
+  single-cohort HR 1.109 n.s.) and is *not* what earned the upgrade. The demo and UI surface the
+  pooled meta-effect so the tier and the shown evidence never mismatch.
 
-### 3.2 BORDERLINE_RUO (4) — underpowered (5 ≤ exposed < 10)
+### 3.2 BORDERLINE_RUO (3) — underpowered (5 ≤ exposed < 10)
 | Gene | n exposed | OS | Note |
 |---|---|---|---|
 | PALB2 | 5 | HR 1.025 (n.s.) | Too few events for a stable estimate. |
 | PTEN | 7 | HR 1.496 (0.615–3.637, n.s.) | Direction consistent with resistance but CI wide. |
-| KRAS | 6 | HR 1.109 (n.s.) | MAPK-axis; underpowered in this cohort. |
 | NRAS | 5 | HR 0.605 (n.s.) | Underpowered. |
 
 These are reported transparently; the estimate exists but is not relied upon. Section 6 names the
@@ -152,6 +186,38 @@ because the literature RR ≈ 2.5 could not be verified against a real OV outcom
 asterisks — CCNE1 and BRCA2 are the only two significant), and `fig_tier_summary_52.png` (tier
 distribution + the 3 validated genes with real effect sizes).
 
+### 3.5 External replication (Stream A) + pooled-power re-test (Stream B) on the 29-cohort set
+
+**Method.** Per-cohort Cox HR per +1 SD of z-scored expression vs OS, pooled by **DerSimonian–Laird
+random-effects meta-analysis** (log scale), with I² for heterogeneity, Schoenfeld PH check per
+cohort, and **BH-FDR** across the tested panel. TCGA cohorts excluded from any gene fit on TCGA-OV.
+
+**Stream A — external replication of the 3 single-cohort-validated genes:**
+
+| Gene | Independent cohorts | Pooled HR / SD (95% CI) | p | I² | Verdict |
+|---|---|---|---|---|---|
+| **MFAP4** | 17 | **1.214 (1.153–1.277)** | 1.2e-13 | 0.0% | **`EXTERNALLY_VALIDATED_RUO`** — replicates the *same expression channel* the model uses; 7 cohorts individually CI-exclude-null, all same direction. Genuine external replication. |
+| CCNE1 | 16 | 1.128 (1.060–1.200) | 1.3e-4 | 0.0% | `EXPRESSION_REPLICATES_DIRECTION` — the **expression** channel replicates direction, but CCNE1's *validated channel is CNA amplification*, which curatedOvarianData does not carry. Earned tier stays `COHORT_VALIDATED_RUO` (on CNA); expression replication is corroborating, not the same channel. |
+| BRCA2 | 18 | 1.082 (1.029–1.139) | 2.2e-3 | 0.0% | **Did NOT replicate the validated channel** — the pooled *expression* effect is in the **opposite** direction to BRCA2's validated **mutation** effect (protective HR 0.416). Expression ≠ mutation channel. Tier unchanged (`COHORT_VALIDATED_RUO` on mutation). Reported honestly as a non-replication of channel. |
+
+**Stream B — pooled re-test of the 11 null + 4 borderline genes (expression vs OS):**
+
+| Gene | Cohorts | Pooled HR / SD (95% CI) | p (unadj) | q (BH-FDR) | Decision |
+|---|---|---|---|---|---|
+| **KRAS** | 16 | **1.124 (1.060–1.191)** | 8.5e-5 | **0.0013** | **UPGRADE → `COHORT_VALIDATED_RUO`** (survives FDR; 0/16 PH violations). |
+| NF1 | 16 | 1.077 (1.001–1.158) | 0.045 | 0.141 | Nominal only; **fails FDR → stays `COHORT_TESTED_NULL`**. |
+| KEAP1 | 17 | 0.912 (0.850–0.979) | 0.010 | 0.078 | Nominal only; fails FDR → stays null. |
+| TP53BP1 | 17 | 1.065 (1.008–1.125) | 0.025 | 0.125 | Nominal only; fails FDR → stays null. |
+| TP53, CDK12, others | 16–17 | CI spans null | n.s. | n.s. | Confirmed null on ~2,500 pooled patients (a **stronger** negative than TCGA-OV alone). |
+
+**Honesty guard wired into the demo/UI:** genes that are nominally significant but fail FDR (NF1,
+KEAP1, TP53BP1) carry their non-upgrade verdict string wherever their pooled effect is shown, so a
+nominally-significant CI is **never** mistaken for validation. This is unit-tested
+(`test_enrichment_nominal_but_fdr_ns_gene_is_not_misleading`).
+
+**Figure:** `fig1_mfap4_forest.png` (17-cohort forest + pooled diamond for MFAP4);
+`fig2_tier_distribution.png` (v1→v2 tier movement).
+
 ---
 
 ## 4. Section 5.3 — Model calibration on real outcomes
@@ -184,6 +250,34 @@ confidence-capped RUO machinery — it is **not** silently switched to an unvali
 **not** a hidden hybrid. The refit numbers are stored in provenance as the audit trail toward
 calibration, gated behind the `DISCOVERY_ONLY` verdict.
 
+### 4.1b Pooled expression resistance classifier (Stream C) — VERDICT: `CALIBRATED_RUO_BORDERLINE`
+
+This iteration added a **distinct, better-powered** recalibration on the pooled cohort set. It is an
+**expression-based** resistance classifier (14 resistance-candidate genes as per-cohort z-scores) —
+a *different feature space* from the mutation-based genomic logit above, and reported as such, not as
+a re-fit of the same model.
+
+| Item | Value |
+|---|---|
+| Pooled labeled samples / resistant events | 518 / 52 (5 independent PFS cohorts; TCGA excluded) |
+| Design | Leave-one-cohort-out nested CV (LeaveOneGroupOut outer; StratifiedKFold(4) inner L2 tuning); class-balanced |
+| **Out-of-fold AUC (95% CI, 2000-boot)** | **0.597 (0.508–0.684)** |
+| Brier | 0.2253 |
+| Per-cohort held-out AUC | GSE17260 0.525 · GSE26193 0.879 · GSE30161 0.549 · GSE49997 0.756 · GSE9891 0.611 |
+| Raw EPV | 3.7 |
+| Bootstrap CI excludes 0.5 | **Yes — 100% of 20 seeds** (min CI-lower 0.503) |
+| Within-cohort permutation test (200 shuffles, full LOCO refit) | **p = 0.055 — FAILS at α = 0.05** (null 95th pct ≈ observed) |
+
+**Verdict: `CALIBRATED_RUO_BORDERLINE`.** This is the honest middle position: the model **passes** the
+pre-specified bootstrap-CI rule (CI stably excludes 0.5) but **fails** the stricter within-cohort
+permutation test. It is therefore **not** upgraded to `CALIBRATED_RUO`, and explicitly **not**
+"clinically validated." Top |coefficients| (transparency, C = 0.1): MFAP4 +0.404, PTEN +0.366,
+CCNE1 +0.342, NF1 +0.303, NRAS −0.196, BRAF −0.177 — **MFAP4 as the top feature is coherent with its
+Stream A external replication.** The borderline label, OOF AUC, and permutation p are surfaced in the
+front-end panel and demo with the honesty statement attached.
+
+**Figure:** `fig3_streamC_calibration.png` (reliability curve + per-cohort held-out AUC bars).
+
 ### 4.2 KELIM modeling approach
 - **Signal 6 dead code:** FIXED (Section 2, RES-OV-P0-009) — reads `kelim_obj.k`.
 - **Kinetics metric:** the CA-125 log-slope kinetic anchor is **externally validated on PLCO**
@@ -203,10 +297,15 @@ One canonical provenance registry is the single source of truth read by Prophet,
 AK/Ayesha demo, and the front-end.
 
 ### 5.1 backend-v2 (`crispro-backend-v2`, FastAPI)
-- `api/services/resistance_prophet/provenance_registry.py` — **new canonical module** embedding the
-  full earned-tier registry (no runtime file dependency). Exposes `tier_rank()`, `get_earned_tier()`,
-  `validated_genes()`, `model_53_verdict()`, `gap_5_1_status()`, `serialize_for_frontend()`.
-  `PROVENANCE_SCHEMA_VERSION = "resistance_biomarker_provenance.v1"`.
+- `api/services/resistance_prophet/provenance_registry.py` — **canonical module** embedding the
+  full earned-tier registry (no runtime file dependency), **regenerated to `registry_version 2.0`**
+  (backward-compatible: all v1 keys retained). Now also carries `cohorts_v2` (29-cohort provenance),
+  per-gene `external_replication` (Stream A) and `pooled_expr_os_retest` (Stream B) sub-blocks, and
+  `model_53_v2` (Stream C). Exposes `tier_rank()`, `get_gene_tier()`, `validated_genes()`,
+  `model_53_verdict()`, `gap_5_1_status()`, `external_replication()`, `serialize_for_frontend()`.
+  `_TIER_ORDER` extended with `CALIBRATED_RUO_BORDERLINE` and `EXPRESSION_REPLICATES_DIRECTION_RUO`.
+  `PROVENANCE_SCHEMA_VERSION = "resistance_biomarker_provenance.v1"` (schema shape stable; the
+  registry *content* version is 2.0).
 - `api/services/resistance_prophet/constants.py` — refactored to **derive** the real-outcome
   validation block from the registry at import (no embedded literal); annotates `OV_HIGH_RISK_GENES`
   and `OV_TRANSCRIPTOMIC_MARKERS` with earned tier + `literature_vs_cohort_discordant`. MFAP4 AUROC
@@ -220,8 +319,12 @@ AK/Ayesha demo, and the front-end.
 ### 5.2 AK / Ayesha demo path
 - `api/services/ayesha_fit/service.py` — `enrich_with_earned_tier_provenance(mutations)` (always-on)
   attaches a `resistance_biomarker_provenance` block to `response.provenance`, giving the anchor
-  patient's genes their real earned tiers. The block's note states explicitly that no component is
-  labeled "clinically validated."
+  patient's genes their real earned tiers. **Upgraded this iteration** to surface the *channel that
+  earned the tier*: MFAP4 shows its single-cohort AUROC **plus** the 17-cohort meta HR/SD (external
+  replication); KRAS shows the **pooled** meta HR/SD (not only its non-significant single-cohort
+  HR) so tier and evidence never mismatch; and FDR-n.s. genes (NF1, KEAP1, TP53BP1) carry their
+  non-upgrade verdict inline. The block's note states explicitly that no component is labeled
+  "clinically validated."
 
 ### 5.3 front-end (`crispro-front-end`, Vite/React, MUI)
 - `public/data/resistance_biomarker_provenance.json` — canonical registry served to the client.
@@ -262,15 +365,29 @@ fixed in advance.
 
 ## 7. Test status
 
-**Backend-v2 baseline: 39/39 pass** (invoked as `python -m pytest <files> -q` from repo root):
-- `ayesha_fit/test_earned_tier_enrichment.py` — 5
-- `resistance_prophet/test_provenance_registry.py` — 11
-- resistance suite (`test_mrd_contracts.py`, `test_mrd_e2e.py`, `test_rationales.py`, `test_router.py`) — 23
+**Backend-v2 core registry/demo suite: 41/41 pass** (invoked as `python -m pytest <files> -q`):
+- `ayesha_fit/test_earned_tier_enrichment.py` — 7 (was 5; +2 for v2 KRAS pooled-channel coherence and
+  the FDR-n.s. non-misleading-display guard)
+- `resistance_prophet/test_provenance_registry.py` — 11 (assertions updated from v1 → v2 truth:
+  registry_version 2.0, validated set now includes KRAS, top serialized row is MFAP4
+  `EXTERNALLY_VALIDATED_RUO`; **all honesty-boundary / null-gene / discordance guards unchanged and
+  still green**)
+- resistance suite (`test_mrd_contracts.py`, `test_mrd_e2e.py`, `test_rationales.py`,
+  `test_router.py`) — 23
 
-**Front-end:** `ValidationProvenancePanel.test.jsx` (6 cases) is written and structurally validated
-(balanced JSX, imports resolve, fixture matches the registry schema, disclaimer/verdict/gap
-assertions). **It was not executed in this environment** — the sandbox has no Node.js/vitest runtime;
-it runs in the front-end's own CI/dev environment. This is stated plainly rather than implied as a
+**Additional plumbing green:** `test_signal_plumbing.py` + `test_baseline_active_separation.py`
+(47/47, exercises ctDNA signal detection, KELIM Signal 6, timing PFI); `test_resistance_contract.py`
++ `test_prophet_timing_bridge.py` + `test_engine_determinism.py` (8/8, PFI wiring). One unrelated
+suite (`test_resistance_simulate_endpoint.py`) does not collect in-sandbox because it imports the full
+app requiring the `supabase` package, which is not installed here — this is an environment gap, not a
+code failure, and is stated plainly.
+
+**Front-end:** `ValidationProvenancePanel.test.jsx` (6 cases, updated to the v2.0 fixture with
+external-replication sub-block + `model_53_v2` + the `CALIBRATED_RUO_BORDERLINE` chip) is written and
+structurally validated (balanced JSX, imports resolve, fixture matches the registry schema). The 5.3
+test was updated so it still forbids any *false* `CALIBRATED_RUO` **success** claim while allowing the
+honest borderline label. **It was not executed in this environment** — the sandbox has no Node.js/
+vitest runtime; it runs in the front-end's own CI/dev environment. Stated plainly, not implied as a
 local pass.
 
 ---
@@ -279,24 +396,37 @@ local pass.
 
 | Gate | Status |
 |---|---|
-| 1. Every 5.1/5.2/5.3 item has a real-outcome receipt or an explicit null/insufficient/no-cohort verdict with named missing data | **PASS** |
-| 2. All statistical claims carry n, CI, and assumption check (PH / EPV); metrics out-of-fold | **PASS** |
-| 3. New backend-v2 wiring has passing unit tests; existing suites green | **PASS (39/39)** |
-| 4. Zero stub / NOT_WIRED provenance keys on touched paths; zero PAT strings in committed blobs | **PASS on wiring; PAT scrub enforced at commit (Section 9)** |
-| 5. No component and no report labeled "clinically validated" | **PASS** |
-| 6. All repos have commit-ready branches; push executes with a working token | **In progress (Section 9)** |
+| 1. ≥ 3 new independent outcome-linked HGSOC cohorts with provenance; no synthetic outcomes | **PASS (29 curatedOvarianData cohorts; 21 with OS)** |
+| 2. The 3 validated genes each get an explicit external-replication verdict + per-cohort + meta effect (CI, I²) | **PASS (MFAP4 externally validated; CCNE1 expression replicates direction; BRCA2 channel non-replication — all receipted)** |
+| 3. Null/borderline genes re-tested in pooled data with EPV/PH/BH-FDR; every tier change receipted | **PASS (KRAS upgraded on FDR; NF1/KEAP1/TP53BP1 explicitly held at null)** |
+| 4. 5.3 recalibrated on pooled resistant events; upgraded only if OOF-AUC CI excludes 0.5 — honest either way | **PASS (`CALIBRATED_RUO_BORDERLINE`: passes CI rule, fails permutation — not over-claimed)** |
+| 5. All statistical claims carry n, CI, and assumption check (PH / EPV / permutation); metrics out-of-fold; BH-FDR across panel | **PASS** |
+| 6. Registry v2 + backend-v2 + front-end + demo read one contract and stay consistent; backend tests green | **PASS (registry v2; 41/41 core + 55/55 plumbing/timing; front-end panel + test updated)** |
+| 7. RES-OV-P0-006 ctDNA de-stubbed (`WIRED_PROGNOSTIC_ONLY_V1`, prognostic-only guard, unit-tested) | **PASS** |
+| 8. RES-OV-P0-009 KELIM Signal 6 reads `kelim_obj.k` and fires; normalized-KELIM honestly labeled shim | **PASS** |
+| 9. Timing-engine PFI wired as validated feature (95.6% exact-match benchmark) | **PASS (bridge test green)** |
+| 10. No component and no report labeled "clinically validated" | **PASS** |
+| 11. Zero PAT strings in committed blobs; `.syn_token` never committed; feature branches pushed | **In progress (Section 9 — scrub + push)** |
 
 ---
 
 ## 9. What "production-grade" means here, honestly
 
 - **Real, not simulated:** every tier is backed by a real cohort with CI and assumption checks, or an
-  explicit honest negative / missing-data verdict. No fabricated outcomes anywhere.
-- **Integrated, not siloed:** one provenance registry feeds Prophet, Kill Chain, the demo, and the UI.
-- **Honest where the data is thin:** 5.3 is `DISCOVERY_ONLY`, not "calibrated"; 11 genes are honest
-  negatives; 2 are literature-only with named missing data; the normalized-KELIM and ctDNA-routing
-  claims are explicitly deferred with the exact data that would close them.
+  explicit honest negative / missing-data verdict. No fabricated outcomes anywhere. This iteration
+  added **29 independent HGSOC cohorts** and used them for genuine external replication.
+- **Externally replicated where the data allowed it:** MFAP4 reached `EXTERNALLY_VALIDATED_RUO` across
+  17 independent cohorts (pooled HR/SD 1.214, I²=0%); KRAS earned `COHORT_VALIDATED_RUO` on a pooled
+  expression channel surviving BH-FDR. Both upgrades are receipted, not asserted.
+- **Integrated, not siloed:** one provenance registry (now v2) feeds Prophet, Kill Chain, the demo,
+  and the UI; the demo/UI now surface the *channel that earned each tier*, so a tier never appears
+  next to mismatched evidence.
+- **Honest where the data is thin:** the pooled 5.3 classifier is `CALIBRATED_RUO_BORDERLINE` (passes
+  the CI rule, fails permutation) — deliberately not called "calibrated"; the genomic-logit 5.3 stays
+  `DISCOVERY_ONLY`; genes nominally significant but FDR-n.s. (NF1, KEAP1, TP53BP1) are held at null
+  and say so; 2 genes are literature-only with named missing data; normalized-KELIM and ctDNA-routing
+  are explicitly deferred with the exact data that would close them.
 - **The regulatory term is not used** — and a pre-specified protocol per component makes the path to
-  it auditable.
+  it auditable. `EXTERNALLY_VALIDATED_RUO` is the ceiling reached this iteration; it is still RUO.
 
 This is the strongest defensible production-readiness statement the real data supports.

@@ -26,9 +26,35 @@ def test_enrichment_shows_null_gene_honestly():
 def test_enrichment_mfap4_expression_channel():
     out = enrich_with_earned_tier_provenance([{"gene": "MFAP4"}])
     rows = {r["gene"]: r for r in out["genes"]}
-    assert rows["MFAP4"]["earned_tier"] == "COHORT_VALIDATED_RUO"
+    # v2.0: MFAP4 reached EXTERNALLY_VALIDATED_RUO via meta-analytic external replication.
+    assert rows["MFAP4"]["earned_tier"] == "EXTERNALLY_VALIDATED_RUO"
+    # The original single-cohort discovery AUROC is still shown for transparency,
     assert "AUROC 0.684" in rows["MFAP4"]["evidence"]
-    assert rows["MFAP4"]["cohort"] == "GSE63885 (n=75)"
+    # and the surfaced evidence now also carries the external-replication meta effect
+    # (channel that actually earned the upgrade) so tier and evidence never mismatch.
+    assert "meta pooled HR/SD 1.214" in rows["MFAP4"]["evidence"]
+    assert "independent cohorts" in rows["MFAP4"]["evidence"]
+    assert "meta" in rows["MFAP4"]["cohort"]
+
+
+def test_enrichment_kras_pooled_channel_matches_tier():
+    # v2.0 honesty check: KRAS upgraded to COHORT_VALIDATED_RUO on the POOLED expression
+    # channel, so its evidence must surface the pooled meta effect — not only the
+    # non-significant single-cohort TCGA OS HR.
+    out = enrich_with_earned_tier_provenance([{"gene": "KRAS"}])
+    rows = {r["gene"]: r for r in out["genes"]}
+    assert rows["KRAS"]["earned_tier"] == "COHORT_VALIDATED_RUO"
+    assert "meta pooled HR/SD 1.124" in rows["KRAS"]["evidence"]
+
+
+def test_enrichment_nominal_but_fdr_ns_gene_is_not_misleading():
+    # NF1 is nominally significant in the pooled re-test but does NOT survive BH-FDR, so it
+    # stays COHORT_TESTED_NULL. Its surfaced evidence must explicitly carry the non-upgrade
+    # verdict so a nominally-significant CI is never mistaken for validation.
+    out = enrich_with_earned_tier_provenance([{"gene": "NF1"}])
+    rows = {r["gene"]: r for r in out["genes"]}
+    assert rows["NF1"]["earned_tier"] == "COHORT_TESTED_NULL"
+    assert "pooled verdict:" in rows["NF1"]["evidence"]
 
 
 def test_enrichment_mixed_patient_and_honesty_note():

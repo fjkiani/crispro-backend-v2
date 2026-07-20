@@ -68,7 +68,9 @@ def enrich_with_earned_tier_provenance(mutations: List[Dict[str, Any]]) -> Dict[
         rec = get_gene_tier(g)
         if not rec:
             continue
+        # v1 single-cohort headline (default).
         headline = None
+        cohort = "ov_tcga_pan_can_atlas_2018 (n=585)" if g != "MFAP4" else "GSE63885 (n=75)"
         if rec.get("os_HR") is not None and (rec.get("os_CI") or [None])[0] is not None:
             headline = (f"OS HR {rec['os_HR']} (95% CI {rec['os_CI'][0]}-{rec['os_CI'][1]}, "
                         f"p={rec.get('os_p')})")
@@ -76,10 +78,35 @@ def enrich_with_earned_tier_provenance(mutations: List[Dict[str, Any]]) -> Dict[
             ci = rec.get("expr_OR_CI") or [None, None]
             headline = (f"expr OR/SD {rec['expr_OR_per_SD']} (95% CI {ci[0]}-{ci[1]}, "
                         f"AUROC {rec.get('expr_AUROC')}, p={rec.get('expr_p')})")
+        # v2 (registry_version 2.0): when a gene's earned tier was upgraded via external
+        # replication (MFAP4) or a pooled expression-vs-OS re-test (KRAS), the surfaced
+        # evidence MUST reflect the channel that actually earned the tier — not a stale
+        # single-cohort headline (avoids tier/evidence mismatch in the demo).
+        ext = rec.get("external_replication") or rec.get("pooled_expr_os_retest")
+        if ext and ext.get("pooled_HR_per_SD") is not None:
+            k = ext.get("n_independent_cohorts") or ext.get("n_cohorts")
+            ci = ext.get("pooled_CI") or [None, None]
+            meta = (f"meta pooled HR/SD {ext['pooled_HR_per_SD']} "
+                    f"(95% CI {ci[0]}-{ci[1]}, I\u00b2={ext.get('I2_pct')}%, {k} independent cohorts")
+            # Surface BH-FDR-adjusted p when the block carries it (Stream B pooled re-test).
+            q = ext.get("p_bh_fdr", ext.get("q_bh"))
+            if q is not None:
+                meta += f", q(BH)={q}"
+            meta += ")"
+            # Honesty guard: a pooled block whose verdict is NOT an upgrade (e.g. nominally
+            # significant but FDR-n.s.) must SAY SO, so a nominally-significant CI is never
+            # mistaken for validation. Only suppress the tag for genuine upgrade verdicts.
+            v = str(ext.get("verdict") or "")
+            if v and v not in ("COHORT_VALIDATED_RUO", "EXTERNALLY_VALIDATED_RUO"):
+                meta += f" \u2014 pooled verdict: {v}"
+            # For a gene whose ONLY real-outcome signal is the replication channel, replace;
+            # otherwise append so the primary (validated) channel is still shown first.
+            headline = f"{headline}; {meta}" if headline else meta
+            cohort = f"{k} independent HGSOC cohorts (~3,000 pts, DerSimonian\u2013Laird meta)"
         rows.append({
             "gene": g,
             "earned_tier": rec.get("earned_tier"),
-            "cohort": ("ov_tcga_pan_can_atlas_2018 (n=585)" if g != "MFAP4" else "GSE63885 (n=75)"),
+            "cohort": cohort,
             "evidence": headline,
             "somatic_tier": rec.get("somatic_tier"),
         })
