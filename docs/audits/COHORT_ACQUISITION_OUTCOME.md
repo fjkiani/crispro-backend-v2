@@ -37,7 +37,7 @@ The two "HGSOC survivor" projects already on file (`syn34616347`, `syn65463502`)
 ### Open GEO — one prototype-grade set; a contamination trap identified
 | GSE | n | Verdict |
 |---|---|---|
-| `GSE160626` | 25 | **KEEP as transcriptomic PROTOTYPE only.** Verified sha256 `8cf85f888ac7efeb803261f5266c08993e09e22556a91e1717a1a25c4f4ad5be`, 59,609 genes × 25 cols, labels `Normal`/`Resistance`/`Sensitive` in column names. Cell-line-derived, ~9 resistant → below n≥200; not a validation cohort. |
+| `GSE160626` | 25 | **KEEP as transcriptomic PROTOTYPE only.** Verified sha256 `8cf85f888ac7efeb803261f5266c08993e09e22556a91e1717a1a25c4f4ad5be`, 59,609 genes × 25 cols, labels `Normal`/`Resistance`/`Sensitive` in column names. Genuinely independent **patient** ovarian tissue (GEO record: `tissue: Ovary`, `phenotype: Platinum resistant/sensitive patient`, `disease: Ovarian cancer`/`Normal ovary`; no cell lines). The disqualifier is **sample size, not sample type**: ~9 resistant / 10 sensitive / 6 normal (25 total) is far below the n≥200 transcriptomic gate — so it is a prototype substrate, not a validation cohort. |
 | `GSE326132` | 51 | REJECT — cell lines (IGROV-1/PEO4/A2780CP USP18 KD/KO), not a patient cohort. |
 | `GSE318308` | 75 | REJECT for platinum axis — patient tumors from NCT02484404, but endpoint is clinical benefit to durvalumab±olaparib±cediranib, explicitly *"independent of prior platinum response"*; no platinum-response field. |
 | `GSE292142` | 23 (+77+53) | **REJECT — CONTAMINATED.** Composed from `GSE209964` + `GSE211669`. |
