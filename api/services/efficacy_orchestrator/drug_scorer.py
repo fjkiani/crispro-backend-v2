@@ -250,7 +250,7 @@ class DrugScorer:
         try:
             primary_gene = (seq_scores[0].variant or {}).get("gene", "").upper() if seq_scores else ""
             moa_l = str(drug_moa or "").lower()
-            is_at= (drug_name or "").lower() == "ceralasertib" or ("atr" in moa_l)
+            is_atr = (drug_name or "").lower() == "ceralasertib" or ("atr" in moa_l)  # REPAIR 2026-07-17: was `is_at=` (typo) -> is_atr undefined at check -> NameError swallowed -> ARID1A/ATR boost never fired
             is_wee1 = (drug_name or "").lower() == "adavosertib" or ("wee1" in moa_l)
             if primary_gene == "ARID1A":
                 if is_atr:
@@ -266,20 +266,25 @@ class DrugScorer:
             primary_gene = (seq_scores[0].variant or {}).get("gene", "").upper() if seq_scores else ""
             if primary_gene in {"BRCA1", "BRCA2"}:
                 moa_l = str(drug_moa or "").lower()
+                # REPAIR 2026-07-17: drug_name_lower only defined in SL block (skipped in fast mode)
+                #  -> NameError swallowed -> BRCA/PARPi boost never fired.
+                drug_name_lower = (drug_name or "").lower()
                 is_parp = ("parp" in moa_l) or (drug_name_lower in {"olaparib", "niraparib", "rucaparib", "talazoparib"})
                 if is_parp:
                     confidence += 0.15  # Equivalent to max SL boost
                     if "SL-Detected" not in badges:
                         badges.append("SL-Detected")
                         
-                    # Add pseudo-SL rationale
-                    rationale.append({
+                    # REPAIR 2026-07-17: `rationale` is created later in this method;
+                    # appending here raised NameError (swallowed). Defer and emit in the
+                    # rationale-assembly section, mirroring the SL deferral pattern.
+                    self._brca_pseudo_sl_rationale = {
                         "type": "synthetic_lethality",
                         "component": "Synthetic Lethality",
                         "explanation": f"Synthetic lethality: {primary_gene} mutation detected → PARP inhibitor sensitivity (Fast Mode inferred)",
                         "confidence_impact": "+0.15",
                         "source": "Rules Engine"
-                    })
+                    }
         except Exception:
             pass
 
@@ -340,6 +345,18 @@ class DrugScorer:
             except Exception:
                 pass
         
+        # REPAIR 2026-07-17: emit deferred BRCA fast-mode pseudo-SL rationale (see BRCA block above)
+        if hasattr(self, '_brca_pseudo_sl_rationale'):
+            try:
+                rationale.append(getattr(self, '_brca_pseudo_sl_rationale'))
+            except Exception as e:
+                logger.warning(f"Failed to add BRCA pseudo-SL rationale: {e}")
+            finally:
+                try:
+                    delattr(self, '_brca_pseudo_sl_rationale')
+                except Exception:
+                    pass
+
         # Add SL rationale if SL boost was applied
         if sl_result and sl_result.get("synthetic_lethality_detected") and hasattr(self, '_sl_match_for_rationale'):
             try:

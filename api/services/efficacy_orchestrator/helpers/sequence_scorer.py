@@ -57,7 +57,31 @@ async def score_sequences_and_pathways(
         if hrd_status == "HIGH" or (isinstance(hrd_score, (int, float)) and hrd_score >= 42):
             # Boost DDR significant amount (base range is ~0.002, so +0.01 is strong)
             pathway_scores["ddr"] = pathway_scores.get("ddr", 0.0) + 0.01
-        
+            # HRD-HIGH specifically enables the PARP synthetic-lethal + platinum
+            # sub-axes (homologous-recombination deficiency is the biomarker that
+            # licenses PARP/platinum benefit). Route the biomarker boost onto the
+            # MoA-aligned sub-pathways so PARP/platinum differentiate from ATR/WEE1.
+            #
+            # Boost magnitudes are deliberately kept in the ~0.001-0.003 band (NOT the
+            # +0.01 used for the coarse `ddr` key). The drug-side `path_pct` clips at
+            # s_path/0.005, so a large boost would saturate every DDR drug to
+            # path_pct=1.0 and erase the mechanism ordering in the final score. Small,
+            # graded boosts keep PARP > platinum > ATR distinguishable AFTER the clip.
+            pathway_scores["parp_synthetic_lethality"] = pathway_scores.get("parp_synthetic_lethality", 0.0) + 0.0020
+            pathway_scores["platinum_crosslink"] = pathway_scores.get("platinum_crosslink", 0.0) + 0.0012
+
+        # A2. MSI-H / dMMR biomarker → replication-stress vulnerability, PARP-REFRACTORY.
+        # MSI-high (or dMMR, or MBD4-driven hypermutation) shifts the exploitable DDR
+        # axis toward ATR / WEE1 checkpoint abrogation and AWAY from PARP synthetic
+        # lethality. Encode that "falsified-PARP" axis at the biomarker level: boost
+        # ATR/WEE1 sub-pathways, and do NOT boost (leave weak) the PARP axis.
+        # Same small-magnitude rationale as the HRD block above (keep below the clip).
+        msi_status = str(tc.get("msi_status") or tc.get("mmr_status") or "").upper()
+        is_msi_high = ("HIGH" in msi_status) or ("MSI-H" in msi_status) or ("DMMR" in msi_status) or ("DEFICIENT" in msi_status)
+        if is_msi_high:
+            pathway_scores["atr_replication_stress"] = pathway_scores.get("atr_replication_stress", 0.0) + 0.0020
+            pathway_scores["wee1_g2m_checkpoint"] = pathway_scores.get("wee1_g2m_checkpoint", 0.0) + 0.0014
+
         # B. TMB Boost for Immuno Pathway
         tmb_status = str(tc.get("tmb_status") or "").upper()
         if tmb_status == "HIGH":

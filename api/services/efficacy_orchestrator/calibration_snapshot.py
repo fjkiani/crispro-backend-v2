@@ -3,8 +3,16 @@ Calibration Snapshot: Generate S/P calibration provenance for confidence lifting
 """
 from typing import Dict, Any, List, Optional
 import logging
+import os
 
 logger = logging.getLogger(__name__)
+
+
+def _synthetic_lifts_frozen() -> bool:
+    """FREEZE (2026-07-17, RUO): calibration snapshot uses arbitrary abs(raw_delta)*10000
+    scaling and placeholder pathway weights; the percentile 'lift' must NOT change any
+    score during benchmarks. Controlled by SPE_FREEZE_SYNTHETIC_LIFTS=1."""
+    return os.getenv("SPE_FREEZE_SYNTHETIC_LIFTS", "0") == "1"
 
 
 def compute_calibration_snapshot(
@@ -25,7 +33,11 @@ def compute_calibration_snapshot(
     """
     if not include_calibration_snapshot:
         return None
-        
+
+    if _synthetic_lifts_frozen():
+        return {"provenance": {"method": "calibration_snapshot_v1",
+                               "status": "FROZEN_synthetic_calibration_disabled"}}
+
     try:
         snapshot = {
             "sequence_calibration": {},
@@ -97,6 +109,9 @@ def get_percentile_lift(
     Returns:
         Lifted confidence value
     """
+    if _synthetic_lifts_frozen():
+        return base_confidence
+
     if not calibration_snapshot:
         return base_confidence
     

@@ -5,6 +5,7 @@ Extracts response assembly logic.
 from typing import List, Dict, Optional, Any
 from ..models import EfficacyResponse
 from ..config import MIN_CONFIDENCE_THRESHOLD
+from ..ruo_honesty import build_ruo_status
 
 def assemble_response(
     response: EfficacyResponse,
@@ -146,6 +147,19 @@ def assemble_response(
         "ablation_mode": (request.ablation_mode or "SPE").upper()
     }
     
+    # ── AOCS OV-PLATINUM-01 RUO honesty surface ──────────────────────────────
+    # If any scored drug carried the S-quarantine block (platinum/ovarian context),
+    # surface the RUO disclaimer + honest sequence status + AOCS null summary at the
+    # top level of provenance. Additive keys only; no clinical/predictive claims.
+    try:
+        _s_quarantined = any(
+            isinstance(d, dict) and d.get("s_quarantine") for d in (drugs_out or [])
+        )
+        response.provenance["ruo_status"] = build_ruo_status(_s_quarantined)
+    except Exception:
+        # Never fail assembly on the honesty surface; default to a safe RUO stamp.
+        response.provenance["ruo_status"] = build_ruo_status(False)
+
     # Minimal provenance for lifts/components used
     response.provenance["lifts"] = {
         "ablation_mode": (request.ablation_mode or "SPE").upper()

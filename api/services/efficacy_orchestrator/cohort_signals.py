@@ -10,8 +10,16 @@ Date: January 2025
 
 from typing import Dict, List, Any, Optional
 import logging
+import os
 
 logger = logging.getLogger(__name__)
+
+
+def _synthetic_lifts_frozen() -> bool:
+    """FREEZE (2026-07-17, RUO): when SPE_FREEZE_SYNTHETIC_LIFTS=1, cohort-overlap
+    signals are synthetic (fabricated overlap, hypothetical cohort size 500, fake
+    'tcga_ov_enriched' provenance) and MUST NOT change any score during benchmarks."""
+    return os.getenv("SPE_FREEZE_SYNTHETIC_LIFTS", "0") == "1"
 
 
 def compute_cohort_signals(
@@ -30,6 +38,16 @@ def compute_cohort_signals(
     Returns:
         Dict with cohort_overlap, matching_patients, confidence_lift
     """
+    if _synthetic_lifts_frozen():
+        return {
+            "cohort_overlap": 0.0,
+            "matching_patients": 0,
+            "total_cohort_size": 0,
+            "confidence_lift": 0.0,
+            "matched_genes": [],
+            "source": "FROZEN_synthetic_cohort_signals_disabled",
+        }
+
     # Extract genes from mutations
     genes = [m.get("gene", "") for m in mutations if m.get("gene")]
     
@@ -95,6 +113,9 @@ def apply_cohort_lifts(
     Returns:
         Adjusted confidence score
     """
+    if _synthetic_lifts_frozen():
+        return base_confidence
+
     if not cohort_signals:
         return base_confidence
     

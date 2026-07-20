@@ -30,6 +30,78 @@ try:
 except ImportError:
     TREATMENT_LINE_AVAILABLE = False
 
+# ─────────────────────────────────────────────────────────────────────────────
+# AOCS OV-PLATINUM-01 SEQUENCE (S) QUARANTINE  (RUO integrity gate)
+# ─────────────────────────────────────────────────────────────────────────────
+# The frozen OV-PLATINUM-01 sequence candidate — patient-level max(sequence_disruption)
+# over HRR SNVs, scored with evo2_1b_base / conditional_ll — was tested against an
+# INDEPENDENT external cohort (AOCS, n=77 HGSOC) and FAILED all four frozen promotion
+# thresholds (AUROC 0.595, CI-low 0.460, calibration slope 0.731, ECE 0.109; HRD axis
+# inverted at 0.353). See docs/audits/aocs_ov_platinum_01_S_quarantine.md.
+#
+# Consequence (product): in the platinum / ovarian (HGSOC) context, this S candidate
+# MUST NOT contribute to Therapy Fit / efficacy scoring. We enforce this by dropping S
+# from the effective ablation for that context (S weight -> 0), reusing the existing
+# ablation masking path. We do NOT substitute a heuristic fake S, and we do NOT alter
+# P/E/SL. This is reversible via the single flag below if a future external cohort
+# promotes an S candidate that clears the frozen bar.
+AOCS_S_QUARANTINE_ACTIVE = os.getenv("AOCS_S_QUARANTINE_ACTIVE", "true").lower() in ("true", "1", "yes")
+
+# Disease strings that denote the quarantined platinum/ovarian context. Matches the
+# existing codebase convention ("ovarian" substring; "hgsoc" alias).
+_AOCS_QUARANTINE_DISEASE_TOKENS = ("ovarian", "hgsoc", "hgs", "ov-platinum", "ov_platinum")
+
+# Human-readable status stamped into provenance (NOT a validation claim).
+AOCS_S_QUARANTINE_STATUS = "EXTERNALLY_TESTED_NOT_PROMOTED"
+
+
+def _aocs_s_quarantine_applies(request: "EfficacyRequest", panel_disease: str) -> bool:
+    """
+    True when the failed AOCS OV-PLATINUM-01 S candidate must be forced to weight 0.
+
+    Scope = platinum / ovarian (HGSOC) context only. Triggered by the request/panel
+    disease string (existing convention) or an explicit platinum flag in tumor_context.
+    Leaves the sequence (S) axis untouched for every other indication.
+    """
+    if not AOCS_S_QUARANTINE_ACTIVE:
+        return False
+    try:
+        disease_str = " ".join(
+            str(x or "").lower()
+            for x in (getattr(request, "disease", "") or "", panel_disease or "")
+        )
+        if any(tok in disease_str for tok in _AOCS_QUARANTINE_DISEASE_TOKENS):
+            return True
+        tc = getattr(request, "tumor_context", None) or {}
+        if isinstance(tc, dict):
+            if str(tc.get("cancer_type") or tc.get("disease") or "").lower().find("ovarian") >= 0:
+                return True
+            if tc.get("platinum_context") is True or str(tc.get("regimen") or "").lower().find("platinum") >= 0:
+                return True
+    except Exception:
+        # Fail safe: if context can't be read, do NOT silently expand quarantine scope.
+        return False
+    return False
+
+
+def _aocs_s_quarantine_provenance(receipt_path: str = "docs/audits/aocs_ov_platinum_01_S_quarantine.md") -> Dict[str, Any]:
+    """Deterministic provenance block explaining the S=0 quarantine (RUO, no claims)."""
+    return {
+        "status": AOCS_S_QUARANTINE_STATUS,
+        "candidate": "patient_max_hrr_sequence_disruption",
+        "scorer": "evo2_1b_base/conditional_ll",
+        "external_cohort": "AOCS_n77_HGSOC",
+        "auroc": 0.595,
+        "auroc_ci95": [0.460, 0.722],
+        "thresholds_failed": ["AUROC>=0.70", "CI_lower>0.60", "cal_slope in [0.8,1.2]", "ECE<=0.10"],
+        "sequence_contribution": "unavailable",
+        "weight": 0.0,
+        "heuristic_substituted": False,
+        "note": "RUO. Sequence axis externally tested on an independent cohort and NOT promoted; "
+                "not a clinical or predictive claim. P/E/SL unaffected.",
+        "receipt": receipt_path,
+    }
+
 async def score_drugs_in_panel(
     drug_scorer: DrugScorer,
     panel: List[Dict],
@@ -67,7 +139,19 @@ async def score_drugs_in_panel(
         List of drug result dicts
     """
     drugs_out = []
-    
+
+    # AOCS OV-PLATINUM-01: decide ONCE per request whether the failed S candidate is
+    # quarantined (platinum/ovarian context). When active, S is forced out of the
+    # effective ablation for every drug (weight 0), and provenance is stamped.
+    _s_quarantined = _aocs_s_quarantine_applies(request, panel_disease)
+    _s_quarantine_block = _aocs_s_quarantine_provenance() if _s_quarantined else None
+    if _s_quarantined:
+        logger.info(
+            "AOCS_S_QUARANTINE active for disease=%r: forcing sequence (S) contribution to 0 "
+            "(EXTERNALLY_TESTED_NOT_PROMOTED); P/E/SL unaffected.",
+            getattr(request, "disease", None) or panel_disease,
+        )
+
     for i, drug in enumerate(panel):
         # Apply ablation mode by masking components
         # Default to SP in fast mode to avoid evidence influence
@@ -75,6 +159,13 @@ async def score_drugs_in_panel(
         use_S = "S" in ablation
         use_P = "P" in ablation
         use_E = "E" in ablation
+
+        # AOCS OV-PLATINUM-01 S quarantine: hard-force S off in the platinum/ovarian
+        # context regardless of the requested ablation. This reuses the existing
+        # masking path (masked_seq_scores -> []), so drug_scorer reads s_seq = 0.0.
+        # No heuristic fake S is substituted.
+        if _s_quarantined:
+            use_S = False
 
         # Shallow copies/masks
         masked_seq_scores = seq_scores if use_S else []
@@ -263,7 +354,10 @@ async def score_drugs_in_panel(
             drug_dict["treatment_line_provenance"] = treatment_line_provenance
         if sporadic_gates_provenance:
             drug_dict["sporadic_gates_provenance"] = sporadic_gates_provenance
-        
+        # AOCS OV-PLATINUM-01 S quarantine provenance (additive; RUO, not a claim)
+        if _s_quarantine_block is not None:
+            drug_dict["s_quarantine"] = _s_quarantine_block
+
         drugs_out.append(drug_dict)
     
     # Sort by confidence

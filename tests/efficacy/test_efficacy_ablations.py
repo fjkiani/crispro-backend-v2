@@ -20,9 +20,9 @@ async def test_ablation_mode_s_only(monkeypatch):
     orch = create_efficacy_orchestrator()
 
     async def fake_score_sequences(request, feature_flags):
-        return [FakeSeqScore()]
+        return [FakeSeqScore()], {"engine_used": "evo2"}
 
-    async def fake_score_drug(drug, seq_scores, pathway_scores, evidence_result, clinvar_result, insights, cfg, disease, include_fda_badges=False):
+    async def fake_score_drug(drug, seq_scores, pathway_scores, evidence_result, clinvar_result, insights, cfg, disease, include_fda_badges=False, sl_result=None):
         return DrugScoreResult(
             name=drug["name"],
             moa=drug["moa"],
@@ -61,9 +61,9 @@ async def test_calibration_snapshot_included(monkeypatch):
     orch = create_efficacy_orchestrator()
 
     async def fake_score_sequences(request, feature_flags):
-        return [FakeSeqScore()]
+        return [FakeSeqScore()], {"engine_used": "evo2"}
 
-    async def fake_score_drug(drug, seq_scores, pathway_scores, evidence_result, clinvar_result, insights, cfg, disease, include_fda_badges=False):
+    async def fake_score_drug(drug, seq_scores, pathway_scores, evidence_result, clinvar_result, insights, cfg, disease, include_fda_badges=False, sl_result=None):
         return DrugScoreResult(
             name=drug["name"],
             moa=drug["moa"],

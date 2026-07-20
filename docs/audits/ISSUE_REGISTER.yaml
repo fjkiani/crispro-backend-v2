@@ -595,3 +595,46 @@ issues:
     opened_date: "2026-05-10"
     closed_date: "2026-05-10"
     linked_issue: RES-OV-P0-005
+
+  - issue_id: RES-OV-P0-010
+    title: "AOCS OV-PLATINUM-01 external null: patient-max Evo2 HRR disruption must not lift platinum Therapy Fit"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/efficacy_orchestrator/helpers/drug_scoring_loop.py (S ablation chokepoint) + ruo_honesty.py + response_assembler.py"
+    description: >
+      The frozen OV-PLATINUM-01 sequence (S) candidate — patient-level max(sequence_disruption)
+      over HRR SNVs, scorer A evo2_1b_base + conditional_ll — was externally tested on AOCS
+      (n=77 HGSOC, 818 SNVs, independent of TCGA-OV) and FAILED all four frozen promotion
+      thresholds (AUROC 0.595 vs >=0.70; CI-low 0.460 vs >0.60; cal slope 0.7313 vs [0.8,1.2];
+      ECE 0.1093 vs <=0.10). HRD secondary axis inverted (AUROC 0.353). Scorer B (evo2_7b
+      multi-window) incomplete (Modal workspace disabled mid-run, 53/818) — no verdict.
+      Without a gate, S could still contribute weight to platinum/ovarian Therapy Fit.
+    closure_criteria:
+      - "In platinum/ovarian (HGSOC) context, S contributes weight 0 (masked from ablation); s_seq reads 0.0"
+      - "No heuristic fake-S is substituted in the quarantined context"
+      - "Per-drug s_quarantine provenance + top-level ruo_status (RUO disclaimer, S status, AOCS null summary) surfaced"
+      - "Forbidden overclaim strings ('clinically validated','predictive biomarker','Evo2 validated for platinum', predicted-OS) are rejected by a structure-agnostic guard"
+      - "P / E / SL / treatment_ranking / confidence caps (L0 0.4 / L1 0.6 / L2 uncapped) unchanged"
+      - "No scorer-B AUROC reported or implied"
+    patch_targets:
+      - "api/services/efficacy_orchestrator/helpers/drug_scoring_loop.py — AOCS_S_QUARANTINE_ACTIVE (default on), _aocs_s_quarantine_applies(), force use_S=False, emit s_quarantine"
+      - "api/services/efficacy_orchestrator/ruo_honesty.py — FORBIDDEN_CLAIM_SUBSTRINGS, RUO_DISCLAIMER, AOCS_NULL_SUMMARY, build_ruo_status(), assert_no_forbidden_claims()"
+      - "api/services/efficacy_orchestrator/helpers/response_assembler.py — attach provenance.ruo_status"
+    validation_tests:
+      - "tests/efficacy/test_aocs_s_quarantine.py (11 cases)"
+    proof_artifact:
+      test: "tests/efficacy/test_aocs_s_quarantine.py"
+      green_phase: "11 passed — S=0 in ovarian/HGSOC/platinum; S active (s_seq=0.85) in melanoma; PE ablation returns drugs; ruo_status honest+clean; forbidden language rejected; confidence caps unchanged; quarantine does not raise confidence"
+      receipt: "docs/audits/aocs_ov_platinum_01_S_quarantine.md"
+      external_cohort: "AOCS n=77 HGSOC (Synapse syn65463502 variants; Patch et al. 2015 Nature 10.1038/nature14410 labels)"
+      claim_ceiling: >
+        RUO software integrity gate only. This is NOT clinical/regulatory validation and makes
+        no predictive-biomarker claim. It records EXTERNALLY_TESTED_NOT_PROMOTED and forces
+        weight 0 for the failed candidate in the platinum/ovarian context.
+    owner: backend
+    remediation_type: quarantine_gate
+    validation_method: "python -m pytest -q tests/efficacy/test_aocs_s_quarantine.py -o asyncio_mode=auto"
+    status: CLOSED_VERIFIED
+    opened_date: "2026-07-20"
+    closed_date: "2026-07-20"
+    reversibility: "Set AOCS_S_QUARANTINE_ACTIVE=false, or promote a future S candidate that clears the frozen bar on a new independent treatment-context cohort."
