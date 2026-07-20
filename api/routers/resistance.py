@@ -248,7 +248,7 @@ async def health_check():
 @ayesha_router.get("/mrd-cohort")
 async def get_mrd_cohort_summary():
     """
-    Population-level MRD summary from Leandersson/MITO16a study.
+    Population-level MRD summary from Paracchini/MITO16a study.
     Powers the PostDebulkingMRD page with real publication data.
     """
     try:

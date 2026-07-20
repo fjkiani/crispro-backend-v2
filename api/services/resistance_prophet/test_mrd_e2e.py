@@ -127,7 +127,7 @@ def test_swgs_full_multimodal_shape():
     assert result["provenance"]["modality"] == "sWGS"
     assert result["provenance"]["assay"] == "sWGS_ichorCNA"
     assert result["provenance"]["actionability"] == "v2_multimodal"
-    assert "Leandersson" in result["provenance"]["cutoff_source"]
+    assert "Paracchini" in result["provenance"]["cutoff_source"]
 
 
 def test_swgs_low_risk():

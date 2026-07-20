@@ -97,7 +97,7 @@ class ClinicalHeuristicEngine:
         prediction.provenance["ctdna_status"] = "WIRED_PROGNOSTIC_ONLY_V1"
         prediction.provenance["ctdna_note"] = (
             "ctDNA/MRD is wired as a PROGNOSTIC-ONLY signal (V1 Panel ctDNA Proxy / "
-            "Leandersson 2026 reproduced). It surfaces the ctDNA prognostic tier to the "
+            "Paracchini 2026 reproduced). It surfaces the ctDNA prognostic tier to the "
             "clinician but never changes resistance probability or drug routing "
             "(prognostic-only contract; RES-OV-P0-006 closed)."
         )
@@ -363,7 +363,7 @@ class ResistanceProphetService:
         data["provenance"]["ctdna_status"] = "WIRED_PROGNOSTIC_ONLY_V1"
         data["provenance"]["ctdna_note"] = (
             "ctDNA/MRD is wired as a PROGNOSTIC-ONLY signal (V1 Panel ctDNA Proxy / "
-            "Leandersson 2026 reproduced). It surfaces the ctDNA prognostic tier to the "
+            "Paracchini 2026 reproduced). It surfaces the ctDNA prognostic tier to the "
             "clinician but never changes resistance probability or drug routing "
             "(prognostic-only contract; RES-OV-P0-006 closed)."
         )

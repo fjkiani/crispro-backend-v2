@@ -50,7 +50,7 @@ outcomes were used anywhere.
 | `ov_tcga_pan_can_atlas_2018` | 585 | Primary somatic + CNA | OS / PFS (TCGA-CDR anchored); platinum-resistance label (progressed & PFS < 6 mo, n_resistant = 44/571) | cBioPortal public API |
 | GSE63885 (Lisowska et al.) | 75 | Independent expression | Platinum-resistance label (n_resistant = 34) | GEO (GPL570) |
 | **curatedOvarianData harmonized set** | **29 cohorts (21 with OS ≈ 3,031 pts; 7 with PFS)** | **External replication + pooled re-test + 5.3 recalibration** | OS (deceased/living) + PFS/relapse where annotated; serous-filtered at analysis | **Bioconductor `curatedOvarianData`, Rscript export to gene-symbol CSV + pData** |
-| Leandersson 2026 (HGSOC) | 167 | ctDNA reference (reproduced) | Prognostic; cutoffs exploratory | crispro `publications/09-ctdna` |
+| Paracchini 2026 (HGSOC) | 167 | ctDNA reference (reproduced) | Prognostic; cutoffs exploratory | crispro `publications/09-ctdna` |
 | PLCO | 78,209 patients / 234,618 CA-125 rows | Kinetics anchor | Screening kinetics (CA-125 log-slope) | Supabase `xfhiwodulrbbtfcqneqt` |
 
 **curatedOvarianData cohort expansion (this iteration — the replication engine).** To move the
@@ -90,11 +90,11 @@ Locked extraction rule, applied to all kinetic anchors:
 
 | ID | Component | Prior status | New status | What changed |
 |---|---|---|---|---|
-| RES-OV-P0-006 | ctDNA / Prophet | DEGRADED — `ctdna_status = NOT_WIRED_INTO_PROPHET` | **CLOSED — `WIRED_PROGNOSTIC_ONLY_V1`** | `predict_resistance` now derives ctDNA status from `prediction.signals_detected` (`ResistanceSignal.MRD_CTDNA`) on both the object and serialized paths. ctDNA prognostic tier is surfaced to the clinician but **structurally excluded from resistance probability and drug routing** (`detected=False, confidence=0.0` filtered by the engine/aggregation layer). Reference reproduced: Leandersson 2026, n=167. Zero `NOT_WIRED` markers remain on touched paths. |
+| RES-OV-P0-006 | ctDNA / Prophet | DEGRADED — `ctdna_status = NOT_WIRED_INTO_PROPHET` | **CLOSED — `WIRED_PROGNOSTIC_ONLY_V1`** | `predict_resistance` now derives ctDNA status from `prediction.signals_detected` (`ResistanceSignal.MRD_CTDNA`) on both the object and serialized paths. ctDNA prognostic tier is surfaced to the clinician but **structurally excluded from resistance probability and drug routing** (`detected=False, confidence=0.0` filtered by the engine/aggregation layer). Reference reproduced: Paracchini 2026, n=167. Zero `NOT_WIRED` markers remain on touched paths. |
 | RES-OV-P0-009 | KELIM / Signal 6 | DEGRADED (dead code) — read `kelim_obj.kelim` (always `None`) | **CLOSED — reads `kelim_obj.k`** | `detect_kelim_genotype_convergence` now reads the live decay constant `kelim_obj.k`. Signal 6 fires again. |
 
 **Design decision (honest):** ctDNA is wired as **prognostic-only**, not as a resistance-probability
-input. The reproduced ctDNA cohort (Leandersson 2026) supports a prognostic signal; it does not yet
+input. The reproduced ctDNA cohort (Paracchini 2026) supports a prognostic signal; it does not yet
 provide locked, outcome-linked cutoffs that would justify moving a patient's resistance probability
 or changing drug routing. Wiring it prognostic-only is the defensible state; upgrading it to
 routing-influencing is a pre-specified protocol item (Section 6).

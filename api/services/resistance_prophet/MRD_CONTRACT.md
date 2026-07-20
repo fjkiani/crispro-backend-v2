@@ -113,7 +113,7 @@
     "severity": "CRITICAL",
     "tier": "HIGH",
     "confidence": 0.70,
-    "rationale": "sWGS MRD: TF=22.40%, PF=0.1900. MRD Group 2 (HIGH). Cutoffs: TF≥15.08%, PF≥0.1659 (Leandersson et al. 2026, exploratory — NOT locked clinical thresholds).",
+    "rationale": "sWGS MRD: TF=22.40%, PF=0.1900. MRD Group 2 (HIGH). Cutoffs: TF≥15.08%, PF≥0.1659 (Paracchini et al. 2026, exploratory — NOT locked clinical thresholds).",
     "mrd_record": {
       "data_modality": "sWGS",
       "patient_id": "P-0012345",
@@ -148,7 +148,7 @@
       "modality": "sWGS",
       "assay": "sWGS_ichorCNA",
       "actionability": "v2_multimodal",
-      "cutoff_source": "Leandersson et al. 2026 (exploratory)",
+      "cutoff_source": "Paracchini et al. 2026 (exploratory)",
       "version": "v1.0"
     }
   }

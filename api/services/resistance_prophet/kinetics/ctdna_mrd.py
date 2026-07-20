@@ -1,5 +1,5 @@
 """
-ctDNA / MRD multimodal classifier (Leandersson et al. 2026).
+ctDNA / MRD multimodal classifier (Paracchini et al. 2026).
 
 Reproduces the tumor-agnostic sWGS MRD approach: two partially-independent
 signals derived from a single plasma tube ->
@@ -23,14 +23,14 @@ Reproduced headline numbers (n=167 B1, matches paper exactly):
   Groups: Low/Low n=124 (PFS 21.9mo), Discordant n=27 (16.3mo), High/High n=16 (14.6mo)
   TF~PFS Spearman rho=-0.241 (p=0.0017); log-rank across groups p=0.0004
 
-Exploratory cutoffs (Leandersson 2026 — NOT locked clinical thresholds):
+Exploratory cutoffs (Paracchini 2026 — NOT locked clinical thresholds):
   TF_CUT = 15.08 (%), PF_CUT = 0.1659
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Optional, Dict, Any
 
-# Exploratory cutoffs from Leandersson 2026 (treated as priors, NOT validated boundaries).
+# Exploratory cutoffs from Paracchini 2026 (treated as priors, NOT validated boundaries).
 TF_CUT = 15.08   # tumor fraction, percent
 PF_CUT = 0.1659  # proportion of short fragments
 
@@ -58,7 +58,7 @@ class CtdnaMrdResult:
 
 
 def classify_tf_pf(tumor_fraction: float, proportion_fragments: float) -> int:
-    """V2 multimodal 3-group classifier (Leandersson cutoffs). GATED OFF in prod."""
+    """V2 multimodal 3-group classifier (Paracchini cutoffs). GATED OFF in prod."""
     hi_tf = tumor_fraction >= TF_CUT
     hi_pf = proportion_fragments >= PF_CUT
     if hi_tf and hi_pf:
@@ -92,7 +92,7 @@ def evaluate_ctdna_mrd(ctdna_context: Optional[Dict[str, Any]]) -> Optional[Ctdn
     explicit = ctdna_context.get("status")
 
     prov: Dict[str, Any] = {
-        "method": "Leandersson 2026 sWGS ichorCNA TF + fragmentomics PF",
+        "method": "Paracchini 2026 sWGS ichorCNA TF + fragmentomics PF",
         "cutoffs": {"TF": TF_CUT, "PF": PF_CUT, "note": "exploratory, not locked clinical thresholds"},
         "contract": "V1 prognostic-only; never changes drug routing or resistance probability",
         "tier": "reproduced_from_published_RUO",

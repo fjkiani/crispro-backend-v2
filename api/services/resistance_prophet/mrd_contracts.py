@@ -12,7 +12,7 @@ Ground Truth Constraints (Alpha-Locked, 2026-03-01):
   2. PF = short[100-150bp] / mono[100-220bp]. Requires BAM/FASTQ fragment lengths.
   3. 19q12 (CCNE1) ≠ 19q13.42 (ZNF/miR-515). Never conflate.
 
-Reference: Leandersson et al. 2026; CTDNA_MRD_AUDIT.mdc
+Reference: Paracchini et al. 2026; CTDNA_MRD_AUDIT.mdc
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ class MRDTier(str, Enum):
 
 
 class MRDTimepoint(str, Enum):
-    """Clinical sampling timepoints aligned to Leandersson et al. 2026."""
+    """Clinical sampling timepoints aligned to Paracchini et al. 2026."""
     B1 = "B1"  # Post-surgery, pre-chemotherapy (HIGH-LEVERAGE MRD SNAPSHOT)
     B2 = "B2"  # Post-chemotherapy / pre-maintenance
     B3 = "B3"  # During maintenance / end-of-maintenance / relapse
@@ -218,5 +218,5 @@ class MRDSignalResult(BaseModel):
 # Cutoff Constants (Exploratory — NOT locked clinical thresholds)
 # ──────────────────────────────────────────────────────────────────────
 
-TF_CUTOFF_EXPLORATORY = 15.08   # Leandersson et al. 2026 B1 cutoff
-PF_CUTOFF_EXPLORATORY = 0.1659  # Leandersson et al. 2026 B1 cutoff
+TF_CUTOFF_EXPLORATORY = 15.08   # Paracchini et al. 2026 B1 cutoff
+PF_CUTOFF_EXPLORATORY = 0.1659  # Paracchini et al. 2026 B1 cutoff

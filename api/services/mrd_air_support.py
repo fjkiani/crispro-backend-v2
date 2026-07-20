@@ -1,7 +1,7 @@
 """
 🔱 Air Support — Publication MRD Data Loader
 =============================================
-Loads real sWGS TF/PF/MRD_group data from the Leandersson/MITO16a publication
+Loads real sWGS TF/PF/MRD_group data from the Paracchini/MITO16a publication
 (B1_TF_PF_groups.csv + ayesha_mrd_schema.csv) so the MRD layer can render
 actual sWGS signals for demonstration, calibration, and cohort-level display.
 
@@ -29,7 +29,7 @@ PF_CUTOFF = 0.1659  # proportion fragments
 
 
 def _load_b1_cohort() -> List[Dict[str, Any]]:
-    """Load B1 timepoint cohort data from Leandersson publication."""
+    """Load B1 timepoint cohort data from Paracchini publication."""
     if not _B1_FILE.exists():
         return []
     
@@ -116,7 +116,7 @@ def get_cohort_mrd_summary() -> Dict[str, Any]:
     
     return {
         "available": True,
-        "source": "Leandersson et al. (MITO16a)",
+        "source": "Paracchini et al. (MITO16a)",
         "n_patients": len(cohort),
         "cutoffs": {
             "tf_pct": TF_CUTOFF,
@@ -151,7 +151,7 @@ def get_patient_mrd(patient_id: str) -> Optional[Dict[str, Any]]:
     return {
         "patient_id": patient_id,
         "timepoints": patient_records,
-        "provenance": "Leandersson/MITO16a sWGS cfDNA publication data",
+        "provenance": "Paracchini/MITO16a sWGS cfDNA publication data",
     }
 
 

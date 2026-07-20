@@ -27,7 +27,7 @@ HONESTY CONTRACT (do not soften anywhere downstream):
 
 Provenance stamp: values generated this session from cBioPortal (ov_tcga_pan_can_atlas_2018,
 n=585, OS/PFS TCGA-CDR anchored), GEO GSE63885 (n=75, independent expression cohort),
-Leandersson 2026 ctDNA reproduction (n=167), and PLCO CA-125 kinetics (Supabase deployment).
+Paracchini 2026 ctDNA reproduction (n=167), and PLCO CA-125 kinetics (Supabase deployment).
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ REGISTRY: Dict[str, Any] = {
             "independent_of_TCGA": True
         },
         "ctdna_reference": {
-            "study": "Leandersson 2026 (HGSOC)",
+            "study": "Paracchini 2026 (HGSOC)",
             "n": 167,
             "reproduced": True,
             "source": "crispro publications/09-ctdna",
@@ -969,7 +969,7 @@ REGISTRY: Dict[str, Any] = {
         "RES-OV-P0-006_ctdna": {
             "status": "CLOSED \u2014 WIRED_PROGNOSTIC_ONLY_V1",
             "contract": "surfaces ctDNA prognostic tier to clinician; structurally excluded from resistance probability & drug routing (detected=False,confidence=0.0 filtered by engine.py:102 + aggregation.py:62-63)",
-            "reference": "Leandersson 2026 reproduced n=167"
+            "reference": "Paracchini 2026 reproduced n=167"
         },
         "RES-OV-P0-009_kelim_signal6": {
             "status": "CLOSED \u2014 reads kelim_obj.k",

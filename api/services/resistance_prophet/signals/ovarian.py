@@ -946,7 +946,7 @@ def detect_mrd_signal(
       v2 = multimodal TF+PF grouping (monitoring intensity)
       v3 = decision-triggering (after replay validation)
     
-    Reference: Leandersson et al. 2026; CTDNA_MRD_AUDIT.mdc
+    Reference: Paracchini et al. 2026; CTDNA_MRD_AUDIT.mdc
     """
     from api.services.resistance_prophet.mrd_contracts import (
         MRDDataModality, MRDTier, MRDTimepoint, MRDActionability,
@@ -1083,7 +1083,7 @@ def detect_mrd_signal(
             f"sWGS MRD: TF={tf:.2f}%{pf_str}. "
             f"MRD Group {mrd_group if mrd_group is not None else 'N/A'} ({mrd_tier.value}). "
             f"Cutoffs: TF≥{TF_CUTOFF_EXPLORATORY}%, PF≥{PF_CUTOFF_EXPLORATORY} "
-            f"(Leandersson et al. 2026, exploratory — NOT locked clinical thresholds)."
+            f"(Paracchini et al. 2026, exploratory — NOT locked clinical thresholds)."
         )
 
         return MRDSignalResult(
@@ -1099,7 +1099,7 @@ def detect_mrd_signal(
                 "modality": "sWGS",
                 "assay": record.provenance_assay,
                 "actionability": record.actionability.value,
-                "cutoff_source": "Leandersson et al. 2026 (exploratory)",
+                "cutoff_source": "Paracchini et al. 2026 (exploratory)",
                 "version": "v1.0",
             }
         ).model_dump()
@@ -1117,7 +1117,7 @@ def detect_mrd_signal(
 # Signal 7b: ctDNA / MRD — PROGNOSTIC-ONLY bridge (RES-OV-P0-006 FIX)
 # ──────────────────────────────────────────────────────────────────────
 #
-# Bridges the externally-reproduced Leandersson 2026 ctDNA method
+# Bridges the externally-reproduced Paracchini 2026 ctDNA method
 # (kinetics/ctdna_mrd.py — TF/PF headline numbers reproduced exactly, HGSOC n=167)
 # into the Prophet signal system as a PROGNOSTIC-ONLY signal.
 #
