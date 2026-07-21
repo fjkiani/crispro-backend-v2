@@ -102,9 +102,164 @@ NOT_IMPLEMENTED_AXES: Dict[str, Dict[str, Any]] = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Non-ovarian Therapy-Fit axes (pan-tumor expansion).
+#
+# These axes extend the SPE / Therapy-Fit contract beyond the ovarian program
+# into tumor types where authorized comparator-arm data (Project Data Sphere)
+# supplies a usable serum-marker kinetics substrate. They follow the SAME
+# honest-absence discipline as NOT_IMPLEMENTED_AXES: a first-class, machine-
+# readable key is ALWAYS emitted; a numeric score is NEVER fabricated.
+#
+# Two distinct maturity states are represented:
+#
+#   NOT_YET_CALIBRATED — a metric IS defined and a single-trial RUO prototype
+#       has been computed on real comparator-arm data (directionally coherent,
+#       computable), but there is NO multi-trial calibration and NO pre-
+#       registered external holdout. `score` stays None: a single-trial
+#       internal-consistency AUROC is NOT a calibrated, deployable score, and
+#       emitting one as the axis value would misrepresent maturity. The
+#       prototype evidence is carried in a `prototype` sub-block for provenance
+#       only.
+#
+#   NOT_IMPLEMENTED — the tumor type/marker is data-feasible in the authorized
+#       source (marker present as real lab values) but NO metric prototype has
+#       been built yet; `data_needed` names exactly what would unlock it.
+#
+# DO NOT promote any of these to a numeric `score` without a defined metric +
+# multi-trial calibration + a frozen pre-registered holdout clearing the gate.
+# ---------------------------------------------------------------------------
+THERAPY_FIT_AXES: Dict[str, Dict[str, Any]] = {
+    "CRC_CEA_KINETICS": {
+        "status": "NOT_YET_CALIBRATED",
+        "label": "Colorectal CEA Kinetics Therapy-Fit",
+        "tumor": "colorectal",
+        "biomarker": "CEA",
+        "score": None,
+        "reason": (
+            "A CEA elimination-rate metric is defined and a single-trial RUO "
+            "prototype has been computed on authorized comparator-arm data. It "
+            "is directionally coherent (faster on-treatment CEA clearance tracks "
+            "RECIST response, mirroring the CA-125/KELIM elimination-rate "
+            "paradigm) but is NOT calibrated across trials and has NO pre-"
+            "registered external holdout, so no deployable score is emitted."
+        ),
+        "definition_needed": (
+            "Lock a pre-registered landmark design (e.g. week-8 CEA elimination "
+            "rate -> subsequent PFS/OS) with explicit decision thresholds, so "
+            "the axis is anchored to pre-treatment / early-treatment information "
+            "rather than to on-treatment tumor-burden dynamics measured over the "
+            "same window as the endpoint."
+        ),
+        "data_needed": (
+            "Pool >=2-3 independent colorectal comparator-arm trials for multi-"
+            "trial calibration and a frozen holdout; the prototype used a single "
+            "trial only. See spe_production_evidence_wall/pan_tumor_therapy_fit/."
+        ),
+        "prototype": {
+            "axis_id": "pds_cea_kinetics_crc_v0_ruo",
+            "spec_sha256": "db7449a71adaa13ef2c5cd5262635dc45f1a6fe37c99b75dc00c974e11a60413",
+            "metric": "cea_elim_rate (-slope of ln(CEA) vs week over <=25wk early window)",
+            "n": 857,
+            "single_trial_auroc_oof": 0.747,
+            "single_trial_auroc_ci95": [0.715, 0.779],
+            "evidence_class": (
+                "single-trial internal-consistency check on RUO comparator-arm "
+                "data; NOT a validation, NOT a calibrated score"
+            ),
+            "source": "Project Data Sphere colorectal comparator arm (no ovarian, no AOCS/TCGA)",
+        },
+        "ruo": True,
+    },
+    "PROSTATE_PSA_KINETICS": {
+        "status": "NOT_IMPLEMENTED",
+        "label": "Prostate PSA Kinetics Therapy-Fit",
+        "tumor": "prostate",
+        "biomarker": "PSA",
+        "score": None,
+        "reason": (
+            "PSA is confirmed present as real serum lab values in authorized "
+            "prostate comparator-arm data, so the axis is data-feasible, but no "
+            "PSA-kinetics metric or prototype has been built in this codebase yet."
+        ),
+        "definition_needed": (
+            "A pre-registered PSA-kinetics metric (e.g. PSA decline slope / PSA "
+            "response by consensus criteria, or a PSA doubling-time band) with "
+            "explicit thresholds and a landmark anchor."
+        ),
+        "data_needed": (
+            "Longitudinal PSA + response/PFS/OS from prostate comparator-arm "
+            "trials (feasible in the authorized source); build and freeze a "
+            "prototype before any predictive language."
+        ),
+        "ruo": True,
+    },
+    "LUNG_LDH_KINETICS": {
+        "status": "NOT_IMPLEMENTED",
+        "label": "Lung LDH Kinetics Therapy-Fit",
+        "tumor": "lung",
+        "biomarker": "LDH",
+        "score": None,
+        "reason": (
+            "LDH is present as a generic serum lab value across authorized lung "
+            "comparator-arm data (NSCLC and SCLC), making a generic burden-"
+            "kinetics axis data-feasible, but no metric or prototype exists yet. "
+            "LDH is a non-specific prognostic marker, not a lung-specific tumor "
+            "antigen; any PSA co-listed under a lung lab panel is a false-positive "
+            "and is explicitly excluded."
+        ),
+        "definition_needed": (
+            "A pre-registered LDH-kinetics metric with explicit thresholds, "
+            "scoped as a generic tumor-burden proxy rather than a lineage-specific "
+            "marker."
+        ),
+        "data_needed": (
+            "Longitudinal LDH + response/PFS/OS from lung comparator-arm trials; "
+            "build and freeze a prototype before any predictive language."
+        ),
+        "ruo": True,
+    },
+    "BREAST_MARKER_KINETICS": {
+        "status": "NOT_IMPLEMENTED",
+        "label": "Breast Serum-Marker Kinetics Therapy-Fit",
+        "tumor": "breast",
+        "biomarker": None,
+        "score": None,
+        "reason": (
+            "Breast comparator-arm data supplies endpoints and generic labs but "
+            "no canonical serum tumor marker (CA 15-3 / CA 27-29) was auto-"
+            "confirmed as a real lab value in the authorized source, so a marker-"
+            "specific kinetics axis is deferred rather than prototyped."
+        ),
+        "definition_needed": (
+            "First confirm a canonical breast serum marker (CA 15-3 / CA 27-29) "
+            "as longitudinal lab values, then define a pre-registered kinetics "
+            "metric with thresholds."
+        ),
+        "data_needed": (
+            "Breast comparator-arm trials carrying longitudinal CA 15-3 / CA 27-29 "
+            "with matched response/PFS/OS; marker presence must be confirmed "
+            "before an axis is built."
+        ),
+        "ruo": True,
+    },
+}
+
+
 def _not_implemented_axes() -> Dict[str, Dict[str, Any]]:
-    """Return a deep-ish copy so per-response mutation never leaks into the module constant."""
-    return {k: dict(v) for k, v in NOT_IMPLEMENTED_AXES.items()}
+    """Return a deep-ish copy so per-response mutation never leaks into the module constant.
+
+    Merges the two mandatory ovarian contract axes (NOT_IMPLEMENTED_AXES) with the
+    pan-tumor Therapy-Fit axes (THERAPY_FIT_AXES). Nested dict/list values are
+    deep-copied so per-response mutation can never corrupt the module constants.
+    """
+    import copy
+
+    merged: Dict[str, Dict[str, Any]] = {}
+    for src in (NOT_IMPLEMENTED_AXES, THERAPY_FIT_AXES):
+        for k, v in src.items():
+            merged[k] = copy.deepcopy(v)
+    return merged
 
 
 def translate_to_v2_single(
