@@ -190,6 +190,10 @@ def _infer_therapy_class(drug_name: str, drug_obj: Optional[Dict[str, Any]] = No
     if dn in ("lunresertib", "rp6306"):
         return "PKMYT1_INHIBITOR"
 
+    # Cytidine analogs (MBD4-LOF gold-standard synthetic lethality)
+    if dn in ("gemcitabine", "cytarabine", "ara_c", "arac", "decitabine", "azacitidine"):
+        return "CYTIDINE_ANALOG"
+
     # fallback: preserve but keep explicit
     return "UNKNOWN"
 
@@ -213,6 +217,24 @@ def _armor_archetype(profile: Dict[str, Any]) -> Optional[str]:
         return classify_archetype(profile or {}).get("archetype")
     except Exception:
         return None
+
+
+# MBD4-LOF axis classes that the BER-defective archetype up-weights (RUO).
+# ATR is a preclinical in-vitro drug-response finding; cytidine SL is causal
+# (isogenic). Neither is a clinical efficacy claim.
+_MBD4_LOF_UP_CLASSES = {"ATR_INHIBITOR", "CYTIDINE_ANALOG"}
+
+
+def _is_mbd4_lof(profile: Dict[str, Any]) -> bool:
+    """Thin wrapper around the MBD4-LOF classifier. Lazy import to avoid cycles."""
+    try:
+        from .mbd4_lof_targeting import classify_archetype, MBD4_LOF_BER_DEFECTIVE
+    except Exception:
+        return False
+    try:
+        return classify_archetype(profile or {}).get("archetype") == MBD4_LOF_BER_DEFECTIVE
+    except Exception:
+        return False
 
 
 class SLPolicyEngine:
@@ -270,6 +292,47 @@ class SLPolicyEngine:
                 ),
                 provenance={"policy_engine_version": POLICY_ENGINE_VERSION,
                             "armor_archetype": "HR_PROFICIENT_CCNE1_ARMOR"},
+            )
+
+        # Trap #4 (MBD4-LOF): a PARP inhibitor in an MBD4-LOF (BER-defective)
+        # tumor must NOT be read as an MBD4-specific synthetic-lethal target —
+        # that transcriptional mechanism is FALSIFIED (p=0.605). PARP is a
+        # PARP1-EXPRESSION selection biomarker only, genetically independent of
+        # MBD4. Deterministic, RUO, not an efficacy claim.
+        if therapy_class == "PARP_INHIBITOR" and _is_mbd4_lof(profile):
+            return PolicyOverlay(
+                drug_name=drug_name,
+                therapy_class=therapy_class,
+                policy_decision="WARN",
+                policy_flags=["MBD4_LOF_PARP_NOT_SL_BIOMARKER_ONLY"],
+                policy_rationale_short=(
+                    "MBD4-LOF does NOT confer a PARP-specific synthetic lethality "
+                    "(transcriptional PARP1-upregulation mechanism falsified, p=0.605). "
+                    "Select PARP inhibitors on PARP1 EXPRESSION (an independent "
+                    "biomarker), not on MBD4 status. Consider the receipt-backed "
+                    "ATR / cytidine-analog axes for MBD4-LOF (RUO)."
+                ),
+                provenance={"policy_engine_version": POLICY_ENGINE_VERSION,
+                            "mbd4_lof_archetype": "MBD4_LOF_BER_DEFECTIVE",
+                            "parp_scope": "PARP1_EXPRESSION_SELECTION_BIOMARKER"},
+            )
+
+        # MBD4-LOF up-weighted axes (ATR / cytidine): surface an informational
+        # PRIORITIZE flag. ATR is preclinical in-vitro drug-response; cytidine SL
+        # is causal (isogenic). Still ALLOW (no efficacy claim, no scoring change).
+        if therapy_class in _MBD4_LOF_UP_CLASSES and _is_mbd4_lof(profile):
+            return PolicyOverlay(
+                drug_name=drug_name,
+                therapy_class=therapy_class,
+                policy_decision="ALLOW",
+                policy_flags=["MBD4_LOF_AXIS_PRIORITIZE"],
+                policy_rationale_short=(
+                    "MBD4-LOF (BER-defective) archetype: replication-stress / ATR "
+                    "checkpoint dependency (preclinical in-vitro) and cytidine-analog "
+                    "SL (causal, isogenic) are the receipt-backed axes (RUO)."
+                ),
+                provenance={"policy_engine_version": POLICY_ENGINE_VERSION,
+                            "mbd4_lof_archetype": "MBD4_LOF_BER_DEFECTIVE"},
             )
 
         # Default: allow

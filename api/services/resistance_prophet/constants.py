@@ -186,13 +186,55 @@ MM_HIGH_RISK_GENES = {
 # ============================================================================
 OV_HIGH_RISK_GENES = {
     "MBD4": {
+        # CORRECTED (RUO): the prior stub claimed "MBD4 loss confers PARP
+        # sensitivity" via "BER deficiency -> PARP trapping". That MBD4-specific
+        # transcriptional PARP1-upregulation mechanism is FALSIFIED by receipt
+        # (PARP1 not elevated in MBD4-LOF, two-sided MWU p=0.605; genome-wide
+        # CRISPR dependency scan null after FDR, 0/17453). The receipt-backed
+        # actionable vulnerability is REPLICATION-STRESS / ATR checkpoint
+        # dependency (drug-response, in vitro) plus cytidine-analog SL (causal,
+        # isogenic). PARP is retained ONLY as a PARP1-expression selection
+        # biomarker, genetically independent of MBD4. See
+        # api/contracts/mbd4_sl/ and the anchor module
+        # github.com/fjkiani/Synthetic-Lethality :: 00-mbd4-manuscript/mbd4_parp_response.
         "effect": "SENSITIVITY",
         "relative_risk": None,
         "confidence": 0.80,
-        "validation_source": "Zeta_Protocol_Inference",
-        "mechanism": "BER deficiency → PARP trapping",
-        "drug_classes_affected": ["participates_in_synthetic_lethality"],
-        "rationale": "MBD4 loss confers PARP sensitivity; Reversion confers resistance"
+        "validation_source": "MBD4_LOF_SL_Framework_v1.0",
+        "mechanism": "BER deficiency -> replication stress -> ATR checkpoint dependency (ATRi); cytidine-analog SL",
+        "drug_classes_affected": ["ATR_INHIBITOR", "CYTIDINE_ANALOG"],
+        "rationale": (
+            "MBD4 loss-of-function defines a BER-defective state with an ATR "
+            "checkpoint dependency (ceralasertib LN_IC50 Δ=-0.73, p=0.021, d=-0.50; "
+            "survives MSI-H/TP53/leave-one-out/lineage stress tests) and causal "
+            "cytidine-analog synthetic lethality (isogenic KO+rescue, ~10x). "
+            "The MBD4-specific PARP-trapping mechanism is FALSIFIED (p=0.605)."
+        ),
+        # --- MBD4-LOF SL linkage (additive, RUO). Each axis carries its EARNED
+        #     tier (no blanket tiering). See api/contracts/mbd4_sl/. ---
+        "mbd4_lof_archetype": "MBD4_LOF_BER_DEFECTIVE",
+        "mbd4_lof_axis_targets": {
+            "atr_replication_stress": "PRECLINICAL_INVITRO_RUO",
+            "cytidine_analog_sl": "GOLD_STANDARD_SL_RUO",
+            "wee1_g2m_checkpoint": "MECHANISTIC_CANDIDATE_RUO",
+        },
+        "mbd4_lof_falsified": {
+            "parp1_transcriptional_upregulation": {
+                "verdict": "FALSIFIED", "test": "two_sided_MWU", "p": 0.6047878879741422,
+            },
+            "genome_wide_crispr_dependency": {
+                "verdict": "FALSIFIED_NULL", "n_genes_tested": 17453, "n_passing_fdr025": 0,
+            },
+        },
+        "parp_biomarker_selection": {
+            # PARP is a SELECTION biomarker on PARP1 EXPRESSION, never MBD4-SL.
+            "tier": "BIOMARKER_SELECTION_RUO",
+            "partner": "PARP1_EXPRESSION_HIGH",
+            "effect": {"metric": "spearman_rho", "value": -0.4163667519753189,
+                       "p": 1.3645432568789883e-21, "n": 481},
+            "note": "Genetically INDEPENDENT of MBD4 status.",
+        },
+        "mbd4_lof_contract_ref": "api/contracts/mbd4_sl/mbd4_sl_evidence.json",
     },
     "BRCA1": {
         "effect": "SENSITIVITY",
