@@ -237,7 +237,31 @@ OV_HIGH_RISK_GENES = {
         "validation_source": "ARIEL3_Feedback",
         "mechanism": "Replication Stress / HR Proficient",
         "drug_classes_affected": ["parp_inhibitor", "platinum"],
-        "rationale": "CCNE1 amplification drives replication stress and correlates with poor PARP response"
+        "rationale": "CCNE1 amplification drives replication stress and correlates with poor PARP response",
+        # --- Armor-targeting linkage (additive, RUO). Association earns a tier;
+        #     the drug axes stay HYPOTHESIS. See api/contracts/armor_targeting/. ---
+        "evidence_tier": "COHORT_VALIDATED_RUO",  # for the DIAGNOSIS-stage association only
+        "association_provenance": {
+            "claim": "CCNE1 amplification at diagnosis is associated with platinum "
+                     "resistance and worse OS, before treatment selection.",
+            "cohort": "BriTROC-1",
+            "n": 98,
+            "n_resistant": 20,
+            "effect": {"metric": "odds_ratio", "value": 4.347,
+                       "test": "Fisher_exact", "p": 0.0233},
+            "orientation": "amplification -> resistance",
+            "tier_scope": "association_prognostic_only",
+            "note": "Not an efficacy claim. Tier applies to the CN association, "
+                    "not to any drug-response prediction."
+        },
+        "armor_archetype": "HR_PROFICIENT_CCNE1_ARMOR",
+        "armor_axis_targets": [  # ALL HYPOTHESIS-tier; mechanism/literature only
+            "atr_replication_stress", "wee1_g2m_checkpoint",
+            "ccne1_cdk2_axis", "chk1_replication_checkpoint",
+            "pkmyt1_mitotic_checkpoint",
+        ],
+        "armor_axis_tier": "HYPOTHESIS",
+        "armor_contract_ref": "api/contracts/armor_targeting/armor_targeting_evidence.json",
     },
     "RAD51C": {
          "effect": "SENSITIVITY",
