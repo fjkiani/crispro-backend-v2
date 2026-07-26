@@ -1,7 +1,27 @@
 # MBD4-LOF SL Evidence Pack — Provenance
 
-**Framework version:** 1.0.0 · RUO (Research Use Only)
+**Framework version:** 2.0.0 · RUO (Research Use Only)
 **Anchor module:** `github.com/fjkiani/Synthetic-Lethality` :: `00-mbd4-manuscript/mbd4_parp_response`
+
+## What v2.0.0 changed
+
+v2.0.0 **re-maps** the MBD4-LOF evidence onto the platform's canonical
+`ManagerEvidenceTier` (Tier 1–5) vocabulary defined in
+`resistance_evidence_tiers.py`, replacing the bespoke 6-rung ladder used in
+v1.0.0. Each axis / evidence item now carries three fields:
+
+| Field | Meaning |
+|---|---|
+| `manager_evidence_tier` | canonical `TIER_1..TIER_5` (primary, manager-facing) |
+| `preclinical_strength` | refinement enum `NONE < SCREEN_TREND_NS < SCREEN_SIGNIFICANT_MULTITEST < HUMAN_ASSOC_EXPRESSION < CAUSAL_ISOGENIC` (NOT a tier) |
+| `evidence_status` | `VALID \| FALSIFIED \| NULL` (a refuted/null claim is a *status*, never a tier) |
+
+**Honest tiering:** all MBD4 *drug* axes are preclinical cell-line evidence
+(GDSC2/DepMap, isogenic KO) → canonical **TIER_5**. GDSC2 is a cell-line panel,
+not a clinical cohort, so p<0.05 does **not** earn TIER_3. Only the pan-cancer
+PARP1-expression association (patient-derived) reaches **TIER_4**. The rigor of
+the preclinical signal is carried in `preclinical_strength`, not by inflating the
+tier.
 
 ## Regenerate this pack
 
@@ -13,16 +33,17 @@ python3 build_mbd4_sl_framework.py \
 
 `build_mbd4_sl_framework.py` is self-contained (no hardcoded paths) and
 self-validating (`validate()` raises on drift). `test_mbd4_sl_framework.py`
-carries 13 tests (all pass).
+carries 26 tests (all pass), including a regression guard that the rogue 6-rung
+ladder symbols (`TIER_LADDER`, `MAX_DRUG_EFFICACY_TIER`, `TIER_RANK`) are gone.
 
 ## Committed pack MD5 (frozen snapshot)
 
 | File | MD5 |
 |---|---|
-| `mbd4_sl_evidence.json` | `9501ee5d26e4f5e0a0578b0206737f0b` |
-| `MBD4_AXIS_DRUG_SL_MAP.csv` | `70f0493c7216f4ed41524f06c5df6cdf` |
-| `mbd4_sl_evidence.csv` | `ff510acf1c0094f83cebf1343b30a443` |
-| `MBD4_ARCHETYPE_AXIS_MAP.csv` | `0ce6434337dbe98d2ab2b6e1d95031bf` |
+| `mbd4_sl_evidence.json` | `f7857ffa518a07ec9faa7af77be8c2ec` |
+| `MBD4_AXIS_DRUG_SL_MAP.csv` | `5dedafefbb0979ccd26530429cb9500b` |
+| `mbd4_sl_evidence.csv` | `82fbdfcae84403b790306b45a9cd53cc` |
+| `MBD4_ARCHETYPE_AXIS_MAP.csv` | `9e04567cd9cd7fac30b6819eb56544e7` |
 
 **Reproducibility note:** the 3 CSVs regenerate byte-identical. The JSON
 regenerates byte-identical **except** the `generated_utc` field (a wall-clock

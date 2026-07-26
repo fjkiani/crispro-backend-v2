@@ -2,26 +2,38 @@
 """
 MBD4-LOF Synthetic-Lethality Evidence Framework — generator.
 
-Self-contained framework that turns the receipted MBD4-PARP manuscript module
-(GDSC2/DepMap 24Q2; github.com/fjkiani/Synthetic-Lethality
- 00-mbd4-manuscript/mbd4_parp_response) into a versioned, tier-graded, provenance-
-hashed evidence pack that both crispro-backend-v2 and crispro-backend-v3 read as a
-single shared contract.
+Turns the receipted MBD4-PARP manuscript module (GDSC2/DepMap 24Q2;
+github.com/fjkiani/Synthetic-Lethality 00-mbd4-manuscript/mbd4_parp_response)
+into a versioned, provenance-hashed evidence pack that both crispro-backend-v2
+and crispro-backend-v3 read as a single shared contract.
 
-Design principles (mine, not inherited from the CN-armor pack):
-  * Every drug axis carries the EARNED tier derived from its own receipt, not a
-    blanket HYPOTHESIS. ATR is a preclinical drug-response signal (real effect
-    size + 4 confound stress tests) -> PRECLINICAL_INVITRO_RUO. WEE1 is
-    directionally-consistent-but-n.s. -> MECHANISTIC_CANDIDATE_RUO. PARP as an
-    MBD4-specific SL target is FALSIFIED, and repositioned as an INDEPENDENT
-    patient-selection biomarker (PARP1 expression -> PARPi response).
-  * The RUO invariant is structural: it is emitted on the pack and every consumer
-    response, and no drug axis can be rendered as an efficacy / resistant-sensitive
-    claim.
-  * Provenance is byte-level: each source receipt is MD5-hashed into the pack so
-    every headline number is traceable.
-  * The pack is self-validating: build() asserts every number against the receipt
-    it came from before writing, and fails loudly on drift.
+TIER FRAMEWORK — canonical, not invented here
+=============================================
+The platform's evidence doctrine is `ManagerEvidenceTier` (Tier 1-5) in
+crispro-backend-v2 `api/services/resistance_evidence_tiers.py`:
+
+    TIER_1  FDA / guideline on-label
+    TIER_2  RCT-validated
+    TIER_3  Cohort-validated (p<0.05) WITH pinned receipt  (clinical cohort)
+    TIER_4  Literature-supported / trend / association
+    TIER_5  Mechanistic inference / preclinical / low evidence
+
+This generator applies THAT framework to MBD4. Because every MBD4 drug signal is
+preclinical / cell-line (GDSC2, DepMap, isogenic KO), the honest canonical tier for
+the drug axes is TIER_5 — a cell-line panel is NOT a clinical cohort, so p<0.05 in
+GDSC2 does not earn TIER_3. Only the pan-cancer PARP1-expression association is a
+patient-derived literature-grade association -> TIER_4.
+
+The clinical 1-5 ladder cannot express two things MBD4 needs, so we carry them as
+explicit companion fields (NOT as tiers):
+
+  * preclinical_strength — refines WITHIN a tier so causal-isogenic (cytidine) is
+    distinguishable from a non-significant trend (WEE1) without either masquerading
+    as a higher clinical tier. Ladder (weak->strong):
+        NONE < SCREEN_TREND_NS < SCREEN_SIGNIFICANT_MULTITEST < HUMAN_ASSOC_EXPRESSION
+        < CAUSAL_ISOGENIC
+  * evidence_status — VALID | FALSIFIED | NULL. A refuted claim is a STATUS, never a
+    tier: a falsified mechanism is not a "weak but real TIER_5".
 
 RUO — Research Use Only. Not for clinical decision-making.
 """
@@ -36,24 +48,33 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-FRAMEWORK_VERSION = "1.0.0"
+FRAMEWORK_VERSION = "2.0.0"  # v2.0.0: re-mapped onto canonical ManagerEvidenceTier (Tier 1-5)
 
 # --------------------------------------------------------------------------- #
-# Tier ladder (MBD4 framework). Ordered weakest -> strongest for gate checks.
+# Canonical tier framework (quoted verbatim from crispro-backend-v2
+# api/services/resistance_evidence_tiers.py :: ManagerEvidenceTier). This
+# generator MAPS INTO this framework; it does not define a competing ladder.
 # --------------------------------------------------------------------------- #
-TIER_LADDER = [
-    "FALSIFIED",                     # hypothesis tested and rejected
-    "MECHANISTIC_CANDIDATE_RUO",     # mechanism + directional, not significant
-    "HYPOTHESIS",                    # mechanism + literature only
-    "BIOMARKER_SELECTION_RUO",       # validated correlate used for selection, not an SL target
-    "PRECLINICAL_INVITRO_RUO",       # real in-vitro drug-response effect + confound controls
-    "GOLD_STANDARD_SL_RUO",          # isogenic KO + rescue (causal)
+MANAGER_EVIDENCE_TIERS = ["TIER_1", "TIER_2", "TIER_3", "TIER_4", "TIER_5"]
+TIER_DEFINITIONS = {
+    "TIER_1": "FDA / guideline on-label",
+    "TIER_2": "RCT-validated",
+    "TIER_3": "Cohort-validated (p<0.05) with pinned receipt (clinical cohort)",
+    "TIER_4": "Literature-supported / trend / association",
+    "TIER_5": "Mechanistic inference / preclinical / low evidence",
+}
+
+# Companion refinement axis (NOT a tier). Ordered weakest -> strongest.
+PRECLINICAL_STRENGTH_LADDER = [
+    "NONE",                          # no preclinical drug-response signal (e.g. falsified)
+    "SCREEN_TREND_NS",               # cell-line screen, directional, not significant
+    "SCREEN_SIGNIFICANT_MULTITEST",  # cell-line screen, p<0.05, survives confound stress tests
+    "HUMAN_ASSOC_EXPRESSION",        # patient-derived expression association
+    "CAUSAL_ISOGENIC",               # isogenic KO + rescue (causal)
 ]
-TIER_RANK = {t: i for i, t in enumerate(TIER_LADDER)}
+PRECLINICAL_RANK = {s: i for i, s in enumerate(PRECLINICAL_STRENGTH_LADDER)}
 
-# The maximum tier any drug-EFFICACY claim may ever reach in this framework.
-# Drug-response axes are preclinical/in-vitro; none is a clinical efficacy claim.
-MAX_DRUG_EFFICACY_TIER = "PRECLINICAL_INVITRO_RUO"
+EVIDENCE_STATUSES = ["VALID", "FALSIFIED", "NULL"]
 
 
 # --------------------------------------------------------------------------- #
@@ -62,12 +83,14 @@ MAX_DRUG_EFFICACY_TIER = "PRECLINICAL_INVITRO_RUO"
 @dataclass
 class EvidenceItem:
     item: str
-    claim_type: str          # DRUG_RESPONSE_INVITRO | FALSIFICATION | BIOMARKER | DEPENDENCY | GOLD_STANDARD
-    tier: str
+    claim_type: str               # DRUG_RESPONSE_INVITRO | FALSIFICATION | BIOMARKER | DEPENDENCY | GOLD_STANDARD
+    manager_evidence_tier: str    # canonical TIER_1..TIER_5
+    preclinical_strength: str     # companion refinement (NOT a tier)
+    evidence_status: str          # VALID | FALSIFIED | NULL
     effect: str
     stat: dict[str, Any]
     cohort: str
-    source_receipt: str      # relative path inside the mbd4 module
+    source_receipt: str           # relative path inside the mbd4 module
     note: str = ""
     citations: list[int] = field(default_factory=list)
 
@@ -77,11 +100,13 @@ class DrugAxis:
     axis: str
     therapy_class: str
     drugs: list[str]
-    tier: str
+    manager_evidence_tier: str    # canonical TIER_1..TIER_5
+    preclinical_strength: str     # companion refinement (NOT a tier)
+    evidence_status: str          # VALID | FALSIFIED | NULL
     sl_partner: str
     moa: str
     rationale: str
-    evidence_ref: str        # which evidence item backs this axis
+    evidence_ref: str             # which evidence item backs this axis
     citations: list[int] = field(default_factory=list)
 
 
@@ -119,7 +144,7 @@ def _isclose(a: float, b: float, tol: float = 1e-6) -> bool:
 # Framework builder
 # --------------------------------------------------------------------------- #
 class MBD4Framework:
-    """Assemble + validate + emit the MBD4-LOF SL evidence pack."""
+    """Assemble + validate + emit the MBD4-LOF SL evidence pack on the canonical tiers."""
 
     def __init__(self, module_root: Path):
         self.root = Path(module_root)
@@ -163,8 +188,6 @@ class MBD4Framework:
                 out["lineage_non_bowel"] = r
             elif "Bowel" in cd:
                 out["lineage_bowel"] = r
-            elif r["metric"] == "LN_IC50" and "LOO_max_p" in r["metric"]:
-                out["loo_max"] = r
         for r in rows:
             if r["metric"] == "LN_IC50_LOO_max_p":
                 out["loo_max"] = r
@@ -189,12 +212,16 @@ class MBD4Framework:
 
         items: list[EvidenceItem] = []
 
-        # 1. ATR / ceralasertib — the positive preclinical drug-response signal
+        # 1. ATR / ceralasertib — preclinical cell-line drug-response, p<0.05 + stress tests.
+        #    Canonical tier = TIER_5 (preclinical; GDSC2 is a cell-line panel, not a clinical
+        #    cohort -> does NOT earn TIER_3). Preclinical strength = SCREEN_SIGNIFICANT_MULTITEST.
         items.append(EvidenceItem(
             item="MBD4_LOF_ceralasertib_ATR_sensitivity",
             claim_type="DRUG_RESPONSE_INVITRO",
-            tier="PRECLINICAL_INVITRO_RUO",
-            effect=(f"LN_IC50 Δ={cera['delta']:.4f} (more sensitive), "
+            manager_evidence_tier="TIER_5",
+            preclinical_strength="SCREEN_SIGNIFICANT_MULTITEST",
+            evidence_status="VALID",
+            effect=(f"LN_IC50 delta={cera['delta']:.4f} (more sensitive), "
                     f"p={cera['p_value_full_precision']:.4f}, "
                     f"Cohen's d={cera['cohens_d_full_precision']:.3f}"),
             stat={
@@ -228,16 +255,20 @@ class MBD4Framework:
             },
             cohort=f"GDSC2/DepMap 24Q2: n={cera['n_lof']} MBD4 True-LOF vs n={cera['n_wt']} WT",
             source_receipt="artifacts/canonical_atr_wee1_rerun_20260405/canonical_atr_wee1_rerun.json",
-            note=("Survives 4 orthogonal confound stress tests (MSI-H purge, TP53 "
-                  "stratification, leave-one-out 14/14, lineage non-Bowel). Preclinical "
-                  "in-vitro drug-response; NOT a clinical efficacy claim."),
+            note=("Preclinical in-vitro drug-response (cell-line panel). Survives 4 orthogonal "
+                  "confound stress tests (MSI-H purge, TP53 stratification, leave-one-out 14/14, "
+                  "lineage non-Bowel). NOT a clinical cohort -> canonical TIER_5; the strength of "
+                  "the preclinical signal is carried in preclinical_strength."),
         ))
 
-        # 2. PARP1 transcriptional upregulation — FALSIFIED as MBD4-specific mechanism
+        # 2. PARP1 transcriptional upregulation — FALSIFIED as MBD4-specific mechanism.
+        #    A refuted claim: evidence_status=FALSIFIED, no preclinical strength, TIER_5.
         items.append(EvidenceItem(
             item="MBD4_LOF_PARP1_transcriptional_upregulation",
             claim_type="FALSIFICATION",
-            tier="FALSIFIED",
+            manager_evidence_tier="TIER_5",
+            preclinical_strength="NONE",
+            evidence_status="FALSIFIED",
             effect=(f"PARP1 not elevated in MBD4-LOF: median {parp['PARP1']['median_lof']:.2f} "
                     f"vs {parp['PARP1']['median_comparator']:.2f}, "
                     f"two-sided MWU p={parp['PARP1']['mann_whitney_two_sided_p_value']:.3f}"),
@@ -253,12 +284,13 @@ class MBD4Framework:
             cohort=(f"DepMap 24Q2 expression: n={parp['PARP1']['n_lof']} LOF vs "
                     f"n={parp['PARP1']['n_comparator']} comparator"),
             source_receipt="artifacts/axis_c_preclinical/parp_axis_expression_MANUSCRIPT_RECEIPT.json",
-            note=("Falsifies the hypothesis that MBD4-LOF drives PARPi sensitivity via "
-                  "selective PARP1 transcriptional upregulation. RNF144A degradation "
-                  "bridge also null (p=%.3f)." % parp["RNF144A"]["mann_whitney_two_sided_p_value"]),
+            note=("Falsifies the hypothesis that MBD4-LOF drives PARPi sensitivity via selective "
+                  "PARP1 transcriptional upregulation. RNF144A degradation bridge also null "
+                  "(p=%.3f). FALSIFIED is a status, never a tier." % parp["RNF144A"]["mann_whitney_two_sided_p_value"]),
         ))
 
-        # 3. PARP1 expression as an INDEPENDENT pan-cancer PARPi selection biomarker
+        # 3. PARP1 expression as an INDEPENDENT pan-cancer PARPi selection biomarker.
+        #    Patient-derived expression association -> canonical TIER_4 (literature/association).
         sp_rho = spearman.get("spearman_rho", spearman.get("rho"))
         sp_p = (spearman.get("spearman_p_value_two_sided")
                 or spearman.get("p_value") or spearman.get("spearman_p"))
@@ -268,23 +300,29 @@ class MBD4Framework:
         items.append(EvidenceItem(
             item="PARP1_expression_pan_cancer_PARPi_biomarker",
             claim_type="BIOMARKER",
-            tier="BIOMARKER_SELECTION_RUO",
-            effect=(f"PARP1 expression vs PARPi sensitivity: Spearman ρ={sp_rho}, "
+            manager_evidence_tier="TIER_4",
+            preclinical_strength="HUMAN_ASSOC_EXPRESSION",
+            evidence_status="VALID",
+            effect=(f"PARP1 expression vs PARPi sensitivity: Spearman rho={sp_rho}, "
                     f"p={sp_p}, n={sp_n}"),
             stat={"spearman_rho": sp_rho, "p_value": sp_p, "n": sp_n},
             cohort=f"DepMap 24Q2 expr vs GDSC2 PARPi Z-score, n={sp_n}",
             source_receipt="artifacts/axis_c_preclinical/parp1_parpi_spearman_MANUSCRIPT_RECEIPT.json",
-            note=("PARP1 expression predicts PARPi response pan-cancer, but is GENETICALLY "
-                  "INDEPENDENT of MBD4 status. Repositioned as a patient-SELECTION biomarker, "
+            note=("PARP1 expression predicts PARPi response pan-cancer (association), but is "
+                  "GENETICALLY INDEPENDENT of MBD4 status. TIER_4 association (not trial-"
+                  "predictive -> not TIER_3). Repositioned as a patient-SELECTION biomarker, "
                   "not an MBD4-specific SL target."),
         ))
 
-        # 4. WEE1 / adavosertib — directional, not significant
+        # 4. WEE1 / adavosertib — directional, not significant.
+        #    Canonical TIER_5; preclinical strength = SCREEN_TREND_NS.
         items.append(EvidenceItem(
             item="MBD4_LOF_adavosertib_WEE1_sensitivity",
             claim_type="DRUG_RESPONSE_INVITRO",
-            tier="MECHANISTIC_CANDIDATE_RUO",
-            effect=(f"LN_IC50 Δ={ada['delta']:.4f} (directional), "
+            manager_evidence_tier="TIER_5",
+            preclinical_strength="SCREEN_TREND_NS",
+            evidence_status="VALID",
+            effect=(f"LN_IC50 delta={ada['delta']:.4f} (directional), "
                     f"p={ada['p_value_full_precision']:.4f} (n.s.), "
                     f"Cohen's d={ada['cohens_d_full_precision']:.3f}"),
             stat={
@@ -297,17 +335,20 @@ class MBD4Framework:
             },
             cohort=f"GDSC2/DepMap 24Q2: n={ada['n_lof']} LOF vs n={ada['n_wt']} WT",
             source_receipt="artifacts/canonical_atr_wee1_rerun_20260405/canonical_atr_wee1_rerun.json",
-            note="WEE1 axis directionally consistent with ATR but not significant; candidate only.",
+            note="WEE1 axis directionally consistent with ATR but not significant (preclinical trend only).",
         ))
 
-        # 5. CRISPR dependency — null after FDR (SL is drug-response, not dependency)
+        # 5. CRISPR dependency — null after FDR (SL is drug-response, not dependency).
+        #    evidence_status=NULL (tested, no signal), TIER_5.
         parp1_dep = next((g for g in sl_agent["all_parp_ber_ddr"] if g["gene"] == "PARP1"), None)
         items.append(EvidenceItem(
             item="MBD4_LOF_CRISPR_dependency_scan",
             claim_type="DEPENDENCY",
-            tier="FALSIFIED",
+            manager_evidence_tier="TIER_5",
+            preclinical_strength="NONE",
+            evidence_status="NULL",
             effect=(f"0/{sl_agent['n_genes_tested']} genes pass FDR<0.25; "
-                    f"PARP1 dependency Δ={parp1_dep['delta_dependency']}, "
+                    f"PARP1 dependency delta={parp1_dep['delta_dependency']}, "
                     f"p={parp1_dep['p_value']:.3f}, FDR={parp1_dep['fdr']:.3f}"),
             stat={
                 "n_genes_tested": sl_agent["n_genes_tested"],
@@ -319,21 +360,27 @@ class MBD4Framework:
             cohort=f"DepMap CRISPR: n={sl_agent['n_mut']} MBD4-LOF vs n={sl_agent['n_wt']} WT",
             source_receipt="artifacts/sl_agent_mbd4_lof_standalone.json",
             note=("Genome-wide CRISPR dependency scan is null after FDR — the MBD4-LOF "
-                  "vulnerability is a DRUG-RESPONSE phenotype (ATRi), not a genetic "
-                  "dependency. Prevents over-claiming a dependency-based SL."),
+                  "vulnerability is a DRUG-RESPONSE phenotype (ATRi), not a genetic dependency. "
+                  "evidence_status=NULL prevents over-claiming a dependency-based SL."),
         ))
 
-        # 6. Cytidine analogs — gold-standard SL (from published isogenic KO + rescue)
+        # 6. Cytidine analogs — causal isogenic SL (published isogenic KO + rescue).
+        #    Canonical tier is STILL TIER_5 (preclinical, not a clinical cohort); the causal
+        #    strength is carried in preclinical_strength=CAUSAL_ISOGENIC. This is the honest
+        #    correction: "gold standard" describes the PRECLINICAL rigor, not clinical tier.
         items.append(EvidenceItem(
             item="MBD4_LOF_cytidine_analog_synthetic_lethality",
             claim_type="GOLD_STANDARD",
-            tier="GOLD_STANDARD_SL_RUO",
+            manager_evidence_tier="TIER_5",
+            preclinical_strength="CAUSAL_ISOGENIC",
+            evidence_status="VALID",
             effect="Gemcitabine ~10x sensitisation in isogenic MBD4-KO (IC50 2.3 nM vs 20.1 nM; P=2.82e-3), rescue on re-expression",
             stat={"fold_change_approx": 10, "ic50_ko_nM": 2.3, "ic50_wt_nM": 20.1, "p_value": 2.82e-3},
             cohort="Published isogenic HAP1 MBD4-KO models (Chabot et al. 2022)",
             source_receipt="rxiv/manuscript.md (Axis A calibration; external published data)",
-            note=("Gold-standard SL: isogenic KO + rescue = causal. Serves as the calibration "
-                  "benchmark for the framework's evidence ladder."),
+            note=("Causal isogenic SL (KO + rescue) — the strongest PRECLINICAL evidence class, "
+                  "but still preclinical: canonical tier TIER_5, preclinical_strength "
+                  "CAUSAL_ISOGENIC. Calibration benchmark for the preclinical_strength ladder."),
             citations=[],
         ))
 
@@ -345,38 +392,46 @@ class MBD4Framework:
                 axis="atr_replication_stress",
                 therapy_class="ATR_INHIBITOR",
                 drugs=["ceralasertib", "berzosertib", "elimusertib"],
-                tier="PRECLINICAL_INVITRO_RUO",
+                manager_evidence_tier="TIER_5",
+                preclinical_strength="SCREEN_SIGNIFICANT_MULTITEST",
+                evidence_status="VALID",
                 sl_partner="MBD4_LOF",
                 moa=("MBD4 loss leaves unrepaired BER substrates that stall replication forks; "
                      "the resulting constitutive replication stress makes cells dependent on the "
                      "ATR checkpoint. ATR inhibition collapses stressed forks into lethal DSBs."),
                 rationale=("MBD4 True-LOF lines are significantly more sensitive to ceralasertib "
-                           "(LN_IC50 Δ=-0.73, p=0.021, d=-0.50) and the signal survives MSI-H purge, "
-                           "TP53 stratification, leave-one-out and lineage matching."),
+                           "(LN_IC50 delta=-0.73, p=0.021, d=-0.50) and the signal survives MSI-H "
+                           "purge, TP53 stratification, leave-one-out and lineage matching. "
+                           "Preclinical (cell-line) -> canonical TIER_5."),
                 evidence_ref="MBD4_LOF_ceralasertib_ATR_sensitivity",
             ),
             DrugAxis(
                 axis="wee1_g2m_checkpoint",
                 therapy_class="WEE1_INHIBITOR",
                 drugs=["adavosertib", "azenosertib"],
-                tier="MECHANISTIC_CANDIDATE_RUO",
+                manager_evidence_tier="TIER_5",
+                preclinical_strength="SCREEN_TREND_NS",
+                evidence_status="VALID",
                 sl_partner="MBD4_LOF",
                 moa=("WEE1 inhibition abrogates the G2/M checkpoint, forcing replication-stressed "
                      "MBD4-LOF cells into premature mitosis."),
                 rationale=("Adavosertib shows a directionally consistent but non-significant shift "
-                           "in MBD4-LOF (Δ=-0.51, p=0.074); candidate axis pending stronger data."),
+                           "in MBD4-LOF (delta=-0.51, p=0.074); preclinical trend only."),
                 evidence_ref="MBD4_LOF_adavosertib_WEE1_sensitivity",
             ),
             DrugAxis(
                 axis="cytidine_analog_sl",
                 therapy_class="CYTIDINE_ANALOG",
                 drugs=["gemcitabine", "cytarabine"],
-                tier="GOLD_STANDARD_SL_RUO",
+                manager_evidence_tier="TIER_5",
+                preclinical_strength="CAUSAL_ISOGENIC",
+                evidence_status="VALID",
                 sl_partner="MBD4_LOF",
                 moa=("MBD4-deficient cells accumulate BER substrates; cytidine analogs incorporate "
                      "into DNA and, without functional BER, cause lethal replication fork collapse."),
                 rationale=("Isogenic MBD4-KO + rescue establishes a causal SL (gemcitabine ~10x). "
-                           "Gold-standard calibration axis."),
+                           "Strongest preclinical class (CAUSAL_ISOGENIC), still preclinical -> "
+                           "canonical TIER_5."),
                 evidence_ref="MBD4_LOF_cytidine_analog_synthetic_lethality",
             ),
             # PARP axis is intentionally BIOMARKER-ONLY, never an MBD4-specific SL target.
@@ -384,13 +439,16 @@ class MBD4Framework:
                 axis="parp_biomarker_selection",
                 therapy_class="PARP_INHIBITOR",
                 drugs=["olaparib", "niraparib", "rucaparib", "talazoparib"],
-                tier="BIOMARKER_SELECTION_RUO",
+                manager_evidence_tier="TIER_4",
+                preclinical_strength="HUMAN_ASSOC_EXPRESSION",
+                evidence_status="VALID",
                 sl_partner="PARP1_EXPRESSION_HIGH",
                 moa=("PARP1 expression level (not MBD4 status) predicts PARP-trapping sensitivity "
                      "pan-cancer. Used for patient SELECTION, not as an MBD4-driven SL target."),
                 rationale=("MBD4-LOF does NOT upregulate PARP1 (p=0.605) — the MBD4-specific PARPi "
                            "mechanism is falsified. PARP1 expression is retained as an independent "
-                           "selection biomarker (ρ=-0.416, p=1.4e-21)."),
+                           "selection biomarker (rho=-0.416, p=1.4e-21); patient-derived "
+                           "association -> canonical TIER_4."),
                 evidence_ref="PARP1_expression_pan_cancer_PARPi_biomarker",
             ),
         ]
@@ -403,10 +461,10 @@ class MBD4Framework:
             down_weight_axes=[],
             biomarker_only_axes=["parp_biomarker_selection"],
             definition=("Base-excision-repair-defective tumor state defined by MBD4 loss-of-function. "
-                        "Actionable via replication-stress checkpoint inhibition (ATR; drug-response "
-                        "validated in vitro) and cytidine analogs (gold-standard SL). PARP inhibition "
-                        "is NOT an MBD4-specific SL target — PARP1 expression is an independent "
-                        "selection biomarker only."),
+                        "Actionable via replication-stress checkpoint inhibition (ATR) and cytidine "
+                        "analogs; all drug evidence is preclinical (canonical TIER_5) refined by "
+                        "preclinical_strength. PARP inhibition is NOT an MBD4-specific SL target — "
+                        "PARP1 expression is an independent TIER_4 selection biomarker only."),
         )
 
     # -- validation --------------------------------------------------------- #
@@ -434,35 +492,56 @@ class MBD4Framework:
         if bio_item.stat["p_value"] is None or bio_item.stat["n"] != spearman["n"]:
             problems.append("PARP1 biomarker p/n missing or drift vs receipt")
 
-        # (b) RUO / no-efficacy-leak invariant: no drug axis above the efficacy ceiling
-        ceiling = TIER_RANK[MAX_DRUG_EFFICACY_TIER]
+        # (b) canonical-tier invariants
+        for i in items:
+            if i.manager_evidence_tier not in MANAGER_EVIDENCE_TIERS:
+                problems.append(f"evidence item {i.item} has off-framework tier {i.manager_evidence_tier}")
+            if i.preclinical_strength not in PRECLINICAL_RANK:
+                problems.append(f"evidence item {i.item} has off-ladder preclinical_strength {i.preclinical_strength}")
+            if i.evidence_status not in EVIDENCE_STATUSES:
+                problems.append(f"evidence item {i.item} has invalid evidence_status {i.evidence_status}")
+        for ax in axes:
+            if ax.manager_evidence_tier not in MANAGER_EVIDENCE_TIERS:
+                problems.append(f"axis {ax.axis} has off-framework tier {ax.manager_evidence_tier}")
+            if ax.preclinical_strength not in PRECLINICAL_RANK:
+                problems.append(f"axis {ax.axis} has off-ladder preclinical_strength {ax.preclinical_strength}")
+            if ax.evidence_status not in EVIDENCE_STATUSES:
+                problems.append(f"axis {ax.axis} has invalid evidence_status {ax.evidence_status}")
+
+        # (c) no MBD4 drug axis may reach a CLINICAL tier (TIER_1..TIER_3): all are preclinical.
+        clinical = {"TIER_1", "TIER_2", "TIER_3"}
         for ax in axes:
             if ax.therapy_class in {"ATR_INHIBITOR", "WEE1_INHIBITOR", "CYTIDINE_ANALOG",
                                     "PARP_INHIBITOR", "CDK2_INHIBITOR", "CHK1_INHIBITOR"}:
-                # GOLD_STANDARD is causal isogenic (allowed for cytidine); all others <= ceiling
-                if ax.tier == "GOLD_STANDARD_SL_RUO" and ax.therapy_class == "CYTIDINE_ANALOG":
-                    continue
-                if TIER_RANK[ax.tier] > ceiling:
-                    problems.append(f"axis {ax.axis} tier {ax.tier} exceeds drug-efficacy ceiling")
+                if ax.manager_evidence_tier in clinical:
+                    problems.append(f"axis {ax.axis} claims clinical tier {ax.manager_evidence_tier} "
+                                    f"but MBD4 evidence is preclinical/association only")
 
-        # (c) PARP must never be an MBD4-specific SL target
+        # (d) FALSIFIED is a status, never surfaced as a positive drug axis
+        for i in items:
+            if i.evidence_status == "FALSIFIED" and i.claim_type not in {"FALSIFICATION"}:
+                problems.append(f"evidence item {i.item} is FALSIFIED but not a FALSIFICATION claim")
+        # the transcriptional PARP-trapping-via-MBD4 model must be FALSIFIED
+        if parp_item.evidence_status != "FALSIFIED":
+            problems.append("PARP1 transcriptional upregulation model must be evidence_status=FALSIFIED")
+
+        # (e) PARP must never be an MBD4-specific SL target
         for ax in axes:
             if ax.therapy_class == "PARP_INHIBITOR" and ax.sl_partner == "MBD4_LOF":
                 problems.append("PARP axis illegally bound to MBD4_LOF as an SL target (falsified)")
+        # parp_biomarker_selection must be keyed on expression + TIER_4
+        parp_ax = next((a for a in axes if a.axis == "parp_biomarker_selection"), None)
+        if parp_ax is not None:
+            if parp_ax.sl_partner != "PARP1_EXPRESSION_HIGH":
+                problems.append("parp_biomarker_selection must be keyed on PARP1_EXPRESSION_HIGH")
+            if parp_ax.manager_evidence_tier != "TIER_4":
+                problems.append("parp_biomarker_selection must be canonical TIER_4")
 
-        # (d) every axis references a real evidence item
+        # (f) every axis references a real evidence item
         item_names = {i.item for i in items}
         for ax in axes:
             if ax.evidence_ref not in item_names:
                 problems.append(f"axis {ax.axis} references missing evidence item {ax.evidence_ref}")
-
-        # (e) every tier is on the ladder
-        for i in items:
-            if i.tier not in TIER_RANK:
-                problems.append(f"evidence item {i.item} has off-ladder tier {i.tier}")
-        for ax in axes:
-            if ax.tier not in TIER_RANK:
-                problems.append(f"axis {ax.axis} has off-ladder tier {ax.tier}")
 
         return problems
 
@@ -492,23 +571,34 @@ class MBD4Framework:
         pack = {
             "framework_version": FRAMEWORK_VERSION,
             "generated_utc": datetime.now(timezone.utc).isoformat(),
-            "title": "MBD4-LOF Synthetic-Lethality Evidence Framework (BER-defective state -> ATR checkpoint dependency + cytidine SL; PARP falsified)",
+            "title": "MBD4-LOF Synthetic-Lethality Evidence Framework (BER-defective state -> ATR checkpoint dependency + cytidine SL; PARP falsified) — on canonical ManagerEvidenceTier",
             "ruo": True,
             "ruo_disclaimer": "Research Use Only. Not cleared for clinical decision-making.",
+            "tier_framework": {
+                "name": "ManagerEvidenceTier",
+                "source": "crispro-backend-v2 :: api/services/resistance_evidence_tiers.py",
+                "tiers": TIER_DEFINITIONS,
+                "companion_preclinical_strength_ladder": PRECLINICAL_STRENGTH_LADDER,
+                "companion_evidence_statuses": EVIDENCE_STATUSES,
+                "note": ("MBD4 drug evidence is preclinical/cell-line -> honest canonical tier is "
+                         "TIER_5 (or TIER_4 for the patient-derived PARP1-expression association). "
+                         "Preclinical rigor is carried in preclinical_strength; refuted claims in "
+                         "evidence_status. Tiers are NOT inflated by preclinical strength."),
+            },
             "anchor": {
                 "module": "github.com/fjkiani/Synthetic-Lethality :: 00-mbd4-manuscript/mbd4_parp_response",
                 "data_sources": ["DepMap 24Q2", "GDSC2 (release 8.5)", "published isogenic (Chabot et al. 2022)"],
                 "manuscript_title": "MBD4 deficiency defines a BER-defective state characterized by cytidine-analog synthetic lethality, replication stress-driven ATR checkpoint dependency, and falsification of a transcriptional PARP1-upregulation model",
             },
-            "tier_ladder": TIER_LADDER,
-            "max_drug_efficacy_tier": MAX_DRUG_EFFICACY_TIER,
             "archetype": asdict(archetype),
             "drug_axes": [asdict(a) for a in axes],
             "evidence_items": [asdict(i) for i in items],
             "provenance_receipts": self.provenance(),
             "governance_notes": [
-                "Every drug axis carries the tier earned from its own receipt; no blanket tiering.",
-                "PARP inhibition is a BIOMARKER-selection axis (PARP1 expression), never an MBD4-specific SL target — the transcriptional mechanism is FALSIFIED (p=0.605).",
+                "Tiers are the canonical ManagerEvidenceTier (Tier 1-5); this pack MAPS INTO that framework and defines no competing ladder.",
+                "All MBD4 drug axes are preclinical -> TIER_5; only the patient-derived PARP1-expression association is TIER_4. Preclinical strength (causal-isogenic > screen-sig > trend) is a companion field, not a tier.",
+                "PARP inhibition is a BIOMARKER-selection axis (PARP1 expression, TIER_4), never an MBD4-specific SL target — the transcriptional mechanism is FALSIFIED (p=0.605).",
+                "FALSIFIED / NULL are statuses, never tiers; falsified axes are never surfaced as treatments.",
                 "The MBD4-LOF vulnerability is a drug-response phenotype (ATRi in vitro), not a genetic dependency (CRISPR scan null after FDR).",
                 "RUO invariant is emitted on the pack and enforced on every consumer response; no efficacy / resistant-sensitive claim is derived.",
                 "This framework AUGMENTS the HGSOC CN-armor pack (different biology); neither replaces the other.",
@@ -529,17 +619,23 @@ class MBD4Framework:
         axes_csv = out_dir / "MBD4_AXIS_DRUG_SL_MAP.csv"
         with open(axes_csv, "w", newline="") as fh:
             w = csv.writer(fh)
-            w.writerow(["axis", "therapy_class", "drugs", "tier", "sl_partner", "evidence_ref", "moa", "rationale"])
+            w.writerow(["axis", "therapy_class", "drugs", "manager_evidence_tier",
+                        "preclinical_strength", "evidence_status", "sl_partner",
+                        "evidence_ref", "moa", "rationale"])
             for a in pack["drug_axes"]:
-                w.writerow([a["axis"], a["therapy_class"], ";".join(a["drugs"]), a["tier"],
-                            a["sl_partner"], a["evidence_ref"], a["moa"], a["rationale"]])
+                w.writerow([a["axis"], a["therapy_class"], ";".join(a["drugs"]),
+                            a["manager_evidence_tier"], a["preclinical_strength"],
+                            a["evidence_status"], a["sl_partner"], a["evidence_ref"],
+                            a["moa"], a["rationale"]])
 
         ev_csv = out_dir / "mbd4_sl_evidence.csv"
         with open(ev_csv, "w", newline="") as fh:
             w = csv.writer(fh)
-            w.writerow(["item", "claim_type", "tier", "effect", "cohort", "source_receipt", "note"])
+            w.writerow(["item", "claim_type", "manager_evidence_tier", "preclinical_strength",
+                        "evidence_status", "effect", "cohort", "source_receipt", "note"])
             for i in pack["evidence_items"]:
-                w.writerow([i["item"], i["claim_type"], i["tier"], i["effect"],
+                w.writerow([i["item"], i["claim_type"], i["manager_evidence_tier"],
+                            i["preclinical_strength"], i["evidence_status"], i["effect"],
                             i["cohort"], i["source_receipt"], i["note"]])
 
         arch_csv = out_dir / "MBD4_ARCHETYPE_AXIS_MAP.csv"
@@ -555,14 +651,14 @@ class MBD4Framework:
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="Build the MBD4-LOF SL evidence framework pack.")
+    ap = argparse.ArgumentParser(description="Build the MBD4-LOF SL evidence framework pack (canonical Tier 1-5).")
     ap.add_argument("--module-root", required=True, help="Path to mbd4_parp_response module")
     ap.add_argument("--out", required=True, help="Output directory for the evidence pack")
     args = ap.parse_args()
 
     fw = MBD4Framework(Path(args.module_root))
     paths = fw.write(Path(args.out))
-    print("MBD4-LOF SL framework built and self-validated OK.")
+    print("MBD4-LOF SL framework built and self-validated OK (canonical ManagerEvidenceTier).")
     for k, v in paths.items():
         print(f"  {k}: {v}")
 

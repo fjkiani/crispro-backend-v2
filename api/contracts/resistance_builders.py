@@ -227,25 +227,47 @@ def contract_for_missing_inputs(
     )
 
 
+# Evidence statuses that express a refuted/null claim. These are NOT tiers and
+# must never be surfaced as a treatment (see action_cards_from_synthetic_lethality_result).
+_NON_ACTIONABLE_SL_STATUSES = {"falsified", "null"}
+
+
 def _map_sl_evidence_tier_to_manager_tier(sl_evidence_tier: str | None) -> ManagerEvidenceTier:
     """
     Map Synthetic Lethality module evidence tiers to ManagerTier.
 
-    Synthetic lethality currently emits coarse tiers like:
-    - "I", "II", "III" or "Research"
+    Two SL vocabularies are recognized:
+    - Legacy coarse tiers: "I"/"II"/"III"/"Research" (roman/word forms).
+    - Canonical evidence tiers already expressed as ManagerEvidenceTier strings
+      ("TIER_1".."TIER_5") — e.g. the MBD4-LOF SL pack, which is authored directly
+      in the canonical Tier 1-5 vocabulary. These pass through unchanged so an
+      MBD4 axis authored as TIER_5 is NOT silently re-collapsed.
+
     We map conservatively (research-mode safe defaults).
     """
     if not sl_evidence_tier:
         return ManagerEvidenceTier.TIER_5
 
     v = str(sl_evidence_tier).strip().lower()
+
+    # Canonical ManagerEvidenceTier strings pass through unchanged.
+    canonical = {
+        "tier_1": ManagerEvidenceTier.TIER_1,
+        "tier_2": ManagerEvidenceTier.TIER_2,
+        "tier_3": ManagerEvidenceTier.TIER_3,
+        "tier_4": ManagerEvidenceTier.TIER_4,
+        "tier_5": ManagerEvidenceTier.TIER_5,
+    }
+    if v in canonical:
+        return canonical[v]
+
     if v in ("i", "tier i", "tier 1", "fda", "guideline"):
         return ManagerEvidenceTier.TIER_1
     if v in ("ii", "tier ii", "tier 2", "rct", "clinical trial"):
         return ManagerEvidenceTier.TIER_2
     if v in ("iii", "tier iii", "tier 3", "cohort", "validated"):
         return ManagerEvidenceTier.TIER_3
-    if v in ("literature", "trend"):
+    if v in ("literature", "trend", "association"):
         return ManagerEvidenceTier.TIER_4
     return ManagerEvidenceTier.TIER_5
 
@@ -269,6 +291,17 @@ def action_cards_from_synthetic_lethality_result(*, sl_result: Any) -> List[Acti
         mechanism = getattr(rec, "mechanism", None) or ""
         rationale_list = getattr(rec, "rationale", None) or []
         evidence_level = getattr(rec, "evidence_tier", None)  # legacy field name in SL module
+
+        # A refuted (FALSIFIED) or null (NULL) SL axis is NOT a treatment and must
+        # never be surfaced as an action card (e.g. MBD4-LOF PARP-trapping is
+        # falsified; the CRISPR dependency scan is null). evidence_status is a
+        # status, not a tier.
+        evidence_status = (
+            getattr(rec, "evidence_status", None)
+            or getattr(rec, "status", None)
+        )
+        if evidence_status and str(evidence_status).strip().lower() in _NON_ACTIONABLE_SL_STATUSES:
+            continue
 
         tier = _map_sl_evidence_tier_to_manager_tier(evidence_level)
 

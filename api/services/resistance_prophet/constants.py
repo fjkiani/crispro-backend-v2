@@ -200,7 +200,7 @@ OV_HIGH_RISK_GENES = {
         "effect": "SENSITIVITY",
         "relative_risk": None,
         "confidence": 0.80,
-        "validation_source": "MBD4_LOF_SL_Framework_v1.0",
+        "validation_source": "MBD4_LOF_SL_Framework_v2.0",
         "mechanism": "BER deficiency -> replication stress -> ATR checkpoint dependency (ATRi); cytidine-analog SL",
         "drug_classes_affected": ["ATR_INHIBITOR", "CYTIDINE_ANALOG"],
         "rationale": (
@@ -210,25 +210,45 @@ OV_HIGH_RISK_GENES = {
             "cytidine-analog synthetic lethality (isogenic KO+rescue, ~10x). "
             "The MBD4-specific PARP-trapping mechanism is FALSIFIED (p=0.605)."
         ),
-        # --- MBD4-LOF SL linkage (additive, RUO). Each axis carries its EARNED
-        #     tier (no blanket tiering). See api/contracts/mbd4_sl/. ---
+        # --- MBD4-LOF SL linkage (additive, RUO). Each axis carries its CANONICAL
+        #     ManagerEvidenceTier (Tier 1-5) plus a preclinical_strength refinement
+        #     and an evidence_status. All MBD4 drug axes are preclinical/cell-line
+        #     -> TIER_5; the nuance is in preclinical_strength (never inflates the
+        #     tier). See api/contracts/mbd4_sl/ and resistance_evidence_tiers.py. ---
         "mbd4_lof_archetype": "MBD4_LOF_BER_DEFECTIVE",
         "mbd4_lof_axis_targets": {
-            "atr_replication_stress": "PRECLINICAL_INVITRO_RUO",
-            "cytidine_analog_sl": "GOLD_STANDARD_SL_RUO",
-            "wee1_g2m_checkpoint": "MECHANISTIC_CANDIDATE_RUO",
+            # {axis: {manager_evidence_tier, preclinical_strength, evidence_status}}
+            "atr_replication_stress": {
+                "manager_evidence_tier": "TIER_5",
+                "preclinical_strength": "SCREEN_SIGNIFICANT_MULTITEST",
+                "evidence_status": "VALID",
+            },
+            "cytidine_analog_sl": {
+                "manager_evidence_tier": "TIER_5",
+                "preclinical_strength": "CAUSAL_ISOGENIC",
+                "evidence_status": "VALID",
+            },
+            "wee1_g2m_checkpoint": {
+                "manager_evidence_tier": "TIER_5",
+                "preclinical_strength": "SCREEN_TREND_NS",
+                "evidence_status": "VALID",
+            },
         },
         "mbd4_lof_falsified": {
+            # FALSIFIED / NULL are STATUSES, never tiers.
             "parp1_transcriptional_upregulation": {
-                "verdict": "FALSIFIED", "test": "two_sided_MWU", "p": 0.6047878879741422,
+                "evidence_status": "FALSIFIED", "test": "two_sided_MWU", "p": 0.6047878879741422,
             },
             "genome_wide_crispr_dependency": {
-                "verdict": "FALSIFIED_NULL", "n_genes_tested": 17453, "n_passing_fdr025": 0,
+                "evidence_status": "NULL", "n_genes_tested": 17453, "n_passing_fdr025": 0,
             },
         },
         "parp_biomarker_selection": {
             # PARP is a SELECTION biomarker on PARP1 EXPRESSION, never MBD4-SL.
-            "tier": "BIOMARKER_SELECTION_RUO",
+            # Patient-derived expression association -> canonical TIER_4.
+            "manager_evidence_tier": "TIER_4",
+            "preclinical_strength": "HUMAN_ASSOC_EXPRESSION",
+            "evidence_status": "VALID",
             "partner": "PARP1_EXPRESSION_HIGH",
             "effect": {"metric": "spearman_rho", "value": -0.4163667519753189,
                        "p": 1.3645432568789883e-21, "n": 481},
