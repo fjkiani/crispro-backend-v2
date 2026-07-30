@@ -4,8 +4,9 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .models import GapSummary, PolicyOverlay, SLIndicatedDrug, SLTherapyBridgeResult
 from .policy_engine import SLPolicyEngine, SL_THERAPY_MAP, engine_provenance, _norm_gene
+from .armor_targeting import moa_for_therapy_class
 
-BRIDGE_VERSION = "v3.0"
+BRIDGE_VERSION = "v3.1"
 
 
 def _safe_list(x: Any) -> List[Any]:
@@ -121,6 +122,7 @@ class SLTherapyBridge:
                 for t in _safe_list(entry.get("route_around_targets")):
                     if t:
                         route_around_targets.add(str(t))
+                entry_moa = entry.get("moa") or moa_for_therapy_class(therapy_class)
                 for drug in _safe_list(entry.get("drugs")):
                     if not drug:
                         continue
@@ -129,7 +131,7 @@ class SLTherapyBridge:
                     sl_indicated.append(
                         SLIndicatedDrug(
                             drug_name=dname,
-                            moa=None,
+                            moa=entry_moa,
                             therapy_class=therapy_class,
                             sl_rationale=f"{g} vulnerability → {therapy_class} (actionability={actionability})",
                             vulnerability_gene=g,
@@ -146,7 +148,7 @@ class SLTherapyBridge:
             sl_indicated.append(
                 SLIndicatedDrug(
                     drug_name=str(dname),
-                    moa=None,
+                    moa=moa_for_therapy_class(overlay.therapy_class),
                     therapy_class=overlay.therapy_class,
                     sl_rationale=_sl_rationale_for_drug(sl_bundle or {}, dname),
                     vulnerability_gene=(vuln_genes[0] if vuln_genes else None),
