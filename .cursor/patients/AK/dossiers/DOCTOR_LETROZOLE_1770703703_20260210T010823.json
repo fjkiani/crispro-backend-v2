@@ -1,0 +1,13 @@
+{
+  "dossier_id": "DOCTOR_LETROZOLE_1770703703",
+  "nct_id": "DOCTOR_LETROZOLE_1770703703",
+  "patient_id": "AK",
+  "tier": "TOP_TIER",
+  "match_score": 0.55,
+  "file_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cursor/patients/AK/dossiers/DOCTOR_LETROZOLE_1770703703_20260210T010823.md",
+  "timestamp": "20260210T010823",
+  "created_at": "2026-02-10T01:08:23.242149",
+  "title": "Doctor Dossier: letrozole",
+  "has_llm_analysis": false,
+  "type": "doctor_initiated"
+}

@@ -1,0 +1,3 @@
+# Imports deferred to avoid boot-time failure chain:
+# __init__ -> service -> efficacy_orchestrator -> sporadic_gates -> pandas/numpy
+# Import directly from submodules: from api.services.ayesha_fit.builder import ...

@@ -1,0 +1,373 @@
+{
+  "timestamp": "2026-01-03T13:21:55.032381",
+  "queries": {
+    "DPYD_fluoropyrimidine": {
+      "query": "\"pharmacogenomics\" AND \"DPYD\" AND (fluoropyrimidine OR \"5-FU\" OR capecitabine)",
+      "description": "DPYD pharmacogenomics for fluoropyrimidines (5-FU, capecitabine)",
+      "trials": [
+        {
+          "nct_id": "NCT00838370",
+          "title": "Pharmacogenomic and Pharmacokinetic Safety and Cost-saving Analysis in Patients Treated With Fluoropyrimidines",
+          "official_title": "Pharmacogenomic and Pharmacokinetic Safety and Cost-saving Analysis in Patients Treated With Fluoropyrimidines",
+          "status": "COMPLETED",
+          "phase": [
+            "PHASE1"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2007-05",
+          "completion_date": "2011-10",
+          "principal_investigator": {
+            "name": "Jan HM Schellens, MD, PhD",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "safety",
+              "description": null,
+              "type": "primary"
+            },
+            {
+              "measure": "cost-effectiveness",
+              "description": null,
+              "type": "secondary"
+            }
+          ],
+          "conditions": [
+            "Neoplasms"
+          ],
+          "interventions": [
+            {
+              "name": "Capecitabine, 5-fluorouracil",
+              "type": "DRUG"
+            }
+          ]
+        },
+        {
+          "nct_id": "NCT06559462",
+          "title": "Nudge Strategies for DPYD Testing in Patients With Gastrointestinal Cancers Treated With Fluoropyrimidines",
+          "official_title": "Optimizing Nudge Strategies to Increase the Adoption of DPYD Testing in Patients With Gastrointestinal (GI) Malignancies Treated With Fluoropyrimidines.",
+          "status": "COMPLETED",
+          "phase": [
+            "NA"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2024-09-19",
+          "completion_date": "2025-08-28",
+          "principal_investigator": {
+            "name": "Sony Tuteja, PharmD, MS",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "Developmental Nudge Feedback",
+              "description": "Verbal data collected and coded",
+              "type": "primary"
+            },
+            {
+              "measure": "Discrete Nudge Feedback",
+              "description": "Binary choices",
+              "type": "primary"
+            }
+          ],
+          "conditions": [
+            "DPYD Gene Mutation",
+            "Gastrointestinal Cancer",
+            "Health Care Seeking Behavior"
+          ],
+          "interventions": [
+            {
+              "name": "Focus Group",
+              "type": "OTHER"
+            },
+            {
+              "name": "Discrete Choice",
+              "type": "OTHER"
+            }
+          ]
+        },
+        {
+          "nct_id": "NCT04736472",
+          "title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+          "official_title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+          "status": "COMPLETED",
+          "phase": [
+            "NA"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2021-03-26",
+          "completion_date": "2024-10-09",
+          "principal_investigator": {
+            "name": "Sony Tuteja, PharmD, MS",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "Feasibility: Number and Percentage of Participants Who Had Their Pharmacogenetic Tests Returned Prior to Initial Dose",
+              "description": "The Number and percentage of participants who had their pharmacogenetic tests returned prior to the first determined dose of chemotherapy.",
+              "type": "primary"
+            },
+            {
+              "measure": "Fidelity: Level of Agreement With Dose Recommendations",
+              "description": "The number and percentage of participants with dose modifications made in agreement with the genotype-guided dosing recommendations for the first dose of chemotherapy.",
+              "type": "primary"
+            },
+            {
+              "measure": "Penetrance: Proportion of Pharmacogenetic Tests Ordered by Providers",
+              "description": "The number and percentage of participants with pharmacogenetic tests ordered compared to the number of patients eligible for testing at participating sites during the study timeframe",
+              "type": "primary"
+            },
+            {
+              "measure": "Severe Treatment Related Adverse Events (TRAE)",
+              "description": "Percentage of patients experiencing a severe TRAE (an event requiring hospitalization, emergency room visits, or oncology evaluation center). Severe TRAEs were one of the outcomes measured by the study.",
+              "type": "secondary"
+            }
+          ],
+          "conditions": [
+            "Gastrointestinal Cancer"
+          ],
+          "interventions": [
+            {
+              "name": "Pharmacogenetic test",
+              "type": "DEVICE"
+            }
+          ]
+        }
+      ],
+      "count": 3
+    },
+    "TPMT_thiopurine": {
+      "query": "\"pharmacogenomics\" AND \"TPMT\" AND (thiopurine OR \"6-MP\" OR azathioprine)",
+      "description": "TPMT pharmacogenomics for thiopurines (6-MP, azathioprine)",
+      "trials": [
+        {
+          "nct_id": "NCT03093818",
+          "title": "PREemptive Pharmacogenomic Testing for Preventing Adverse Drug REactions",
+          "official_title": "PREemptive Pharmacogenomic Testing for Preventing Adverse Drug REactions",
+          "status": "COMPLETED",
+          "phase": [
+            "NA"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2017-03-20",
+          "completion_date": "2021-05-01",
+          "principal_investigator": {
+            "name": "Jesse J. Swen, PharmD PhD",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "Occurrence of a clinically relevant adverse drug reaction which is caused by the drug of inclusion. For oncology patients only hematological toxicities (grade 4-5) and non-hematological toxicities (grade 3-5) will be considered clinically relevant.",
+              "description": "Defined as an adverse drug reaction which is causally related to the drug of inclusion (definite, probable or possible), clinically relevant (CTCAE Grade 2,3,4 or 5) and associated with a drug-genotype interaction (as per the Dutch Pharmacogenomics Working Group guidelines)",
+              "type": "primary"
+            },
+            {
+              "measure": "Physician and pharmacist adherence to Dutch Pharmacogenomics Working Group guidelines",
+              "description": "Defined as adhering to the guidelines or not adhering to the guidelines",
+              "type": "secondary"
+            },
+            {
+              "measure": "Healthcare expenditure related to adverse events",
+              "description": "Any costs made as a result of an adverse event",
+              "type": "secondary"
+            },
+            {
+              "measure": "Incidence of drug discontinuation due to an adverse event",
+              "description": "Related to the drug of inclusion",
+              "type": "secondary"
+            },
+            {
+              "measure": "Incidence of discontinuation due to lack of efficacy",
+              "description": "Related to the drug of inclusion",
+              "type": "secondary"
+            },
+            {
+              "measure": "Quality of life",
+              "description": "Time trade-off question",
+              "type": "secondary"
+            },
+            {
+              "measure": "Incidence of dose adjustments",
+              "description": "Related to the drug of inclusion",
+              "type": "secondary"
+            },
+            {
+              "measure": "Attitudes towards and knowledge of pharmacogenomics",
+              "description": "Composite outcome: a list of seven questions regarding pharmacogenomics",
+              "type": "secondary"
+            }
+          ],
+          "conditions": [
+            "Adverse Drug Reaction"
+          ],
+          "interventions": [
+            {
+              "name": "Pharmacogenomic testing",
+              "type": "OTHER"
+            }
+          ]
+        }
+      ],
+      "count": 1
+    },
+    "UGT1A1_irinotecan": {
+      "query": "\"pharmacogenomics\" AND \"UGT1A1\" AND (irinotecan OR camptosar)",
+      "description": "UGT1A1 pharmacogenomics for irinotecan",
+      "trials": [
+        {
+          "nct_id": "NCT03712397",
+          "title": "Nanoliposomal Irinotecan in Head & Neck and Esophagus After Prior Platinum-based Chemotherapy or Chemoradiotherapy",
+          "official_title": "Phase 2 Study of Nanoliposomal Irinotecan (Nal-IRI, PEP02, MM-398, Onivyde\u00ae) With 5-FU and Leucovorin in Squamous Cell Carcinoma (SCC) of Head & Neck and Esophagus After Prior Platinum-based Chemotherapy or Chemoradiotherapy",
+          "status": "COMPLETED",
+          "phase": [
+            "PHASE2"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2018-12-24",
+          "completion_date": "2022-12-31",
+          "principal_investigator": {
+            "name": "Li-Yuan Bai, PhD",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "Objective tumor response rate",
+              "description": "Objective tumor response rate",
+              "type": "primary"
+            },
+            {
+              "measure": "Progression-Free Survival (PFS)",
+              "description": "Progression-Free Survival (PFS)",
+              "type": "secondary"
+            },
+            {
+              "measure": "Treatment toxicities and safety profiles",
+              "description": "Treatment toxicities and safety profiles,assessed by CTCAE v5.0",
+              "type": "secondary"
+            },
+            {
+              "measure": "UGT1A family - UGT1A1 and UGT1A9 with toxicity",
+              "description": "to explore the association of the pharmacogenomic data including UGT1A family - UGT1A1 and UGT1A9 with toxicitytoxicity",
+              "type": "secondary"
+            },
+            {
+              "measure": "cytokine and chemokine before and after treatment",
+              "description": "to explore the change of serum cytokine and chemokine before and after treatment",
+              "type": "secondary"
+            }
+          ],
+          "conditions": [
+            "Head & Neck Cancer"
+          ],
+          "interventions": [
+            {
+              "name": "nanoliposomal irinotecan",
+              "type": "DRUG"
+            }
+          ]
+        },
+        {
+          "nct_id": "NCT04736472",
+          "title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+          "official_title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+          "status": "COMPLETED",
+          "phase": [
+            "NA"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2021-03-26",
+          "completion_date": "2024-10-09",
+          "principal_investigator": {
+            "name": "Sony Tuteja, PharmD, MS",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "Feasibility: Number and Percentage of Participants Who Had Their Pharmacogenetic Tests Returned Prior to Initial Dose",
+              "description": "The Number and percentage of participants who had their pharmacogenetic tests returned prior to the first determined dose of chemotherapy.",
+              "type": "primary"
+            },
+            {
+              "measure": "Fidelity: Level of Agreement With Dose Recommendations",
+              "description": "The number and percentage of participants with dose modifications made in agreement with the genotype-guided dosing recommendations for the first dose of chemotherapy.",
+              "type": "primary"
+            },
+            {
+              "measure": "Penetrance: Proportion of Pharmacogenetic Tests Ordered by Providers",
+              "description": "The number and percentage of participants with pharmacogenetic tests ordered compared to the number of patients eligible for testing at participating sites during the study timeframe",
+              "type": "primary"
+            },
+            {
+              "measure": "Severe Treatment Related Adverse Events (TRAE)",
+              "description": "Percentage of patients experiencing a severe TRAE (an event requiring hospitalization, emergency room visits, or oncology evaluation center). Severe TRAEs were one of the outcomes measured by the study.",
+              "type": "secondary"
+            }
+          ],
+          "conditions": [
+            "Gastrointestinal Cancer"
+          ],
+          "interventions": [
+            {
+              "name": "Pharmacogenetic test",
+              "type": "DEVICE"
+            }
+          ]
+        },
+        {
+          "nct_id": "NCT01444521",
+          "title": "Genotype-drive Study of Irinotecan-Cisplatin Combination for Advanced Gastric Cancer",
+          "official_title": "Genotype-drive Phase II Study of Novel Irinotecan-Cisplatin Combination as First-line Therapy for Advanced Gastric Cancer",
+          "status": "COMPLETED",
+          "phase": [
+            "PHASE2"
+          ],
+          "study_type": "INTERVENTIONAL",
+          "start_date": "2011-04",
+          "completion_date": "2014-05",
+          "principal_investigator": {
+            "name": "Jing Huang, M.D.,Ph.D",
+            "email": null,
+            "phone": null
+          },
+          "outcome_measures": [
+            {
+              "measure": "Overall response rate",
+              "description": "The primary objective of this study is to determine the response rate of CPT11 plus cisplatin as first-line therapy in patients with advanced gastric carcinoma.",
+              "type": "primary"
+            },
+            {
+              "measure": "Time to event efficacy",
+              "description": "The secondary objectives of this study are to evaluate:\n\nThe following time to event efficacy measures:\n\n* Duration of overall response for responding patients\n* Time to documented progressive disease\n* Overall survival\n* The quantitative and qualitative toxicity of irinotecan plus cisplatin.\n* Determinants of efficacy and toxicity of the treatment with irinotecan and cisplatin in the patient population by means of pharmacogenomic investigations: Quantitative analysis of UGT1A1 and ERCC1",
+              "type": "secondary"
+            }
+          ],
+          "conditions": [
+            "Gastric Cancer"
+          ],
+          "interventions": [
+            {
+              "name": "irinotecan and cisplatin",
+              "type": "DRUG"
+            }
+          ]
+        }
+      ],
+      "count": 3
+    },
+    "pre_treatment_screening": {
+      "query": "\"pre-treatment screening\" AND (\"DPYD\" OR \"TPMT\" OR \"UGT1A1\")",
+      "description": "Pre-treatment PGx screening studies",
+      "trials": [],
+      "count": 0
+    }
+  },
+  "summary": {
+    "total_trials": 7,
+    "queries_searched": 4
+  }
+}

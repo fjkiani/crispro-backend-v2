@@ -1,0 +1,696 @@
+{
+  "Table_1_S1": {
+    "columns": [
+      "Supplementary Table 1. Whole Genome Sequencing metrics",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9"
+    ],
+    "first_value": "Case ID",
+    "n_cols": 10
+  },
+  "Table_2_S2": {
+    "columns": [
+      "Supplementary Table 2. Transcriptome metrics",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13"
+    ],
+    "first_value": "Case ID",
+    "n_cols": 14
+  },
+  "Table_3_S3": {
+    "columns": [
+      "Supplementary Table 3. Somatic TP53 mutations",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Study ID",
+    "n_cols": 26
+  },
+  "Table_4_Germline": {
+    "columns": [
+      "Supplementary Table 4.1. Germline loss-of-function mutations in homologous recombination pathway genes",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Study ID",
+    "n_cols": 33
+  },
+  "Table_4_Somatic": {
+    "columns": [
+      "Supplementary Table 4.2. Somatic loss-of-function mutations in homologous recombination pathway genes",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Study ID",
+    "n_cols": 25
+  },
+  "Table_5_S5": {
+    "columns": [
+      "Supplementary Table 5. Counts of somatic mutations detected",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "nan",
+    "n_cols": 31
+  },
+  "Table_6_S6": {
+    "columns": [
+      "Supplementary Table 6. Identification of clustered breakpoints per chromosome ",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Results data as presented in figure 1 ordered as in figure",
+    "n_cols": 119
+  },
+  "Table_7_IntOGen_output": {
+    "columns": [
+      "Supplementary Table 7.1. IntOGen somatic driver mutation analysis",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "PROJECT_ID",
+    "n_cols": 16
+  },
+  "Table_7_MutSig_output": {
+    "columns": [
+      "Supplementary Table 7.2. MutSig somatic driver mutation analysis",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "gene",
+    "n_cols": 15
+  },
+  "Table_8_S8": {
+    "columns": [
+      "Suplementary Table 8. Details of structural variant rearrangements in genes of interest",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "nan",
+    "n_cols": 31
+  },
+  "Table_9_S9.1": {
+    "columns": [
+      "Supplementary Table 9.1 High Confidence Coding Somatic Variants",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Hugo_Symbol",
+    "n_cols": 47
+  },
+  "Table_9_S9.2": {
+    "columns": [
+      "Supplementary Table 9.2 Variant Verification",
+      "Unnamed: 1"
+    ],
+    "first_value": "Category",
+    "n_cols": 2
+  },
+  "Table_11_S11": {
+    "columns": [
+      "Supplementary Table 11 Mutational signature associations",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6"
+    ],
+    "first_value": "Characteristic",
+    "n_cols": 7
+  },
+  "Table_12_S12.1": {
+    "columns": [
+      "Supplementary Table 12.1 Correlations between chemotherapy and number of SNVs or indels acquired in relapse samples.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5"
+    ],
+    "first_value": "Comparison",
+    "n_cols": 6
+  },
+  "Table_12_S12.2": {
+    "columns": [
+      "Supplementary Table 12.2 Significant changes in frequency of mutation type in relapse samples",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3"
+    ],
+    "first_value": "Case",
+    "n_cols": 4
+  },
+  "Table_12_S12.3": {
+    "columns": [
+      "Supplementary Table 12.3 Mutational contexts showing significant differences in frequency between primary and relapse samples",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4"
+    ],
+    "first_value": "Case",
+    "n_cols": 5
+  },
+  "Table_12_S12.4": {
+    "columns": [
+      "Supplementary Table 12.4 Count of significantly increased mutation contexts in relapse samples does not appear to be related to the number of lines of chemotherapy patients received between sample collection",
+      "Unnamed: 1",
+      "Unnamed: 2"
+    ],
+    "first_value": "Case",
+    "n_cols": 3
+  },
+  "Table_12_S12.5": {
+    "columns": [
+      "Supplementary Table 12.5. Count of unique DNVs observed in each of the paired samples.",
+      "Unnamed: 1",
+      "Unnamed: 2"
+    ],
+    "first_value": "nan",
+    "n_cols": 3
+  },
+  "Table_12_S12.6": {
+    "columns": [
+      "Supplementary Table 12.6. Significant DNVs observed in the paired samples.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3"
+    ],
+    "first_value": "Case",
+    "n_cols": 4
+  },
+  "Table_12_S12.7": {
+    "columns": [
+      "Supplementary Table 12.7 Non-synonymous mutations unique to relapse samples in significantly mutated contexts.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8"
+    ],
+    "first_value": "Study ID",
+    "n_cols": 9
+  },
+  "Table_12_S12.8": {
+    "columns": [
+      "Supplementary Table 12.8. Counts of regions in the genome with significant changes in frequency of unique mutations in platinum induced contexts",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3"
+    ],
+    "first_value": "Case",
+    "n_cols": 4
+  },
+  "Table_12_S12.9": {
+    "columns": [
+      "Supplementary Table 12.9 Mutated genes in acquired resistant cohort",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Case ID",
+    "n_cols": 25
+  },
+  "Table_12_S12.10": {
+    "columns": [
+      "Supplementary Table 12.10 Genes reported as actionable in the literature",
+      "Unnamed: 1",
+      "Unnamed: 2"
+    ],
+    "first_value": "Gene",
+    "n_cols": 3
+  },
+  "Table_12_S12.11": {
+    "columns": [
+      "Supplementary Table 12.11 Mutations in potentially actionable genes in acquired resistant cohort",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Case ID",
+    "n_cols": 25
+  },
+  "Table_12_S12.12": {
+    "columns": [
+      "Supplementary Table 12.12 BRCA1/2 reversion events identified in WGS",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Study ID",
+    "n_cols": 21
+  },
+  "Table_12_S12.13": {
+    "columns": [
+      "Supplementary Table 12.13 AOCS-167 BRCA2 reversion events identified by deep amplicon sequencing",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "nan",
+    "n_cols": 59
+  },
+  "Table_12_S12.14": {
+    "columns": [
+      "Supplementary Table 12.14 Normalised expression values for AOCS-091 and the average expression levels in sensitive and resistant samples of the acquired resistance cohort.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6"
+    ],
+    "first_value": "Genes",
+    "n_cols": 7
+  },
+  "Table_12_S12.15": {
+    "columns": [
+      "Supplementary Table 12.15. Summary of verification of SLC25A40 and ABCB1 fusion transcript by RT-PCR and Sanger sequencing.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4"
+    ],
+    "first_value": "Case",
+    "n_cols": 5
+  },
+  "Table_12_S12.16": {
+    "columns": [
+      "Supplementary Table 12.16 Chemotherapy treatments received by patients with fusion transcripts.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6"
+    ],
+    "first_value": "Case",
+    "n_cols": 7
+  },
+  "Table_13_S13.1": {
+    "columns": [
+      "Supplementary Table 13.1 GISTIC Peaks and Associations",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "Unique Name",
+    "n_cols": 17
+  },
+  "Table_13_S13.2": {
+    "columns": [
+      "Supplementary Table 13.2 GISTIC peak copy number values",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "first_value": "nan",
+    "n_cols": 82
+  },
+  "Table_14_S14": {
+    "columns": [
+      "Supplementary Table 14 Genes used in expression subtype classifier"
+    ],
+    "first_value": "Gene",
+    "n_cols": 1
+  },
+  "Table_15_Summary": {
+    "columns": [
+      "Supplementary Table  15 Differentially expressed genes between clinical groups",
+      "Unnamed: 1",
+      "Unnamed: 2"
+    ],
+    "first_value": "Differentially expressed genes are listed on subsequent spreadsheets for the comparison groups below",
+    "n_cols": 3
+  },
+  "Table_15_Refractory vs Other": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "LOC101927539",
+    "n_cols": 7
+  },
+  "Table_15_Sensitive vs Other": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "CTBP1",
+    "n_cols": 7
+  },
+  "Table_15_Refractory vs Resistant": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "LOC101927539",
+    "n_cols": 7
+  },
+  "Table_15_Resistant vs Sensitive": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "PI15",
+    "n_cols": 7
+  },
+  "Table_16_Summary": {
+    "columns": [
+      "Supplementary Table 16 Differentially expressed genes between tumours with HRD or CCNE1 amplification",
+      "Unnamed: 1",
+      "Unnamed: 2"
+    ],
+    "first_value": "Differentially expressed genes are listed on subsequent spreadsheets for the comparison groups below",
+    "n_cols": 3
+  },
+  "Table_16_CCNE1 vs HRD": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "LOC100129931",
+    "n_cols": 7
+  },
+  "Table_16_CCNE1 vs CCNE1HRD-WT": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "C19orf12",
+    "n_cols": 7
+  },
+  "Table_16_HRD vs CCNE1HRD-WT": {
+    "columns": [
+      "Gene",
+      "logFC",
+      "Mean expression of all samples in comparison groups (log2 CPM)",
+      "t",
+      "P value",
+      "Adjusted P value",
+      "B"
+    ],
+    "first_value": "RNF180",
+    "n_cols": 7
+  },
+  "Table_17_S17.1": {
+    "columns": [
+      "Supplementary Table 17.1 miRNAs which show differential expression between molecular subtypes.",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7"
+    ],
+    "first_value": "miRNA",
+    "n_cols": 8
+  },
+  "Table_17_S17.2": {
+    "columns": [
+      "Supplementary Table 17.2 Differentially expressed miRNAs by response",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10"
+    ],
+    "first_value": "nan",
+    "n_cols": 11
+  },
+  "Table_18_S18.1": {
+    "columns": [
+      "Supplementary Table 18.1 Candidate epigenetically silenced genes in HGSC",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4"
+    ],
+    "first_value": "Gene",
+    "n_cols": 5
+  },
+  "Table_18_S18.2": {
+    "columns": [
+      "Supplementary Table 18.2 Significantly differentially methylated probes between paired samples",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5"
+    ],
+    "first_value": "Probes",
+    "n_cols": 6
+  },
+  "Table_10": {
+    "columns": [
+      "Supplementary Table 10.1 All Somatic High Confidence Structural Variants Identified",
+      "Unnamed: 1",
+      "Unnamed: 2",
+      "Unnamed: 3",
+      "Unnamed: 4",
+      "Unnamed: 5",
+      "Unnamed: 6",
+      "Unnamed: 7",
+      "Unnamed: 8",
+      "Unnamed: 9",
+      "Unnamed: 10",
+      "Unnamed: 11",
+      "Unnamed: 12",
+      "Unnamed: 13",
+      "Unnamed: 14"
+    ],
+    "n_cols": 65
+  }
+}

@@ -1,0 +1,17 @@
+HTTP/2 200 
+date: Sat, 04 Apr 2026 02:41:04 GMT
+content-type: application/json
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none';
+permissions-policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()
+referrer-policy: strict-origin-when-cross-origin
+rndr-id: d379faa8-3c7a-4c55
+vary: Accept-Encoding
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-render-origin-server: uvicorn
+x-xss-protection: 1; mode=block
+cf-cache-status: DYNAMIC
+server: cloudflare
+cf-ray: 9e6cf3af7fa52c56-EWR
+alt-svc: h3=":443"; ma=86400
+

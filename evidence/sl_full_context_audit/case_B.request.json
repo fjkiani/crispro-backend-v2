@@ -1,0 +1,18 @@
+{
+  "disease": "ovarian_cancer",
+  "mutations": [
+    {
+      "gene": "TP53",
+      "consequence": "missense_variant",
+      "chrom": "17",
+      "pos": 7577120,
+      "ref": "G",
+      "alt": "A",
+      "hgvs_p": "p.R248Q"
+    }
+  ],
+  "options": {
+    "model_id": "evo2_1b",
+    "include_explanations": false
+  }
+}

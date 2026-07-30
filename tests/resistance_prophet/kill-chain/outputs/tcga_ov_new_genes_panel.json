@@ -1,0 +1,50 @@
+{
+  "CDK12": {
+    "n_mutations": 9,
+    "n_patients": 9,
+    "mutation_types": {
+      "Frame_Shift_Del": 1,
+      "In_Frame_Del": 1,
+      "Nonsense_Mutation": 2,
+      "Frame_Shift_Ins": 1,
+      "Missense_Mutation": 4
+    }
+  },
+  "TP53BP1": {
+    "n_mutations": 4,
+    "n_patients": 4,
+    "mutation_types": {
+      "Missense_Mutation": 3,
+      "In_Frame_Del": 1
+    }
+  },
+  "SHLD1": {
+    "n_mutations": 0,
+    "n_patients": 0,
+    "mutation_types": {}
+  },
+  "SHLD2": {
+    "n_mutations": 3,
+    "n_patients": 3,
+    "mutation_types": {
+      "Missense_Mutation": 3
+    }
+  },
+  "MAD2L2": {
+    "n_mutations": 1,
+    "n_patients": 1,
+    "mutation_types": {
+      "Frame_Shift_Del": 1
+    }
+  },
+  "RB1": {
+    "n_mutations": 6,
+    "n_patients": 6,
+    "mutation_types": {
+      "Nonsense_Mutation": 2,
+      "Missense_Mutation": 1,
+      "Frame_Shift_Del": 2,
+      "Splice_Site": 1
+    }
+  }
+}

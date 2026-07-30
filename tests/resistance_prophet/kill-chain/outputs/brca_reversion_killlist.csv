@@ -1,0 +1,3 @@
+gene,cds_change,reversion_type,parp_context,sample_id,lookup_key,kill_chain_flag,source,evidence_tier
+BRCA1,c.68_69delAG,wild_type_reversion,,,BRCA1:c.68_69delAG,BRCA_REVERSION,Pettitt2020_PMC7611203,TIER_2
+BRCA2,c.5946delT,wild_type_reversion,,,BRCA2:c.5946delT,BRCA_REVERSION,Pettitt2020_PMC7611203,TIER_2

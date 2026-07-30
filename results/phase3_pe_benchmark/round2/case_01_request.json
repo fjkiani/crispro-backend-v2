@@ -1,0 +1,29 @@
+{
+  "compound": "Vitamin D3",
+  "disease_context": {
+    "disease": "ovarian_cancer_hgs",
+    "mutations": [
+      {
+        "gene": "TP53",
+        "status": "MUTANT"
+      },
+      {
+        "gene": "MBD4",
+        "status": "HOMOZYGOUS_LOSS"
+      }
+    ],
+    "biomarkers": {
+      "HRD": "UNKNOWN",
+      "TMB": "PRESUMED_HIGH"
+    }
+  },
+  "treatment_history": {
+    "current_line": "first-line",
+    "prior_therapies": []
+  },
+  "patient_medications": [
+    "carboplatin",
+    "paclitaxel"
+  ],
+  "use_evo2": false
+}

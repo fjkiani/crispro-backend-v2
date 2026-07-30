@@ -1,0 +1,63 @@
+{
+  "warfarin": {
+    "compounds": ["Vitamin K-rich foods", "Green tea", "Ginger", "Ginkgo", "Garlic", "Turmeric"],
+    "severity": "high",
+    "action": "Monitor INR closely, may increase bleeding risk",
+    "evidence": "Known interaction - affects blood clotting"
+  },
+  "digoxin": {
+    "compounds": ["Vitamin D (high doses)", "Hawthorn", "Licorice", "St. John's Wort"],
+    "severity": "moderate",
+    "action": "May affect digoxin levels - monitor",
+    "evidence": "May alter absorption/metabolism"
+  },
+  "aspirin": {
+    "compounds": ["Ginger", "Turmeric", "Ginkgo", "Fish oil", "Garlic"],
+    "severity": "moderate",
+    "action": "May increase bleeding risk - monitor",
+    "evidence": "Additive anti-platelet effects"
+  },
+  "chemotherapy": {
+    "compounds": ["Grapefruit", "St. John's Wort", "Green tea (high doses)", "Ginkgo"],
+    "severity": "high",
+    "action": "Avoid or consult oncologist - may interfere with drug metabolism",
+    "evidence": "CYP450 interactions may alter chemotherapy efficacy"
+  },
+  "blood_thinners": {
+    "compounds": ["Ginger", "Turmeric", "Fish oil", "Garlic", "Ginkgo", "Vitamin E"],
+    "severity": "high",
+    "action": "Monitor bleeding risk - may increase anticoagulation",
+    "evidence": "Additive effects on blood clotting"
+  },
+  "immunosuppressants": {
+    "compounds": ["Echinacea", "Astragalus", "High-dose antioxidants"],
+    "severity": "moderate",
+    "action": "May interfere with immunosuppression - consult doctor",
+    "evidence": "May stimulate immune system"
+  },
+  "diabetes_medications": {
+    "compounds": ["Alpha-lipoic acid", "Chromium", "Bitter melon", "Cinnamon"],
+    "severity": "moderate",
+    "action": "Monitor blood glucose - may enhance hypoglycemic effects",
+    "evidence": "May lower blood sugar"
+  },
+  "blood_pressure_medications": {
+    "compounds": ["Hawthorn", "CoQ10", "Fish oil"],
+    "severity": "low",
+    "action": "Monitor blood pressure - may enhance effects",
+    "evidence": "May lower blood pressure"
+  },
+  "thyroid_medications": {
+    "compounds": ["Soy", "Iron supplements", "Calcium supplements"],
+    "severity": "moderate",
+    "action": "Take 4 hours apart from thyroid medication",
+    "evidence": "May interfere with absorption"
+  },
+  "iron_supplements": {
+    "compounds": ["Green tea", "Coffee", "Calcium", "Milk"],
+    "severity": "moderate",
+    "action": "Take 2 hours apart - may reduce iron absorption",
+    "evidence": "Binding/chelating effects"
+  }
+}
+

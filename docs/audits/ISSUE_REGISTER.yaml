@@ -1,0 +1,640 @@
+version: "2026-05-06"
+scope: "Therapy Fit v2 slop register top-10"
+canonical_surface:
+  - "POST /api/ayesha/therapy-fit/bundle"
+  - "POST /api/ayesha/therapy-fit/analyze"
+quarantined_surfaces:
+  - "POST /api/ayesha/therapy-fit/targeted-brief"
+  - "GET  /api/ayesha/therapy-fit/repurposing-arsenal"
+issues:
+  - issue_id: TF2-SLOP-001
+    title: "Heuristic/low-signal scoring can still emit ranked drugs"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/ayesha_fit/service.py::run_therapy_fit_analysis (L1 defaults) -> api/services/efficacy_orchestrator/*"
+    closure_criteria:
+      - "Canonical L1 efficacy attaches explicit honesty labels: sequence_engine, evidence_status, heuristic_sequence_used"
+      - "Honesty labels are present in both /bundle and /analyze responses (not logs-only)"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels"
+    patch_targets:
+      - "api/services/ayesha_fit/service.py::run_therapy_fit_analysis (attach efficacy['honesty'])"
+      - "api/routers/ayesha_therapy_fit.py::{ayesha_analysis_bundle,ayesha_therapy_fit_analyze} (surface honesty labels)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_001_canonical_efficacy_includes_honesty_labels"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_01_l1_can_run_without_coords_and_still_produce_drugs"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added 'honesty' dict to run_therapy_fit_analysis return: sequence_engine,
+      heuristic_sequence_used, evidence_status, allow_heuristic_was_set, drug_count,
+      ruo_disclaimer. Derived from response.provenance.sequence_scoring receipts
+    gap_fix_note: >
+      Post-closure audit (2026-05-09) found honesty was NOT surfaced in bundle
+      _level_out['efficacy']. Fixed: efficacy.get('honesty') now wired into bundle
+      response. Closure test upgraded to verify both /analyze and /bundle paths
+      (source inspection of ayesha_analysis_bundle confirms wiring).
+      (already populated by SequenceProcessor). Additive only, zero behavior change.
+
+  - issue_id: TF2-SLOP-002
+    title: "SPE enrichment key-shape mismatch can silently lock/unscope SPE"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (profile['germline']['mutations'], profile['expression_data'])"
+    closure_criteria:
+      - "Profile keys consumed by SPE are shape-consistent (profile['germline']['mutations'] and profile['expression_data'] exist)"
+      - "Missing expression yields explicit LOCKED_NO_EXPRESSION exposure in response (decision_result.spe_gate_status == 'LOCKED_NO_EXPRESSION')"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_002_profile_has_spe_shape_keys"
+    patch_targets:
+      - "api/services/ayesha_fit/builder.py::build_profile_for_level (add profile['germline'] and profile['expression_data'] aliases)"
+      - "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (read both new + legacy key shapes)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_002_profile_has_spe_shape_keys"
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_002_missing_expression_exposes_locked_gate_status"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_02_spe_shape_mismatch_risk_is_real_expr_none_gate_locked"
+    owner: backend
+    remediation_type: shape_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added _add_profile_aliases() helper to builder.py, called at all 3 return
+      sites (l1/l2/l3). Adds profile['germline'] = {'mutations': germline_mutations}
+      and profile['expression_data'] = tumor_context['expression'] or None.
+      Additive aliases only — no existing keys renamed or removed.
+
+  - issue_id: TF2-SLOP-003
+    title: "IO p_resp is direct mapping of IO pathway score (probability semantics leak)"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (p_resp = float(io_score))"
+    closure_criteria:
+      - "Response explicitly labels p_resp source/semantics (p_resp_source='io_pathway_score', p_resp_semantics='proxy_probability')"
+      - "UI/consumers can distinguish proxy p_resp from model probability without reading logs"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (add decision_result markers)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_003_io_p_resp_has_source_semantics_markers"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_03_io_p_resp_is_direct_mapping_from_io_pathway_score"
+    owner: backend
+    remediation_type: response_honesty_label (rename/semantics) or policy_adjustment
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added p_resp_source='io_pathway_score', p_resp_semantics='proxy_probability',
+      and p_resp_note to decision_dict in _compute_io_harm_prevention. UI/consumers
+      can now distinguish proxy p_resp from model probability without reading logs.
+    gap_fix_note: >
+      Post-closure audit (2026-05-09) found AWAITING_DATA early-return path was
+      missing p_resp_source/p_resp_semantics labels. Fixed: labels now present in
+      ALL code paths including AWAITING_DATA. Closure test upgraded to verify
+      AWAITING_DATA path explicitly (was the actual gap).
+
+  - issue_id: TF2-SLOP-004
+    title: "CCNE1 amplification is hardcoded False in SPE enrichment"
+    severity: P1
+    deception_risk: technical_debt
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_io_harm_prevention (ccne1_amp=False)"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_04_ccne1_amp_hardcoded_false_in_spe_enrichment_contract"
+    owner: backend
+    remediation_type: wire_input
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-005
+    title: "Resistance modifier overlay is no-op unless resistance gate is EVALUATED"
+    severity: P1
+    deception_risk: user_facing
+    exact_location: "api/routers/ayesha_therapy_fit.py::_apply_therapy_fit_adjustment"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_05_resistance_modifier_overlay_is_noop_when_not_evaluated"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-006
+    title: "Targeted Brief V1 includes explicit mock grading / non-canonical behavior"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/therapy_fit/service.py::TargetedTherapyService.generate_brief"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_06_targeted_brief_uses_mock_grade_and_mars_fix_paths"
+    owner: backend
+    remediation_type: route_quarantine
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-007
+    title: "CandidateScorer impact falls back to 0.5 when WIWFM does not know drug"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/therapy_fit/scoring.py::CandidateScorer._get_impact (WIWFM_Fallback)"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_07_wiwfm_unknown_drug_falls_back_to_neutral_05"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-008
+    title: "Trials count can return 0 with SQL provenance (MED) even when SQLite missing"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/therapy_fit/scoring.py::CandidateScorer._get_trials (exception -> SQL fallback)"
+    closure_criteria:
+      - "When SQL DB is absent and count=0, provenance must not claim MoA_Trials_SQL/MED"
+      - "Return provenance indicates unavailability/error (LOW confidence) for count=0 with missing SQL path"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_and_sql_missing"
+    patch_targets:
+      - "api/services/therapy_fit/scoring.py::CandidateScorer._get_trials (exception + zero-result fallback paths)"
+      - "api/services/therapy_fit/scoring.py::CandidateScorer._get_trials_sql (distinguish missing DB vs 0 results)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_008_trials_provenance_not_sql_when_count_zero_and_sql_missing"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_08_trials_count_falls_back_to_0_when_sqlite_missing"
+    owner: backend
+    remediation_type: provenance_fix
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Fixed _get_trials exception path: checks os.path.exists(db_path) before
+      claiming SQL provenance. When DB absent and count=0: returns
+      Trials_Unavailable_No_DB/LOW instead of MoA_Trials_SQL/MED. Real SQL
+      results (DB present, count>0) still return MoA_Trials_SQL/MED unchanged.
+
+  - issue_id: TF2-SLOP-009
+    title: "Access bonus is fixed linear rule with hard cap (can dominate when impact defaults)"
+    severity: P1
+    deception_risk: technical_debt
+    exact_location: "api/services/therapy_fit/scoring.py::CandidateScorer.score (access_bonus = min(0.2, 0.05 * trials))"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_slop_09_access_bonus_linear_rule_with_cap"
+    owner: backend
+    remediation_type: scoring_policy_change (requires approval)
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_slop_proofs.py -s"
+    status: proven
+
+  - issue_id: TF2-SLOP-010
+    title: "One URL prefix mixes canonical bundle/analyze with legacy surfaces"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/main.py router registration + api/routers/{ayesha_therapy_fit.py,therapy_fit_router.py}"
+    closure_criteria:
+      - "Legacy endpoints emit explicit deprecation markers: deprecated:true, surface_kind, use_instead"
+      - "Staged migration completed OR routes moved off canonical prefix"
+      - "Closure test passes (no xfail): test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers"
+    patch_targets:
+      - "api/routers/therapy_fit_router.py::get_repurposing_arsenal (meta markers)"
+      - "api/routers/ayesha_therapy_fit.py::generate_targeted_brief (response markers)"
+      - "api/main.py (optional: route move off /api/ayesha/therapy-fit/*)"
+    validation_tests:
+      - "tests/audit/test_therapy_fit_v2_slop_proofs.py::test_closure_tf2_slop_010_repurposing_arsenal_emits_deprecation_markers"
+    proof_artifact:
+      test: "tests/audit/test_therapy_fit_v2_high_risk_behaviors.py::test_bundle_request_variant_genes_dict_shape (prefix-family presence) + route inventory review"
+    owner: backend
+    remediation_type: route_quarantine / route_move
+    validation_method: "python -m pytest -q tests/audit/test_therapy_fit_v2_high_risk_behaviors.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Added meta.deprecated=True, meta.surface_kind='legacy_repurposing_arsenal_v1',
+      meta.use_instead='/api/ayesha/therapy-fit/bundle', meta.deprecation_note to
+      get_repurposing_arsenal response in therapy_fit_router.py.
+
+  - issue_id: TF3-SL-BRIDGE-001
+    title: "v3 SL → Therapy Fit bridge missing (no policy overlays / actionability on SL-indicated drugs)"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::ayesha_analysis_bundle (post-SL + post-drug-ranking bridge step)"
+    closure_criteria:
+      - "Bundle response includes per-level sl_therapy_bridge payload (additive-only) when include_synthetic_lethality=true"
+      - "Policy traps enforced deterministically: KRAS-mut + EGFR_TKI_CLASS => DISALLOW; PTEN-null + MTOR_PI3K_CLASS => WARN"
+      - "Proof tests pass (not xfail): tests/audit/test_sl_therapy_bridge_v3.py::{test_kras_mut_egfr_tki_disallowed,test_egfr_mut_egfr_tki_allowed,test_pten_null_mtor_pi3k_warn}"
+    patch_targets:
+      - "api/services/sl_therapy_bridge/{models.py,policy_engine.py,bridge.py}"
+      - "api/routers/ayesha_therapy_fit.py::ayesha_analysis_bundle (add sl_therapy_bridge)"
+    validation_tests:
+      - "tests/audit/test_sl_therapy_bridge_v3.py::test_kras_mut_egfr_tki_disallowed"
+      - "tests/audit/test_sl_therapy_bridge_v3.py::test_egfr_mut_egfr_tki_allowed"
+      - "tests/audit/test_sl_therapy_bridge_v3.py::test_pten_null_mtor_pi3k_warn"
+    owner: backend
+    remediation_type: additive_policy_overlay_layer
+    validation_method: "python -m pytest -q tests/audit/test_sl_therapy_bridge_v3.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 6337dcb1
+    closed_date: "2026-05-09"
+    closure_note: >
+      Policy overlay tests were already passing before this commit
+      (test_kras_mut_egfr_tki_disallowed, test_egfr_mut_egfr_tki_allowed,
+      test_pten_null_mtor_pi3k_warn). Marking CLOSED_VERIFIED as all closure
+      criteria are met: bundle includes sl_therapy_bridge payload, KRAS-mut +
+      EGFR_TKI_CLASS => DISALLOW, PTEN-null + MTOR_PI3K_CLASS => WARN.
+
+  - issue_id: RNASEQ-P0-001
+    title: "RNA-seq expression contract is not production-usable across SPE/IO/Prophet (units + wiring mismatch)"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/routers/ayesha_therapy_fit.py::BundleRequest.expression_data + api/services/{spe_engine,io_engine,resistance_prophet} consumers"
+    closure_criteria:
+      - "Bundle/analyze responses include explicit expression contract markers (units + transform + intended_consumers)"
+      - "SPE + IO do not silently consume log2FC as TPM; mismatch results in explicit LOCKED/NOT_EVALUATED markers in response"
+      - "Closure test passes (no xfail): test_closure_rnaseq_p0_001_expression_contract_markers_present_and_mismatch_is_explicit"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::BundleRequest (add expression_units/transform metadata; preserve backward compat)"
+      - "api/services/ayesha_fit/builder.py::build_profile_for_level (wire expression_data into canonical profile/tumor_context keys with units)"
+      - "api/services/io_engine/profile_card.py (require compatible units; surface explicit skip markers)"
+      - "api/services/spe_engine/scorer.py (require compatible units; surface explicit gate_status)"
+      - "api/services/resistance_prophet/signals/ovarian.py::detect_transcriptomic_risk (require explicit expression modality/units)"
+    validation_tests:
+      - "tests/audit/test_ovarian_resistance_stack_contracts.py::test_closure_rnaseq_p0_001_expression_contract_markers_present_and_mismatch_is_explicit"
+    owner: backend
+    remediation_type: contract_honesty + wiring_fix + refusal_on_mismatch
+    validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: 8a10ef7f
+    closed_date: "2026-05-09"
+
+  - issue_id: RES-OV-P0-001
+    title: "Resistance gate uses Prophet in heuristic mode with hardcoded drug_class and drops CA-125 series (signal plumbing slop)"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/routers/ayesha_therapy_fit.py::_compute_resistance_gate + api/services/resistance_prophet_service.py::ClinicalHeuristicEngine"
+    closure_criteria:
+      - "Resistance gate passes through current_drug_class from request/profile; no hardcoded 'parp_inhibitor' in canonical surface"
+      - "Prophet receives CA-125 series (or timing_context/spine) when available; does not call detect_ca125_kinetics([]) unconditionally"
+      - "Closure test passes (no xfail): test_closure_res_ov_p0_001_prophet_receives_ca125_or_timing_context_when_provided"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::_compute_resistance_gate (derive drug_class + timing_context/spine inputs)"
+      - "api/services/resistance_prophet_service.py::ClinicalHeuristicEngine.run (plumb ca125_history into ovarian.detect_ca125_kinetics)"
+    validation_tests:
+      - "tests/audit/test_ovarian_resistance_stack_contracts.py::test_closure_res_ov_p0_001_prophet_receives_ca125_or_timing_context_when_provided"
+    owner: backend
+    remediation_type: wiring_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: d45aeec2
+    closed_date: "2026-05-09"
+    closure_note: >
+      Initial closure (8a10ef7f) fixed drug_class derivation and built timing_context
+      dict from ca125_history. Post-closure audit found adapter gap: _adapt_timing_context
+      silently returned None for the bundle ca125_series format, so detect_ca125_kinetics
+      still received []. Fixed in d45aeec2: (A) _adapt_timing_context handles ca125_series
+      format; (B) raw series extracted before adaptation in predict_resistance; (C)
+      ClinicalHeuristicEngine.run passes series to detect_ca125_kinetics. Closure test
+      upgraded from source-inspection to 8-check runtime verification including mocked
+      EVALUATED branch asserting ca125_context_passed=True.
+
+  - issue_id: RES-OV-P0-002
+    title: "Kill chain risk score semantics are ambiguous (safety score vs risk score) for frontend consumers"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/kill_chain/policy.py::get_resistance_risk_score + api/routers/ayesha_therapy_fit.py kill_chain_score field"
+    closure_criteria:
+      - "Response explicitly labels semantics (e.g., kill_chain_score_semantics='safety_score_1_is_safe')"
+      - "Frontend can render without guessing polarity; no silent inversion in UI"
+      - "Closure test passes (no xfail): test_closure_res_ov_p0_002_kill_chain_score_has_semantics_marker"
+    patch_targets:
+      - "api/routers/ayesha_therapy_fit.py::ayesha_analysis_bundle (add semantics marker next to kill_chain_score)"
+    validation_tests:
+      - "tests/audit/test_ovarian_resistance_stack_contracts.py::test_closure_res_ov_p0_002_kill_chain_score_has_semantics_marker"
+    owner: backend
+    remediation_type: response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_ovarian_resistance_stack_contracts.py -s"
+    status: CLOSED_VERIFIED
+
+  - issue_id: RES-API-P0-001
+    title: "/api/resistance/predict factory crash — get_resistance_prophet_service() called with unexpected kwarg"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/routers/resistance_predict.py L146 — get_resistance_prophet_service(resistance_playbook_service=playbook_service)"
+    closure_criteria:
+      - "Factory call uses no kwargs; service instantiates without TypeError"
+      - "Proof test passes: test_res_api_p0_001_factory_crash_fixed"
+    patch_targets:
+      - "api/routers/resistance_predict.py L146 — remove resistance_playbook_service=playbook_service kwarg"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_api_p0_001_factory_crash_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_api_p0_001_factory_crash"
+    owner: backend
+    remediation_type: bug_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Removed resistance_playbook_service=playbook_service kwarg from
+      get_resistance_prophet_service() call in resistance_predict.py L146.
+      Factory function takes no kwargs; playbook service is instantiated
+      separately at L145. Proof test confirms TypeError no longer raised.
+
+  - issue_id: RES-OV-P0-003
+    title: "Drug-name normalization breaks PATHWAY_ESCAPE — olaparib not in DRUG_PATHWAY_TARGETS"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py::detect_escape + api/services/resistance_prophet/constants.py::DRUG_PATHWAY_TARGETS"
+    closure_criteria:
+      - "detect_escape(drug_class='olaparib') returns signal_detected=True (not unknown_targets)"
+      - "All PARPi drug names normalize to 'parp_inhibitor' before DRUG_PATHWAY_TARGETS lookup"
+      - "Proof test passes: test_res_ov_p0_003_olaparib_normalization_fixed"
+    patch_targets:
+      - "api/services/resistance_prophet/constants.py — add DRUG_NAME_TO_CLASS dict + taxane entry"
+      - "api/services/resistance_prophet/signals/ovarian.py::detect_escape — add normalization call"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_003_olaparib_normalization_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_003_olaparib_normalization_breaks_pathway_escape"
+    owner: backend
+    remediation_type: normalization_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Added DRUG_NAME_TO_CLASS dict to constants.py mapping olaparib/niraparib/
+      rucaparib/talazoparib/veliparib/fluzoparib -> parp_inhibitor; carboplatin/
+      cisplatin/oxaliplatin -> platinum; paclitaxel/docetaxel -> taxane.
+      Added taxane -> [DDR] to DRUG_PATHWAY_TARGETS. Added normalization call
+      in detect_escape before DRUG_PATHWAY_TARGETS lookup.
+
+  - issue_id: RES-PLAYBOOK-P0-001
+    title: "Playbook v2 returns empty actionable fields — next_line_switches/combo_strategies/trial_keywords hardcoded []"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/routers/care.py::create_resistance_playbook — hardcoded combo_strategies=[], next_line_switches=[], trial_keywords=[]"
+    closure_criteria:
+      - "next_line_switches populated from PlaybookResult.alternatives when non-empty"
+      - "combo_strategies populated from PlaybookResult.regimen_changes"
+      - "trial_keywords populated from PlaybookResult.escalation_triggers"
+      - "Proof test passes: test_res_playbook_p0_001_playbook_v2_returns_empty_actionable_fields (now passes)"
+    patch_targets:
+      - "api/routers/care.py::create_resistance_playbook — map PlaybookResult fields to response"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_playbook_p0_001_playbook_v2_returns_empty_actionable_fields"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_playbook_p0_001_playbook_v2_returns_empty_actionable_fields"
+    owner: backend
+    remediation_type: wiring_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Replaced hardcoded empty lists in create_resistance_playbook with mapped
+      PlaybookResult fields: next_line_switches from alternatives (sorted by priority),
+      combo_strategies from regimen_changes, trial_keywords from escalation_triggers.
+      Provenance updated with status='service_backed_legacy_upgraded'.
+
+  - issue_id: RES-OV-P0-004
+    title: "Transcriptomic signals schema-overloaded as GENE_LEVEL_RESISTANCE — wrong signal type"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py::detect_transcriptomic_risk — uses ResistanceSignal.GENE_LEVEL_RESISTANCE for RNA-seq signals"
+    closure_criteria:
+      - "detect_transcriptomic_risk returns signal_type=TRANSCRIPTOMIC_RESISTANCE (not GENE_LEVEL_RESISTANCE)"
+      - "Provenance includes expression_unit key"
+      - "TRANSCRIPTOMIC_RESISTANCE added to ResistanceSignal enum"
+      - "Proof test passes: test_res_ov_p0_004_transcriptomic_signal_type_fixed"
+    patch_targets:
+      - "api/services/resistance_prophet/schemas.py — add TRANSCRIPTOMIC_RESISTANCE to ResistanceSignal enum"
+      - "api/services/resistance_prophet/signals/ovarian.py::detect_transcriptomic_risk — use new signal type + add expression_unit to provenance"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_004_transcriptomic_signal_type_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_b_rna_seq_transcriptomic_resistance"
+    owner: backend
+    remediation_type: schema_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Added TRANSCRIPTOMIC_RESISTANCE = 'TRANSCRIPTOMIC_RESISTANCE' to ResistanceSignal
+      enum in schemas.py. Updated both return sites in detect_transcriptomic_risk to use
+      new signal type. Added expression_unit='log2fc_proxy_or_zscore' to provenance dict.
+      Added expression_gate_status='LOCKED_NO_EXPRESSION' to missing-data return provenance.
+
+  - issue_id: RES-OV-P0-005
+    title: "KELIM raw/normalized conflation + dishonest modeling_approach label"
+    severity: P0
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/timing_engine.py::_compute_kelim — raw k stored in kelim field; modeling_approach='kelim_api_hybrid_log_linear' (dishonest)"
+    closure_criteria:
+      - "kelim_ca125.k contains raw decay constant (not None)"
+      - "kelim_ca125.kelim is None (normalized KELIM not computed by local shim)"
+      - "modeling_approach='local_log_linear_shim' (honest label)"
+      - "Proof test passes: test_res_ov_p0_005_kelim_semantic_inversion_fixed"
+    patch_targets:
+      - "api/services/resistance_prophet/timing_engine.py::_compute_kelim — fix KelimCa125 construction"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_005_kelim_semantic_inversion_fixed"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_d_ca125_kelim_timing_engine"
+    owner: backend
+    remediation_type: semantic_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: CLOSED_VERIFIED
+    closed_commit: feat/v3-sl-therapy-bridge
+    closed_date: "2026-05-10"
+    closure_note: >
+      Fixed _compute_kelim in timing_engine.py: raw decay constant now stored in k field
+      (was in kelim field). kelim field set to None (normalized KELIM not computed by
+      local shim). modeling_approach changed from 'kelim_api_hybrid_log_linear' to
+      'local_log_linear_shim' (honest label). Harness D confirms post-patch state.
+
+  - issue_id: RES-OV-P0-006
+    title: "ctDNA accepted by Kill Chain but NOT wired into Prophet resistance probability"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet_service.py::predict_resistance — no ctDNA parameter; api/services/kill_chain/policy.py::add_ctdna_signal — accepts ctDNA"
+    closure_criteria:
+      - "Prophet provenance explicitly documents ctdna_status='NOT_WIRED_INTO_PROPHET'"
+      - "ctdna_note explains the gap to consumers"
+      - "Proof test passes: test_res_ov_p0_006_ctdna_stub_in_prophet_provenance"
+    patch_targets:
+      - "api/services/resistance_prophet_service.py::ClinicalHeuristicEngine.run + predict_resistance serialized path — add ctdna_status to provenance"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_006_ctdna_stub_in_prophet_provenance"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_e_ctdna_mrd_prophet_gap"
+    owner: backend
+    remediation_type: response_honesty_label (gap documented, not fixed)
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-10"
+    gap_note: >
+      ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not
+      wired into Prophet resistance probability. PATCH 6 adds explicit ctdna_status=
+      'NOT_WIRED_INTO_PROPHET' to Prophet provenance in both return paths (return_object
+      True and False). The gap itself remains open — wiring ctDNA into Prophet probability
+      requires a new PR with clinical validation.
+    next_pr: >
+      Wire ctDNA tier into Prophet logit model: add ctdna_detected + ctdna_tier params
+      to predict_resistance; add ctdna_weight to logit calculation; validate against
+      TCGA-OV ctDNA cohort data.
+
+  - issue_id: RES-OV-P0-007
+    title: "Canonical ovarian resistance gene universe fragmented — NF1 PROPHET_ONLY_GAP, 5 KC_ONLY_GAP genes"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/constants.py::OV_HIGH_RISK_GENES + api/services/kill_chain/vectors.py::GENE_TO_RESISTANCE_CLASS"
+    closure_criteria:
+      - "NF1 wired into Kill Chain with MAPK_BYPASS class and delta vector"
+      - "MAPK_BYPASS added to ResistanceClass enum"
+      - "Gene universe document produced (docs/audits/OVARIAN_RESISTANCE_GENE_UNIVERSE.md)"
+      - "Proof test passes: test_res_ov_p0_007_nf1_in_kill_chain"
+    patch_targets:
+      - "api/services/kill_chain/models.py — add MAPK_BYPASS to ResistanceClass enum"
+      - "api/services/kill_chain/vectors.py — add NF1->MAPK_BYPASS + delta vector"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_007_nf1_in_kill_chain"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_007_nf1_in_kill_chain"
+    owner: backend
+    remediation_type: wiring_fix (partial — NF1 wired; 5 KC_ONLY_GAP genes remain)
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-10"
+    partial_fix_note: >
+      NF1 wired into Kill Chain with MAPK_BYPASS class (TCGA-OV 469 patients, RR=2.10).
+      MAPK_BYPASS added to ResistanceClass enum. Remaining gaps: PALB2, PTEN, KEAP1,
+      CUL3, SLC31A1 are KC_ONLY_GAP (in Kill Chain but not in OV_HIGH_RISK_GENES Prophet
+      registry). MBD4 is HEURISTIC (source: Zeta_Protocol_Inference). Gene universe
+      document produced at docs/audits/OVARIAN_RESISTANCE_GENE_UNIVERSE.md.
+    next_pr: >
+      Add PALB2/PTEN/KEAP1/CUL3/SLC31A1 to OV_HIGH_RISK_GENES with LITERATURE_ONLY
+      validation tier. Add MBD4 with HEURISTIC tier and explicit Zeta_Protocol_Inference
+      source. Validate against TCGA-OV cohort data.
+
+  - issue_id: RES-OV-P0-008
+    title: "BRAF/KRAS/NRAS are hidden logit model inputs — no registry entry, no validation tier, no provenance"
+    severity: P1
+    deception_risk: scientific
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py L806 — MAPK mutants hardcoded in logit model"
+    closure_criteria:
+      - "BRAF/KRAS/NRAS added to gene registry with LOGIT_MODEL_ONLY tier and explicit provenance"
+      - "Prophet provenance documents hidden logit genes when MAPK mutations are present"
+      - "Proof test confirms BRAF/KRAS/NRAS NOT in OV_HIGH_RISK_GENES (documents the gap)"
+    patch_targets:
+      - "api/services/resistance_prophet/constants.py — add BRAF/KRAS/NRAS to hidden_logit_genes registry"
+      - "api/services/resistance_prophet/signals/ovarian.py — add provenance note when MAPK mutations detected"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_harness_a_evidence_base_gene_universe (prints HIDDEN LOGIT GENES)"
+    proof_artifact:
+      test: "tests/audit/test_resistance_prophet_production.py::test_harness_a_evidence_base_gene_universe"
+    owner: backend
+    remediation_type: registry_fix + response_honesty_label
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py -s"
+    status: OPEN
+    opened_date: "2026-05-10"
+    gap_note: >
+      BRAF/KRAS/NRAS are hardcoded in the Prophet logit model (ovarian.py ~L806) as
+      'MAPK mutants' that influence resistance probability. They have NO registry entry
+      in OV_HIGH_RISK_GENES, no validation tier, and no provenance. Harness A confirms
+      they are NOT in OV_HIGH_RISK_GENES and prints 'HIDDEN LOGIT GENES: BRAF, KRAS,
+      NRAS — influence Prophet probability but have no registry entry'.
+    next_pr: >
+      Add BRAF/KRAS/NRAS to a HIDDEN_LOGIT_GENES registry in constants.py with
+      LOGIT_MODEL_ONLY tier. Add provenance note to Prophet output when MAPK mutations
+      are detected. Consider adding to canonical gene universe with LITERATURE_ONLY tier.
+
+  - issue_id: RES-OV-P0-009
+    title: "KELIM convergence reads kelim_obj.kelim (always None after PATCH 5) instead of kelim_obj.k"
+    severity: P0
+    deception_risk: silent_data_loss
+    exact_location: "api/services/resistance_prophet/signals/ovarian.py L819 — detect_kelim_genotype_convergence()"
+    root_cause: >
+      After PATCH 5 (RES-OV-P0-005), the timing engine stores the raw decay constant
+      in KelimCa125.k and sets KelimCa125.kelim = None (normalized KELIM score not
+      computed by local shim). The convergence function was still reading kelim_obj.kelim,
+      so kelim_k was always None and the signal always returned detected=False with
+      rationale 'Cannot compute convergence. Missing KELIM kinetics.' — silently dead.
+    closure_criteria:
+      - "detect_kelim_genotype_convergence() reads kelim_obj.k (not kelim_obj.kelim)"
+      - "Convergence fires (detected=True) when kelim_obj.k is non-None"
+      - "Provenance carries correct kelim_k value from .k field"
+      - "Unit proof test passes: test_res_ov_p0_009_kelim_convergence_reads_k"
+      - "E2E chain test passes: test_res_ov_p0_009_kelim_e2e_chain (no mocks at timing layer)"
+    patch_targets:
+      - "api/services/resistance_prophet/signals/ovarian.py L819-820 — change .kelim to .k"
+    patch_applied: "PATCH 8 — 2026-05-10"
+    validation_tests:
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+      - "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_e2e_chain"
+    proof_artifact:
+      unit_test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k"
+      unit_red_phase: "detected=False, rationale='Cannot compute convergence. Missing KELIM kinetics.' (kelim_obj.kelim=None)"
+      unit_green_phase: "detected=True, provenance.kelim_k=0.0136 (from kelim_obj.k)"
+      e2e_test: "tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_e2e_chain"
+      e2e_chain: "SpineCA125Entry → TimingChemosensitivityEngine → compute_kelim_from_measurements [real numpy.polyfit] → KelimCa125(k=0.01365, kelim=None) → detect_kelim_genotype_convergence → detected=True, provenance.kelim_k=0.01365"
+      e2e_no_mocks: "timing_context is a real PatientRegimenFeatureTable from TimingChemosensitivityEngine.process() — no MagicMock at timing layer"
+      calibration_note: >
+        Logit coefficients are simulation-derived priors anchored to Colomban 2023 (ARIEL2, n=476).
+        calibration_status=PENDING_REAL_DATA is present in provenance.
+        K threshold (>=1.0=favorable) from You et al. 2013, not re-validated on this cohort.
+        This proof verifies wiring and runtime chain, not clinical calibration.
+    owner: backend
+    remediation_type: field_name_fix
+    validation_method: "python -m pytest -q tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_convergence_reads_k tests/audit/test_resistance_prophet_production.py::test_res_ov_p0_009_kelim_e2e_chain"
+    status: CLOSED_VERIFIED
+    opened_date: "2026-05-10"
+    closed_date: "2026-05-10"
+    linked_issue: RES-OV-P0-005
+
+  - issue_id: RES-OV-P0-010
+    title: "AOCS OV-PLATINUM-01 external null: patient-max Evo2 HRR disruption must not lift platinum Therapy Fit"
+    severity: P0
+    deception_risk: user_facing
+    exact_location: "api/services/efficacy_orchestrator/helpers/drug_scoring_loop.py (S ablation chokepoint) + ruo_honesty.py + response_assembler.py"
+    description: >
+      The frozen OV-PLATINUM-01 sequence (S) candidate — patient-level max(sequence_disruption)
+      over HRR SNVs, scorer A evo2_1b_base + conditional_ll — was externally tested on AOCS
+      (n=77 HGSOC, 818 SNVs, independent of TCGA-OV) and FAILED all four frozen promotion
+      thresholds (AUROC 0.595 vs >=0.70; CI-low 0.460 vs >0.60; cal slope 0.7313 vs [0.8,1.2];
+      ECE 0.1093 vs <=0.10). HRD secondary axis inverted (AUROC 0.353). Scorer B (evo2_7b
+      multi-window) incomplete (Modal workspace disabled mid-run, 53/818) — no verdict.
+      Without a gate, S could still contribute weight to platinum/ovarian Therapy Fit.
+    closure_criteria:
+      - "In platinum/ovarian (HGSOC) context, S contributes weight 0 (masked from ablation); s_seq reads 0.0"
+      - "No heuristic fake-S is substituted in the quarantined context"
+      - "Per-drug s_quarantine provenance + top-level ruo_status (RUO disclaimer, S status, AOCS null summary) surfaced"
+      - "Forbidden overclaim strings ('clinically validated','predictive biomarker','Evo2 validated for platinum', predicted-OS) are rejected by a structure-agnostic guard"
+      - "P / E / SL / treatment_ranking / confidence caps (L0 0.4 / L1 0.6 / L2 uncapped) unchanged"
+      - "No scorer-B AUROC reported or implied"
+    patch_targets:
+      - "api/services/efficacy_orchestrator/helpers/drug_scoring_loop.py — AOCS_S_QUARANTINE_ACTIVE (default on), _aocs_s_quarantine_applies(), force use_S=False, emit s_quarantine"
+      - "api/services/efficacy_orchestrator/ruo_honesty.py — FORBIDDEN_CLAIM_SUBSTRINGS, RUO_DISCLAIMER, AOCS_NULL_SUMMARY, build_ruo_status(), assert_no_forbidden_claims()"
+      - "api/services/efficacy_orchestrator/helpers/response_assembler.py — attach provenance.ruo_status"
+    validation_tests:
+      - "tests/efficacy/test_aocs_s_quarantine.py (11 cases)"
+    proof_artifact:
+      test: "tests/efficacy/test_aocs_s_quarantine.py"
+      green_phase: "11 passed — S=0 in ovarian/HGSOC/platinum; S active (s_seq=0.85) in melanoma; PE ablation returns drugs; ruo_status honest+clean; forbidden language rejected; confidence caps unchanged; quarantine does not raise confidence"
+      receipt: "docs/audits/aocs_ov_platinum_01_S_quarantine.md"
+      external_cohort: "AOCS n=77 HGSOC (Synapse syn65463502 variants; Patch et al. 2015 Nature 10.1038/nature14410 labels)"
+      claim_ceiling: >
+        RUO software integrity gate only. This is NOT clinical/regulatory validation and makes
+        no predictive-biomarker claim. It records EXTERNALLY_TESTED_NOT_PROMOTED and forces
+        weight 0 for the failed candidate in the platinum/ovarian context.
+    owner: backend
+    remediation_type: quarantine_gate
+    validation_method: "python -m pytest -q tests/efficacy/test_aocs_s_quarantine.py -o asyncio_mode=auto"
+    status: CLOSED_VERIFIED
+    opened_date: "2026-07-20"
+    closed_date: "2026-07-20"
+    reversibility: "Set AOCS_S_QUARANTINE_ACTIVE=false, or promote a future S candidate that clears the frozen bar on a new independent treatment-context cohort."

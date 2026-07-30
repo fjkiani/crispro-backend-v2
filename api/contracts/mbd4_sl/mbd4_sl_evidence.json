@@ -1,0 +1,275 @@
+{
+  "framework_version": "2.0.0",
+  "generated_utc": "2026-07-26T09:49:30.559390+00:00",
+  "title": "MBD4-LOF Synthetic-Lethality Evidence Framework (BER-defective state -> ATR checkpoint dependency + cytidine SL; PARP falsified) \u2014 on canonical ManagerEvidenceTier",
+  "ruo": true,
+  "ruo_disclaimer": "Research Use Only. Not cleared for clinical decision-making.",
+  "tier_framework": {
+    "name": "ManagerEvidenceTier",
+    "source": "crispro-backend-v2 :: api/services/resistance_evidence_tiers.py",
+    "tiers": {
+      "TIER_1": "FDA / guideline on-label",
+      "TIER_2": "RCT-validated",
+      "TIER_3": "Cohort-validated (p<0.05) with pinned receipt (clinical cohort)",
+      "TIER_4": "Literature-supported / trend / association",
+      "TIER_5": "Mechanistic inference / preclinical / low evidence"
+    },
+    "companion_preclinical_strength_ladder": [
+      "NONE",
+      "SCREEN_TREND_NS",
+      "SCREEN_SIGNIFICANT_MULTITEST",
+      "HUMAN_ASSOC_EXPRESSION",
+      "CAUSAL_ISOGENIC"
+    ],
+    "companion_evidence_statuses": [
+      "VALID",
+      "FALSIFIED",
+      "NULL"
+    ],
+    "note": "MBD4 drug evidence is preclinical/cell-line -> honest canonical tier is TIER_5 (or TIER_4 for the patient-derived PARP1-expression association). Preclinical rigor is carried in preclinical_strength; refuted claims in evidence_status. Tiers are NOT inflated by preclinical strength."
+  },
+  "anchor": {
+    "module": "github.com/fjkiani/Synthetic-Lethality :: 00-mbd4-manuscript/mbd4_parp_response",
+    "data_sources": [
+      "DepMap 24Q2",
+      "GDSC2 (release 8.5)",
+      "published isogenic (Chabot et al. 2022)"
+    ],
+    "manuscript_title": "MBD4 deficiency defines a BER-defective state characterized by cytidine-analog synthetic lethality, replication stress-driven ATR checkpoint dependency, and falsification of a transcriptional PARP1-upregulation model"
+  },
+  "archetype": {
+    "name": "MBD4_LOF_BER_DEFECTIVE",
+    "trigger": "MBD4 loss-of-function (LikelyLoF=True); CpG>TpG hypermutator phenotype",
+    "up_weight_axes": [
+      "atr_replication_stress",
+      "cytidine_analog_sl"
+    ],
+    "down_weight_axes": [],
+    "biomarker_only_axes": [
+      "parp_biomarker_selection"
+    ],
+    "definition": "Base-excision-repair-defective tumor state defined by MBD4 loss-of-function. Actionable via replication-stress checkpoint inhibition (ATR) and cytidine analogs; all drug evidence is preclinical (canonical TIER_5) refined by preclinical_strength. PARP inhibition is NOT an MBD4-specific SL target \u2014 PARP1 expression is an independent TIER_4 selection biomarker only."
+  },
+  "drug_axes": [
+    {
+      "axis": "atr_replication_stress",
+      "therapy_class": "ATR_INHIBITOR",
+      "drugs": [
+        "ceralasertib",
+        "berzosertib",
+        "elimusertib"
+      ],
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "SCREEN_SIGNIFICANT_MULTITEST",
+      "evidence_status": "VALID",
+      "sl_partner": "MBD4_LOF",
+      "moa": "MBD4 loss leaves unrepaired BER substrates that stall replication forks; the resulting constitutive replication stress makes cells dependent on the ATR checkpoint. ATR inhibition collapses stressed forks into lethal DSBs.",
+      "rationale": "MBD4 True-LOF lines are significantly more sensitive to ceralasertib (LN_IC50 delta=-0.73, p=0.021, d=-0.50) and the signal survives MSI-H purge, TP53 stratification, leave-one-out and lineage matching. Preclinical (cell-line) -> canonical TIER_5.",
+      "evidence_ref": "MBD4_LOF_ceralasertib_ATR_sensitivity",
+      "citations": []
+    },
+    {
+      "axis": "wee1_g2m_checkpoint",
+      "therapy_class": "WEE1_INHIBITOR",
+      "drugs": [
+        "adavosertib",
+        "azenosertib"
+      ],
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "SCREEN_TREND_NS",
+      "evidence_status": "VALID",
+      "sl_partner": "MBD4_LOF",
+      "moa": "WEE1 inhibition abrogates the G2/M checkpoint, forcing replication-stressed MBD4-LOF cells into premature mitosis.",
+      "rationale": "Adavosertib shows a directionally consistent but non-significant shift in MBD4-LOF (delta=-0.51, p=0.074); preclinical trend only.",
+      "evidence_ref": "MBD4_LOF_adavosertib_WEE1_sensitivity",
+      "citations": []
+    },
+    {
+      "axis": "cytidine_analog_sl",
+      "therapy_class": "CYTIDINE_ANALOG",
+      "drugs": [
+        "gemcitabine",
+        "cytarabine"
+      ],
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "CAUSAL_ISOGENIC",
+      "evidence_status": "VALID",
+      "sl_partner": "MBD4_LOF",
+      "moa": "MBD4-deficient cells accumulate BER substrates; cytidine analogs incorporate into DNA and, without functional BER, cause lethal replication fork collapse.",
+      "rationale": "Isogenic MBD4-KO + rescue establishes a causal SL (gemcitabine ~10x). Strongest preclinical class (CAUSAL_ISOGENIC), still preclinical -> canonical TIER_5.",
+      "evidence_ref": "MBD4_LOF_cytidine_analog_synthetic_lethality",
+      "citations": []
+    },
+    {
+      "axis": "parp_biomarker_selection",
+      "therapy_class": "PARP_INHIBITOR",
+      "drugs": [
+        "olaparib",
+        "niraparib",
+        "rucaparib",
+        "talazoparib"
+      ],
+      "manager_evidence_tier": "TIER_4",
+      "preclinical_strength": "HUMAN_ASSOC_EXPRESSION",
+      "evidence_status": "VALID",
+      "sl_partner": "PARP1_EXPRESSION_HIGH",
+      "moa": "PARP1 expression level (not MBD4 status) predicts PARP-trapping sensitivity pan-cancer. Used for patient SELECTION, not as an MBD4-driven SL target.",
+      "rationale": "MBD4-LOF does NOT upregulate PARP1 (p=0.605) \u2014 the MBD4-specific PARPi mechanism is falsified. PARP1 expression is retained as an independent selection biomarker (rho=-0.416, p=1.4e-21); patient-derived association -> canonical TIER_4.",
+      "evidence_ref": "PARP1_expression_pan_cancer_PARPi_biomarker",
+      "citations": []
+    }
+  ],
+  "evidence_items": [
+    {
+      "item": "MBD4_LOF_ceralasertib_ATR_sensitivity",
+      "claim_type": "DRUG_RESPONSE_INVITRO",
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "SCREEN_SIGNIFICANT_MULTITEST",
+      "evidence_status": "VALID",
+      "effect": "LN_IC50 delta=-0.7325 (more sensitive), p=0.0215, Cohen's d=-0.503",
+      "stat": {
+        "metric": "LN_IC50",
+        "delta": -0.7324529879649893,
+        "p_value": 0.021484496737088882,
+        "cohens_d": -0.5032867186922607,
+        "n_lof": 14,
+        "n_wt": 914,
+        "stress_tests": {
+          "msi_purge": {
+            "p": 0.015328932966132268,
+            "delta": -0.9095277046357615,
+            "n_lof": 10,
+            "n_wt": 906
+          },
+          "tp53_stratified": {
+            "p": 0.003002668797799231,
+            "delta": -1.0692019443383756,
+            "n_lof": 11,
+            "n_wt": 619
+          },
+          "lineage_non_bowel": {
+            "p": 0.02533035508952329,
+            "delta": -0.8706814558991984,
+            "n_lof": 9,
+            "n_wt": 873
+          },
+          "leave_one_out_max_p": 0.045165724128583974
+        }
+      },
+      "cohort": "GDSC2/DepMap 24Q2: n=14 MBD4 True-LOF vs n=914 WT",
+      "source_receipt": "artifacts/canonical_atr_wee1_rerun_20260405/canonical_atr_wee1_rerun.json",
+      "note": "Preclinical in-vitro drug-response (cell-line panel). Survives 4 orthogonal confound stress tests (MSI-H purge, TP53 stratification, leave-one-out 14/14, lineage non-Bowel). NOT a clinical cohort -> canonical TIER_5; the strength of the preclinical signal is carried in preclinical_strength.",
+      "citations": []
+    },
+    {
+      "item": "MBD4_LOF_PARP1_transcriptional_upregulation",
+      "claim_type": "FALSIFICATION",
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "NONE",
+      "evidence_status": "FALSIFIED",
+      "effect": "PARP1 not elevated in MBD4-LOF: median 6.77 vs 6.66, two-sided MWU p=0.605",
+      "stat": {
+        "gene": "PARP1",
+        "p_value": 0.6047878879741422,
+        "median_lof": 6.770300489499416,
+        "median_comparator": 6.656138754403964,
+        "n_lof": 19,
+        "n_comparator": 1498,
+        "rnf144a_p_value": 0.4758082233977804
+      },
+      "cohort": "DepMap 24Q2 expression: n=19 LOF vs n=1498 comparator",
+      "source_receipt": "artifacts/axis_c_preclinical/parp_axis_expression_MANUSCRIPT_RECEIPT.json",
+      "note": "Falsifies the hypothesis that MBD4-LOF drives PARPi sensitivity via selective PARP1 transcriptional upregulation. RNF144A degradation bridge also null (p=0.476). FALSIFIED is a status, never a tier.",
+      "citations": []
+    },
+    {
+      "item": "PARP1_expression_pan_cancer_PARPi_biomarker",
+      "claim_type": "BIOMARKER",
+      "manager_evidence_tier": "TIER_4",
+      "preclinical_strength": "HUMAN_ASSOC_EXPRESSION",
+      "evidence_status": "VALID",
+      "effect": "PARP1 expression vs PARPi sensitivity: Spearman rho=-0.4163667519753189, p=1.3645432568789883e-21, n=481",
+      "stat": {
+        "spearman_rho": -0.4163667519753189,
+        "p_value": 1.3645432568789883e-21,
+        "n": 481
+      },
+      "cohort": "DepMap 24Q2 expr vs GDSC2 PARPi Z-score, n=481",
+      "source_receipt": "artifacts/axis_c_preclinical/parp1_parpi_spearman_MANUSCRIPT_RECEIPT.json",
+      "note": "PARP1 expression predicts PARPi response pan-cancer (association), but is GENETICALLY INDEPENDENT of MBD4 status. TIER_4 association (not trial-predictive -> not TIER_3). Repositioned as a patient-SELECTION biomarker, not an MBD4-specific SL target.",
+      "citations": []
+    },
+    {
+      "item": "MBD4_LOF_adavosertib_WEE1_sensitivity",
+      "claim_type": "DRUG_RESPONSE_INVITRO",
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "SCREEN_TREND_NS",
+      "evidence_status": "VALID",
+      "effect": "LN_IC50 delta=-0.5080 (directional), p=0.0745 (n.s.), Cohen's d=-0.359",
+      "stat": {
+        "metric": "LN_IC50",
+        "delta": -0.5080370851449276,
+        "p_value": 0.07445705343975263,
+        "cohens_d": -0.3594348912682576,
+        "n_lof": 15,
+        "n_wt": 920
+      },
+      "cohort": "GDSC2/DepMap 24Q2: n=15 LOF vs n=920 WT",
+      "source_receipt": "artifacts/canonical_atr_wee1_rerun_20260405/canonical_atr_wee1_rerun.json",
+      "note": "WEE1 axis directionally consistent with ATR but not significant (preclinical trend only).",
+      "citations": []
+    },
+    {
+      "item": "MBD4_LOF_CRISPR_dependency_scan",
+      "claim_type": "DEPENDENCY",
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "NONE",
+      "evidence_status": "NULL",
+      "effect": "0/17453 genes pass FDR<0.25; PARP1 dependency delta=0.0308, p=0.675, FDR=1.000",
+      "stat": {
+        "n_genes_tested": 17453,
+        "n_passing_fdr025": 0,
+        "n_mut": 7,
+        "n_wt": 1179,
+        "parp1_dependency_p": 0.6749268806744817
+      },
+      "cohort": "DepMap CRISPR: n=7 MBD4-LOF vs n=1179 WT",
+      "source_receipt": "artifacts/sl_agent_mbd4_lof_standalone.json",
+      "note": "Genome-wide CRISPR dependency scan is null after FDR \u2014 the MBD4-LOF vulnerability is a DRUG-RESPONSE phenotype (ATRi), not a genetic dependency. evidence_status=NULL prevents over-claiming a dependency-based SL.",
+      "citations": []
+    },
+    {
+      "item": "MBD4_LOF_cytidine_analog_synthetic_lethality",
+      "claim_type": "GOLD_STANDARD",
+      "manager_evidence_tier": "TIER_5",
+      "preclinical_strength": "CAUSAL_ISOGENIC",
+      "evidence_status": "VALID",
+      "effect": "Gemcitabine ~10x sensitisation in isogenic MBD4-KO (IC50 2.3 nM vs 20.1 nM; P=2.82e-3), rescue on re-expression",
+      "stat": {
+        "fold_change_approx": 10,
+        "ic50_ko_nM": 2.3,
+        "ic50_wt_nM": 20.1,
+        "p_value": 0.00282
+      },
+      "cohort": "Published isogenic HAP1 MBD4-KO models (Chabot et al. 2022)",
+      "source_receipt": "rxiv/manuscript.md (Axis A calibration; external published data)",
+      "note": "Causal isogenic SL (KO + rescue) \u2014 the strongest PRECLINICAL evidence class, but still preclinical: canonical tier TIER_5, preclinical_strength CAUSAL_ISOGENIC. Calibration benchmark for the preclinical_strength ladder.",
+      "citations": []
+    }
+  ],
+  "provenance_receipts": {
+    "canonical_atr_wee1_rerun_json_md5": "70e1c5e428e61af462addeb1f73176e3",
+    "parp_axis_expression_receipt_json_md5": "f7772eaa5db67183cdc385b62b4bcd87",
+    "parp1_parpi_spearman_receipt_json_md5": "9e941010112cb90d66d69547d8ed91c9",
+    "sl_agent_mbd4_lof_standalone_json_md5": "e906890054be6658d677f24f02cc8353"
+  },
+  "governance_notes": [
+    "Tiers are the canonical ManagerEvidenceTier (Tier 1-5); this pack MAPS INTO that framework and defines no competing ladder.",
+    "All MBD4 drug axes are preclinical -> TIER_5; only the patient-derived PARP1-expression association is TIER_4. Preclinical strength (causal-isogenic > screen-sig > trend) is a companion field, not a tier.",
+    "PARP inhibition is a BIOMARKER-selection axis (PARP1 expression, TIER_4), never an MBD4-specific SL target \u2014 the transcriptional mechanism is FALSIFIED (p=0.605).",
+    "FALSIFIED / NULL are statuses, never tiers; falsified axes are never surfaced as treatments.",
+    "The MBD4-LOF vulnerability is a drug-response phenotype (ATRi in vitro), not a genetic dependency (CRISPR scan null after FDR).",
+    "RUO invariant is emitted on the pack and enforced on every consumer response; no efficacy / resistant-sensitive claim is derived.",
+    "This framework AUGMENTS the HGSOC CN-armor pack (different biology); neither replaces the other."
+  ]
+}

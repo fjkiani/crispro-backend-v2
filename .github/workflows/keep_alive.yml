@@ -1,0 +1,26 @@
+name: Keep Backend Alive
+
+on:
+  schedule:
+    # Every 14 minutes — Render free tier spins down after 15 min inactivity
+    - cron: "*/14 * * * *"
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping crispro-backend-v2
+        continue-on-error: true  # Don't fail if backend is spinning up from sleep
+        run: |
+          echo "🏓 Pinging backend at $(date -u)"
+          START=$(date +%s)
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://crispro-backend-v2-1.onrender.com/)
+          END=$(date +%s)
+          ELAPSED=$((END - START))
+          echo "HTTP status: $STATUS | Response time: ${ELAPSED}s"
+          if [ "$STATUS" = "200" ]; then
+            echo "✅ Backend alive (${ELAPSED}s)"
+          else
+            echo "⚠️ Unexpected status $STATUS — backend may be waking from sleep"
+          fi

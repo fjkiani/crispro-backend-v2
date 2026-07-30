@@ -1,0 +1,26 @@
+---
+description: Ledger of the Synthetic Lethality V3 wiring logic
+globs: src/components/SyntheticLethality/**/*
+---
+
+# Scrap / Implementation Ledger
+**Date:** April 1, 2026
+**Objective:** Replace hallucinated "AI slop" with raw, deterministic V3 Engine data across Ayesha and Standalone SL pages.
+
+1. **`useSyntheticLethality.js`**
+   - Ripped out `analyzePathways` and `generateTherapyRecommendations` from frontend.
+   - Piped `data.recommended_drugs`, `data.essential_pathways`, and `data.broken_pathways` natively.
+   
+2. **`EvidenceMatrixTable`**
+   - Originally trapped inside `SyntheticLethalityCard`.
+   - Moved to `src/components/SyntheticLethality/components/EvidenceMatrixTable.jsx`.
+   - Imported into both Ayesha's view and the standalone SL page.
+   
+3. **`SyntheticLethalityFlow.jsx`**
+   - Erased `AYESHA_STATIC_SL` object. 
+   - No more forced "MBD4 loss disables BER" text if the backend returns emptiness.
+   - Now renders a neutral "No Synthetic Lethality Detected" fallback accurately reflecting the engine telemetry.
+
+**Sanity Check:**
+- All lingering `test_sl.py` threads have been nuked.
+- The UI strictly reflects the V3 Evidence Matrix payload.

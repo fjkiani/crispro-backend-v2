@@ -1,0 +1,216 @@
+{
+  "status": "SUCCESS",
+  "compound": "Resveratrol",
+  "alignment_score": 0.38,
+  "overall_score": 0.38,
+  "confidence": 0.478,
+  "verdict": "WEAK_SUPPORT",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.2,
+    "evidence": 0.6
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.7,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.85,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "HL-60",
+    "RAW264.7",
+    "Tyrosine-protein kinase Lck",
+    "Unchecked",
+    "Mus musculus",
+    "Tubulin",
+    "MDA-MB-231",
+    "Alpha-1D adrenergic receptor",
+    "Prostaglandin G/H synthase 1",
+    "ATP-dependent translocase ABCB1"
+  ],
+  "pathways": [
+    "Hormone receptor",
+    "Vitamin D signaling",
+    "Estrogen signaling",
+    "Androgen signaling"
+  ],
+  "mechanisms": [
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "hormone_signaling": 0.3333333333333333
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "38673959",
+        "title": "Effects of Resveratrol on In Vivo Ovarian Cancer Cells Implanted on the Chorioallantoic Membrane (CAM) of a Chicken Embryo Model.",
+        "abstract": "Ovarian cancer poses a significant threat to patients in its advanced stages, often with limited treatment options available. In such cases, palliative management becomes the primary approach to maintaining a reasonable quality of life. Therefore, the administration of any medication that can benefit patients without a curative option holds potential. Resveratrol, a natural compound known for its in vitro anticancer activities, has generated contrasting results in vivo and human studies. In this study, we aimed to assess the anticancer effects of resveratrol on ovarian cancer cells grown on the chorioallantoic membrane (CAM) of chicken embryos. Two ovarian cancer cell lines, OVCAR-8 and SKOV-3, were cultured in collagen scaffolds for four days before being implanted on the CAM of chicken embryos on day 7. Different doses of resveratrol were applied to the CAM every two days for six days. Subsequently, CAM tissues were excised, fixed, and subjected to histological analysis. Some CAM tumours were extracted to analyse proteins through Western blotting. Our findings indicate that specific doses of resveratrol significantly reduce angiogenic activities, pNF-\u03baB levels, and SLUG protein levels by using immunohistochemistry. These results suggest that resveratrol may have the potential to impact the behaviour of ovarian cancer CAM tumours, thereby warranting further consideration as a complementary treatment option for women with incurable ovarian cancer.",
+        "authors": [
+          "Chitcholtan",
+          "Singh",
+          "Tino"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "36925030",
+        "title": "Resveratrol alleviates doxorubicin-induced damage in mice ovary.",
+        "abstract": "While oocytes and embryos cryopreservation can favor some patients with cancer-induced infertility to achieve pregnancy, the development of effective therapeutic strategies to preserve ovarian function during chemotherapy would be a significant advantage. The aim of the present study is to analyze whether Resveratrol treatment (Res) can preserve ovarian function from doxorubicin (Doxo)-induced gonadotoxicity using a mice model of premature ovarian failure. Res (7 and 15\u00a0mg/kg) increased the percentage of primary and antral follicles whilst decreasing the percentage of atretic follicles compared to Doxo alone. Res preserved the number of primordial follicles compared with those in the Doxo group but they did not change from those in the control group. Res treatment increased the number of AMH positive follicles compared to Doxo alone. Res increased proliferation index in follicular cells and reduced the DNA damage and apoptosis in preantral and early antral follicles compared to Doxo alone. Additionally, Doxo administration caused a severe endothelial damage and affected microvasculature stability in the ovary. However, Res was able to increase the recruitment of pericytes and smooth muscle cells in the Doxo-treated group. We also found that Res increased the expression of VEGF compared to Doxo alone. By H&E staining, Doxo-treated mice demonstrated endometrial alterations compared to controls, affecting both epithelial and stromal compartments. Nonetheless, Res restored the architecture of uterine tissue. Moreover, we also showed that Res administration is able to maintain antioxidant defenses through the increase of SOD expression in the Doxo-induced POF model. In conclusion, Res administration prior to and during Doxo treatment might serve as a noninvasive and low-cost protocol to preserve ovarian function in female cancer survivors.",
+        "authors": [
+          "Herrero",
+          "Vel\u00e1zquez",
+          "Pascuali"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "32183059",
+        "title": "Natural Compounds with Potential to Modulate Cancer Therapies and Self-Reactive Immune Cells.",
+        "abstract": "Cancer-related deaths are approaching 10 million each year. Survival statistics for some cancers, such as ovarian cancer, have remained unchanged for decades, with women diagnosed at stage III or IV having over 80% chance of a lethal cancer recurrence after standard first-line treatment (reductive surgery and chemotherapy). New treatments and adjunct therapies are needed. In ovarian cancer, as in other cancers, the immune response, particularly cytotoxic (CD8",
+        "authors": [
+          "Moody",
+          "Wilson",
+          "Jaworowski"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "25600295",
+        "title": "Broad targeting of angiogenesis for cancer prevention and therapy.",
+        "abstract": "Deregulation of angiogenesis--the growth of new blood vessels from an existing vasculature--is a main driving force in many severe human diseases including cancer. As such, tumor angiogenesis is important for delivering oxygen and nutrients to growing tumors, and therefore considered an essential pathologic feature of cancer, while also playing a key role in enabling other aspects of tumor pathology such as metabolic deregulation and tumor dissemination/metastasis. Recently, inhibition of tumor angiogenesis has become a clinical anti-cancer strategy in line with chemotherapy, radiotherapy and surgery, which underscore the critical importance of the angiogenic switch during early tumor development. Unfortunately the clinically approved anti-angiogenic drugs in use today are only effective in a subset of the patients, and many who initially respond develop resistance over time. Also, some of the anti-angiogenic drugs are toxic and it would be of great importance to identify alternative compounds, which could overcome these drawbacks and limitations of the currently available therapy. Finding \"the most important target\" may, however, prove a very challenging approach as the tumor environment is highly diverse, consisting of many different cell types, all of which may contribute to tumor angiogenesis. Furthermore, the tumor cells themselves are genetically unstable, leading to a progressive increase in the number of different angiogenic factors produced as the cancer progresses to advanced stages. As an alternative approach to targeted therapy, options to broadly interfere with angiogenic signals by a mixture of non-toxic natural compound with pleiotropic actions were viewed by this team as an opportunity to develop a complementary anti-angiogenesis treatment option. As a part of the \"Halifax Project\" within the \"Getting to know cancer\" framework, we have here, based on a thorough review of the literature, identified 10 important aspects of tumor angiogenesis and the pathological tumor vasculature which would be well suited as targets for anti-angiogenic therapy: (1) endothelial cell migration/tip cell formation, (2) structural abnormalities of tumor vessels, (3) hypoxia, (4) lymphangiogenesis, (5) elevated interstitial fluid pressure, (6) poor perfusion, (7) disrupted circadian rhythms, (8) tumor promoting inflammation, (9) tumor promoting fibroblasts and (10) tumor cell metabolism/acidosis. Following this analysis, we scrutinized the available literature on broadly acting anti-angiogenic natural products, with a focus on finding qualitative information on phytochemicals which could inhibit these targets and came up with 10 prototypical phytochemical compounds: (1) oleanolic acid, (2) tripterine, (3) silibinin, (4) curcumin, (5) epigallocatechin-gallate, (6) kaempferol, (7) melatonin, (8) enterolactone, (9) withaferin A and (10) resveratrol. We suggest that these plant-derived compounds could be combined to constitute a broader acting and more effective inhibitory cocktail at doses that would not be likely to cause excessive toxicity. All the targets and phytochemical approaches were further cross-validated against their effects on other essential tumorigenic pathways (based on the \"hallmarks\" of cancer) in order to discover possible synergies or potentially harmful interactions, and were found to generally also have positive involvement in/effects on these other aspects of tumor biology. The aim is that this discussion could lead to the selection of combinations of such anti-angiogenic compounds which could be used in potent anti-tumor cocktails, for enhanced therapeutic efficacy, reduced toxicity and circumvention of single-agent anti-angiogenic resistance, as well as for possible use in primary or secondary cancer prevention strategies.",
+        "authors": [
+          "Wang",
+          "Dabrosin",
+          "Yin"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "25307508",
+        "title": "Cancer-specific interruption of glucose metabolism by resveratrol is mediated through inhibition of Akt/GLUT1 axis in ovarian cancer cells.",
+        "abstract": "The metabolic phenotype of cancer is considered an ideal target for anticancer therapy. In ovarian cancer, glucose transporter 1 (GLUT1) is overexpressed and positron emission tomography (PET) using [18(F)] fluorodeoxyglucose (FDG), as a metabolic tumor parameter, has been found to be an effective diagnostic tool. In this study, we have characterized the selective cytotoxicity of resveratrol (RSV) in ovarian cancer cells through glucose metabolism regulation via GLUT1 modulation. We have demonstrated that, in contrast to primary normal ovarian epithelial cells, RSV selectively inhibited glucose uptake and induced apoptosis irrespective of p53 status in vitro. RSV had no affect on GLUT1 mRNA and protein expressions but interrupted intracellular GLUT1 trafficking to the plasma membrane. Suppressed plasma membrane GLUT1 localization in ovarian cancer was found to be associated with the inhibition of Akt activity by RSV, as confirmed by the action of the Akt inhibitors (LY294002 and Akt inhibitor IV), as well as overexpression of a constitutive active form of Akt. Taken together, these findings suggested that RSV induced apoptosis in ovarian cancer cells by impairing glucose uptake, a process involving Akt-regulated plasma membrane GLUT1 trafficking.",
+        "authors": [
+          "Gwak",
+          "Haegeman",
+          "Tsang"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "MODERATE",
+    "total_papers": 6,
+    "rct_count": 0,
+    "mechanisms": [
+      "Akt/GLUT1 axis inhibition"
+    ],
+    "query_used": "Resveratrol AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Resveratrol",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [
+        {
+          "lab": "None required",
+          "frequency": "q3-6 months",
+          "target": "N/A"
+        }
+      ],
+      "monitoring_rationale": "Monitor Resveratrol levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "500-1000mg/day",
+      "contraindications": [
+        "Blood clotting disorders"
+      ],
+      "precautions": [
+        "May interact with blood thinners",
+        "Limited bioavailability"
+      ],
+      "pregnancy": "Limited data - avoid high doses"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Resveratrol As directed"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "3c3c5208-3c62-4eb7-8c17-8bd2e5a25ffe",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:53:10.424438",
+    "compound_resolution": {
+      "original": "Resveratrol",
+      "canonical": "resveratrol",
+      "source": "pubchem"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": null
+  }
+}

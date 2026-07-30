@@ -1,0 +1,96 @@
+[
+  {
+    "query": "pharmacogenomics DPYD toxicity prevention sensitivity specificity",
+    "timestamp": "2026-01-04T02:26:18.492660",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "literature",
+      "query": "pharmacogenomics DPYD toxicity prevention sensitivity specificity",
+      "description": "DPYD toxicity prevention rates"
+    }
+  },
+  {
+    "query": "TPMT pharmacogenomics thiopurine toxicity prevention",
+    "timestamp": "2026-01-04T02:26:20.556473",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "literature",
+      "query": "TPMT pharmacogenomics thiopurine toxicity prevention",
+      "description": "TPMT toxicity prevention"
+    }
+  },
+  {
+    "query": "CYP2D6 pharmacogenomics drug metabolism prevention adverse events",
+    "timestamp": "2026-01-04T02:26:22.670022",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "literature",
+      "query": "CYP2D6 pharmacogenomics drug metabolism prevention adverse events",
+      "description": "CYP2D6 prevention rates"
+    }
+  },
+  {
+    "query": "pharmacogenomics cost-effectiveness healthcare savings",
+    "timestamp": "2026-01-04T02:26:24.742934",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "literature",
+      "query": "pharmacogenomics cost-effectiveness healthcare savings",
+      "description": "Cost-effectiveness studies"
+    }
+  },
+  {
+    "query": "pharmacogenomics clinical implementation real-world evidence",
+    "timestamp": "2026-01-04T02:26:26.843290",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "literature",
+      "query": "pharmacogenomics clinical implementation real-world evidence",
+      "description": "Real-world evidence"
+    }
+  },
+  {
+    "condition": "cancer",
+    "intervention": "pharmacogenomic testing",
+    "timestamp": "2026-01-04T02:26:28.946494",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "trials",
+      "condition": "cancer",
+      "intervention": "pharmacogenomic testing",
+      "description": "PGx trials in cancer"
+    }
+  },
+  {
+    "condition": "cardiovascular disease",
+    "intervention": "pharmacogenomics",
+    "timestamp": "2026-01-04T02:26:31.023695",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "trials",
+      "condition": "cardiovascular disease",
+      "intervention": "pharmacogenomics",
+      "description": "PGx trials in cardiovascular disease"
+    }
+  },
+  {
+    "condition": "psychiatric disorders",
+    "intervention": "pharmacogenomic testing",
+    "timestamp": "2026-01-04T02:26:33.134881",
+    "error": "Error code: 401 - {'error': {'message': 'Incorrect API key provided: your-ope************here. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status": "error",
+    "query_config": {
+      "type": "trials",
+      "condition": "psychiatric disorders",
+      "intervention": "pharmacogenomic testing",
+      "description": "PGx trials in psychiatry"
+    }
+  }
+]

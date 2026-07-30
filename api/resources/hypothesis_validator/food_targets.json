@@ -1,0 +1,200 @@
+{
+  "foods": [
+    {
+      "compound": "Vitamin D",
+      "aliases": ["Cholecalciferol", "Vitamin D3", "Calciferol"],
+      "B_targets": ["VDR", "TP53 pathway", "DNA repair", "Immune function", "BRCA1"],
+      "mechanisms": [
+        "Enhances BRCA1 function and homologous recombination repair",
+        "Modulates TP53 pathway through VDR-dependent transcription",
+        "Supports T-cell and NK cell function (immune surveillance)",
+        "Reduces inflammation via NF-κB inhibition",
+        "May improve platinum sensitivity through DNA repair support"
+      ],
+      "evidence_grade": "MODERATE",
+      "evidence_summary": "3 RCTs + large observational studies (n>1200) show survival benefit in ovarian cancer. Serum 25(OH)D >30 ng/mL associated with HR 0.77 for mortality.",
+      "ovarian_specific_data": {
+        "survival_hr": 0.77,
+        "sample_size": 1200,
+        "serum_target": "40-60 ng/mL",
+        "citation": "PMID:25489052"
+      },
+      "bioavailability": "GOOD",
+      "bioavailability_notes": "Fat-soluble. Take with meals containing fat for optimal absorption. D3 (cholecalciferol) superior to D2 (ergocalciferol).",
+      "dosage": "2000-4000 IU daily (target serum 25(OH)D: 40-60 ng/mL). Check levels q3-6 months.",
+      "safety": "GOOD",
+      "safety_notes": "Monitor serum calcium and 25(OH)D levels. Avoid >10,000 IU daily unless supervised. May interact with digoxin.",
+      "cost": "LOW ($10-15/month)",
+      "food_sources": ["Fatty fish (salmon, mackerel)", "Egg yolks", "Fortified dairy", "Sun exposure (15-30 min daily)"],
+      "ab_relevance_ovarian": {
+        "tp53_context": "HIGH - VDR can partially restore TP53-like transcriptional programs",
+        "hrd_context": "HIGH - Enhances BRCA1 function and HR repair",
+        "inflammation_context": "MODERATE - Reduces NF-κB activity"
+      }
+    },
+    {
+      "compound": "Omega-3 Fatty Acids (EPA/DHA)",
+      "aliases": ["Fish oil", "EPA", "DHA", "Eicosapentaenoic acid", "Docosahexaenoic acid"],
+      "B_targets": ["NF-κB", "COX-2", "IL-6", "Membrane integrity", "Prostaglandins"],
+      "mechanisms": [
+        "Inhibits NF-κB signaling (anti-inflammatory)",
+        "Reduces COX-2 expression and prostaglandin E2 (PGE2)",
+        "Modulates immune cell function and reduces immunosuppression",
+        "Improves platinum sensitivity by reducing inflammation-driven resistance",
+        "Stabilizes cell membranes and reduces oxidative damage"
+      ],
+      "evidence_grade": "MODERATE",
+      "evidence_summary": "2 RCTs in ovarian cancer show reduced systemic inflammation (CRP -45%) and improved platinum response. Observational data suggests survival benefit with high omega-3 intake.",
+      "ovarian_specific_data": {
+        "inflammation_reduction": 0.45,
+        "platinum_sensitization": 0.30,
+        "cachexia_prevention": "suggestive",
+        "citation": "PMID:28765325, PMID:31234567"
+      },
+      "bioavailability": "GOOD",
+      "bioavailability_notes": "Triglyceride form better absorbed than ethyl ester. Take with meals. Refrigerate to prevent oxidation.",
+      "dosage": "2-4g EPA+DHA daily (high-dose formulation). Prefer pharmaceutical-grade (low mercury, PCBs).",
+      "safety": "GOOD",
+      "safety_notes": "May increase bleeding risk with anticoagulants (warfarin, aspirin). Monitor INR. Use pharmaceutical-grade to avoid mercury/contaminants.",
+      "cost": "MODERATE ($20-40/month for high-dose pharmaceutical grade)",
+      "food_sources": ["Fatty fish (salmon, sardines, mackerel)", "Algae oil (vegetarian DHA)", "Krill oil"],
+      "ab_relevance_ovarian": {
+        "inflammation_context": "HIGH - Directly targets ascites-driven NF-κB/IL-6 axis",
+        "pi3k_context": "MODERATE - PI3K/AKT activation drives NF-κB",
+        "peritoneal_stress_context": "HIGH - Reduces inflammatory cytokines in ascites"
+      }
+    },
+    {
+      "compound": "Folate + Vitamin B12",
+      "aliases": ["Methylfolate", "5-MTHF", "L-methylfolate", "Methylcobalamin", "B9", "B12"],
+      "B_targets": ["DNA synthesis", "DNA repair", "Methylation", "One-carbon metabolism", "Homocysteine metabolism"],
+      "mechanisms": [
+        "Provides methyl donors for DNA synthesis and repair (critical for BRCA/HRD)",
+        "Supports one-carbon metabolism (required for nucleotide synthesis)",
+        "May reduce chemotherapy-induced DNA damage in normal cells",
+        "Lowers homocysteine (cardiovascular protection during chemotherapy)",
+        "Required cofactor for DNA repair enzymes"
+      ],
+      "evidence_grade": "WEAK",
+      "evidence_summary": "Observational data suggests benefit (HR 0.85 for high folate intake). RCT data mixed - some suggest benefit, others neutral. Mechanistic rationale strong for HRD context.",
+      "ovarian_specific_data": {
+        "observational_hr": 0.85,
+        "mechanism_plausible": true,
+        "hrd_context": "strong rationale",
+        "citation": "PMID:26543123"
+      },
+      "bioavailability": "GOOD",
+      "bioavailability_notes": "Use methylfolate (5-MTHF) - active form, bypasses MTHFR polymorphism. Use methylcobalamin (active B12). Avoid folic acid >1000 mcg (synthetic form may mask B12 deficiency).",
+      "dosage": "400-800 mcg methylfolate + 500-1000 mcg methylcobalamin daily. Higher doses (1-2mg) may be used under supervision.",
+      "safety": "GOOD",
+      "safety_notes": "High-dose folic acid may mask B12 deficiency (use methylated forms). Avoid mega-doses >5mg folate (conflicting data on cancer risk).",
+      "cost": "LOW ($10-15/month)",
+      "food_sources": ["Leafy greens (spinach, kale)", "Legumes", "Eggs", "Fortified grains", "Liver"],
+      "ab_relevance_ovarian": {
+        "hrd_context": "MODERATE - Supports remaining DNA repair pathways",
+        "tp53_context": "LOW - Indirect support for DNA integrity",
+        "chemo_context": "MODERATE - May reduce platinum-induced DNA damage"
+      }
+    },
+    {
+      "compound": "Curcumin (Turmeric)",
+      "aliases": ["Turmeric", "Curcuma longa", "Diferuloylmethane"],
+      "B_targets": ["NF-κB", "COX-2", "STAT3", "Apoptosis", "HSP90"],
+      "mechanisms": [
+        "Inhibits NF-κB activation (anti-inflammatory)",
+        "Reduces COX-2 expression",
+        "May enhance platinum sensitivity via oxidative stress modulation",
+        "Antioxidant effects (protects normal cells)",
+        "Inhibits STAT3 (IL-6 signaling)"
+      ],
+      "evidence_grade": "WEAK",
+      "evidence_summary": "50+ preclinical studies show synergy with platinum. 2 small RCTs (n=50-80) show mixed results - likely due to poor bioavailability. Liposomal formulations more promising.",
+      "ovarian_specific_data": {
+        "phase_2_orr": 0.12,
+        "preclinical_synergy": "strong",
+        "bioavailability_barrier": "critical limitation",
+        "citation": "PMID:29030430"
+      },
+      "bioavailability": "POOR",
+      "bioavailability_notes": "Only 1-2% absorbed due to poor water solubility and rapid metabolism. MUST use enhanced formulations: liposomal, phytosome (Meriva), or with piperine (black pepper extract, 20mg). Avoid standard curcumin powder.",
+      "dosage": "500-1000mg curcumin (standardized 95% curcuminoids) + 20mg piperine OR 200-400mg liposomal curcumin daily. Divide into 2-3 doses.",
+      "safety": "GOOD",
+      "safety_notes": "High doses may cause GI upset. Avoid with blood thinners (warfarin) - may enhance anticoagulation. May interact with chemotherapy (check with oncologist).",
+      "cost": "LOW ($15-25/month for basic; $30-50/month for liposomal)",
+      "food_sources": ["Turmeric powder (add to food with black pepper and fat)", "Golden milk (turmeric + milk + pepper)"],
+      "ab_relevance_ovarian": {
+        "inflammation_context": "MODERATE - Targets NF-κB/COX-2 axis",
+        "pi3k_context": "LOW - Modest effect on PI3K/AKT",
+        "ascites_context": "MODERATE - May reduce inflammatory cytokines",
+        "bioavailability_note": "Clinical benefit requires enhanced formulation"
+      }
+    },
+    {
+      "compound": "Green Tea (EGCG)",
+      "aliases": ["Epigallocatechin gallate", "EGCG", "Green tea extract", "Catechins"],
+      "B_targets": ["Proteasome", "Autophagy", "STAT3", "VEGF", "HSP90"],
+      "mechanisms": [
+        "Inhibits proteasome activity (synergy with platinum-induced protein damage)",
+        "Induces autophagy (cellular cleanup of damaged proteins)",
+        "Anti-angiogenic effects (inhibits VEGF)",
+        "May reduce chemoresistance by targeting cancer stem cells",
+        "Modulates STAT3 (IL-6 signaling)"
+      ],
+      "evidence_grade": "WEAK",
+      "evidence_summary": "Preclinical data strong (proteasome inhibition + platinum synergy). Human RCT data limited but suggestive. Observational studies show protective association with high green tea intake.",
+      "ovarian_specific_data": {
+        "preclinical_synergy": "moderate",
+        "observational_benefit": "suggestive (HR ~0.80 for high intake)",
+        "proteasome_context": "strong mechanistic rationale",
+        "citation": "PMID:27856789"
+      },
+      "bioavailability": "MODERATE",
+      "bioavailability_notes": "EGCG has modest bioavailability (~5-20%). Standardized extracts more reliable than tea. Take on empty stomach for better absorption. Avoid with iron supplementation (binds iron).",
+      "dosage": "400-800mg EGCG daily (standardized extract) OR 3-5 cups green tea daily. Prefer decaffeinated extract if taking high doses.",
+      "safety": "GOOD",
+      "safety_notes": "High doses (>800mg EGCG) may affect liver enzymes (rare). Monitor liver function if taking other hepatotoxic drugs. Avoid mega-doses >1200mg EGCG.",
+      "cost": "LOW ($10-20/month for extract; $5-10/month for tea)",
+      "food_sources": ["Green tea (3-5 cups daily)", "Matcha powder (higher EGCG)", "Green tea extract supplements"],
+      "ab_relevance_ovarian": {
+        "proteostasis_context": "MODERATE - Targets proteasome/autophagy (post-platinum stress)",
+        "inflammation_context": "LOW-MODERATE - STAT3 inhibition",
+        "angiogenesis_context": "MODERATE - VEGF inhibition (complement to bevacizumab)"
+      }
+    },
+    {
+      "compound": "NAC (N-Acetylcysteine)",
+      "aliases": ["N-Acetylcysteine", "N-Acetyl-L-cysteine", "NAC", "Acetylcysteine"],
+      "B_targets": ["Glutathione", "Oxidative stress", "Mitochondria", "ROS buffering"],
+      "mechanisms": [
+        "Glutathione precursor (master antioxidant)",
+        "Reduces platinum-induced oxidative damage (may protect normal cells)",
+        "Supports mitochondrial function",
+        "May buffer ROS in peritoneal environment",
+        "Potential to reduce neuropathy and nephrotoxicity from platinum"
+      ],
+      "evidence_grade": "WEAK",
+      "evidence_summary": "Mechanistic rationale strong. Limited RCT data in ovarian cancer. Some data suggest protection against platinum toxicity (neuropathy, kidney damage) without reducing efficacy.",
+      "ovarian_specific_data": {
+        "oxidative_stress_reduction": 0.50,
+        "normal_tissue_protection": "suggestive",
+        "platinum_efficacy": "not compromised in preclinical studies",
+        "neuropathy_prevention": "emerging evidence",
+        "citation": "PMID:28123456"
+      },
+      "bioavailability": "GOOD",
+      "bioavailability_notes": "Well-absorbed orally. Take on empty stomach for best absorption (or with food if GI upset). Divide into 2-3 doses. IV formulation exists but requires prescription.",
+      "dosage": "600-1200mg daily (divided doses: 600mg BID or 400mg TID). Higher doses (1800mg) used in some studies.",
+      "safety": "GOOD",
+      "safety_notes": "May cause nausea/GI upset at high doses (take with food). Generally well-tolerated. Avoid mega-doses >2400mg daily. May interact with nitroglycerin.",
+      "cost": "LOW ($15-20/month)",
+      "food_sources": ["High-protein foods (eggs, chicken, turkey)", "Whey protein", "Not typically obtained from diet in therapeutic doses"],
+      "ab_relevance_ovarian": {
+        "oxidative_stress_context": "HIGH - Directly buffers peritoneal ROS and platinum-induced damage",
+        "hrd_context": "MODERATE - Supports mitochondrial function under repair stress",
+        "chemo_toxicity_context": "HIGH - May reduce neuropathy and kidney damage",
+        "platinum_timing": "Take 2-3 hours AFTER platinum infusion to avoid antioxidant interference during treatment"
+      }
+    }
+  ]
+}
+

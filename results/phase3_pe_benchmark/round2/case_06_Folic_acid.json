@@ -1,0 +1,202 @@
+{
+  "status": "SUCCESS",
+  "compound": "Folic acid",
+  "alignment_score": 0.38,
+  "overall_score": 0.38,
+  "confidence": 0.465,
+  "verdict": "WEAK_SUPPORT",
+  "spe_percentile": null,
+  "interpretation": null,
+  "pe_breakdown": {
+    "pathway": 0.2,
+    "evidence": 0.6
+  },
+  "sae_features": {
+    "line_fitness": {
+      "score": 0.6,
+      "status": "moderate",
+      "reason": "Moderately appropriate for treatment line L1"
+    },
+    "cross_resistance": {
+      "risk": "LOW",
+      "score": 0.0,
+      "reason": "No significant overlap detected with prior therapies"
+    },
+    "sequencing_fitness": {
+      "score": 0.7,
+      "optimal": true,
+      "reason": "Good timing and sequencing fit for current treatment line"
+    }
+  },
+  "targets": [
+    "L1210",
+    "Thymidylate synthase",
+    "MOLT-4",
+    "KB",
+    "Bile salt export pump",
+    "SARS-CoV-2",
+    "Aldo-keto reductase family 1 member B1"
+  ],
+  "pathways": [
+    "Hormone receptor",
+    "Vitamin D signaling",
+    "Estrogen signaling",
+    "Androgen signaling"
+  ],
+  "mechanisms": [
+    "hormone_signaling"
+  ],
+  "mechanism_scores": {
+    "hormone_signaling": 0.2222222222222222
+  },
+  "evidence": {
+    "papers": [
+      {
+        "pmid": "37543827",
+        "title": "Clinical benefits of FOLFOXIRI combined with bevacizumab for advanced-stage primary signet ring cell carcinoma of the appendix: A case report.",
+        "abstract": "Signet-ring cell carcinoma, which is an infrequent type of colorectal cancer. Abdominal pain is the primary presenting complaint of patients with acute appendicitis. It is difficult to diagnose patients with appendiceal carcinomas accompanying with symptoms of acute appendicitis. A 33-year-old female patient was admitted to our hospital, with chief complaints of \"bilateral pelvic space-occupying lesions for 1 month, aggravated abdominal distension, and she accompanied with diarrhea for 3 days.\" The patient was with primary signet ring cell carcinoma of the appendix, presented with acute appendicitis, as well as bilateral ovarian metastasis and peritoneal implantation metastasis. She was then treated with irinotecan, oxaliplatin, calcium folinate, 5-FU combined with bevacizumab, surgical treatment, and postoperative adjuvant treatment with oxaliplatin, capecitabine regimen to consolidate the efficacy. The patient is in good conditions, and postoperative adjuvant chemotherapy is in progress as well. The outcomes highlighted the importance of strict histopathologic assessment for appendiceal adenocarcinoma, and provided new ideas for the diagnosis and treatment of advanced-stage signet ring cell carcinoma of the appendix.",
+        "authors": [
+          "Huang",
+          "Lu",
+          "Wang"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 2
+      },
+      {
+        "pmid": "40749148",
+        "title": "Dendrimer-Nanoparticle (DEP) Delivery of Topoisomerase I Inhibitor, SN38 (DEP-SN38): Safety, Tolerability, and Preliminary Efficacy Study in Patients With Advanced Solid Tumors.",
+        "abstract": "This early-phase study evaluated safety/tolerability, pharmacokinetics, and preliminary efficacy of dendrimer-nanoparticle delivery platform (DEP)-SN38, a polylysine-based nanoparticle conjugate of the irinotecan active metabolite, SN38. Adults with advanced solid tumors received DEP-SN38 intravenously once every 3 weeks (Q3W) or once every 2 weeks (Q2W) monotherapy, or Q2W combined with fluorouracil/leucovorin (FU/LV) to identify a recommended dose for each regimen. Primary end points were safety/tolerability. Secondary end points included efficacy (RECIST-v1.1) and pharmacokinetics. Heavily pretreated patients (N = 114; median 4 previous therapies) received DEP-SN38 (8-15-mg/m DEP-SN38 was clinically well tolerated with minimal severe GI TRAEs. Preliminary antitumor activity in heavily pretreated patients with cancer demonstrates the potential clinical utility of DEP-SN38 monotherapy and combination regimens.",
+        "authors": [
+          "Liu",
+          "Minchom",
+          "Greystoke"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "40556307",
+        "title": "Colorectal Cancer with Ovarian Metastasis After Panitumumab and FOLFOX4: A Case Report.",
+        "abstract": "BACKGROUND Colorectal cancer is now one of the most common malignancies worldwide. Systemic treatment options for metastatic colorectal cancer (mCRC) are unsatisfactory, and the disease recurs despite the use of multiple drug combinations. Patients with mCRC and left-sided KRAS/NRAS/BRAF wild-type tumors may benefit from epidermal growth factor receptor (EGFR) inhibitors such as cetuximab or panitumumab in combination with chemotherapy. This report describes the case of a 67-year-old woman with advanced wild-type (WT) KRAS sigmoid colon adenocarcinoma in remission following treatment with panitumumab-FOLFOX4, presenting with ovarian metastases. CASE REPORT We present the case of a 67-year-old woman who was diagnosed with sigmoid colon cancer with metastasis to the periaortic lymph nodes. Due to the wild-type tumor subtype, targeted treatment with panitumumab and FOLFOX4 chemotherapy was implemented. Upon the third follow-up evaluating the effectiveness of therapy, complete remission (CR) was confirmed. During a routine follow-up at the gynecologist, a gynecologic ultrasound performed showed a questionable left adnexal mass, suspicious for primary ovarian cancer. Histopathological examination revealed metastatic adenocarcinoma of the colon. Imaging studies confirmed significant cancer progression. The chemotherapy regimen was changed to FOLFIRI. Imaging studies evaluating the effectiveness of therapy were performed every 3 months, confirming disease stabilization. The patient is still alive and continues to receive systemic therapy. CONCLUSIONS This case report supports previous studies, reports, and clinical trial data showing that treatment with panitumumab-FOLFOX4 can lead to a response in patients with advanced colonic adenocarcinoma and shows the importance of patient selection using molecular diagnostics, including KRAS mutation testing.",
+        "authors": [
+          "Koper",
+          "Wile\u0144ski",
+          "Koper"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "40307761",
+        "title": "Bilateral optic neuropathy in Krukenberg tumor treated with FOLFOX plus nivolumab: a case report.",
+        "abstract": "A combination of FOLFOX and nivolumab is a first-line treatment for HER2-negative advanced gastric cancer, significantly improving survival. However, this regimen is associated with potential neurotoxicity. 5-Fluorouracil and oxaliplatin in FOLFOX have been linked to optic neuropathy, whereas nivolumab, an immune checkpoint inhibitor, may cause immune-related optic neuropathy. Although FOLFOX plus nivolumab provides considerable survival benefits, careful monitoring for ocular complications is essential. We report a case of bilateral optic neuropathy in a patient who received FOLFOX plus nivolumab. Despite discontinuation of chemotherapy and treated with high-dose corticosteroid pulse therapy, the patient's symptoms did not improve. A 48-year-old woman with a Krukenberg tumor developed progressive bilateral visual impairment during treatment with FOLFOX plus nivolumab. Her ophthalmologic history included branch retinal vein occlusion in the right eye but no systemic diseases. She presented with bilateral central scotomas and visual field defects. On examination, best-corrected visual acuity (BCVA) was 20/40 in the right eye and 20/25 in the left eye, with bilateral optic disc swelling and hemorrhage. Fluorescein angiography confirmed optic disc leakage, and a visual evoked potential (VEP) test indicated axonal loss. Brain magnetic resonance imaging (MRI) and positron emission tomography-computed tomography (PET-CT) ruled out metastatic disease, and autoimmune markers were negative. High-dose intravenous methylprednisolone was administered, and chemotherapy was discontinued. Despite initial stabilization, vision deteriorated, ultimately progressing to light perception in both eyes. Repeated steroid pulse therapy failed to improve outcomes. This case highlights the potential for severe bilateral optic neuropathy associated with FOLFOX plus nivolumab, leading to irreversible vision loss. These findings suggest that close ophthalmologic monitoring is warranted in patients receiving FOLFOX plus nivolumab for early recognition of bilateral visual impairment. Further research is needed to elucidate the mechanisms and identify agents responsible for the development of optic neuropathy.",
+        "authors": [
+          "Lee",
+          "Choi",
+          "Kang"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      },
+      {
+        "pmid": "39482651",
+        "title": "Folate-engineered chitosan nanoparticles: next-generation anticancer nanocarriers.",
+        "abstract": "Chitosan nanoparticles (NPs) are well-recognized as promising vehicles for delivering anticancer drugs due to their distinctive characteristics. They have the potential to enclose hydrophobic anticancer molecules, thereby enhancing their solubilities, permeabilities, and bioavailabilities; without the use of surfactant, i.e., through surfactant-free solubilization. This allows for higher drug concentrations at the tumor sites, prevents excessive toxicity imparted by surfactants, and could circumvent drug resistance. Moreover, biomedical engineers and formulation scientists can also fabricate chitosan NPs to slowly release anticancer agents. This keeps the drugs at the tumor site longer, makes therapy more effective, and lowers the frequency of dosing. Notably, some types of cancer cells (fallopian tube, epithelial tumors of the ovary, and primary peritoneum; lung, kidney, ependymal brain, uterus, breast, colon, and malignant pleural mesothelioma) have overexpression of folate receptors (FRs) on their outer surface, which lets folate-drug conjugate-incorporated NPs to target and kill them more effectively. Strikingly, there is evidence suggesting that the excessively produced FR&\u03b1gr (isoforms of the FR) stays consistent throughout treatment in ovarian and endometrial cancer, indicating resistance to conventional treatment; and in this regard, folate-anchored chitosan NPs can overcome it and improve the therapeutic outcomes. Interestingly, overly expressed FRs are present only in certain tumor types, which makes them a promising biomarker for predicting the effectiveness of FR-targeted therapy. On the other hand, the folate-modified chitosan NPs can also enhance the oral absorption of medicines, especially anticancer drugs, and pave the way for effective and long-term low-dose oral metronomic scheduling of poorly soluble and permeable drugs. In this review, we talked briefly about the techniques used to create, characterize, and tailor chitosan-based NPs; and delved deeper into the potential applications of folate-engineered chitosan NPs in treating various cancer types.",
+        "authors": [
+          "Kesharwani",
+          "Halwai",
+          "Jha"
+        ],
+        "source": "pubmed",
+        "treatment_line_relevance": 1
+      }
+    ],
+    "evidence_grade": "MODERATE",
+    "total_papers": 20,
+    "rct_count": 0,
+    "mechanisms": [
+      "folate-receptor targeting"
+    ],
+    "query_used": "Folic acid AND ovarian cancer AND (first-line OR frontline OR primary) AND (supplement[tiab] OR supplementation[tiab] OR adjuvant[tiab] OR treatment[tiab] OR therapy[tiab] OR chemoprotection[tiab] OR prevention[tiab])"
+  },
+  "dietician_recommendations": {
+    "compound": "Folic acid",
+    "dosage": {
+      "recommended_dose": "",
+      "dose_range": {},
+      "frequency": "daily",
+      "duration": "ongoing",
+      "citations": [],
+      "target_level": ""
+    },
+    "timing": {
+      "best_time": "As directed",
+      "with_food": true,
+      "timing_rationale": "",
+      "meal_suggestions": []
+    },
+    "interactions": {
+      "interactions": [],
+      "warnings": [],
+      "safe": true
+    },
+    "monitoring": {
+      "labs_to_monitor": [],
+      "monitoring_rationale": "Monitor Folic acid levels and safety parameters"
+    },
+    "safety": {
+      "max_dose": "",
+      "contraindications": [],
+      "precautions": [],
+      "pregnancy": "Unknown"
+    },
+    "meal_planning": {
+      "combine_with": [],
+      "avoid_with": [],
+      "food_sources": [],
+      "supplement_form": "recommended"
+    },
+    "patient_instructions": "Take  of Folic acid As directed"
+  },
+  "toxicity_mitigation": null,
+  "extraction_source": "chembl",
+  "provenance": {
+    "run_id": "11430aeb-029a-45f2-ba40-401361c66dce",
+    "method": "dynamic_food_validation_v2",
+    "profile": {
+      "scoring_model": "PE",
+      "research_intelligence_used": false
+    },
+    "sources": [
+      "chembl",
+      "enhanced_evidence_service",
+      "dietician_recommendations"
+    ],
+    "timestamp": "2026-04-10T06:53:03.871005",
+    "compound_resolution": {
+      "original": "Folic acid",
+      "canonical": "folic acid",
+      "source": "pubchem"
+    },
+    "calibration": {
+      "available": false,
+      "sample_size": null,
+      "source": null
+    },
+    "tcga_weights": {
+      "used": true,
+      "disease": "ovarian_cancer_hgs",
+      "pathways_matched": 0,
+      "pathway_weights": {
+        "hrd_ddr": 0.5,
+        "pi3k_akt_mtor": 0.045,
+        "angiogenesis": 0.011,
+        "tp53": 0.955,
+        "ras_mapk": 0.022
+      }
+    },
+    "boosts": null,
+    "research_intelligence": null
+  }
+}

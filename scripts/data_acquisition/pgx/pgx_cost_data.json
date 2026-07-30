@@ -1,0 +1,132 @@
+{
+  "timestamp": "2026-01-03T13:21:55.032381",
+  "trials_with_cost_outcomes": [
+    {
+      "nct_id": "NCT00838370",
+      "title": "Pharmacogenomic and Pharmacokinetic Safety and Cost-saving Analysis in Patients Treated With Fluoropyrimidines",
+      "status": "COMPLETED",
+      "phase": [
+        "PHASE1"
+      ],
+      "start_date": "2007-05",
+      "completion_date": "2011-10",
+      "principal_investigator": {
+        "name": "Jan HM Schellens, MD, PhD",
+        "email": null,
+        "phone": null
+      },
+      "has_cost_outcome": true,
+      "cost_outcomes": [
+        {
+          "measure": "cost-effectiveness",
+          "description": null,
+          "type": "secondary"
+        }
+      ],
+      "has_cost_keywords_in_title": true
+    },
+    {
+      "nct_id": "NCT04736472",
+      "title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+      "status": "COMPLETED",
+      "phase": [
+        "NA"
+      ],
+      "start_date": "2021-03-26",
+      "completion_date": "2024-10-09",
+      "principal_investigator": {
+        "name": "Sony Tuteja, PharmD, MS",
+        "email": null,
+        "phone": null
+      },
+      "has_cost_outcome": true,
+      "cost_outcomes": [
+        {
+          "measure": "Severe Treatment Related Adverse Events (TRAE)",
+          "description": "Percentage of patients experiencing a severe TRAE (an event requiring hospitalization, emergency room visits, or oncology evaluation center). Severe TRAEs were one of the outcomes measured by the study.",
+          "type": "secondary"
+        }
+      ],
+      "has_cost_keywords_in_title": false
+    },
+    {
+      "nct_id": "NCT03093818",
+      "title": "PREemptive Pharmacogenomic Testing for Preventing Adverse Drug REactions",
+      "status": "COMPLETED",
+      "phase": [
+        "NA"
+      ],
+      "start_date": "2017-03-20",
+      "completion_date": "2021-05-01",
+      "principal_investigator": {
+        "name": "Jesse J. Swen, PharmD PhD",
+        "email": null,
+        "phone": null
+      },
+      "has_cost_outcome": true,
+      "cost_outcomes": [
+        {
+          "measure": "Healthcare expenditure related to adverse events",
+          "description": "Any costs made as a result of an adverse event",
+          "type": "secondary"
+        }
+      ],
+      "has_cost_keywords_in_title": false
+    },
+    {
+      "nct_id": "NCT04736472",
+      "title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+      "status": "COMPLETED",
+      "phase": [
+        "NA"
+      ],
+      "start_date": "2021-03-26",
+      "completion_date": "2024-10-09",
+      "principal_investigator": {
+        "name": "Sony Tuteja, PharmD, MS",
+        "email": null,
+        "phone": null
+      },
+      "has_cost_outcome": true,
+      "cost_outcomes": [
+        {
+          "measure": "Severe Treatment Related Adverse Events (TRAE)",
+          "description": "Percentage of patients experiencing a severe TRAE (an event requiring hospitalization, emergency room visits, or oncology evaluation center). Severe TRAEs were one of the outcomes measured by the study.",
+          "type": "secondary"
+        }
+      ],
+      "has_cost_keywords_in_title": false
+    }
+  ],
+  "trials_with_cost_keywords": [],
+  "summary": {
+    "n_trials_with_cost_outcomes": 4,
+    "n_trials_with_cost_keywords": 0,
+    "completed_trials": [
+      {
+        "nct_id": "NCT00838370",
+        "title": "Pharmacogenomic and Pharmacokinetic Safety and Cost-saving Analysis in Patients Treated With Fluoropyrimidines",
+        "completion_date": "2011-10",
+        "pi": "Jan HM Schellens, MD, PhD"
+      },
+      {
+        "nct_id": "NCT04736472",
+        "title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+        "completion_date": "2024-10-09",
+        "pi": "Sony Tuteja, PharmD, MS"
+      },
+      {
+        "nct_id": "NCT03093818",
+        "title": "PREemptive Pharmacogenomic Testing for Preventing Adverse Drug REactions",
+        "completion_date": "2021-05-01",
+        "pi": "Jesse J. Swen, PharmD PhD"
+      },
+      {
+        "nct_id": "NCT04736472",
+        "title": "Implementing Pharmacogenetic Testing in Gastrointestinal Cancers",
+        "completion_date": "2024-10-09",
+        "pi": "Sony Tuteja, PharmD, MS"
+      }
+    ]
+  }
+}
