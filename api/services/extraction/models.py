@@ -40,6 +40,12 @@ class Mutation:
     zygosity: Zygosity = Zygosity.UNKNOWN
     source: MutationSource = MutationSource.NGS
     classification: Optional[str] = None  # Pathogenic, VUS, Benign
+    # RES-E2E-G1: copy-number alteration fields. The VCF parser emits these for
+    # SVTYPE=CNV/DUP/AMP records (W3 fix), but the Mutation model previously had
+    # no fields to hold them, so CNA was silently dropped before reaching Prophet.
+    alteration_type: Optional[str] = None  # e.g., "CNA" for copy-number events
+    copy_state: Optional[str] = None       # "amplification" | "deletion"
+    copy_number_gain: Optional[bool] = None  # True=gain/amp, False=loss/del, None=not a CNA
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
@@ -56,7 +62,10 @@ class Mutation:
             'coverage': self.coverage,
             'zygosity': self.zygosity.value,
             'source': self.source.value,
-            'classification': self.classification
+            'classification': self.classification,
+            'alteration_type': self.alteration_type,
+            'copy_state': self.copy_state,
+            'copy_number_gain': self.copy_number_gain
         }
 
 
@@ -69,6 +78,79 @@ class GermlinePanel:
     negative: List[str] = field(default_factory=list)
     panel_name: Optional[str] = None
     test_date: Optional[datetime] = None
+
+
+@dataclass
+class ExpressionMeasurement:
+    """RES-E2E-G3: a single gene-expression measurement (RNA-seq / qPCR / IHC-proxy).
+
+    The Resistance Prophet consumes expression as Dict[gene -> float] via
+    current_sae_features['expression'] (detect_transcriptomic_risk, MFAP4 threshold
+    1.5). This model lets parsers surface expression from reports instead of
+    dropping it.
+    """
+    gene: str
+    value: float                       # log2fc / z-score / TPM proxy
+    metric: str = "log2fc"             # log2fc | zscore | tpm | fpkm
+    direction: Optional[str] = None    # "up" | "down" (derived if None)
+    source: str = "rna_seq"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'gene': self.gene,
+            'value': self.value,
+            'metric': self.metric,
+            'direction': self.direction or ('up' if self.value >= 0 else 'down'),
+            'source': self.source,
+        }
+
+
+@dataclass
+class CNVEventModel:
+    """RES-E2E-G4: a single copy-number event keyed by CYTOBAND (not gene name).
+
+    Mirrors the Alpha-locked locus rule enforced by
+    resistance_prophet.mrd_contracts.CNVEvent:
+      19q12    -> CCNE1 (platinum resistance driver)
+      19q13.42 -> ZNF/miR-515 cluster (treatment-pressure remodeling)
+    These are SEPARATE cytogenetic events and must never be conflated.
+    """
+    cytoband: str
+    copy_state: str                       # "amplification" | "deletion"
+    genes: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {'cytoband': self.cytoband, 'copy_state': self.copy_state, 'genes': list(self.genes)}
+
+
+@dataclass
+class CtDNAMeasurement:
+    """RES-E2E-G4: a single ctDNA/MRD measurement, modality-gated.
+
+    modality == "swgs"   -> tumor_fraction_pct REQUIRED (ichorCNA, 0-100).
+                            NOT interchangeable with panel VAF.
+    modality == "panel"  -> tumor_fraction_pct FORBIDDEN; panel_vaf (0-1) used.
+    """
+    modality: str                                  # "swgs" | "panel"
+    tumor_fraction_pct: Optional[float] = None     # sWGS ichorCNA only (0-100)
+    panel_vaf: Optional[float] = None              # panel proxy only (0-1)
+    proportion_fragments: Optional[float] = None   # sWGS only (0-1)
+    sample_date: Optional[str] = None              # ISO date
+    timepoint: Optional[str] = None                # B1 | B2 | B3
+    cnv_events: List[CNVEventModel] = field(default_factory=list)
+    assay: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'modality': self.modality,
+            'tumor_fraction_pct': self.tumor_fraction_pct,
+            'panel_vaf': self.panel_vaf,
+            'proportion_fragments': self.proportion_fragments,
+            'sample_date': self.sample_date,
+            'timepoint': self.timepoint,
+            'cnv_events': [e.to_dict() for e in self.cnv_events],
+            'assay': self.assay,
+        }
 
 
 @dataclass
@@ -97,6 +179,8 @@ class PatientProfile:
     patient_id: str
     disease: str  # e.g., "ovarian_cancer"
     mutations: List[Mutation] = field(default_factory=list)
+    expression: List[ExpressionMeasurement] = field(default_factory=list)  # RES-E2E-G3
+    ctdna: List[CtDNAMeasurement] = field(default_factory=list)  # RES-E2E-G4
     germline_panel: Optional[GermlinePanel] = None
     clinical_data: Optional[ClinicalData] = None
     demographics: Optional[Demographics] = None
@@ -111,6 +195,8 @@ class PatientProfile:
             'patient_id': self.patient_id,
             'disease': self.disease,
             'mutations': [m.to_dict() for m in self.mutations],
+            'expression': [e.to_dict() for e in self.expression],
+            'ctdna': [c.to_dict() for c in self.ctdna],
             'germline_panel': {
                 'genes_tested': self.germline_panel.genes_tested if self.germline_panel else [],
                 'pathogenic': self.germline_panel.pathogenic if self.germline_panel else {},

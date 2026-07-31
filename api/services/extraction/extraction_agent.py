@@ -10,7 +10,7 @@ from datetime import datetime
 
 from .models import (
     PatientProfile, Mutation, GermlinePanel, ClinicalData, Demographics,
-    Zygosity, MutationSource
+    Zygosity, MutationSource, ExpressionMeasurement, CtDNAMeasurement, CNVEventModel
 )
 from .parsers import VCFParser, MAFParser, PDFParser, JSONParser, TextParser
 
@@ -94,6 +94,12 @@ class DataExtractionAgent:
         
         # Step 6: Extract germline panel (if available)
         germline_panel = self._extract_germline_panel(raw_data)
+
+        # Step 6.5 (RES-E2E-G3): Extract gene-expression measurements (RNA/qPCR)
+        expression = self._extract_expression(raw_data)
+
+        # Step 6.6 (RES-E2E-G4): Extract ctDNA/MRD measurements (sWGS TF / panel VAF)
+        ctdna = self._extract_ctdna(raw_data)
         
         # Step 7: Validate data quality and coverage
         quality_flags = self._check_data_quality(
@@ -113,6 +119,8 @@ class DataExtractionAgent:
             patient_id=patient_id,
             disease=disease,
             mutations=validated_mutations,
+            expression=expression,
+            ctdna=ctdna,
             germline_panel=germline_panel,
             clinical_data=clinical_data,
             demographics=demographics,
@@ -182,7 +190,12 @@ class DataExtractionAgent:
             coverage=mut_data.get('coverage'),
             zygosity=zygosity,
             source=source,
-            classification=mut_data.get('classification')
+            classification=mut_data.get('classification'),
+            # RES-E2E-G1: pass through copy-number fields emitted by the VCF parser
+            # so CNA survives to Prophet instead of being dropped at the model.
+            alteration_type=mut_data.get('alteration_type'),
+            copy_state=mut_data.get('copy_state'),
+            copy_number_gain=mut_data.get('copy_number_gain')
         )
     
     def _validate_mutation(self, mutation: Mutation) -> bool:
@@ -190,7 +203,15 @@ class DataExtractionAgent:
         if not mutation.gene or mutation.gene == 'UNKNOWN':
             return False
         
-        if not mutation.variant and not mutation.hgvs_p and not mutation.hgvs_c:
+        # RES-E2E-G1: copy-number events carry no sequence variant (variant==''),
+        # but are valid alterations. Accept a record that has CNA provenance even
+        # when it lacks variant/hgvs notation.
+        is_cna = (
+            mutation.alteration_type is not None
+            or mutation.copy_number_gain is not None
+            or mutation.copy_state is not None
+        )
+        if not mutation.variant and not mutation.hgvs_p and not mutation.hgvs_c and not is_cna:
             return False
         
         return True
@@ -262,6 +283,141 @@ class DataExtractionAgent:
             test_date=datetime.fromisoformat(germline_data['test_date']) if germline_data.get('test_date') else None
         )
     
+    def _extract_expression(self, raw_data: Dict) -> List[ExpressionMeasurement]:
+        """RES-E2E-G3: extract gene-expression measurements from parsed data.
+
+        Accepts raw_data['expression'] / ['expression_data'] / ['transcriptomics'] as
+        either Dict[gene -> float] or List[{gene, value, ...}]. The Prophet consumes
+        expression as Dict[gene -> float] via current_sae_features['expression']
+        (detect_transcriptomic_risk, MFAP4 threshold 1.5).
+        """
+        expr_raw = (
+            raw_data.get('expression')
+            or raw_data.get('expression_data')
+            or raw_data.get('transcriptomics')
+            or {}
+        )
+        measurements: List[ExpressionMeasurement] = []
+
+        def _to_float(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        if isinstance(expr_raw, dict):
+            gene_map = expr_raw.get('genes') or expr_raw.get('values') or expr_raw
+            if isinstance(gene_map, dict):
+                for gene, val in gene_map.items():
+                    fv = _to_float(val)
+                    if fv is None or not isinstance(gene, str):
+                        continue
+                    measurements.append(ExpressionMeasurement(
+                        gene=gene.upper(), value=fv,
+                        metric=expr_raw.get('metric', 'log2fc') if isinstance(expr_raw.get('metric'), str) else 'log2fc',
+                        source=expr_raw.get('source', 'rna_seq') if isinstance(expr_raw.get('source'), str) else 'rna_seq',
+                    ))
+        elif isinstance(expr_raw, list):
+            for item in expr_raw:
+                if not isinstance(item, dict):
+                    continue
+                gene = item.get('gene') or item.get('symbol')
+                fv = _to_float(item.get('value', item.get('log2fc', item.get('zscore'))))
+                if not gene or fv is None:
+                    continue
+                measurements.append(ExpressionMeasurement(
+                    gene=str(gene).upper(), value=fv,
+                    metric=item.get('metric', 'log2fc'),
+                    direction=item.get('direction'),
+                    source=item.get('source', 'rna_seq'),
+                ))
+        else:
+            logger.warning(f"Unrecognized expression payload type: {type(expr_raw)}")
+
+        if measurements:
+            logger.info(f"Extracted {len(measurements)} expression measurements")
+        return measurements
+
+    def _extract_ctdna(self, raw_data: Dict) -> List[CtDNAMeasurement]:
+        """RES-E2E-G4: extract ctDNA/MRD measurements, modality-gated.
+
+        sWGS -> tumor_fraction_pct REQUIRED (ichorCNA 0-100, NOT VAF).
+        panel -> tumor_fraction_pct FORBIDDEN; panel_vaf (0-1) used.
+        Cytoband integrity (Alpha-locked): 19q12 MUST list CCNE1; 19q13.42 MUST NOT.
+        Invalid records are skipped with a warning (never silently conflated).
+        """
+        ctdna_raw = (
+            raw_data.get('ctdna')
+            or raw_data.get('mrd')
+            or raw_data.get('ctdna_series')
+            or []
+        )
+        if isinstance(ctdna_raw, dict):
+            ctdna_raw = [ctdna_raw]
+        if not isinstance(ctdna_raw, list):
+            logger.warning(f"Unrecognized ctdna payload type: {type(ctdna_raw)}")
+            return []
+
+        def _f(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        measurements: List[CtDNAMeasurement] = []
+        for rec in ctdna_raw:
+            if not isinstance(rec, dict):
+                continue
+            tf = _f(rec.get('tumor_fraction_pct', rec.get('tumor_fraction', rec.get('ichorcna'))))
+            pvaf = _f(rec.get('panel_vaf', rec.get('vaf', rec.get('max_vaf'))))
+            modality = str(rec.get('modality') or '').lower()
+            if not modality:
+                modality = 'swgs' if tf is not None else ('panel' if pvaf is not None else '')
+            if modality not in ('swgs', 'panel'):
+                logger.warning(f"ctDNA record skipped - could not determine modality: {rec}")
+                continue
+
+            cnv_events: List[CNVEventModel] = []
+            for ev in (rec.get('cnv_events') or rec.get('cnvs') or []):
+                if not isinstance(ev, dict):
+                    continue
+                band = ev.get('cytoband') or ev.get('band')
+                genes = [str(g).upper() for g in (ev.get('genes') or ev.get('gene_list') or [])]
+                copy_state = ev.get('copy_state') or ev.get('state') or ''
+                if not band:
+                    continue
+                if band == '19q12' and 'CCNE1' not in genes:
+                    genes.append('CCNE1')
+                if band == '19q13.42' and 'CCNE1' in genes:
+                    logger.warning("ctDNA CNV at 19q13.42 listed CCNE1 - REMOVED (CCNE1 belongs to 19q12; Alpha-locked).")
+                    genes = [g for g in genes if g != 'CCNE1']
+                cnv_events.append(CNVEventModel(cytoband=band, copy_state=copy_state, genes=genes))
+
+            if modality == 'swgs':
+                if tf is None:
+                    logger.warning("sWGS ctDNA record missing tumor_fraction_pct - skipped (TF REQUIRED for sWGS).")
+                    continue
+                measurements.append(CtDNAMeasurement(
+                    modality='swgs', tumor_fraction_pct=tf,
+                    proportion_fragments=_f(rec.get('proportion_fragments')),
+                    sample_date=rec.get('sample_date') or rec.get('date'),
+                    timepoint=rec.get('timepoint'), cnv_events=cnv_events,
+                    assay=rec.get('assay') or 'sWGS_ichorCNA',
+                ))
+            else:
+                if tf is not None:
+                    logger.warning("Panel ctDNA record carried tumor_fraction_pct - DROPPED (TF is sWGS-specific).")
+                measurements.append(CtDNAMeasurement(
+                    modality='panel', panel_vaf=pvaf,
+                    sample_date=rec.get('sample_date') or rec.get('date'),
+                    timepoint=rec.get('timepoint'), cnv_events=cnv_events,
+                    assay=rec.get('assay') or 'targeted_panel',
+                ))
+
+        if measurements:
+            logger.info(f"Extracted {len(measurements)} ctDNA/MRD measurements")
+        return measurements
+
     def _extract_disease(self, raw_data: Dict, metadata: Dict) -> str:
         """Extract disease type from raw data or metadata."""
         disease = raw_data.get('disease') or metadata.get('disease')

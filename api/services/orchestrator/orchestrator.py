@@ -192,6 +192,11 @@ class Orchestrator:
             state.patient_profile = profile.to_dict()
             state.mutations = [m.to_dict() for m in profile.mutations]
             state.disease = profile.disease
+            # RES-E2E-G7: enrich the profile with the resistance inputs the upload
+            # path previously never built — expression (into sae_features), a
+            # ResistanceDataSpine (CA-125 + regimen + genomic + ctDNA), and a
+            # derived ctdna_tier — so KELIM / ctDNA / CA-125 light up E2E.
+            self._enrich_resistance_inputs(state, profile)
             state.update('patient_profile', state.patient_profile, agent='extraction', reason='File extraction complete')
             state.update('mutations', state.mutations, agent='extraction', reason='Mutations extracted')
             state.update('disease', state.disease, agent='extraction', reason='Disease identified')
@@ -210,6 +215,166 @@ class Orchestrator:
 
         await self.state_store.save(state)
         return state
+
+    def _enrich_resistance_inputs(self, state: PatientState, profile) -> None:
+        """RES-E2E-G7: build Spine / ctdna_tier / expression features from an
+        extracted PatientProfile so the resistance agent receives them E2E.
+
+        Populates on state.patient_profile (a dict):
+          - sae_features['expression']: Dict[gene -> float] for transcriptomic risk
+          - spine: ResistanceDataSpine (regimen + CA-125 + genomic + ctDNA tracks)
+          - ctdna_tier: 'HIGH' | 'LOW' | None derived from the latest sWGS TF
+        """
+        from datetime import datetime as _dt, date as _date
+
+        pp = state.patient_profile
+        if not isinstance(pp, dict):
+            return
+
+        # --- Expression -> sae_features['expression'] (G3 wiring) ---
+        expr = getattr(profile, 'expression', None) or []
+        if expr:
+            sae = pp.get('sae_features') or {}
+            sae['expression'] = {
+                (e.gene if hasattr(e, 'gene') else e.get('gene')): (e.value if hasattr(e, 'value') else e.get('value'))
+                for e in expr
+            }
+            pp['sae_features'] = sae
+
+        # --- Surface treatment history for the resistance agent (G7) ---
+        # The agent reads profile['prior_therapies']; extraction stores treatments
+        # under clinical_data.prior_treatments. Bridge them so has_prior_tx is
+        # correct (otherwise a treated patient is mis-gated as treatment-naive ->
+        # NOT_APPLICABLE). Also surface current_drug_class when present.
+        _clinical = getattr(profile, 'clinical_data', None)
+        _prior = (_clinical.prior_treatments if _clinical else None) or []
+        if _prior and not pp.get('prior_therapies'):
+            pp['prior_therapies'] = [
+                t if isinstance(t, dict) else {'name': str(t)} for t in _prior
+            ]
+        _cur_tx = (_clinical.current_treatment if _clinical else None)
+        if _cur_tx and not pp.get('current_drug_class'):
+            pp['current_drug_class'] = _cur_tx
+
+        # --- Build ResistanceDataSpine (G5/G6/G7) ---
+        try:
+            from ..resistance_prophet.spine import (
+                ResistanceDataSpine, SpineRegimenEntry, SpineCA125Entry,
+                SpineGenomicEvent, SpineCtDNAEntry, SpineProvenance,
+            )
+            prov = SpineProvenance(source='DataExtractionAgent', recorded_at=_dt.now())
+
+            # CA-125 series from clinical_data.biomarkers (G6)
+            ca125_entries = []
+            clinical = getattr(profile, 'clinical_data', None)
+            biomarkers = (clinical.biomarkers if clinical else {}) or {}
+            ca125_raw = biomarkers.get('ca125') or biomarkers.get('CA125') or biomarkers.get('CA-125')
+            if ca125_raw is not None:
+                points = ca125_raw if isinstance(ca125_raw, list) else [ca125_raw]
+                for p in points:
+                    try:
+                        if isinstance(p, dict):
+                            val = float(p.get('value'))
+                            d = p.get('date')
+                            pdate = _date.fromisoformat(d) if isinstance(d, str) else (d if isinstance(d, _date) else _date.today())
+                        else:
+                            val = float(p)
+                            pdate = _date.today()
+                        ca125_entries.append(SpineCA125Entry(value=val, date=pdate, provenance=prov))
+                    except (TypeError, ValueError):
+                        continue
+
+            # Regimen history from clinical_data.prior_treatments (best-effort)
+            regimen_entries = []
+            prior = (clinical.prior_treatments if clinical else []) or []
+            for t in prior:
+                try:
+                    if isinstance(t, dict):
+                        names = t.get('drug_names') or ([t.get('name')] if t.get('name') else [])
+                        sd = t.get('start_date')
+                        ed = t.get('end_date')
+                        start = _date.fromisoformat(sd) if isinstance(sd, str) else (sd if isinstance(sd, _date) else _date.today())
+                        end = _date.fromisoformat(ed) if isinstance(ed, str) else (ed if isinstance(ed, _date) else None)
+                        if names:
+                            regimen_entries.append(SpineRegimenEntry(
+                                drug_names=[str(n) for n in names], start_date=start,
+                                end_date=end, cycles=t.get('cycles'), provenance=prov))
+                    elif isinstance(t, str):
+                        regimen_entries.append(SpineRegimenEntry(
+                            drug_names=[t], start_date=_date.today(), provenance=prov))
+                except Exception:
+                    continue
+
+            # Genomic events from mutations (G5) — preserve CNA provenance
+            genomic_events = []
+            for m in (getattr(profile, 'mutations', None) or []):
+                gd = m.to_dict() if hasattr(m, 'to_dict') else (m if isinstance(m, dict) else {})
+                if not gd:
+                    continue
+                genomic_events.append(SpineGenomicEvent(
+                    gene=gd.get('gene', ''),
+                    alteration_type=gd.get('alteration_type'),
+                    copy_state=gd.get('copy_state'),
+                    copy_number_gain=gd.get('copy_number_gain'),
+                    variant=gd.get('hgvs_p') or gd.get('variant'),
+                    vaf=gd.get('vaf'),
+                    provenance=prov,
+                ))
+
+            # ctDNA series (G5)
+            ctdna_entries = []
+            for c in (getattr(profile, 'ctdna', None) or []):
+                cd = c.to_dict() if hasattr(c, 'to_dict') else (c if isinstance(c, dict) else {})
+                if not cd:
+                    continue
+                sd = cd.get('sample_date')
+                try:
+                    sdate = _date.fromisoformat(sd) if isinstance(sd, str) else (sd if isinstance(sd, _date) else None)
+                except ValueError:
+                    sdate = None
+                ctdna_entries.append(SpineCtDNAEntry(
+                    modality=cd.get('modality', 'panel'),
+                    tumor_fraction_pct=cd.get('tumor_fraction_pct'),
+                    panel_vaf=cd.get('panel_vaf'),
+                    proportion_fragments=cd.get('proportion_fragments'),
+                    sample_date=sdate, timepoint=cd.get('timepoint'),
+                    cnv_events=cd.get('cnv_events') or [], assay=cd.get('assay'),
+                    provenance=prov,
+                ))
+
+            spine = ResistanceDataSpine(
+                patient_id=state.patient_id,
+                regimen_history=regimen_entries,
+                ca125_series=ca125_entries,
+                genomic_events=genomic_events,
+                ctdna_series=ctdna_entries,
+            )
+            # Store the Spine object on state for the resistance agent to consume.
+            pp['spine'] = spine
+            if ca125_entries:
+                # Also expose raw ca125 series for direct KELIM use.
+                pp.setdefault('sae_features', {})['ca125_series'] = [
+                    {'value': e.value, 'date': e.date.isoformat()} for e in ca125_entries
+                ]
+        except Exception as e:
+            logger.warning(f"RES-E2E-G7: spine construction failed (non-fatal): {e}")
+
+        # --- Derive ctdna_tier from latest sWGS tumor fraction (G4/G7) ---
+        try:
+            swgs_tfs = [
+                c.tumor_fraction_pct for c in (getattr(profile, 'ctdna', None) or [])
+                if getattr(c, 'modality', None) == 'swgs' and getattr(c, 'tumor_fraction_pct', None) is not None
+            ]
+            if swgs_tfs:
+                # Exploratory cutoff (Leandersson et al. 2026 B1): TF >= 15.08 -> HIGH
+                from ..resistance_prophet.mrd_contracts import TF_CUTOFF_EXPLORATORY
+                latest_tf = swgs_tfs[-1]
+                pp['ctdna_tier'] = 'HIGH' if latest_tf >= TF_CUTOFF_EXPLORATORY else 'LOW'
+                pp['ctdna_tf_cutoff_label'] = 'EXPLORATORY_CUTOFF'
+                pp['ctdna_tf_cutoff_value'] = TF_CUTOFF_EXPLORATORY
+                pp['ctdna_tf_cutoff_source'] = 'Leandersson_2026_B1_exploratory'
+        except Exception as e:
+            logger.warning(f"RES-E2E-G7: ctdna_tier derivation failed (non-fatal): {e}")
 
     async def _run_analysis_phase(self, state: PatientState, skip_agents: List[str]) -> PatientState:
         """Phase 2: Run analysis agents in parallel."""

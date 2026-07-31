@@ -199,13 +199,18 @@ async def test_harness_a_evidence_base_gene_universe():
         in_rna = gene in OV_TRANSCRIPTOMIC_MARKERS
         assert in_prophet or in_kc or in_rna, f"Gene {gene} has NO registry entry anywhere!"
 
-    # MBD4 must be HEURISTIC
+    # MBD4 must carry the canonical earned-tier SL evidence label.
+    # Updated from the stale "Zeta_Protocol_Inference" (HEURISTIC) expectation:
+    # the registry intentionally moved MBD4 to the MBD4-LOF SL evidence framework
+    # (git: "MBD4-LOF SL targeting: earned-tier evidence pack + wiring"). The
+    # canonical validation_source is now MBD4_LOF_SL_Framework_v2.0.
     assert "MBD4" in OV_HIGH_RISK_GENES, "MBD4 must be in OV_HIGH_RISK_GENES"
     mbd4_vsource = OV_HIGH_RISK_GENES["MBD4"].get("validation_source")
-    assert mbd4_vsource == "Zeta_Protocol_Inference", (
-        f"MBD4 must be labeled HEURISTIC (source=Zeta_Protocol_Inference). Got: {mbd4_vsource}"
+    assert mbd4_vsource == "MBD4_LOF_SL_Framework_v2.0", (
+        f"MBD4 must carry the canonical SL evidence label "
+        f"(source=MBD4_LOF_SL_Framework_v2.0). Got: {mbd4_vsource}"
     )
-    print(f"\n  MBD4 validation_source = {mbd4_vsource} (HEURISTIC confirmed)")
+    print(f"\n  MBD4 validation_source = {mbd4_vsource} (canonical SL evidence label confirmed)")
 
     # BRAF/KRAS/NRAS must NOT be in OV_HIGH_RISK_GENES
     for hidden_gene in ["BRAF", "KRAS", "NRAS"]:
@@ -432,77 +437,111 @@ async def test_harness_d_ca125_kelim_timing_engine():
 
 
 @pytest.mark.asyncio
-async def test_harness_e_ctdna_mrd_prophet_gap():
+async def test_harness_e_ctdna_mrd_prophet_wired():
     """
-    Harness E: ctDNA / MRD gap.
+    Harness E: ctDNA / MRD wiring (RES-OV-P0-006 CLOSED_VERIFIED).
+
+    After the ctDNA wiring patch, predict_resistance accepts an optional
+    `ctdna_tier` (LOW/HIGH) and applies a BOUNDED, SIMULATION_ANCHORED prior
+    anchored to the Paracchini 2026 reproduced parameters. The prior is
+    prognostic-only (never changes drug routing) and capped at +0.10.
 
     CONFIRMS:
-    - predict_resistance signature has NO ctDNA parameter
-    - Prophet provenance does NOT contain ctdna_status key (gap)
-    - Kill Chain accepts ctDNA via add_ctdna_signal
-
-    The provenance assertion FAILS before PATCH 6.
-    After PATCH 6: provenance contains ctdna_status="NOT_WIRED_INTO_PROPHET".
+    - predict_resistance signature HAS a ctdna_tier parameter
+    - ctdna_tier="HIGH" -> provenance ctdna_status=WIRED_SIMULATION_ANCHORED_PRIOR,
+      ctdna_source=Paracchini_2026_reproduced, and probability increases
+    - probability is monotonic in ctDNA tier (none/LOW <= HIGH)
+    - no ctdna_tier passed -> provenance ctdna_status=NOT_WIRED_INTO_PROPHET
+    - Kill Chain still accepts ctDNA via add_ctdna_signal (regression)
     """
     from api.services.resistance_prophet_service import ResistanceProphetService
     from api.services.kill_chain.policy import KillChainPolicy
     from api.services.kill_chain.models import SIGNAL_CTDNA_MRD
 
     print("\n" + "="*80)
-    print("HARNESS E: ctDNA / MRD PROPHET GAP")
+    print("HARNESS E: ctDNA / MRD PROPHET WIRING (P0-006 CLOSED)")
     print("="*80)
 
-    # 1. Print predict_resistance signature
+    # 1. predict_resistance signature HAS a ctdna_tier parameter
     service = ResistanceProphetService()
     sig = inspect.signature(service.predict_resistance)
     params = list(sig.parameters.keys())
     print(f"\n  predict_resistance parameters: {params}")
-
-    # Assert: no ctDNA parameter
-    ctdna_params = [p for p in params if "ctdna" in p.lower() or "mrd" in p.lower()]
-    assert len(ctdna_params) == 0, (
-        f"predict_resistance should NOT have ctDNA parameters. Found: {ctdna_params}"
+    assert "ctdna_tier" in params, (
+        f"predict_resistance must accept a 'ctdna_tier' parameter after the wiring patch. "
+        f"Got: {params}"
     )
-    print(f"  predict_resistance has NO ctDNA parameter (gap confirmed)")
+    print(f"  predict_resistance HAS ctdna_tier parameter (wired)")
 
-    # 2. Kill Chain accepts ctDNA
+    # 2. Kill Chain accepts ctDNA (regression — unchanged)
     kc = KillChainPolicy(patient_id="TEST-CTDNA")
     out = kc.add_ctdna_signal(detected=True, tier="HIGH")
     assert kc._active_signals[SIGNAL_CTDNA_MRD] is True, "Kill Chain must accept ctDNA signal"
     print(f"  Kill Chain accepts ctDNA: SIGNAL_CTDNA_MRD={kc._active_signals[SIGNAL_CTDNA_MRD]}")
 
-    print(f"\n  ctDNA is accepted by Kill Chain but NOT wired into Prophet probability -- STUBBED")
-
-    # 3. Prophet provenance does NOT contain ctdna_status (FAILING before PATCH 6)
-    prediction = await service.predict_resistance(
-        patient_id="TEST-CTDNA",
-        disease_type="ovarian_cancer",
-        current_sae_features={"mechanism_vector": [0.5, 0.1, 0.1, 0.0, 0.0, 0.3, 0.0]},
-        baseline_sae_features={},
-        treatment_history=[],
-        current_drug_class="parp_inhibitor",
-        return_object=True,
-    )
-
+    # Helper to run a prediction and normalize to a dict
     import dataclasses
-    if hasattr(prediction, "model_dump"):
-        data = prediction.model_dump()
-    elif hasattr(prediction, "dict"):
-        data = prediction.dict()
-    elif dataclasses.is_dataclass(prediction):
-        data = dataclasses.asdict(prediction)
-    else:
-        data = prediction if isinstance(prediction, dict) else {}
+    async def _predict(ctdna_tier):
+        pred = await service.predict_resistance(
+            patient_id="TEST-CTDNA",
+            disease_type="ovarian_cancer",
+            current_sae_features={"mechanism_vector": [0.5, 0.1, 0.1, 0.0, 0.0, 0.3, 0.0]},
+            baseline_sae_features={},
+            treatment_history=[],
+            current_drug_class="parp_inhibitor",
+            ctdna_tier=ctdna_tier,
+            return_object=True,
+        )
+        if hasattr(pred, "model_dump"):
+            return pred.model_dump()
+        elif hasattr(pred, "dict"):
+            return pred.dict()
+        elif dataclasses.is_dataclass(pred):
+            return dataclasses.asdict(pred)
+        return pred if isinstance(pred, dict) else {}
 
-    prov = data.get("provenance", {})
-    print(f"\n  Prophet provenance keys: {list(prov.keys())}")
-
-    # FAILING before PATCH 6: ctdna_status not in provenance
-    assert "ctdna_status" in prov, (
-        f"MISSING PROVENANCE KEY: Prophet provenance must contain 'ctdna_status' to document the gap. "
-        f"Got keys: {list(prov.keys())}. "
-        f"After PATCH 6: ctdna_status='NOT_WIRED_INTO_PROPHET' will be present."
+    # 3. No ctdna_tier -> honest NOT_WIRED label
+    data_none = await _predict(None)
+    prov_none = data_none.get("provenance", {})
+    assert prov_none.get("ctdna_status") == "NOT_WIRED_INTO_PROPHET", (
+        f"With no ctdna_tier, ctdna_status must be 'NOT_WIRED_INTO_PROPHET'. "
+        f"Got: {prov_none.get('ctdna_status')}"
     )
+    p_none = data_none.get("probability")
+    print(f"\n  no tier   -> prob={p_none}, ctdna_status={prov_none.get('ctdna_status')}")
+
+    # 4. ctdna_tier="HIGH" -> WIRED prior, provenance + probability increase
+    data_high = await _predict("HIGH")
+    prov_high = data_high.get("provenance", {})
+    assert prov_high.get("ctdna_status") == "WIRED_SIMULATION_ANCHORED_PRIOR", (
+        f"With ctdna_tier='HIGH', ctdna_status must be 'WIRED_SIMULATION_ANCHORED_PRIOR'. "
+        f"Got: {prov_high.get('ctdna_status')}"
+    )
+    assert prov_high.get("ctdna_source") == "Paracchini_2026_reproduced", (
+        f"ctdna_source must be 'Paracchini_2026_reproduced'. Got: {prov_high.get('ctdna_source')}"
+    )
+    p_high = data_high.get("probability")
+    print(f"  HIGH tier -> prob={p_high}, ctdna_status={prov_high.get('ctdna_status')}, "
+          f"source={prov_high.get('ctdna_source')}, delta={prov_high.get('ctdna_prior_delta')}")
+
+    # 5. ctdna_tier="LOW" -> WIRED but zero delta (LOW maps to 0.0)
+    data_low = await _predict("LOW")
+    prov_low = data_low.get("provenance", {})
+    p_low = data_low.get("probability")
+    print(f"  LOW tier  -> prob={p_low}, ctdna_status={prov_low.get('ctdna_status')}, "
+          f"delta={prov_low.get('ctdna_prior_delta')}")
+
+    # 6. Monotonicity: none/LOW <= HIGH (LOW maps to 0.0 delta, so LOW == none)
+    assert p_high is not None and p_none is not None and p_low is not None, (
+        f"probability must be present in all predictions. none={p_none}, low={p_low}, high={p_high}"
+    )
+    assert p_high >= p_none, (
+        f"ctDNA prior must be monotonic non-decreasing: HIGH ({p_high}) >= none ({p_none})"
+    )
+    assert abs(p_low - p_none) < 1e-9, (
+        f"LOW tier maps to 0.0 delta, so LOW prob ({p_low}) must equal no-tier prob ({p_none})"
+    )
+    print(f"\n  MONOTONIC: none({p_none}) == LOW({p_low}) <= HIGH({p_high})")
     print("="*80)
 
 
@@ -789,7 +828,12 @@ def test_res_ov_p0_009_kelim_convergence_reads_k():
     # BRCA1 mutation so the logit has a non-trivial genotype term
     mutations = [{"gene": "BRCA1", "variant": "pathogenic"}]
 
-    result = asyncio.get_event_loop().run_until_complete(
+    # N2 FIX (hermeticity): use asyncio.run() instead of get_event_loop().
+    # pytest-asyncio closes the loop it creates for earlier async tests, so
+    # get_event_loop() raises RuntimeError when this sync test runs after them
+    # in the full suite (order-dependence). asyncio.run() creates a fresh loop
+    # per call, making the test hermetic regardless of execution order.
+    result = asyncio.run(
         detect_kelim_genotype_convergence(mutations, timing_context)
     )
 

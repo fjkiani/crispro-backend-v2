@@ -135,6 +135,25 @@ class VCFParser:
         info = mutation['info']
         mutation['gene'] = info.get('GENE') or info.get('Gene') or info.get('SYMBOL') or ''
         
+        # --- CNA / copy-number capture (bioinformatics pipeline input) ---
+        # Surface copy-number alterations in the exact keys the Resistance Prophet
+        # reads (detect_genomic_resistance._is_cna_event): copy_number_gain (bool),
+        # copy_state ("amplification"), alteration_type ("CNA"/"AMPLIFICATION").
+        svtype = str(info.get('SVTYPE', '')).upper()
+        copy_state = (info.get('COPY_STATE') or info.get('CN_STATE') or
+                      info.get('COPYSTATE') or '').lower()
+        is_cnv = svtype in ('CNV', 'DUP', 'AMP', 'GAIN', 'COPY_NUMBER_GAIN') or \
+                 copy_state in ('amplification', 'amplified', 'gain', 'amp', 'duplication') or \
+                 (mutation['alt'] or '').strip('<>').upper() in ('CNV', 'DUP', 'AMP')
+        if is_cnv:
+            mutation['alteration_type'] = 'CNA'
+            if copy_state in ('deletion', 'deleted', 'loss', 'del'):
+                mutation['copy_state'] = 'deletion'
+                mutation['copy_number_gain'] = False
+            else:
+                mutation['copy_state'] = 'amplification'
+                mutation['copy_number_gain'] = True
+
         # Extract HGVS notation
         mutation['hgvs_c'] = info.get('HGVSc') or info.get('HGVS_c') or info.get('HGVSc') or ''
         mutation['hgvs_p'] = info.get('HGVSp') or info.get('HGVS_p') or info.get('HGVSp') or ''
@@ -145,7 +164,14 @@ class VCFParser:
         elif mutation['hgvs_c']:
             mutation['variant'] = mutation['hgvs_c']
         else:
-            mutation['variant'] = f"{mutation['ref']}>{mutation['alt']}" if mutation['alt'] else ''
+            # Suppress the ref>alt placeholder for structural/CNV records: a pure
+            # copy-number call has no sequence variant, and emitting 'N><CNV>' would
+            # (post combined-label fix) falsely register the record as a somatic
+            # mutation. CNV records are identified by alteration_type == 'CNA'.
+            if mutation.get('alteration_type') == 'CNA':
+                mutation['variant'] = ''
+            else:
+                mutation['variant'] = f"{mutation['ref']}>{mutation['alt']}" if mutation['alt'] else ''
         
         # Extract VAF if available in sample data
         if len(fields) > 9:  # Has sample data

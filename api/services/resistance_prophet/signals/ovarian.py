@@ -345,24 +345,81 @@ async def detect_genomic_resistance(
             provenance={"status": "no_mutations"}
         )
         
-    patient_genes = {m.get("gene", "").upper() for m in mutations}
-    
+    # Somatic genes: gene-keyed mutation entries that are NOT CNA events.
+    # (CNA amplifications are handled separately below so a CNA-only input is
+    # labeled CNA_AMPLIFICATION, not SOMATIC_MUTATION.)
+    def _is_cna_event(m: Dict) -> bool:
+        if not isinstance(m, dict):
+            return False
+        if m.get("copy_number_gain") is True:
+            return True
+        if str(m.get("copy_state", "")).lower() == "amplification":
+            return True
+        if str(m.get("alteration_type", "")).upper() in ("CNA", "AMPLIFICATION", "AMP", "COPY_NUMBER_GAIN"):
+            return True
+        return False
+
+    def _has_somatic_marker(m: Dict) -> bool:
+        """True if the entry carries a somatic-mutation marker (variant /
+        classification / consequence / hgvs), independent of any CNA marker.
+        A single alteration dict can carry BOTH a somatic marker and a CNA
+        marker (e.g. {'gene','variant','copy_number_gain'}); such an entry must
+        count as somatic too so it is labeled SOMATIC_MUTATION+CNA_AMPLIFICATION,
+        not CNA-only. (Edge-case fix surfaced by Worker 3 edge probes.)"""
+        if not isinstance(m, dict):
+            return False
+        for k in ("variant", "classification", "consequence", "hgvs_p", "hgvs_c",
+                  "protein_change", "mutation", "alteration"):
+            if m.get(k):
+                return True
+        return False
+
+    patient_genes = {
+        m.get("gene", "").upper()
+        for m in mutations
+        if isinstance(m, dict) and (not _is_cna_event(m) or _has_somatic_marker(m))
+    }
+
+    # TF2-SLOP-004 — CCNE1 CNA amplification path.
+    # The Prophet previously matched only gene-keyed somatic mutations. A CCNE1
+    # copy-number amplification passed as a CNA event (copy_number_gain=True /
+    # copy_state="amplification" / alteration_type="CNA") was silently missed,
+    # creating a false-negative for CNA-amplified patients. The OV_HIGH_RISK_GENES
+    # CCNE1 entry is explicitly an amplification-resistance association
+    # (BriTROC-1, OR=4.347, "amplification -> resistance"), so CNA must trigger it.
+    _is_cna_amplification = _is_cna_event
+
+    cna_amplified_genes = {
+        m.get("gene", "").upper()
+        for m in mutations
+        if isinstance(m, dict) and _is_cna_amplification(m)
+    }
+
     detected_resistance_genes = []
     detected_sensitivity_genes = []
-    
+
     max_risk_prob = 0.0
-    
+
     for gene, info in OV_HIGH_RISK_GENES.items():
-        if gene in patient_genes:
+        is_somatic = gene in patient_genes
+        is_cna_amp = gene in cna_amplified_genes
+        if is_somatic or is_cna_amp:
             effect = info.get("effect", "RESISTANCE")
-            
+
+            # Provenance for the alteration that triggered this gene.
+            alteration_provenance = (
+                "CNA_AMPLIFICATION" if (is_cna_amp and not is_somatic)
+                else ("SOMATIC_MUTATION" if not is_cna_amp else "SOMATIC_MUTATION+CNA_AMPLIFICATION")
+            )
+
             entry = {
                 "gene": gene,
                 "effect": effect,
                 "mechanism": info.get("mechanism"),
-                "rationale": info.get("rationale")
+                "rationale": info.get("rationale"),
+                "alteration_provenance": alteration_provenance,
             }
-            
+
             if effect == "RESISTANCE":
                 detected_resistance_genes.append(entry)
                 # Naive probability mapping for V2
@@ -888,7 +945,8 @@ async def detect_kelim_genotype_convergence(
             "logit_score": logit,
             "model": "One-Hot Interaction Regression v2 (Post-Audit)",
             "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
-            "calibration_status": "PENDING_REAL_DATA"
+            "calibration_status": "PENDING_REAL_DATA",
+            "kelim_basis": "local_log_linear_shim"
         },
         baseline_reliability=1.0
     )

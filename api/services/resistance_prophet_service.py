@@ -15,10 +15,71 @@ from api.services.resistance_prophet.schemas import ResistancePrediction
 from api.services.resistance_prophet.schemas import ResistancePrediction
 from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed, TimingContextSource
 from api.services.resistance_prophet.signals import ovarian
+from api.services.resistance_prophet.signals import mm
 from api.services.resistance_prophet.spine import ResistanceDataSpine
 from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
 
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# RES-OV-P0-006 — ctDNA/MRD bounded prior (SIMULATION_ANCHORED_PRIOR)
+# ---------------------------------------------------------------------------
+# Anchored to the reproduced Paracchini et al. 2026 HGSOC sWGS/fragmentomics
+# cohort (n=167, B1 post-surgery): higher ctDNA tumor fraction / fragmentomics
+# PF is associated with shorter PFS (TF-PFS Spearman rho=-0.241, p=0.0017;
+# 3-group logrank p=0.0004). Direction: higher ctDNA -> higher resistance risk.
+#
+# This is a BOUNDED, PROGNOSTIC-ONLY prior. It is NOT calibrated on CrisPRO
+# patient outcome data, so its contribution to the blended probability is
+# capped (max +0.10) and it NEVER changes drug routing / next-line selection.
+# Provenance is labeled SIMULATION_ANCHORED_PRIOR so downstream consumers can
+# distinguish it from real-data-calibrated terms.
+CTDNA_TIER_PRIOR_DELTA: Dict[str, float] = {
+    "LOW": 0.0,        # at/below exploratory TF/PF cutoff -> no upward adjustment
+    "HIGH": 0.10,      # above cutoff -> bounded positive prior (capped)
+}
+CTDNA_PRIOR_MAX_DELTA: float = 0.10  # hard cap on the additive prior
+
+
+def _ctdna_prior_delta(ctdna_tier: Optional[str]) -> float:
+    """Map a ctDNA tier to a bounded additive probability prior.
+
+    Returns 0.0 for None/unknown tiers (no adjustment). The delta is additive
+    on the blended probability and capped at CTDNA_PRIOR_MAX_DELTA.
+    """
+    if not ctdna_tier:
+        return 0.0
+    delta = CTDNA_TIER_PRIOR_DELTA.get(str(ctdna_tier).upper(), 0.0)
+    return max(0.0, min(delta, CTDNA_PRIOR_MAX_DELTA))
+
+
+def _apply_ctdna_prior(probability: float, ctdna_tier: Optional[str]) -> float:
+    """Apply the bounded ctDNA prior to a blended probability, clipped to [0,1]."""
+    delta = _ctdna_prior_delta(ctdna_tier)
+    if delta == 0.0:
+        return probability
+    return float(max(0.0, min(1.0, probability + delta)))
+
+
+def _ctdna_wired_provenance(ctdna_tier: Optional[str]) -> Dict[str, Any]:
+    """Provenance block for the wired ctDNA prior (honest SIMULATION_ANCHORED label)."""
+    delta = _ctdna_prior_delta(ctdna_tier)
+    return {
+        "ctdna_status": "WIRED_SIMULATION_ANCHORED_PRIOR",
+        "ctdna_source": "Paracchini_2026_reproduced",
+        "ctdna_tier": (str(ctdna_tier).upper() if ctdna_tier else None),
+        "ctdna_prior_delta": delta,
+        "calibration_status": "NOT_CLINICALLY_CALIBRATED",
+        "ariel_bounded_check": {"cohort": "ARIEL", "n_reversion_labeled": 10, "sensitive_fraction": 0.50, "wilson95_ci": [0.237, 0.763], "verdict": "UNCALIBRATED"},
+        "ctdna_note": (
+            "ctDNA/MRD wired as a BOUNDED, PROGNOSTIC-ONLY prior "
+            f"(+{delta:.2f} probability, capped at +{CTDNA_PRIOR_MAX_DELTA:.2f}). "
+            "Anchored to reproduced Paracchini 2026 HGSOC cohort (n=167; higher "
+            "ctDNA TF/PF -> shorter PFS). SIMULATION_ANCHORED_PRIOR: not calibrated "
+            "on CrisPRO outcome data; never changes drug routing."
+        ),
+    }
+
 
 class ClinicalHeuristicEngine:
     """
@@ -38,6 +99,8 @@ class ClinicalHeuristicEngine:
         is_post_treatment: bool = False,
         timing_context: Optional[PatientRegimenFeatureTable] = None,
         ca125_series: Optional[List[Dict[str, Any]]] = None,  # RES-OV-P0-001: raw series for kinetics
+        ctdna_tier: Optional[str] = None,  # RES-OV-P0-006: bounded ctDNA prior (LOW/HIGH)
+        ctdna_data: Optional[Dict[str, Any]] = None,  # RES-OV-P0-007: raw ctDNA for MRD signal
     ) -> ResistancePrediction:
         
         signals = []
@@ -55,6 +118,12 @@ class ClinicalHeuristicEngine:
                 ovarian.detect_engine_pfi(timing_context)
             )
             signals.extend(results)
+        elif disease_type and ("myeloma" in disease_type.lower() or disease_type.lower() in ("mm", "multiple_myeloma")):
+            mm_results = await asyncio.gather(
+                mm.detect_mm_high_risk_genes(mutations or [], current_drug_class),
+                mm.detect_mm_cytogenetics((current_sae_features or {}).get("cytogenetics") or {}, current_drug_class),
+            )
+            signals.extend(mm_results)
         else:
             logger.warning(f"No signal detectors found for disease: {disease_type}")
 
@@ -83,13 +152,51 @@ class ClinicalHeuristicEngine:
         prediction.provenance["sae_mode"] = "heuristic"
         prediction.provenance["engine"] = "ClinicalHeuristicEngine"
         prediction.provenance["certified_by"] = "Zo_Audit_2026_01_29"
-        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label (both return paths)
-        prediction.provenance["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
-        prediction.provenance["ctdna_note"] = (
-            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
-            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
-        )
-        
+        prediction.provenance.setdefault("calibration_status", "NOT_CLINICALLY_CALIBRATED")
+
+        # RES-OV-P0-006 — wire ctDNA as a bounded, prognostic-only prior.
+        # Applied to the blended probability AFTER the deterministic engine runs;
+        # never changes drug routing / next-line selection.
+        if ctdna_tier is not None:
+            base_prob = prediction.probability
+            prediction.probability = _apply_ctdna_prior(base_prob, ctdna_tier)
+            prediction.provenance.setdefault("probability_components", {})
+            prediction.provenance["probability_components"]["ctdna_prior"] = round(
+                _ctdna_prior_delta(ctdna_tier), 2
+            )
+            prediction.provenance["probability_components"]["blended_pre_ctdna"] = round(base_prob, 2)
+            prediction.provenance.update(_ctdna_wired_provenance(ctdna_tier))
+
+        else:
+            # No ctdna_tier input provided -> honest not-wired label.
+            prediction.provenance["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+            prediction.provenance["ctdna_note"] = (
+                "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal). "
+                "No ctdna_tier input was provided to predict_resistance, so no ctDNA "
+                "prior was applied. Pass ctdna_tier=LOW/HIGH to wire the bounded "
+                "SIMULATION_ANCHORED_PRIOR (RES-OV-P0-006)."
+            )
+
+        # RES-OV-P0-007 — wire the dormant detect_mrd_signal as a PROGNOSTIC-ONLY
+        # sub-signal. It does NOT add to probability: the bounded +0.10 ctDNA prior
+        # (above) is the sole probability contribution, so MRD and the prior never
+        # double-count. MRD record is attached to provenance for monitoring/display.
+        if ctdna_data:
+            try:
+                mrd_result = ovarian.detect_mrd_signal(ctdna_data)
+                prediction.provenance["mrd_signal"] = {
+                    "detected": mrd_result.get("detected", False),
+                    "tier": mrd_result.get("tier"),
+                    "severity": mrd_result.get("severity"),
+                    "confidence": mrd_result.get("confidence"),
+                    "rationale": mrd_result.get("rationale"),
+                    "actionability": mrd_result.get("actionability"),
+                    "probability_contribution": 0.0,
+                    "note": "MRD_CTDNA prognostic-only; prior carries probability.",
+                }
+            except Exception as e:
+                prediction.provenance["mrd_signal"] = {"detected": False, "error": str(e)}
+
         return prediction
 
 
@@ -254,7 +361,8 @@ class ResistanceProphetService:
         is_post_treatment: bool = False,
         mode: str = "heuristic", # Options: 'heuristic' (default), 'ruo'
         timing_context: Optional[Dict[str, Any]] = None, # Input Contract
-        spine: Optional[ResistanceDataSpine] = None # NEW: V1 Spine
+        spine: Optional[ResistanceDataSpine] = None, # NEW: V1 Spine
+        ctdna_tier: Optional[str] = None # RES-OV-P0-006: bounded ctDNA prior (LOW/HIGH)
     ) -> Union[Dict[str, Any], ResistancePrediction]:
         
         # 0. Shim: Convert Spine -> Timing Context (if provided)
@@ -304,6 +412,7 @@ class ResistanceProphetService:
             mutations, is_post_treatment,
             timing_context=validated_timing_context,
             ca125_series=_raw_ca125_series,
+            ctdna_tier=ctdna_tier,
         )
         
         # TRUTH CONTRACT: Add Provenance
@@ -328,14 +437,17 @@ class ResistanceProphetService:
         data["provenance"]["sae_mode"] = "heuristic"
         data["provenance"]["engine"] = "ClinicalHeuristicEngine"
         data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
-        # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label
-        # ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are NOT
-        # wired into Prophet resistance probability. This is a known gap.
-        data["provenance"]["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
-        data["provenance"]["ctdna_note"] = (
-            "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
-            "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
-        )
+        # RES-OV-P0-006 — ctDNA provenance is set by the engine (wired prior when
+        # ctdna_tier is provided, else honest NOT_WIRED label). Preserve it here;
+        # do NOT overwrite. serialize_to_legacy already propagates prediction.provenance
+        # and the ctDNA-adjusted prediction.probability.
+        if "ctdna_status" not in data["provenance"]:
+            data["provenance"]["ctdna_status"] = "NOT_WIRED_INTO_PROPHET"
+            data["provenance"]["ctdna_note"] = (
+                "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal). "
+                "No ctdna_tier input was provided to predict_resistance, so no ctDNA "
+                "prior was applied (RES-OV-P0-006)."
+            )
         
         return data
 
