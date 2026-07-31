@@ -67,3 +67,4 @@ tests/resistance_prophet/kill-chain/outputs/synapse_cache/
 *.soft.gz
 scripts/data_acquisition/
 venv/
+.cache/

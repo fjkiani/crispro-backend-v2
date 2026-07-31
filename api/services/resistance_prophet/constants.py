@@ -186,13 +186,75 @@ MM_HIGH_RISK_GENES = {
 # ============================================================================
 OV_HIGH_RISK_GENES = {
     "MBD4": {
+        # CORRECTED (RUO): the prior stub claimed "MBD4 loss confers PARP
+        # sensitivity" via "BER deficiency -> PARP trapping". That MBD4-specific
+        # transcriptional PARP1-upregulation mechanism is FALSIFIED by receipt
+        # (PARP1 not elevated in MBD4-LOF, two-sided MWU p=0.605; genome-wide
+        # CRISPR dependency scan null after FDR, 0/17453). The receipt-backed
+        # actionable vulnerability is REPLICATION-STRESS / ATR checkpoint
+        # dependency (drug-response, in vitro) plus cytidine-analog SL (causal,
+        # isogenic). PARP is retained ONLY as a PARP1-expression selection
+        # biomarker, genetically independent of MBD4. See
+        # api/contracts/mbd4_sl/ and the anchor module
+        # github.com/fjkiani/Synthetic-Lethality :: 00-mbd4-manuscript/mbd4_parp_response.
         "effect": "SENSITIVITY",
         "relative_risk": None,
         "confidence": 0.80,
-        "validation_source": "Zeta_Protocol_Inference",
-        "mechanism": "BER deficiency → PARP trapping",
-        "drug_classes_affected": ["participates_in_synthetic_lethality"],
-        "rationale": "MBD4 loss confers PARP sensitivity; Reversion confers resistance"
+        "validation_source": "MBD4_LOF_SL_Framework_v2.0",
+        "mechanism": "BER deficiency -> replication stress -> ATR checkpoint dependency (ATRi); cytidine-analog SL",
+        "drug_classes_affected": ["ATR_INHIBITOR", "CYTIDINE_ANALOG"],
+        "rationale": (
+            "MBD4 loss-of-function defines a BER-defective state with an ATR "
+            "checkpoint dependency (ceralasertib LN_IC50 Δ=-0.73, p=0.021, d=-0.50; "
+            "survives MSI-H/TP53/leave-one-out/lineage stress tests) and causal "
+            "cytidine-analog synthetic lethality (isogenic KO+rescue, ~10x). "
+            "The MBD4-specific PARP-trapping mechanism is FALSIFIED (p=0.605)."
+        ),
+        # --- MBD4-LOF SL linkage (additive, RUO). Each axis carries its CANONICAL
+        #     ManagerEvidenceTier (Tier 1-5) plus a preclinical_strength refinement
+        #     and an evidence_status. All MBD4 drug axes are preclinical/cell-line
+        #     -> TIER_5; the nuance is in preclinical_strength (never inflates the
+        #     tier). See api/contracts/mbd4_sl/ and resistance_evidence_tiers.py. ---
+        "mbd4_lof_archetype": "MBD4_LOF_BER_DEFECTIVE",
+        "mbd4_lof_axis_targets": {
+            # {axis: {manager_evidence_tier, preclinical_strength, evidence_status}}
+            "atr_replication_stress": {
+                "manager_evidence_tier": "TIER_5",
+                "preclinical_strength": "SCREEN_SIGNIFICANT_MULTITEST",
+                "evidence_status": "VALID",
+            },
+            "cytidine_analog_sl": {
+                "manager_evidence_tier": "TIER_5",
+                "preclinical_strength": "CAUSAL_ISOGENIC",
+                "evidence_status": "VALID",
+            },
+            "wee1_g2m_checkpoint": {
+                "manager_evidence_tier": "TIER_5",
+                "preclinical_strength": "SCREEN_TREND_NS",
+                "evidence_status": "VALID",
+            },
+        },
+        "mbd4_lof_falsified": {
+            # FALSIFIED / NULL are STATUSES, never tiers.
+            "parp1_transcriptional_upregulation": {
+                "evidence_status": "FALSIFIED", "test": "two_sided_MWU", "p": 0.6047878879741422,
+            },
+            "genome_wide_crispr_dependency": {
+                "evidence_status": "NULL", "n_genes_tested": 17453, "n_passing_fdr025": 0,
+            },
+        },
+        "parp_biomarker_selection": {
+            # PARP is a SELECTION biomarker on PARP1 EXPRESSION, never MBD4-SL.
+            # Patient-derived expression association -> canonical TIER_4.
+            "manager_evidence_tier": "TIER_4",
+            "preclinical_strength": "HUMAN_ASSOC_EXPRESSION",
+            "evidence_status": "VALID",
+            "partner": "PARP1_EXPRESSION_HIGH",
+            "effect": {"metric": "spearman_rho", "value": -0.4163667519753189,
+                       "p": 1.3645432568789883e-21, "n": 481},
+            "note": "Genetically INDEPENDENT of MBD4 status.",
+        },
+        "mbd4_lof_contract_ref": "api/contracts/mbd4_sl/mbd4_sl_evidence.json",
     },
     "BRCA1": {
         "effect": "SENSITIVITY",

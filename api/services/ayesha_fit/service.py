@@ -14,7 +14,7 @@ from api.services.efficacy_orchestrator.orchestrator import EfficacyOrchestrator
 from api.services.synthetic_lethality import SyntheticLethalityAgent
 from api.services.synthetic_lethality.models import SyntheticLethalityRequest, MutationInput, SLOptions
 
-from .builder import build_profile_for_level, build_mutations_for_api, build_tumor_context_for_api, calculate_completeness_level
+from .builder import build_profile_for_level, build_mutations_for_api, build_prophet_mutations_for_api, build_tumor_context_for_api, calculate_completeness_level
 from .utils import _as_dict, _env_str, _env_int, _format_confidence
 from .scenarios import L2_SCENARIOS, L3_SCENARIOS, SCENARIO_VERSION_HASH
 
@@ -51,6 +51,10 @@ async def run_therapy_fit_analysis(
     """Run Therapy Fit analysis for a given profile and level."""
     orchestrator = EfficacyOrchestrator()
     mutations = build_mutations_for_api(profile)
+    # RES-E2E-G2: CNA-preserving mutation list for the Resistance Prophet.
+    # `mutations` (above) is sequence-scoring-only and drops CNA; the Prophet
+    # needs CNA to detect copy-number resistance drivers (e.g. CCNE1 amp).
+    prophet_mutations = build_prophet_mutations_for_api(profile)
     tumor_context = build_tumor_context_for_api(profile)
 
     # ---------------------------------------------------------------------
@@ -272,7 +276,7 @@ async def run_therapy_fit_analysis(
                         baseline_sae_features={},
                         treatment_history=[{"name": "debug_bypass_history"}],
                         current_drug_class=_drug_class,
-                        mutations=mutations,
+                        mutations=prophet_mutations,
                     )
 
                     if isinstance(pred, dict):

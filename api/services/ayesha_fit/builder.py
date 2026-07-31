@@ -276,6 +276,72 @@ def build_mutations_for_api(
     return mutations
 
 
+def build_prophet_mutations_for_api(profile: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Build the mutation list for the Resistance Prophet.
+
+    RES-E2E-G2: build_mutations_for_api drops any somatic variant without an
+    hgvs_p (amplification/CNA "cannot be sequence-scored"). That is correct for
+    the sequence-scoring efficacy engine but wrong for the Prophet, which detects
+    copy-number resistance drivers (e.g. CCNE1 amplification) via
+    detect_genomic_resistance._is_cna_event. This builder preserves CNA-bearing
+    dicts (alteration_type / copy_state / copy_number_gain) alongside SNVs so CNA
+    reaches the Prophet instead of being silently dropped.
+    """
+    prophet_muts: List[Dict[str, Any]] = []
+
+    # Germline (sequence variants only — CNA germline not modeled here)
+    for mut in profile.get("germline_mutations", []):
+        hgvs_p = mut.get("hgvs_p") or mut.get("hgvsp")
+        if hgvs_p:
+            prophet_muts.append({
+                "gene": mut["gene"],
+                "hgvs_p": hgvs_p,
+                "hgvs_c": mut.get("hgvs_c") or mut.get("hgvsc"),
+                "consequence": mut.get("consequence"),
+                "classification": mut.get("classification"),
+                "origin": "germline",
+            })
+
+    # Somatic: keep SNVs AND CNA events
+    for mut in profile.get("somatic_mutations", []):
+        hgvs_p = mut.get("hgvs_p") or mut.get("hgvsp")
+        hgvs_c = mut.get("hgvs_c") or mut.get("hgvsc")
+        variant_type = (mut.get("variant_type") or "").lower()
+        is_cna = (
+            mut.get("alteration_type") is not None
+            or mut.get("copy_number_gain") is not None
+            or mut.get("copy_state") is not None
+            or variant_type in {"amplification", "cna", "cnv", "copy_number", "deletion"}
+        )
+        if hgvs_p:
+            mut_dict: Dict[str, Any] = {
+                "gene": mut["gene"],
+                "hgvs_p": hgvs_p,
+                "hgvs_c": hgvs_c,
+                "consequence": mut.get("consequence"),
+                "origin": "somatic",
+            }
+            for coord in ("chrom", "pos", "ref", "alt"):
+                if mut.get(coord) is not None:
+                    mut_dict[coord] = mut[coord]
+            prophet_muts.append(mut_dict)
+        elif is_cna:
+            # CNA event: emit the exact keys detect_genomic_resistance._is_cna_event reads
+            copy_state = mut.get("copy_state")
+            if copy_state is None:
+                copy_state = "deletion" if variant_type == "deletion" else "amplification"
+            prophet_muts.append({
+                "gene": mut["gene"],
+                "alteration_type": mut.get("alteration_type") or "CNA",
+                "copy_state": copy_state,
+                "copy_number_gain": mut.get("copy_number_gain") if mut.get("copy_number_gain") is not None else (copy_state == "amplification"),
+                "consequence": mut.get("consequence"),
+                "origin": "somatic",
+            })
+
+    return prophet_muts
+
+
 def build_tumor_context_for_api(profile: Dict[str, Any]) -> Dict[str, Any]:
     """Build tumor context for Therapy Fit API."""
     tc = profile.get("tumor_context", {})
