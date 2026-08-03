@@ -1,0 +1,114 @@
+{
+  "artifact": "n0147_adjuvant_stratum",
+  "trial": "N0147 / Alliance-161 (NCT00079274)  -- ADJUVANT stage III resected colon cancer, mFOLFOX6 +/- cetuximab",
+  "generated_utc": "2026-08-03T00:12:13.005620Z",
+  "STRATUM_LABEL": "ADJUVANT -- NEVER pooled with the metastatic backbone. Engine treats non-metastatic setting as out-of-scope (Gate-1 fail).",
+  "data_provenance": {
+    "source": "Project Data Sphere caslib Colorec_Allianc_2004_161",
+    "files": [
+      "Allianc_2004_161_characteristic_FULL.csv (md5 c5c33f9b2ba5e321b9c99471a25beb92, 2968 rows)",
+      "Allianc_2004_161_objectives_FULL.csv (md5 3d08b01c36fe18333ec9bb9eca9c1dc3, 2968 rows)",
+      "Allianc_2004_161_tox_FULL.csv (md5 aa103b58161e05157e1bbbe736937e22)"
+    ],
+    "verified_complete": true
+  },
+  "arm_identification": {
+    "method": "DATA-DRIVEN from cetuximab-specific toxicity (acneiform rash / hypomagnesemia / skin), NOT from memory of arm labels.",
+    "signature_rate_pct_by_arm": {
+      "A": 0.9,
+      "B": null,
+      "C": 1.7,
+      "D": 22.4,
+      "E": 27.5,
+      "F": 31.5
+    },
+    "cetuximab_arms": [
+      "D",
+      "E",
+      "F"
+    ],
+    "control_arms": [
+      "A",
+      "C"
+    ],
+    "primary_comparison": "A (control mFOLFOX6, n=1337) vs D (mFOLFOX6 + cetuximab, n=1349) -- the two large arms = Alberts JAMA 2012 mFOLFOX6 +/- cetuximab randomization."
+  },
+  "endpoints": {
+    "DFS": "dfsstat5/dfstime5 (5-yr, primary N0147 endpoint)",
+    "OS": "fustat8/futime8 (8-yr)",
+    "KRAS": "wild field (1=WT n=2033, 0=MUT n=813)"
+  },
+  "results_cetuximab_vs_control": {
+    "overall": {
+      "n": 2424,
+      "events": 567,
+      "HR": 1.136,
+      "CI": [
+        0.967,
+        1.335
+      ],
+      "p": 0.1213
+    },
+    "KRAS-WT (wild=1)": {
+      "n": 1655,
+      "events": 339,
+      "HR": 1.18,
+      "CI": [
+        0.958,
+        1.454
+      ],
+      "p": 0.1205
+    },
+    "KRAS-MUT (wild=0)": {
+      "n": 682,
+      "events": 208,
+      "HR": 1.098,
+      "CI": [
+        0.84,
+        1.435
+      ],
+      "p": 0.4931
+    },
+    "OS KRAS-WT": {
+      "n": 1655,
+      "events": 166,
+      "HR": 1.212,
+      "CI": [
+        0.906,
+        1.623
+      ],
+      "p": 0.1954
+    },
+    "interaction_treat_x_KRASwt_DFS": {
+      "HR": 1.061,
+      "CI": [
+        0.781,
+        1.443
+      ],
+      "p": 0.7039
+    },
+    "DFS KRAS-WT adjusted": {
+      "n": 1652,
+      "events": 339,
+      "HR": 1.161,
+      "CI": [
+        0.958,
+        1.406
+      ],
+      "p": 0.1276,
+      "covariates": "PS, sex, STAGE_G, agecat"
+    }
+  },
+  "published_anchor": {
+    "ref": "Alberts SR et al. JAMA 2012;307(13):1383-93. DOI 10.1001/jama.2012.385",
+    "KRAS_WT_DFS_HR": "1.21 (0.98-1.49), P=.08",
+    "conclusion": "Adding cetuximab to mFOLFOX6 did NOT improve DFS in resected stage III KRAS-WT colon cancer (numerically worse)."
+  },
+  "replication_concordance": "Re-derived KRAS-WT DFS HR 1.18 [np.float64(0.958), np.float64(1.454)] vs published 1.21 (0.98-1.49) -- CONCORDANT (validates extraction fidelity + tox-based arm identification).",
+  "scientific_interpretation": [
+    "ADJUVANT anti-EGFR is unhelpful even in KRAS-WT (HR ~1.18-1.21, numerically harmful) -- OPPOSITE to the METASTATIC RAS-WT benefit (SOT ras_gating: 1L PFS HR 0.732 RAS-WT).",
+    "This setting-dependent REVERSAL is why N0147 is kept as a separate ADJUVANT stratum and never pooled with the metastatic backbone.",
+    "treat x KRAS interaction is null in adjuvant (HR 1.06, p=0.70): cetuximab confers no adjuvant benefit regardless of KRAS -- distinct from the metastatic treat x RAS interaction (HR-ratio 1.43).",
+    "Validates the ENGINE design choice to flag non-metastatic/adjuvant patients as out-of-scope (Gate-1 fail), and the anti-EGFR x RAS AXIS direction -- NOT STC-1010 vaccine efficacy."
+  ]
+}

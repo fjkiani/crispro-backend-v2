@@ -11,6 +11,10 @@ data/
 # SL v3 Python package is named `data/` — must not be ignored (see Render import api.services.synthetic_lethality.v3.data)
 !api/services/synthetic_lethality/v3/data/
 !api/services/synthetic_lethality/v3/data/**
+# Efficacy orchestrator adjuvant reference stratum: small curated JSON, code dependency
+# for adjuvant_strata.load_adjuvant_reference_strata() — NOT raw data, must be tracked.
+!api/services/efficacy_orchestrator/data/
+!api/services/efficacy_orchestrator/data/**
 !data/calibration_cache/
 !data/calibration_cache/**
 # Production SQLite DBs tracked via Git LFS (clinical data + cache)

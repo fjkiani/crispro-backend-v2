@@ -148,7 +148,12 @@ async def test_harness_a_evidence_base_gene_universe():
         "MAD2L2": "LITERATURE_ONLY", "PTEN": "LITERATURE_ONLY",
         "KEAP1": "LITERATURE_ONLY", "CUL3": "LITERATURE_ONLY",
         "SLC31A1": "LITERATURE_ONLY",
-        "MBD4": "HEURISTIC",
+        # MBD4 promoted v2.0 (merge 8e5e1b2, feature/mbd4-lof-sl-targeting-v1.0):
+        # canonical ManagerEvidenceTier = TIER_5 preclinical SL framework. Was
+        # "HEURISTIC" (Zeta_Protocol_Inference), now falsification-grounded — the
+        # prior PARP-trapping mechanism is FALSIFIED (MWU p=0.605). Not clinical
+        # "VALIDATED"; preclinically validated (causal isogenic + ATRi drug-response).
+        "MBD4": "PRECLINICAL",
     }
 
     print(f"\n{'Gene':<12} {'Tier':<18} {'Layer':<12} {'Wiring':<20} {'Validation Source':<30}")
@@ -199,13 +204,21 @@ async def test_harness_a_evidence_base_gene_universe():
         in_rna = gene in OV_TRANSCRIPTOMIC_MARKERS
         assert in_prophet or in_kc or in_rna, f"Gene {gene} has NO registry entry anywhere!"
 
-    # MBD4 must be HEURISTIC
+    # MBD4 v2.0 SL-framework promotion (reconciled 2026-08-03).
+    # MBD4 was PROMOTED from the falsified "Zeta_Protocol_Inference" heuristic to the
+    # v2.0 SL framework via merge 8e5e1b2 (feature/mbd4-lof-sl-targeting-v1.0). The prior
+    # MBD4-specific PARP-trapping mechanism is FALSIFIED (two-sided MWU p=0.605; genome-wide
+    # CRISPR dependency null, 0/17453 genes pass FDR 0.25). Production constants.py now labels
+    # MBD4 with the falsification-grounded framework source (TIER_5 preclinical: ATR checkpoint
+    # dependency + causal cytidine-analog SL). This stale audit assertion is reconciled to the
+    # intended, documented production state — production is the more-correct side.
     assert "MBD4" in OV_HIGH_RISK_GENES, "MBD4 must be in OV_HIGH_RISK_GENES"
     mbd4_vsource = OV_HIGH_RISK_GENES["MBD4"].get("validation_source")
-    assert mbd4_vsource == "Zeta_Protocol_Inference", (
-        f"MBD4 must be labeled HEURISTIC (source=Zeta_Protocol_Inference). Got: {mbd4_vsource}"
+    assert mbd4_vsource == "MBD4_LOF_SL_Framework_v2.0", (
+        f"MBD4 must be labeled with the v2.0 SL framework "
+        f"(source=MBD4_LOF_SL_Framework_v2.0; TIER_5 preclinical). Got: {mbd4_vsource}"
     )
-    print(f"\n  MBD4 validation_source = {mbd4_vsource} (HEURISTIC confirmed)")
+    print(f"\n  MBD4 validation_source = {mbd4_vsource} (v2.0 SL framework, TIER_5 preclinical)")
 
     # BRAF/KRAS/NRAS must NOT be in OV_HIGH_RISK_GENES
     for hidden_gene in ["BRAF", "KRAS", "NRAS"]:
@@ -789,7 +802,11 @@ def test_res_ov_p0_009_kelim_convergence_reads_k():
     # BRCA1 mutation so the logit has a non-trivial genotype term
     mutations = [{"gene": "BRCA1", "variant": "pathogenic"}]
 
-    result = asyncio.get_event_loop().run_until_complete(
+    # Py3.11-robust: asyncio.run() creates/closes its own loop, unlike the
+    # deprecated asyncio.get_event_loop().run_until_complete() which raises
+    # "no current event loop" on 3.11+ when no loop is set for the thread
+    # (made this test order-dependent/flaky). RES-OV-P0-009 fix is unchanged.
+    result = asyncio.run(
         detect_kelim_genotype_convergence(mutations, timing_context)
     )
 
