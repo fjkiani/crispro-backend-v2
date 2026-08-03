@@ -1,13 +1,21 @@
 """
 Mechanism Fit Calculator
 
-Computes mechanism fit score from 7D vectors using cosine similarity.
+Computes mechanism fit score using PATH A magnitude-weighted alignment:
+    fit = clip((patient . trial) / ||trial||, 0, 1)
+
+This is the SIGNED, locked production formula (identical to
+api/services/mechanism_fit_ranker.py._calculate_weighted_fit). It is NOT cosine
+similarity: it does NOT normalise by ||patient||. Cosine (normalising BOTH
+vectors) is PATH B and is prohibited — it let a low-burden patient score 1.0
+against a high-intensity trial. Reconciled 2026-08-03 (was PATH B cosine).
 """
 
 from typing import Dict, List, Any, Optional, Tuple
 import logging
+import math
 
-from .utils import dict_to_vector, l2_normalize
+from .utils import dict_to_vector
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +28,7 @@ def compute_mechanism_fit(
     Compute mechanism fit score from 7D vectors.
     
     Handles both array format [0.95, 0.0, ...] and dict format {"ddr": 0.95, ...}
-    Uses cosine similarity for alignment.
+    Uses PATH A magnitude-weighted alignment: (patient . trial) / ||trial|| (NOT cosine).
     
     Args:
         patient_profile: Patient data with mechanism_vector
@@ -49,20 +57,20 @@ def compute_mechanism_fit(
         )
         return None, {}
     
-    # L2 normalize
-    patient_norm = l2_normalize(patient_vector)
-    trial_norm = l2_normalize(trial_moa)
+    # PATH A magnitude-weighted fit: (patient . trial) / ||trial||, clipped [0,1].
+    # Normalise by trial magnitude ONLY (never ||patient||) — cosine is PATH B.
+    dot_product = sum(p * t for p, t in zip(patient_vector, trial_moa))
+    trial_magnitude = math.sqrt(sum(t * t for t in trial_moa))
+    if trial_magnitude == 0.0:
+        return 0.0, {}
+    score = max(0.0, min(1.0, dot_product / trial_magnitude))
     
-    # Cosine similarity
-    score = sum(p * t for p, t in zip(patient_norm, trial_norm))
-    score = max(0.0, min(1.0, score))  # Clamp to [0, 1]
-    
-    # Pathway alignment breakdown
+    # Pathway alignment breakdown: raw per-axis product patient_i * trial_i
+    # (matches mechanism_fit_ranker._compute_pathway_alignment).
     pathway_names = ["DDR", "MAPK", "PI3K", "VEGF", "HER2", "IO", "Efflux"]
     alignment = {}
     for i, name in enumerate(pathway_names[:len(patient_vector)]):
-        # Product of normalized values shows alignment strength
-        alignment[name] = round(patient_norm[i] * trial_norm[i], 3)
+        alignment[name] = round(patient_vector[i] * trial_moa[i], 3)
     
     return round(score, 3), alignment
 
@@ -99,15 +107,18 @@ def compute_mechanism_fit_with_missingness(
         )
         return None, {}, observed, missing
     
-    patient_norm = l2_normalize(patient_vector)
-    trial_norm = l2_normalize(trial_moa)
-    
-    score = sum(p * t for p, t in zip(patient_norm, trial_norm))
-    score = max(0.0, min(1.0, score))
+    # PATH A magnitude-weighted fit (see compute_mechanism_fit). Missingness is
+    # handled upstream by dict_to_vector (untested axes zero-filled); the formula
+    # itself is unchanged: (patient . trial) / ||trial||, clipped [0,1].
+    dot_product = sum(p * t for p, t in zip(patient_vector, trial_moa))
+    trial_magnitude = math.sqrt(sum(t * t for t in trial_moa))
+    if trial_magnitude == 0.0:
+        return 0.0, {}, observed, missing
+    score = max(0.0, min(1.0, dot_product / trial_magnitude))
     
     pathway_names = ["DDR", "MAPK", "PI3K", "VEGF", "HER2", "IO", "Efflux", "RSS"]
     alignment = {}
     for i, name in enumerate(pathway_names[:len(patient_vector)]):
-        alignment[name] = round(patient_norm[i] * trial_norm[i], 3)
+        alignment[name] = round(patient_vector[i] * trial_moa[i], 3)
     
     return round(score, 3), alignment, observed, missing

@@ -400,6 +400,24 @@ class EfficacyOrchestrator:
             "run_signature": str(uuid.uuid4())
         }
 
+    def get_adjuvant_reference_strata(self) -> Dict[str, Any]:
+        """
+        Surface labeled ADJUVANT reference strata (e.g. N0147 / Alliance-161).
+
+        This is a *reference-only* accessor. It is intentionally NOT called by
+        ``predict()`` and its output is NEVER merged into a metastatic efficacy
+        prediction. Adjuvant anti-EGFR effects reverse sign relative to the
+        metastatic setting, so the engine treats a non-metastatic setting as
+        out-of-scope (Gate-1 fail) for metastatic prediction. This method lets a
+        caller read the adjuvant evidence on its own, with explicit
+        ``setting="ADJUVANT"`` and ``pooled_into_metastatic=False`` labels.
+
+        Returns:
+            The labeled, non-pooled adjuvant reference strata payload.
+        """
+        from .adjuvant_strata import load_adjuvant_reference_strata
+        return load_adjuvant_reference_strata()
+
 
 # Factory function for creating orchestrator
 def create_efficacy_orchestrator(api_base: str = "http://127.0.0.1:8000") -> EfficacyOrchestrator:
