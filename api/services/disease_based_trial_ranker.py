@@ -24,7 +24,10 @@ logger = logging.getLogger(__name__)
 
 # Database path
 DB_PATH = Path(__file__).parent.parent.parent / "data" / "clinical_trials.db"
-VECTORS_PATH = Path(__file__).parent.parent / "resources" / "trial_moa_vectors.json"
+# LIFT-005: production loaders point at the REBUILT registry (deterministic,
+# mechanism-vetted). The legacy N=609 file is QUARANTINED (slop-polluted; see
+# trial_moa_vectors.quarantine_receipt.json) and must not be read in production.
+VECTORS_PATH = Path(__file__).parent.parent / "resources" / "trial_moa_vectors.REBUILT.json"
 
 
 @dataclass

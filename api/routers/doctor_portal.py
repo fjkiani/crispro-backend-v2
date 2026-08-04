@@ -100,7 +100,8 @@ async def get_case_resolution(payload: PatientProfileContract):
     # ── Acceptance Gate 2 & 4: Load trials exactly as trials_simulator does
     import os, json
     # Use accurate IP-safe path (we only expose NCT IDs and Titles downstream)
-    db_path = os.path.join(os.path.dirname(__file__), "..", "resources", "trial_moa_vectors.json")
+    # LIFT-005: REBUILT registry; legacy N=609 quarantined (slop).
+    db_path = os.path.join(os.path.dirname(__file__), "..", "resources", "trial_moa_vectors.REBUILT.json")
     if not os.path.exists(db_path):
         import fastapi
         raise fastapi.HTTPException(status_code=500, detail="Trial vector DB not found")

@@ -82,7 +82,8 @@ async def run_trial_simulation(request: TrialSimulationRequest):
     """
     try:
         # Load the flat-file vector DB containing the 609 patched trials
-        db_path = os.path.join(os.path.dirname(__file__), "..", "resources", "trial_moa_vectors.json")
+        # LIFT-005: REBUILT registry; legacy N=609 quarantined (slop).
+        db_path = os.path.join(os.path.dirname(__file__), "..", "resources", "trial_moa_vectors.REBUILT.json")
         if not os.path.exists(db_path):
             raise HTTPException(status_code=500, detail="Trial vector DB not found")
             

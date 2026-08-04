@@ -38,7 +38,8 @@ def _load_moa_vector_store() -> Dict[str, Any]:
     if _MOA_VECTOR_CACHE is not None:
         return _MOA_VECTOR_CACHE
 
-    store_path = _get_backend_root() / "api" / "resources" / "trial_moa_vectors.json"
+    # LIFT-005: read the REBUILT registry; legacy N=609 is quarantined (slop).
+    store_path = _get_backend_root() / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
     if not store_path.exists():
         _MOA_VECTOR_CACHE = {}
         return _MOA_VECTOR_CACHE
