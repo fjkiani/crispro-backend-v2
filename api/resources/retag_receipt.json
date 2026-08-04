@@ -1,0 +1,338 @@
+{
+  "clean_path": "/Users/fahadkiani/Desktop/development/crispro-backend-v2/api/resources/trial_moa_vectors.CLEAN.json",
+  "clean_sha256": "c7d904652c3c5abae80ad501e9c0a4297f265f9d10bebc99c1103891dc9d4c49",
+  "counts": {
+    "adc_intentional_zeros_new": 4,
+    "keep_seeds": 13,
+    "manual_path_a_adds": 1,
+    "new_deterministic": 308,
+    "skipped_already_seed": 2,
+    "total_rebuilt": 322,
+    "unmatched_in_pool": 697
+  },
+  "db_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/external/crispro-backend-v3-sl-audit/data/clinical_trials.db",
+  "db_sha256": "fb92ad876421fa734e9ec28ea75b547fe317ef78aa40eb890c915131dea02242",
+  "generated_at": "2026-08-04T05:50:34.298022+00:00",
+  "llm_used": false,
+  "method": "deterministic_mechanism_map",
+  "path_a_claim": "NONE \u2014 do not claim PATH-A / PC-02 lift from this rebuild alone",
+  "pc02_note": "Rebuilt N=321 (KEEP 13 + NEW 308). May be enough to retry PC-02 later against REBUILT, not polluted 609.",
+  "pool": {
+    "buckets": {
+      "crc": 759,
+      "other_oncology": 0,
+      "ovarian": 248
+    },
+    "candidates_raw": 1198,
+    "note": "Local crispro-backend-v2 data/clinical_trials.db is GUTTED (id/title/moa_tags only, no views, no arm_investigational). Rebuild used richer disease-labeled clinical_trials from v3-sl-audit.",
+    "oncology_title_pool": 1007,
+    "rejected_non_oncology_titles": 191
+  },
+  "post_rebuild_manual_adds": [
+    {
+      "added_at": "2026-08-04T06:05:39.761982+00:00",
+      "arm_source": "ctgov_api_v2",
+      "method": "deterministic_mechanism_map",
+      "moa_vector": {
+        "ddr": 0.9,
+        "efflux": 0.0,
+        "her2": 0.0,
+        "io": 0.0,
+        "mapk": 0.0,
+        "pi3k": 0.0,
+        "rss": 0.0,
+        "vegf": 0.0
+      },
+      "nct_id": "NCT03462342",
+      "reason": "PATH-A required comparator missing from REBUILT pool"
+    }
+  ],
+  "quality": {
+    "crc_extension_patterns": 10,
+    "empty_adc_intentional": 7,
+    "empty_non_adc": 0,
+    "empty_rate_excl_adc": 0.0,
+    "mechanism_map_patterns": 87,
+    "nct_suffix_79_count": 1,
+    "nct_suffix_79_fraction": 0.0031,
+    "oncology_only": true
+  },
+  "rebuilt_n": 322,
+  "rebuilt_path": "/Users/fahadkiani/Desktop/development/crispro-backend-v2/api/resources/trial_moa_vectors.REBUILT.json",
+  "rebuilt_sha256": "3f1c75d484dfa6beea1c23f9b6bfdf504ea656a7c1a789420b8b71df5916dc59",
+  "spot_qa": [
+    {
+      "check": "PARP\u2192ddr",
+      "evidence_snippet": "Niraparib",
+      "matched_drug": "Niraparib",
+      "mechanism_class": "ddr_parp",
+      "nct_id": "NCT06141265",
+      "nonzero_pathways": {
+        "ddr": 0.9
+      },
+      "sane": true,
+      "title": "Niraparib Maintenance in HRD-Positive Advanced Ovarian Cancer Following Front-Line Chemoth"
+    },
+    {
+      "check": "ok",
+      "evidence_snippet": "Adavosertib; Afatinib; Afatinib Dimaleate; Binimetinib; Biopsy Procedure; Biospecimen Collection; Capivasertib; Computed Tomography; Copanlisib; Copanlisib Hydr",
+      "matched_drug": "Adavosertib",
+      "mechanism_class": "ddr_wee1",
+      "nct_id": "NCT02465060",
+      "nonzero_pathways": {
+        "ddr": 0.8
+      },
+      "sane": true,
+      "title": "Targeted Therapy Directed by Genetic Testing in Treating Patients With Advanced Refractory"
+    },
+    {
+      "check": "anti-VEGF\u2192vegf",
+      "evidence_snippet": "irinotecan liposome (II); cetuximab; bevacizumab",
+      "matched_drug": "bevacizumab",
+      "mechanism_class": "vegf_anti",
+      "nct_id": "NCT06540326",
+      "nonzero_pathways": {
+        "vegf": 0.9
+      },
+      "sane": true,
+      "title": "Clinical Study of Second-line Treatment in Advanced Colorectal Cancer With Chemotherapy Wi"
+    },
+    {
+      "check": "CPI\u2192io",
+      "evidence_snippet": "Pembrolizumab Injection [Keytruda]; Watch-and-wait approach; Surgery; Adjuvant chemotherapy",
+      "matched_drug": "Pembrolizumab",
+      "mechanism_class": "io_pd1",
+      "nct_id": "NCT06646445",
+      "nonzero_pathways": {
+        "io": 0.9
+      },
+      "sane": true,
+      "title": "Neoadjuvant Pembrolizumab With a Watch-and-wait Strategy for dMMR/MSI-H Localized Colon Ca"
+    },
+    {
+      "check": "CPI\u2192io",
+      "evidence_snippet": "LB-100; Atezolizumab",
+      "matched_drug": "Atezolizumab",
+      "mechanism_class": "io_pdl1",
+      "nct_id": "NCT06012734",
+      "nonzero_pathways": {
+        "io": 0.9
+      },
+      "sane": true,
+      "title": "LB-100 (PP2A Inhibitor) and Atezolizumab (PD-L1 Inhibitor) in Metastatic Colorectal Cancer"
+    },
+    {
+      "check": "HER2\u2192her2",
+      "evidence_snippet": "Biopsy Procedure; Biospecimen Collection; Echocardiography Test; Pertuzumab; Radiologic Examination; Trastuzumab",
+      "matched_drug": "Trastuzumab",
+      "mechanism_class": "her2_ab",
+      "nct_id": "NCT06136897",
+      "nonzero_pathways": {
+        "her2": 0.9
+      },
+      "sane": true,
+      "title": "Testing Trastuzumab and Pertuzumab in Patients With Higher Than Normal Copies of the HER2 "
+    },
+    {
+      "check": "ok",
+      "evidence_snippet": "Trastuzumab deruxtecan",
+      "matched_drug": "Trastuzumab derux",
+      "mechanism_class": "adc_her2",
+      "nct_id": "NCT07124000",
+      "nonzero_pathways": {
+        "her2": 0.6
+      },
+      "sane": true,
+      "title": "DESTINY-PANTUMOUR04"
+    },
+    {
+      "check": "MAPK/EGFR\u2192mapk",
+      "evidence_snippet": "S1; Cetuximab; Metronidazole; Vitamin A; Folic acid",
+      "matched_drug": "cetuximab",
+      "mechanism_class": "egfr_ab",
+      "nct_id": "NCT05720559",
+      "nonzero_pathways": {
+        "mapk": 0.7
+      },
+      "sane": true,
+      "title": "Early Blocking Strategy for Metachronous Liver Metastasis of Colorectal Cancer Based on Pr"
+    },
+    {
+      "check": "ok",
+      "evidence_snippet": "Alpelisib; Binimetinib; Biopsy Procedure; Biospecimen Collection; Bone Marrow Aspiration; Bone Marrow Biopsy; Bone Scan; Computed Tomography; Echocardiography T",
+      "matched_drug": "Alpelisib",
+      "mechanism_class": "pi3k",
+      "nct_id": "NCT05564377",
+      "nonzero_pathways": {
+        "pi3k": 0.9
+      },
+      "sane": true,
+      "title": "Targeted Therapy Directed by Genetic Testing in Treating Patients With Locally Advanced or"
+    },
+    {
+      "check": "ok",
+      "evidence_snippet": "CEA-targeted CAR-T cells",
+      "matched_drug": "CAR-T",
+      "mechanism_class": "cart_other",
+      "nct_id": "NCT06043466",
+      "nonzero_pathways": {
+        "io": 0.4
+      },
+      "sane": true,
+      "title": "A Clinical Trial Targeting CEA Chimeric Antigen Receptor T (CAR-T) for CEA Positive Advanc"
+    },
+    {
+      "check": "ok",
+      "evidence_snippet": "Ivosidenib (AK112)",
+      "matched_drug": "AK112",
+      "mechanism_class": "io_pd1_vegf",
+      "nct_id": "NCT06593548",
+      "nonzero_pathways": {
+        "io": 0.7,
+        "vegf": 0.5
+      },
+      "sane": true,
+      "title": "Lvosidenib (AK112) Combined With CapeOX and Radiotherapy in Patients With Unresectable Met"
+    },
+    {
+      "check": "HER2\u2192her2",
+      "evidence_snippet": "Zanidatamab",
+      "matched_drug": "Zanidatamab",
+      "mechanism_class": "her2_bsab",
+      "nct_id": "NCT07192068",
+      "nonzero_pathways": {
+        "her2": 0.9
+      },
+      "sane": true,
+      "title": "Clinical Trial Evaluating the Activity of Zanidatamab for the Treatment of Patients With S"
+    }
+  ],
+  "spot_qa_pass": true,
+  "unmatched_samples": [
+    {
+      "arm": "Treatment for local recurrence with surgery or other treatments",
+      "nct": "NCT04404777",
+      "title": "Local Recurrence Due to Rectal Cancer in Sweden"
+    },
+    {
+      "arm": "Cold Snare Polypectomy",
+      "nct": "NCT04816292",
+      "title": "A Comparison of the Resection Rate for Hot and Cold Snare Polypectomy of Colorec"
+    },
+    {
+      "arm": "3-Dimensional Conformal Radiation Therapy; Intensity-Modulated Radiation Therapy; Trifluridine and T",
+      "nct": "NCT04104139",
+      "title": "TAS-102 With Concurrent Radiation for the Treatment of Untreated Resectable Stag"
+    },
+    {
+      "arm": "TSR-042 or Dostarlimab; Intensity Modulated Radiation Therapy (IMRT)",
+      "nct": "NCT04165772",
+      "title": "Study of Induction PD-1 Blockade in Subjects With Locally Advanced Mismatch Repa"
+    },
+    {
+      "arm": "Robotic-assisted total mesorectal excision; laparoscopic-assisted total mesorectal excision",
+      "nct": "NCT06105203",
+      "title": "RATME Vs LATME in Middle and Low Rectal Cancer"
+    },
+    {
+      "arm": "fecal microbiota transplantation",
+      "nct": "NCT06205862",
+      "title": "Efficacy and Safety of Fecal Microbiota Transplantation (FMT) in Reducing Recurr"
+    },
+    {
+      "arm": "Radical surgery with PALND; Radical surgery without PALND",
+      "nct": "NCT05129774",
+      "title": "Chemoradiotherapy Sequenced Radical Surgery for Colorectal Cancer With PALNM"
+    },
+    {
+      "arm": "MSC-L",
+      "nct": "NCT06446050",
+      "title": "Chemokine and Co-stimulatory Molecule-modified Mesenchymal Stem Cells for the Tr"
+    },
+    {
+      "arm": "Mirabegron",
+      "nct": "NCT06534762",
+      "title": "Milaberon in Advanced Solid Tumors: an Open, Multicenter Clinical Study"
+    },
+    {
+      "arm": "Aspirin",
+      "nct": "NCT05056896",
+      "title": "ASPIRED-XT: ASPirin Intervention for the REDuction of Colorectal Cancer Risk -EX"
+    },
+    {
+      "arm": "LOXO-292",
+      "nct": "NCT03157128",
+      "title": "A Study of Selpercatinib (LOXO-292) in Participants With Advanced Solid Tumors, "
+    },
+    {
+      "arm": "LLM-MDT",
+      "nct": "NCT07045207",
+      "title": "Evaluating AI and Human Expert Decisions in Colorectal Cancer"
+    },
+    {
+      "arm": "Colonoscopy",
+      "nct": "NCT00883792",
+      "title": "The Northern-European Initiative on Colorectal Cancer"
+    },
+    {
+      "arm": "Arm A:Dose_dense Capecitabine in Colorectal cancer | Arm B : standard dose Capecitabine",
+      "nct": "NCT07215936",
+      "title": "Dose-dense Capecitabine Schedule [7days on _7 Days Off] in Colorectal Cancer in "
+    },
+    {
+      "arm": "Botensilimab; Balstilimab; Standard of Care",
+      "nct": "NCT05608044",
+      "title": "A Study of Botensilimab and Balstilimab for the Treatment of Colorectal Cancer"
+    },
+    {
+      "arm": "diagnostic test",
+      "nct": "NCT06990633",
+      "title": "Lynch Syndrome in Colorectal Cancer Surgery"
+    },
+    {
+      "arm": "PET/MRI with 18F-FDG and [68Ga]Ga-CTR-FAPI",
+      "nct": "NCT07552207",
+      "title": "Comparison of [68Ga]Ga-CTR-FAPI and 18F-FDG PET/MRI for Lymph Node Staging in Re"
+    },
+    {
+      "arm": "Nocardia Rubra Cell Wall Skeleton in Combination With Prior Second- or Third-line Regimens",
+      "nct": "NCT06356714",
+      "title": "Nocardia Rubra Cell Wall Skeleton in Combination With Prior Second- or Third-lin"
+    },
+    {
+      "arm": "Atorvastatin Calcium; Biopsy of Colon; Biospecimen Collection; Questionnaire Administration",
+      "nct": "NCT04767984",
+      "title": "Testing Atorvastatin to Lower Colon Cancer Risk in Longstanding Ulcerative Colit"
+    },
+    {
+      "arm": "BEY1107",
+      "nct": "NCT05093907",
+      "title": "A Study to Evaluate Safety and Efficacy of BEY1107 in Combination with Capecitab"
+    },
+    {
+      "arm": "Right Hemicolectomy with D2 lymph node dissection; Right Hemicolectomy with D3 lymph node dissection",
+      "nct": "NCT03200834",
+      "title": "Comparison of D2 vs D3 Lymph Node Dissection for Right Colon Cancer (RICON)"
+    },
+    {
+      "arm": "KN026; KN046; XELOX",
+      "nct": "NCT05985707",
+      "title": "KN026 Plus Chemotherapy \u00b1 KN-046 in HER2 Positive Colorectal Cancer and Biliary "
+    },
+    {
+      "arm": "LCB84; Anti-PD-1 monoclonal antibody",
+      "nct": "NCT05941507",
+      "title": "A Study to Evaluate TROP2 ADC LCB84 Single Agent and in Combination With an Anti"
+    },
+    {
+      "arm": "No Interventions; Sports Pro Resolve 4 g; Double Wood SPM 4 g; 20 California Sweet Almonds; Monteluk",
+      "nct": "NCT06887673",
+      "title": "Lipid Mediators & Cancer: Montelukast, SPM, and Almonds"
+    },
+    {
+      "arm": "Carbon Nanoparticle-Loaded Iron [CNSI-Fe]; Carbon Nanoparticle-Loaded Iron",
+      "nct": "NCT07433283",
+      "title": "Carbon Nanoparticle-Loaded Iron in the Treatment of Advanced Solid Tumor"
+    }
+  ]
+}

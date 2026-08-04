@@ -1,0 +1,342 @@
+{
+  "NCT01000259": {
+    "confidence": 0.9,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.9
+    },
+    "nct_id": "NCT01000259",
+    "provenance": {
+      "extraction_method": "manual_review",
+      "intelligence_report": ".cursor/ayesha/zo_intelligence_reports/INTELLIGENCE_NCT01000259_TOP_TIER.md",
+      "primary_moa": "VEGF Angiogenesis Inhibition (Bevacizumab)"
+    },
+    "reviewed_by": "Zo",
+    "source": "manual_intelligence_report",
+    "tagged_at": "2025-01-13T12:00:00Z",
+    "title": "Study of Tumor Tissue Samples From Patients Who Have Undergone Surgery for Advanced Stage III or Stage IV Ovarian Epithelial Cancer"
+  },
+  "NCT02595892": {
+    "confidence": 0.92,
+    "moa_vector": {
+      "ddr": 0.9,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.75,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT02595892",
+    "provenance": {
+      "note": "New entry \u2014 was not previously in trial_moa_vectors.json",
+      "primary_moa": "ATR inhibitor (berzosertib/M6620) + gemcitabine",
+      "rss_rationale": "Gemcitabine + ATRi exploits replication stress. RS-Low patients showed HR 0.34 (PMID 34548480)."
+    },
+    "reviewed_by": "Zo/CrisPRO",
+    "rss_source": "ATRi primary mechanism is RS-dependent synthetic lethality. RS-Low/High stratification published Nature Commun 2021 PMID: 34548480",
+    "source": "retroactive_validation",
+    "tagged_at": "2026-02-22T19:11:00Z",
+    "title": "Gemcitabine Hydrochloride Alone or With M6620 in Treating Patients With Recurrent Ovarian, Primary Peritoneal, or Fallopian Tube Cancer",
+    "vector_version": "8D.v1"
+  },
+  "NCT02655016": {
+    "confidence": 0.95,
+    "moa_vector": {
+      "ddr": 0.95,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT02655016",
+    "provenance": {
+      "extraction_method": "manual_review",
+      "intelligence_report": ".cursor/ayesha/zo_intelligence_reports/INTELLIGENCE_NCT02655016_TOP_TIER.md",
+      "primary_moa": "DNA Damage Repair (PARP + Ceralasertib ATR inhibitor)"
+    },
+    "reviewed_by": "Zo",
+    "source": "manual_intelligence_report",
+    "tagged_at": "2025-01-13T12:00:00Z",
+    "title": "A Study of Niraparib (GSK3985771) Maintenance Treatment in Participants With Advanced Ovarian Cancer Following Response on Front-Line Platinum-Based Chemotherapy"
+  },
+  "NCT04001023": {
+    "confidence": 0.9,
+    "moa_vector": {
+      "ddr": 0.9,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT04001023",
+    "provenance": {
+      "extraction_method": "manual_review",
+      "intelligence_report": ".cursor/ayesha/zo_intelligence_reports/INTELLIGENCE_NCT04001023_TOP_TIER.md",
+      "primary_moa": "DNA Damage Repair (PARP inhibitor Olaparib)"
+    },
+    "reviewed_by": "Zo",
+    "source": "manual_intelligence_report",
+    "tagged_at": "2025-01-13T12:00:00Z"
+  },
+  "NCT04284969": {
+    "confidence": 0.95,
+    "moa_vector": {
+      "ddr": 0.95,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT04284969",
+    "provenance": {
+      "extraction_method": "manual_review",
+      "intelligence_report": ".cursor/ayesha/zo_intelligence_reports/INTELLIGENCE_NCT04284969_TOP_TIER.md",
+      "primary_moa": "DNA Damage Repair (PARP + ATR inhibitors)"
+    },
+    "reviewed_by": "Zo",
+    "source": "manual_intelligence_report",
+    "tagged_at": "2025-01-13T12:00:00Z",
+    "title": "PROADAPT-ovary/EWOC-2"
+  },
+  "NCT05239143": {
+    "confidence": 0.9,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.3,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT05239143",
+    "provenance": {
+      "adc_target": "MUC1-C (MUC1 ectodomain)",
+      "correction_reason": "Was missing from offline store. MUC1-C CAR-T therapy. Assigned io=0.3 as partial signal \u2014 T-cell based therapy has immune effector mechanism loosely captured by IO axis.",
+      "delivery": "IV + IP arms",
+      "investigational_drug": "P-MUC1C-ALLO1 (allogeneic MUC1-C CAR-T)",
+      "mechanism_class": "cell_therapy_CART",
+      "note": "io=0.3 is a rough proxy. True benefit is MUC16/MUC1-C targeting, not captured in 7D model. Pin guarantees visibility.",
+      "prevalence_hgsoc": "~90-95% MUC1 expression in advanced ovarian",
+      "provider": "manual"
+    },
+    "source": "manual_zo_addition",
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "title": "P-MUC1C-ALLO1 Allogeneic CAR-T Cells in the Treatment of Subjects With Advanced or Metastatic Solid Tumors"
+  },
+  "NCT05445778": {
+    "confidence": 0.99,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 1.0
+    },
+    "nct_id": "NCT05445778",
+    "provenance": {
+      "adc_payload": "DM4 (maytansinoid, microtubule disruption)",
+      "adc_target": "FOLR1 (Folate Receptor Alpha)",
+      "air_support_date": "2026-02-23",
+      "correction_reason": "VEGF=1.0 from bevacizumab component is mechanistically correct. Added ADC target metadata. Mirvetuximab component (FOLR1 ADC, DM4 payload) scores 0 on all 7D axes \u2014 it targets the surface antigen.",
+      "investigational_drug": "Mirvetuximab soravtansine (FOLR1 ADC) + Bevacizumab (anti-VEGF)",
+      "mechanism_class": "surface_antigen_adc_plus_antiangiogenic",
+      "ny_sites_confirmed": "Mount Sinai NYC, NYU Perlmutter NYC, Northwell Health Lake Success NY, Albany NY (air support Feb 23 2026)",
+      "phase": "Phase 3",
+      "prevalence_hgsoc": "~70.9% any FRa expression",
+      "provider": "manual",
+      "vegf_component": "Bevacizumab \u2014 VEGF=1.0 is intentional and correct"
+    },
+    "source": "manual_zo_update",
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "title": "Mirvetuximab Soravtansine With Bevacizumab Versus Bevacizumab as Maintenance in Platinum-sensitive Epithelial Ovarian, Fallopian Tube, or Peritoneal Cancer"
+  },
+  "NCT05450692": {
+    "confidence": 0.92,
+    "moa_vector": {
+      "ddr": 0.85,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.75,
+      "mapk": 0.1,
+      "pi3k": 0.0,
+      "rss": 0.75,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT05450692",
+    "provenance": {
+      "note": "New entry \u2014 was not previously in trial_moa_vectors.json",
+      "primary_moa": "ATR inhibitor (ceralasertib) + IO (durvalumab)",
+      "rss_rationale": "ATRi primary mechanism is replication stress synthetic lethality. STK11/KEAP1-loss drives RS accumulation."
+    },
+    "reviewed_by": "Zo/CrisPRO",
+    "rss_source": "ATRi exploits RS. STK11/KEAP1-loss elevates replication stress. PMID: 40645185",
+    "source": "retroactive_validation",
+    "tagged_at": "2026-02-22T19:11:00Z",
+    "title": "A Phase III Study of Ceralasertib Plus Durvalumab Versus Docetaxel in Patients With Non Small Cell Lung Cancer (NSCLC) Whose Disease Progressed On or After Prior Anti PD (L)1 Therapy And Platinum Based Chemotherapy",
+    "vector_version": "8D.v1"
+  },
+  "NCT06331130": {
+    "confidence": 0.95,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.95,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT06331130",
+    "provenance": {
+      "extraction_method": "manual_review",
+      "intelligence_report": ".cursor/ayesha/zo_intelligence_reports/INTELLIGENCE_NCT06331130_TOP_TIER.md",
+      "primary_moa": "HER2-targeted therapy (Trastuzumab deruxtecan with Zanidatamab)"
+    },
+    "reviewed_by": "Zo",
+    "source": "manual_intelligence_report",
+    "tagged_at": "2025-01-13T12:00:00Z",
+    "title": "Mesenteric Infiltration in Ovarian Cancer"
+  },
+  "NCT06342986": {
+    "confidence": 0.9,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.3,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT06342986",
+    "provenance": {
+      "correction_reason": "Was missing from offline store. NK cell therapy has partial IO signal (innate immune effector). Assigned io=0.3 as conservative signal \u2014 NK cells are not checkpoint inhibitors.",
+      "delivery": "IP (intraperitoneal)",
+      "investigational_drug": "FT536 (allogeneic NK cell, iPSC-derived)",
+      "mechanism_class": "cell_therapy_NK",
+      "note": "io=0.3 is a rough proxy. True benefit is IP delivery for peritoneal disease, not captured in 7D model. Pin guarantees visibility.",
+      "provider": "manual"
+    },
+    "source": "manual_zo_addition",
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "title": "Intraperitoneal FT536 in Recurrent Ovarian, Fallopian Tube, and Primary Peritoneal Cancer"
+  },
+  "NCT06619236": {
+    "confidence": 0.99,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT06619236",
+    "provenance": {
+      "adc_target": "FOLR1 (Folate Receptor Alpha)",
+      "air_support_date": "2026-02-23",
+      "correction_reason": "Was missing from offline store. DB moa_tags=[chemotherapy,taxane] from comparator arm. FOLR1 (folate receptor alpha) is a surface antigen, not a pathway.",
+      "fda_status": "Fast Track Jan 2024",
+      "investigational_drug": "Rinatabart sesutecan (Rina-S)",
+      "mechanism_class": "surface_antigen_adc",
+      "note": "Pinned via PINNED_TRIAL_REGISTRY. Must be surfaced via Layer 2 for mechanism-based scoring. Pin guarantees visibility.",
+      "orr": "55.6% at 120mg/m2 (RAINFOL-01)",
+      "payload": "Exatecan (TOPO1 inhibitor)",
+      "phase": "Phase 3",
+      "prevalence_hgsoc": "~70.9% any FRa expression (ClinicalTrials.gov NCT06619236)",
+      "provider": "manual",
+      "sponsor": "Genmab",
+      "trial_start": "2025-02-07"
+    },
+    "source": "manual_zo_addition",
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "title": "Study to Assess the Efficacy of Rina-S Compared to Treatment of Investigator's Choice in Participants With Platinum Resistant Ovarian Cancer"
+  },
+  "NCT06843447": {
+    "confidence": 0.99,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT06843447",
+    "provenance": {
+      "adc_target": "CDH6 (Cadherin-6)",
+      "air_support_date": "2026-02-23",
+      "btd": "Breakthrough Therapy Designation Sep 2025",
+      "corrected_from": "cohere_batch_tagging",
+      "correction_reason": "Cohere tagged comparator carboplatin arm \u2192 ddr=0.8 which is a false signal. R-DXd is CDH6-targeted ADC; CDH6 is a surface cadherin, not a DDR pathway target.",
+      "investigational_drug": "Raludotatug deruxtecan (R-DXd)",
+      "mechanism_class": "surface_antigen_adc",
+      "note": "Must be surfaced via surface_antigen_eligibility layer (Layer 2), not mechanism fit ranker",
+      "orr": "50.5% in PROC (REJOICE-Ovarian01)",
+      "payload": "DXd (deruxtecan, TOPO1 inhibitor)",
+      "phase": "Phase 2/3",
+      "prevalence_hgsoc": "~65-85% CDH6 expression",
+      "provider": "manual"
+    },
+    "source": "manual_zo_correction",
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "title": "A Clinical Study of Raludotatug Deruxtecan in People With Ovarian Cancer (MK-5909-003)"
+  },
+  "NCT07213804": {
+    "confidence": 0.99,
+    "moa_vector": {
+      "ddr": 0.0,
+      "efflux": 0.0,
+      "her2": 0.0,
+      "io": 0.0,
+      "mapk": 0.0,
+      "pi3k": 0.0,
+      "rss": 0.0,
+      "vegf": 0.0
+    },
+    "nct_id": "NCT07213804",
+    "provenance": {
+      "adc_target": "NaPi2b (SLC34A2)",
+      "air_support_date": "2026-02-23",
+      "corrected_from": "cohere_batch_tagging",
+      "correction_reason": "Cohere tagged comparator platinum arm \u2192 ddr=0.6. NaPi2b (SLC34A2) is a sodium-phosphate transporter expressed on tumor surface, not a DDR pathway.",
+      "investigational_drug": "Sofetabart mipitecan (LY4170156)",
+      "mechanism_class": "surface_antigen_adc",
+      "note": "Must be surfaced via Layer 2, not mechanism fit ranker",
+      "payload": "TOPO1 inhibitor",
+      "prevalence_hgsoc": "~59-80% expression",
+      "provider": "manual"
+    },
+    "source": "manual_zo_correction",
+    "tagged_at": "2026-02-23T06:42:57.811870Z",
+    "title": "A Two-Part Phase 3 Study of Sofetabart Mipitecan (LY4170156) in Participants With Platinum-Resistant (Part A) and Platinum-Sensitive (Part B) Ovarian Cancer"
+  }
+}
