@@ -12,9 +12,10 @@ from datetime import datetime
 from api.services.resistance_prophet.engine import calculate_resistance_prediction
 from api.services.resistance_prophet.shim import serialize_to_legacy
 from api.services.resistance_prophet.schemas import ResistancePrediction
-from api.services.resistance_prophet.schemas import ResistancePrediction
+from api.services.resistance_prophet.schemas import ResistanceSignalData, ResistanceSignal
 from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed, TimingContextSource
 from api.services.resistance_prophet.signals import ovarian
+from api.services.resistance_prophet.signals import mm
 from api.services.resistance_prophet.spine import ResistanceDataSpine
 from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
 
@@ -38,21 +39,37 @@ class ClinicalHeuristicEngine:
         is_post_treatment: bool = False,
         timing_context: Optional[PatientRegimenFeatureTable] = None,
         ca125_series: Optional[List[Dict[str, Any]]] = None,  # RES-OV-P0-001: raw series for kinetics
+        cytogenetics: Optional[Dict[str, bool]] = None,  # LEVEL-7: MM cytogenetic panel (dark-surface wiring)
+        ctdna_data: Optional[Dict[str, Any]] = None,  # LEVEL-7: MRD/ctDNA modality-gated payload
     ) -> ResistancePrediction:
         
         signals = []
         
         # 1. Detect Signals based on Disease Type
         if disease_type and "ovarian" in disease_type.lower():
+            # LEVEL-7 (RES-OV-P0-006): light the dormant MRD/ctDNA surface. detect_mrd_signal
+            # is modality-gated and null-safe (returns detected=False when ctdna_data is None),
+            # so it is always evaluated; it only emits a signal when real ctDNA data is present.
+            mrd_dict = await asyncio.to_thread(ovarian.detect_mrd_signal, ctdna_data)
             results = await asyncio.gather(
                 ovarian.detect_restoration(current_sae_features, baseline_sae_features),
                 ovarian.detect_escape(current_sae_features, baseline_sae_features, current_drug_class),
                 ovarian.detect_genomic_resistance(mutations or [], current_drug_class),
-                ovarian.detect_ca125_kinetics(ca125_series or [], timing_context=timing_context), 
+                ovarian.detect_ca125_kinetics(ca125_series or [], timing_context=timing_context),
                 ovarian.detect_kelim_genotype_convergence(mutations or [], timing_context=timing_context),
                 ovarian.detect_diamond_features(current_sae_features or {}),
                 ovarian.detect_transcriptomic_risk(current_sae_features or {}),
                 ovarian.detect_engine_pfi(timing_context)
+            )
+            signals.extend(results)
+            mrd_signal = self._mrd_dict_to_signal(mrd_dict)
+            if mrd_signal is not None:
+                signals.append(mrd_signal)
+        elif disease_type and self._is_myeloma(disease_type):
+            # LEVEL-7: light the dormant MM surfaces (previously built, never called).
+            results = await asyncio.gather(
+                mm.detect_mm_high_risk_genes(mutations or [], current_drug_class),
+                mm.detect_mm_cytogenetics(cytogenetics or {}, current_drug_class),
             )
             signals.extend(results)
         else:
@@ -89,8 +106,42 @@ class ClinicalHeuristicEngine:
             "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
             "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
         )
-        
+
         return prediction
+
+    # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def _is_myeloma(disease_type: str) -> bool:
+        """True when the disease label denotes multiple myeloma."""
+        d = (disease_type or "").lower()
+        return ("myeloma" in d) or (d.strip() in {"mm", "mml"}) or d.startswith("mm_")
+
+    @staticmethod
+    def _mrd_dict_to_signal(mrd_dict: Dict[str, Any]) -> Optional[ResistanceSignalData]:
+        """Convert a detect_mrd_signal() dict into a ResistanceSignalData for the engine.
+
+        Returns None when no MRD signal was detected (keeps the signal list clean and
+        preserves the prior signal_count semantics for patients without ctDNA data).
+        Probability is derived from the MRD tier (monitoring-grade, NOT a locked
+        clinical threshold) so a detected MRD signal contributes to, but never
+        dominates, the aggregate resistance probability.
+        """
+        if not mrd_dict or not mrd_dict.get("detected"):
+            return None
+        tier = (mrd_dict.get("tier") or "").upper()
+        tier_prob = {"HIGH": 0.70, "INTERMEDIATE": 0.50, "LOW": 0.30}.get(tier, 0.40)
+        conf = float(mrd_dict.get("confidence", 0.5) or 0.5)
+        prov = dict(mrd_dict.get("provenance") or {})
+        prov["wired_by"] = "LEVEL-7_dark_surface"
+        prov["actionability"] = prov.get("actionability", "monitoring_only_v1")
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.MRD_CTDNA,
+            detected=True,
+            probability=tier_prob,
+            confidence=max(0.0, min(1.0, conf)),
+            rationale=mrd_dict.get("rationale", "MRD/ctDNA signal detected."),
+            provenance=prov,
+        )
 
 
 class Evo2SAEExtractor_RUO:
