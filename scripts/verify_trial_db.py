@@ -116,10 +116,10 @@ def main():
             print(f"  '{keyword}': {count} trials")
 
     # 5. MoA vectors check
-    moa_path = os.path.join(os.path.dirname(db_path), "..", "api", "resources", "trial_moa_vectors.json")
+    moa_path = os.path.join(os.path.dirname(db_path), "..", "api", "resources", "trial_moa_vectors.REBUILT.json")
     if not os.path.exists(moa_path):
         # Try alternate path
-        for alt in ["api/resources/trial_moa_vectors.json", "../api/resources/trial_moa_vectors.json"]:
+        for alt in ["api/resources/trial_moa_vectors.REBUILT.json", "../api/resources/trial_moa_vectors.REBUILT.json"]:
             if os.path.exists(alt):
                 moa_path = alt
                 break

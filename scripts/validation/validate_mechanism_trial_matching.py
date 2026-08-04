@@ -79,7 +79,7 @@ class MechanismTrialMatchingValidator:
         """Load trial MoA vectors from JSON"""
         moa_path = os.path.join(
             os.path.dirname(__file__),
-            "../../api/resources/trial_moa_vectors.json"
+            "../../api/resources/trial_moa_vectors.REBUILT.json"
         )
         if os.path.exists(moa_path):
             with open(moa_path, "r") as f:

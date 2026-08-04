@@ -16,7 +16,7 @@ backend_root = Path(__file__).resolve().parent.parent.parent.parent
 sys.path.insert(0, str(backend_root))
 
 DB_PATH = backend_root / "data" / "clinical_trials.db"
-VECTORS_PATH = backend_root / "api" / "resources" / "trial_moa_vectors.json"
+VECTORS_PATH = backend_root / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
 
 
 # Hard exclusions: these are typically NOT enrollment-relevant therapeutic trials for AK

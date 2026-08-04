@@ -59,7 +59,7 @@ TRIAL_MOA_VECTORS = {}
 try:
     moa_path = os.path.join(
         Path(__file__).resolve().parent.parent.parent.parent.parent,
-        "api/resources/trial_moa_vectors.json"
+        "api/resources/trial_moa_vectors.REBUILT.json"
     )
     if os.path.exists(moa_path):
         with open(moa_path, "r") as f:

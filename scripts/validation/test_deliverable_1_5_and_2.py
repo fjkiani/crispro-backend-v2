@@ -83,7 +83,7 @@ def test_deliverable_1_5_backend() -> Dict[str, Any]:
         
         # Test 3: Verify trial MoA vectors exist
         print("Test 1.3: Trial MoA vectors availability...")
-        moa_path = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+        moa_path = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
         
         if moa_path.exists():
             with open(moa_path, "r") as f:
@@ -129,7 +129,7 @@ def test_deliverable_2_mechanism_fit() -> Dict[str, Any]:
     
     try:
         # Load trial MoA vectors
-        moa_path = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+        moa_path = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
         
         if not moa_path.exists():
             results["errors"].append(f"Trial MoA vectors file not found: {moa_path}")

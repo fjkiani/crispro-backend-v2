@@ -69,7 +69,7 @@ class MBD4TP53IntegrationValidator:
         """Load trial MoA vectors"""
         path = os.path.join(
             os.path.dirname(__file__),
-            "../../api/resources/trial_moa_vectors.json"
+            "../../api/resources/trial_moa_vectors.REBUILT.json"
         )
         if os.path.exists(path):
             with open(path, "r") as f:

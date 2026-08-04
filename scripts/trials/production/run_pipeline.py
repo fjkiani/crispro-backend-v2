@@ -411,7 +411,7 @@ async def tag_new_trials(nct_ids: List[str]) -> int:
         # Note: tagging_agent expects db_path and can filter by nct_ids
         result = await run_tagging_pipeline(
             db_path=str(DB_PATH),
-            existing_vectors_path=str(BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.json"),
+            existing_vectors_path=str(BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.QUARANTINED_N609.json"),
             nct_ids=nct_ids  # Only tag new trials
         )
         

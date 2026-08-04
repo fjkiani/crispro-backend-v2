@@ -15,7 +15,7 @@ from typing import Any
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 DB_PATH = BACKEND_ROOT / "data" / "clinical_trials.db"
-VECTORS_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.json"
+VECTORS_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
 
 # AK's SAE mechanism vector
 AYESHA_VECTOR = {
