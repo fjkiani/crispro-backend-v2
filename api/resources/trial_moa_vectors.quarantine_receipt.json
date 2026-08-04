@@ -1,0 +1,67 @@
+{
+  "pre_fix_path": "/Users/fahadkiani/Desktop/development/crispro-backend-v2/api/resources/trial_moa_vectors.json",
+  "pre_fix_sha256": "8574e88168712239ba9a50cd1fce1ba6a2f68aba442b82b9e0372b9e6a7a709c",
+  "n_total": 609,
+  "counts": {
+    "hard_real": 13,
+    "soft_real": 153,
+    "keyword_42": 42,
+    "empty": 346,
+    "non_oncology": 55,
+    "fake_slop": 443,
+    "fake_keyword": 42,
+    "fake_empty": 346,
+    "fake_non_oncology": 55,
+    "total": 609
+  },
+  "nct_suffix_79_fraction": 0.622332,
+  "nct_suffix_79_count": 379,
+  "source_histogram": {
+    "cohere_batch_tagging": 498,
+    "manual_keyword_matching": 42,
+    "MISSING": 22,
+    "gemini_batch_tagging": 22,
+    "openai_batch_tagging": 10,
+    "manual_intelligence_report": 5,
+    "manual_zo_addition": 3,
+    "gemini_batch_v2": 2,
+    "manual_zo_correction": 2,
+    "retroactive_validation": 2,
+    "manual_zo_update": 1
+  },
+  "hard_real_nct_ids": [
+    "NCT01000259",
+    "NCT02595892",
+    "NCT02655016",
+    "NCT04001023",
+    "NCT04284969",
+    "NCT05239143",
+    "NCT05445778",
+    "NCT05450692",
+    "NCT06331130",
+    "NCT06342986",
+    "NCT06619236",
+    "NCT06843447",
+    "NCT07213804"
+  ],
+  "ship_verify": {
+    "ship_path": "/tmp/trial_moa_vectors.SHIP_TODAY.json",
+    "ship_n": 13,
+    "ship_equals_hard_ids": true,
+    "vector_mismatches_vs_prod_hard": [],
+    "used_for_clean": "production hard_real entries (SHIP verified as basis; prod vectors kept)"
+  },
+  "adc_layer2_intentional_zeros": [
+    "NCT06619236",
+    "NCT06843447",
+    "NCT07213804"
+  ],
+  "outputs": {
+    "nct_ids_txt": "/tmp/trial_moa_slop_nct_ids.txt",
+    "quarantine_json": "/Users/fahadkiani/Desktop/development/crispro-backend-v2/zetabridge/scripts/trial_moa_vectors_QUARANTINE_slop.json",
+    "clean_json": "/Users/fahadkiani/Desktop/development/crispro-backend-v2/api/resources/trial_moa_vectors.CLEAN.json",
+    "clean_sha256": "c7d904652c3c5abae80ad501e9c0a4297f265f9d10bebc99c1103891dc9d4c49",
+    "receipt": "/Users/fahadkiani/Desktop/development/crispro-backend-v2/api/resources/trial_moa_vectors.quarantine_receipt.json"
+  },
+  "production_untouched": true
+}
