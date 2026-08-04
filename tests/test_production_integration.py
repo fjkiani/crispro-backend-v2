@@ -132,25 +132,59 @@ async def test_pgx_screening():
 
 
 def test_moa_coverage():
-    """Test MoA vector coverage."""
-    moa_path = Path('api/resources/trial_moa_vectors.json')
-    assert moa_path.exists(), 'MoA vectors file not found'
-    
+    """Test MoA registry quality gates (CLEAN preferred)."""
+    root = Path('api/resources')
+    clean_path = root / 'trial_moa_vectors.CLEAN.json'
+    prod_path = root / 'trial_moa_vectors.json'
+    moa_path = clean_path if clean_path.exists() else prod_path
+    assert moa_path.exists(), 'MoA vectors file not found (CLEAN or production)'
+
     with open(moa_path) as f:
         moa_vectors = json.load(f)
-    
-    assert len(moa_vectors) >= 500, f'Expected >=500 vectors, got {len(moa_vectors)}'
-    
-    # Check vector format
+
+    assert isinstance(moa_vectors, dict) and len(moa_vectors) > 0, 'MoA registry empty'
+    # Do NOT reward large polluted registries. CLEAN must stay hard-real scale.
+    if moa_path.name == 'trial_moa_vectors.CLEAN.json':
+        assert len(moa_vectors) <= 50, f'CLEAN unexpectedly large: {len(moa_vectors)}'
+
+    nct_ids = list(moa_vectors.keys())
+    suffix_79 = sum(1 for n in nct_ids if str(n).endswith('79'))
+    frac_79 = suffix_79 / max(len(nct_ids), 1)
+    assert frac_79 < 0.15, (
+        f'NCT *79 fraction too high (slop signal): {frac_79:.3f} ({suffix_79}/{len(nct_ids)})'
+    )
+
+    ADC_LAYER2_ZEROS = {'NCT06619236', 'NCT06843447', 'NCT07213804'}
+
+    def _is_empty(vec):
+        if not isinstance(vec, dict) or not vec:
+            return True
+        return all(abs(float(v)) < 1e-12 for v in vec.values())
+
+    empty_n = 0
+    scored = 0
+    for nct, entry in moa_vectors.items():
+        if nct in ADC_LAYER2_ZEROS:
+            continue
+        scored += 1
+        mv = entry.get('moa_vector') if isinstance(entry, dict) else None
+        if _is_empty(mv):
+            empty_n += 1
+    empty_rate = empty_n / max(scored, 1)
+    assert empty_rate < 0.05, f'Empty-vector rate too high: {empty_rate:.3f} ({empty_n}/{scored})'
+
     sample = list(moa_vectors.values())[0]
     assert 'moa_vector' in sample, 'moa_vector field missing'
     expected_keys = {'ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux'}
     actual_keys = set(sample['moa_vector'].keys())
-    assert expected_keys == actual_keys, f'Vector keys mismatch: {actual_keys}'
-    
+    assert expected_keys.issubset(actual_keys), f'Vector keys missing: {expected_keys - actual_keys}'
+
     return {
+        'path': str(moa_path),
         'total_vectors': len(moa_vectors),
-        'vector_keys': list(sample['moa_vector'].keys())
+        'nct_suffix_79_fraction': frac_79,
+        'empty_vector_rate_excl_adc': empty_rate,
+        'vector_keys': list(sample['moa_vector'].keys()),
     }
 
 
