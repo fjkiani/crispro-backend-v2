@@ -5,7 +5,7 @@ from collections import defaultdict
 
 def audit_moa_vectors():
     """Audit the MoA vectors file for quality and completeness."""
-    output_file = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+    output_file = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
     
     if not output_file.exists():
         print("❌ Output file not found!")

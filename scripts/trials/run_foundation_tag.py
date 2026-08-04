@@ -18,7 +18,7 @@ from pathlib import Path
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 DB_PATH = BACKEND_ROOT / "data" / "clinical_trials.db"
-VECTORS_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.json"
+VECTORS_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
 
 # Add scripts to path for imports
 sys.path.insert(0, str(BACKEND_ROOT))

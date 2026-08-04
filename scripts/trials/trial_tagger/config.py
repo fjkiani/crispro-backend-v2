@@ -12,7 +12,7 @@ from typing import List
 # Paths (relative to backend root)
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 DB_PATH = BACKEND_ROOT / "data" / "clinical_trials.db"
-OUTPUT_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.json"
+OUTPUT_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.QUARANTINED_N609.json"
 
 
 @dataclass

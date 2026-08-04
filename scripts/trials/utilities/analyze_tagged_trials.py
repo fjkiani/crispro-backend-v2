@@ -5,7 +5,7 @@ from pathlib import Path
 from collections import defaultdict
 
 # Load tagged vectors
-vectors_file = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+vectors_file = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
 with open(vectors_file, "r") as f:
     vectors = json.load(f)
 

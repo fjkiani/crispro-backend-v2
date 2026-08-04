@@ -45,7 +45,7 @@ def summarize(name: str, values: list[float]) -> str:
 
 def main() -> int:
     script_dir = Path(__file__).resolve().parent
-    moa_path = script_dir.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+    moa_path = script_dir.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
 
     if not moa_path.exists():
         print(f"❌ Trial MoA vectors file not found: {moa_path}")

@@ -106,7 +106,7 @@ async def plumber_nightly_job(
         try:
             # Get incremental candidates
             db_path = str(Path(__file__).resolve().parent.parent.parent / "data" / "clinical_trials.db")
-            vectors_path = str(Path(__file__).resolve().parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json")
+            vectors_path = str(Path(__file__).resolve().parent.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json")
             
             candidates, selection_stats = get_incremental_tagging_candidates(
                 db_path=db_path,

@@ -72,7 +72,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 # Go up: scripts/trials -> scripts -> backend-minimal
 BACKEND_ROOT = SCRIPT_DIR.parent.parent
 DB_PATH = BACKEND_ROOT / "data" / "clinical_trials.db"
-OUTPUT_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.json"
+OUTPUT_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.QUARANTINED_N609.json"
 
 # LLM Provider Abstraction Layer
 try:
@@ -531,7 +531,7 @@ async def tag_trials_moa_batch(
         # ⚔️ MANAGER'S PLAN - T1: Use incremental selection (checksum-based)
         if use_incremental and get_incremental_tagging_candidates:
             try:
-                existing_vectors_path = Path(__file__).resolve().parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+                existing_vectors_path = Path(__file__).resolve().parent.parent.parent / "api" / "resources" / "trial_moa_vectors.QUARANTINED_N609.json"
                 trials, incremental_stats = get_incremental_tagging_candidates(
                     db_path=str(DB_PATH),
                     existing_vectors_path=str(existing_vectors_path),

@@ -31,7 +31,7 @@ def _get_backend_root() -> Path:
 
 def _load_moa_vector_store() -> Dict[str, Any]:
     """
-    Load offline-tagged MoA vectors from api/resources/trial_moa_vectors.json.
+    Load offline-tagged MoA vectors from api/resources/trial_moa_vectors.REBUILT.json (LIFT-005; legacy N=609 quarantined).
     Cached in-process for repeated calls.
     """
     global _MOA_VECTOR_CACHE
@@ -82,7 +82,7 @@ def extract_moa_vector_for_trial(
     Return MoA vector dict for a trial, preferring OFFLINE-tagged vectors.
 
     Order:
-    1) Offline MoA vector store (api/resources/trial_moa_vectors.json)
+    1) Offline MoA vector store (api/resources/trial_moa_vectors.REBUILT.json)
     2) Optional runtime keyword fallback (interventions -> DRUG_MECHANISM_DB) if allow_runtime_keyword_fallback=True
 
     Returns:

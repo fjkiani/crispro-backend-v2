@@ -10,7 +10,7 @@ from pathlib import Path
 # --- Paths ---
 BACKEND = Path(__file__).parent.parent  # scripts/ -> backend root
 DB = BACKEND.parent / "oncology-backend" / "backend" / "data" / "clinical_trials.db"
-MOA_FILE = BACKEND / "api" / "resources" / "trial_moa_vectors.json"
+MOA_FILE = BACKEND / "api" / "resources" / "trial_moa_vectors.QUARANTINED_N609.json"
 
 with open(MOA_FILE) as f:
     data = json.load(f)

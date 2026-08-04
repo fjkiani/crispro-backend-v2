@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-output_file = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.json"
+output_file = Path(__file__).parent.parent.parent / "api" / "resources" / "trial_moa_vectors.REBUILT.json"
 
 with open(output_file, "r") as f:
     vectors = json.load(f)

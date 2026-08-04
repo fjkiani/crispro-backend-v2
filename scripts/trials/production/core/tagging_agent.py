@@ -41,7 +41,7 @@ load_dotenv()
 SCRIPT_DIR = Path(__file__).resolve().parent.parent.parent  # scripts/trials/
 BACKEND_ROOT = SCRIPT_DIR.parent.parent  # Correct: oncology-backend-minimal/ (not oncology-coPilot/)
 DB_PATH = BACKEND_ROOT / "data" / "clinical_trials.db"
-OUTPUT_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.json"
+OUTPUT_PATH = BACKEND_ROOT / "api" / "resources" / "trial_moa_vectors.QUARANTINED_N609.json"
 
 # Try to load LLM provider abstraction
 try:
