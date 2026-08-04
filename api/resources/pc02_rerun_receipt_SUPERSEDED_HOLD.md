@@ -1,5 +1,12 @@
 # PC-02 / PATH-A re-run receipt — **HOLD**
 
+> **SUPERSEDED — DO NOT CITE AS CURRENT.** This receipt's HOLD verdict reflects the
+> pre-swap patient locks and is superseded by **LIFT-005 (PC-02 VALIDATED)**.
+> Canonical receipt: Brenus `engagements/brenus/outputs/sanofi_dossier/04_8d_audit/pc02_rerun_receipt_VALIDATED.md`
+> (governance: `LIFT_005_PATH_A_GOVERNANCE_FIX.md`). Renamed from
+> `pc02_rerun_receipt_VALIDATED.md` because the body says HOLD while the filename said VALIDATED.
+
+
 - Timestamp: 2026-08-04T06:05:50.952251Z (script) / receipt written 2026-08-04
 - Script: `/Users/fahadkiani/Desktop/development/Brenus-repo/engagements/brenus/outputs/sanofi_dossier/04_8d_audit/retroactive_prediction_run.py`
 - Command:
@@ -156,7 +163,7 @@ Full stdout: `/tmp/pc02_rerun_VALIDATED_stdout.txt`
 |----------|------|
 | REBUILT registry | `crispro-backend-v2/api/resources/trial_moa_vectors.REBUILT.json` |
 | retag receipt | `crispro-backend-v2/api/resources/retag_receipt.json` |
-| This receipt | `crispro-backend-v2/api/resources/pc02_rerun_receipt_VALIDATED.md` |
+| This receipt | `crispro-backend-v2/api/resources/pc02_rerun_receipt_SUPERSEDED_HOLD.md` (renamed from `..._VALIDATED.md`) |
 | Prior REBUILT receipt | `crispro-backend-v2/api/resources/pc02_rerun_receipt_REBUILT.md` |
 | PATH-A runner | `Brenus-repo/.../04_8d_audit/retroactive_prediction_run.py` |
 | MECHANISM_MAP | `crispro-backend-v2/scripts/trials/core/mechanism_map.py` |
