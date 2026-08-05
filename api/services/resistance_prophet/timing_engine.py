@@ -99,6 +99,7 @@ class TimingChemosensitivityEngine:
         """
         try:
             from api.services.resistance.biomarkers.therapeutic.ca125_kelim_ovarian import compute_kelim_from_measurements
+            from api.services.ca125_reference import normalize_category
             from datetime import date
 
             reg_start = reg.start_date  # date object
@@ -128,16 +129,20 @@ class TimingChemosensitivityEngine:
                 # Assuming measurements are roughly sorted chronologically
                 time_window = int(max(m["days_from_start"] for m in measurements) - min(m["days_from_start"] for m in measurements))
 
-            # RES-OV-P0-005: Fix semantic inversion (raw k was stored in 'kelim' field)
-            # k = raw decay constant (from log-linear regression)
-            # kelim = normalized KELIM score (NOT computed by local shim -- None)
-            # modeling_approach = honest label (was dishonestly 'kelim_api_hybrid_log_linear')
+            # RES-OV-P0-005 / RES-OV-P0-010:
+            # k     = raw decay constant, day^-1 (log-linear regression)
+            # kelim = STANDARDISED KELIM score, K / K_ref (dimensionless).
+            #         Now computed locally by ca125_reference.categorize_kelim;
+            #         previously None, which left `category` derived from an
+            #         unstandardised comparison of raw k against 1.0.
+            # category is emitted in the canonical lowercase vocabulary.
             return ChemosensitivityFeatures(
                 kelim_ca125=KelimCa125(
-                    k=result.get("kelim_k_value"),          # raw decay constant (correct field)
-                    kelim=None,                              # normalized KELIM score -- not computed by local shim
-                    category=result.get("kelim_category"),
-                    modeling_approach="local_log_linear_shim",  # honest label
+                    k=result.get("kelim_k_value"),
+                    kelim=result.get("kelim_std_score"),
+                    category=normalize_category(result.get("kelim_category")),
+                    modeling_approach=result.get(
+                        "modeling_approach", "local_log_linear_blq_censored"),
                     time_window_days=time_window,
                 ),
                 ca125_measurements_used=result.get("num_measurements", len(measurements)),
