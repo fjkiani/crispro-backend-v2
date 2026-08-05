@@ -448,16 +448,41 @@ async def detect_ca125_kinetics(
             probability = 0.0
             rationale_parts = []
             
-            # Logic: Unfavorable or K < 0.1 (Slow/Rising)
-            is_unfavorable = kelim.category == "Unfavorable"
-            k_val = kelim.k if kelim.k is not None else 1.0
-            
-            if is_unfavorable or k_val < 0.1:
+            # Logic: unfavorable chemosensitivity (std_kelim < 0.5) or a rising marker.
+            # RES-OV-P0-010: previously `kelim.category == "Unfavorable"` (capitalised)
+            # never matched the lowercase producer value, and the surviving
+            # `k_val < 0.1` clause thresholded a RAW rate constant, firing on the
+            # GOG-0218 median responder (K=0.0631). Both now go through the
+            # standardised score.
+            from api.services.ca125_reference import (
+                CAT_INSUFFICIENT, is_resistance_signal, normalize_category,
+                standardize_kelim,
+            )
+
+            k_val = kelim.k
+            category = normalize_category(kelim.category)
+            std_kelim = kelim.kelim if kelim.kelim is not None else standardize_kelim(k_val)
+
+            if std_kelim is None and k_val is None:
+                detected = False
+                probability = 0.0
+                category = CAT_INSUFFICIENT
+                rationale_parts.append(
+                    "Engine KELIM unavailable (no K and no standardised score) - "
+                    "signal not evaluable."
+                )
+            elif is_resistance_signal(std_kelim, k_val):
                 detected = True
                 probability = 0.85
-                rationale_parts.append(f"Engine-Verified KELIM: {kelim.category or 'Rising/Slow'} (K={k_val}).")
+                rationale_parts.append(
+                    f"Engine-Verified KELIM: {category} "
+                    f"(K={k_val}/day, std_KELIM={std_kelim})."
+                )
             else:
-                rationale_parts.append(f"Engine-Verified KELIM: Favorable/Intermediate (K={k_val}).")
+                rationale_parts.append(
+                    f"Engine-Verified KELIM: {category} "
+                    f"(K={k_val}/day, std_KELIM={std_kelim})."
+                )
                 
             return ResistanceSignalData(
                 signal_type=ResistanceSignal.CA125_KINETICS,

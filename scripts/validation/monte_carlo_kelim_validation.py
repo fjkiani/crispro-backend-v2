@@ -11,6 +11,19 @@ from typing import Dict, List, Any, Tuple, Optional
 from datetime import datetime, timedelta
 import random
 import numpy as np
+
+# RES-OV-P1-005: this script models K in units of day^-1 * 30 (i.e. per 30-day
+# cycle). Categorisation must therefore convert back to day^-1 and delegate to
+# the single sanctioned categoriser instead of re-implementing thresholds.
+from api.services.ca125_reference import categorize_kelim
+
+K_UNITS_PER_DAY = 1.0 / 30.0  # this script's K is per-30-days
+
+
+def _categorise_monthly_k(k_per_30d: float) -> str:
+    """Standardise a per-30-day K and return the canonical category."""
+    return categorize_kelim(float(k_per_30d) * K_UNITS_PER_DAY)["kelim_category"]
+
 import json
 
 # Add project root to path
@@ -92,13 +105,10 @@ def compute_kelim_from_measurements(
         slope, intercept = np.polyfit(x_normalized, y_array, 1)
         k_value = -30.0 * slope
         
-        # Categorize K
-        if k_value >= 1.0:
-            category = "favorable"
-        elif k_value >= 0.5:
-            category = "intermediate"
-        else:
-            category = "unfavorable"
+        # RES-OV-P1-005: was a local re-implementation of the same rule used to
+        # derive ground truth below, which made category_accuracy identically 1.0
+        # by construction. Both sides now go through the canonical categoriser.
+        category = _categorise_monthly_k(k_value)
         
         metadata = {
             "n_measurements": len(x_values),
@@ -168,13 +178,11 @@ def monte_carlo_kelim_simulation(
             k_ground_truth = np.random.normal(mean_k, sd_k)
             k_ground_truth = max(0.0, k_ground_truth)  # Ensure non-negative
             
-            # Categorize ground truth
-            if k_ground_truth >= 1.0:
-                category_ground_truth = "favorable"
-            elif k_ground_truth >= 0.5:
-                category_ground_truth = "intermediate"
-            else:
-                category_ground_truth = "unfavorable"
+            # RES-OV-P1-005: ground truth is the category implied by the K that
+            # actually generated the trajectory. It is compared against the
+            # category recovered from the noisy observations, so accuracy < 1.0
+            # is now possible and measures something real.
+            category_ground_truth = _categorise_monthly_k(k_ground_truth)
             
             # Generate CA-125 trajectory with noise
             treatment_start = datetime(2020, 1, 1)

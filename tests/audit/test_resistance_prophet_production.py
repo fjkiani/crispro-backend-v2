@@ -788,7 +788,7 @@ def test_res_ov_p0_009_kelim_convergence_reads_k():
     kelim_obj = KelimCa125(
         k=0.0136,       # raw decay constant (positive = declining CA-125)
         kelim=None,     # normalized KELIM — NOT computed by local shim (PATCH 5)
-        category="Unfavorable",
+        category="unfavorable",
         modeling_approach="local_log_linear_shim",
     )
     chemo_features = ChemosensitivityFeatures(kelim_ca125=kelim_obj)

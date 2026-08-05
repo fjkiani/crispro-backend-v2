@@ -74,14 +74,22 @@ def compute_therapeutic_dynamics(
     kelim_category = kinetic_features.get("kelim_category")
     kelim_k_value = kinetic_features.get("kelim_k_value")
     
+    # RES-OV-P0-010: thresholds below are on the STANDARDISED KELIM score
+    # (std_kelim = K / K_ref), not the raw rate constant K.
+    from api.services.ca125_reference import (
+        CAT_FAVORABLE, CAT_INSUFFICIENT, CAT_INTERMEDIATE, CAT_UNFAVORABLE,
+        normalize_category,
+    )
+    kelim_category = normalize_category(kelim_category) if kelim_category else None
+
     if kelim_category:
-        if kelim_category == "favorable":  # K ≥ 1.0
+        if kelim_category == CAT_FAVORABLE:  # std_kelim >= 1.0
             score += 0.4
-        elif kelim_category == "intermediate":  # 0.5 ≤ K < 1.0
+        elif kelim_category == CAT_INTERMEDIATE:  # 0.5 <= std_kelim < 1.0
             score += 0.1
-        elif kelim_category == "unfavorable":  # K < 0.5
+        elif kelim_category == CAT_UNFAVORABLE:  # std_kelim < 0.5
             score -= 0.3
-        elif kelim_category == "insufficient":
+        elif kelim_category == CAT_INSUFFICIENT:
             # Don't adjust - stay neutral if insufficient data
             pass
     
