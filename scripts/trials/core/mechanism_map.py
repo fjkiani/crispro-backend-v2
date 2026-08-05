@@ -88,6 +88,7 @@ MECHANISM_MAP: list = [
     (r'\bcabozantinib\b',      'vegf_tki',    _vec(vegf=0.7, mapk=0.3)),
     (r'\bpazopanib\b',         'vegf_tki',    _vec(vegf=0.8)),
     (r'\bnintedan\b',          'vegf_tki',    _vec(vegf=0.7)),
+    (r'\bregorafenib\b',       'vegf_tki',    _vec(vegf=0.7)),
     (r'\bRadspherin\b',        'rss_ip',      _vec(ddr=0.3, vegf=0.0)),  # IP alpha therapy
     # ── IO: PD-1/PD-L1 ───────────────────────────────────────────────────────
     (r'\bpembrolizumab\b',     'io_pd1',      _vec(io=0.9)),
@@ -102,6 +103,9 @@ MECHANISM_MAP: list = [
     (r'\bipilimumab\b',        'io_ctla4',    _vec(io=0.7)),
     # ── IO: Other ────────────────────────────────────────────────────────────
     (r'\bOlvi-Vec\b',          'io_oncolytic',_vec(io=0.7, vegf=0.3)),
+    # -- IO: therapeutic cancer vaccines (io_vaccine) ------------------------
+    (r'\bPolyPEPI1018\b',      'io_vaccine',  _vec(io=0.6)),
+    (r'\bELI-002\b',           'io_vaccine',  _vec(io=0.6)),
     # ── HER2 ─────────────────────────────────────────────────────────────────
     (r'\btrastuzumab\b',       'her2_ab',     _vec(her2=0.9)),
     (r'\bpertuzumab\b',        'her2_ab',     _vec(her2=0.8)),
@@ -119,6 +123,7 @@ MECHANISM_MAP: list = [
     (r'\bselumetinib\b',       'mapk_mek',    _vec(mapk=0.8)),
     (r'\btrametinib\b',        'mapk_mek',    _vec(mapk=0.8)),
     (r'\bbinimetinib\b',       'mapk_mek',    _vec(mapk=0.8)),
+    (r'\bcobimetinib\b',      'mapk_mek',    _vec(mapk=0.8)),
     # ── Cell Therapy ─────────────────────────────────────────────────────────
     (r'\bFT536\b',             'nk_ip',       _vec(io=0.5)),
     (r'\bP-MUC1C\b',           'cart_muc1c',  _vec(io=0.5)),
@@ -167,6 +172,7 @@ MECHANISM_CLASS_TO_TAGS = {
     "io_pdl1":           ["io", "checkpoint_inhibitor", "pd1_pdl1"],
     "io_ctla4":          ["io", "checkpoint_inhibitor", "ctla4"],
     "io_oncolytic":      ["io", "oncolytic_virus"],
+    "io_vaccine":        ["io", "therapeutic_vaccine"],
     "io_pd1_vegf":       ["io", "checkpoint_inhibitor", "anti_angiogenic"],
     "her2_ab":           ["her2_targeted", "monoclonal_antibody"],
     "her2_bsab":         ["her2_targeted", "bispecific"],
@@ -280,3 +286,61 @@ def get_moa_tags(mechanism_class: str) -> list:
                 seen.add(t)
                 tags.append(t)
     return tags
+
+
+# ── Multi-drug MAX-MERGE resolver ─────────────────────────────────────────────
+# Canonical 8D trial vector is the per-axis MAX over every matched agent.
+
+AXES_8D = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"]
+
+
+def classify_all_by_drug_name(text: str) -> list:
+    """Every MECHANISM_MAP hit in `text`, not just the first.
+
+    Returns a list of (mechanism_class, moa_vector, matched_drug).
+    """
+    if not text:
+        return []
+    hits = []
+    for pattern, mech_class, vector in MECHANISM_MAP:
+        m = re.search(pattern, text, re.IGNORECASE)
+        if m:
+            hits.append((mech_class, dict(vector), m.group(0)))
+    return hits
+
+
+def derive_trial_vector_8d(interventions) -> dict:
+    """Derive the canonical 8D trial vector by per-axis MAX-MERGE.
+
+    `interventions` is an iterable of CT.gov intervention/arm strings. Axes not
+    present in MECHANISM_MAP's 7D vectors (currently `rss`) default to 0.0 and
+    must be supplied by an explicit curated override, never inferred here.
+
+    Returns {"vector_8d", "axis_drivers", "matched_drugs", "unmatched",
+             "mechanism_classes"}.
+    """
+    if isinstance(interventions, str):
+        interventions = [interventions]
+    vec = {a: 0.0 for a in AXES_8D}
+    drivers, matched, classes, unmatched = {}, [], [], []
+    for text in interventions:
+        hits = classify_all_by_drug_name(text)
+        if not hits:
+            unmatched.append(text)
+            continue
+        for mech_class, mv, drug in hits:
+            if drug not in matched:
+                matched.append(drug)
+            if mech_class not in classes:
+                classes.append(mech_class)
+            for axis, val in mv.items():
+                if val > vec.get(axis, 0.0):
+                    vec[axis] = val
+                    drivers[axis] = "%s->%s" % (drug, mech_class)
+    return {
+        "vector_8d": vec,
+        "axis_drivers": drivers,
+        "matched_drugs": matched,
+        "mechanism_classes": classes,
+        "unmatched": unmatched,
+    }
