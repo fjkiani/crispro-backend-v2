@@ -186,28 +186,97 @@ MECHANISM_CLASS_TO_TAGS = {
 
 def classify_by_drug_name(arm_investigational: str) -> Optional[Tuple[str, Dict[str, float], str]]:
     """
-    Match investigational arm text against MECHANISM_MAP.
-    Returns (mechanism_class, moa_vector, matched_drug) or None if no match.
+    Match investigational arm text against ALL MECHANISM_MAP regexes (max-merge).
+
+    Evaluates every pattern against the input (often concatenated like
+    "Nivolumab + Ipilimumab") and returns one tuple:
+      (mechanism_class[+joined], max_merged_vector, matched_drugs joined by " + ")
+    or None if no match.
     """
     if not arm_investigational:
         return None
 
-    text = arm_investigational.lower()
-
+    hits: list = []
+    seen_drugs = set()
     for pattern, mech_class, vector in MECHANISM_MAP:
-        if re.search(pattern, text, re.IGNORECASE):
-            matched = re.search(pattern, arm_investigational, re.IGNORECASE)
-            matched_drug = matched.group(0) if matched else pattern
-            return mech_class, dict(vector), matched_drug
+        matched = re.search(pattern, arm_investigational, re.IGNORECASE)
+        if not matched:
+            continue
+        drug = matched.group(0)
+        key = drug.lower()
+        if key in seen_drugs:
+            continue
+        seen_drugs.add(key)
+        hits.append((mech_class, dict(vector), drug))
 
-    return None
+    if not hits:
+        return None
+
+    # Element-wise max across all hits (7D/8D pad-safe)
+    axes = set(_ZERO_VEC.keys())
+    for _, vec, _ in hits:
+        axes.update(vec.keys())
+    merged = {k: 0.0 for k in axes}
+    # Always expose rss for 8D consumers
+    merged.setdefault("rss", 0.0)
+    classes: list = []
+    drugs: list = []
+    for mech_class, vec, drug in hits:
+        classes.append(mech_class)
+        drugs.append(drug)
+        for k, v in vec.items():
+            merged[k] = max(float(merged.get(k, 0.0)), float(v))
+        if mech_class == "rss_ip":
+            merged["rss"] = max(float(merged.get("rss", 0.0)), 0.7)
+
+    mech_joined = "+".join(dict.fromkeys(classes))
+    drug_joined = " + ".join(drugs)
+    return mech_joined, merged, drug_joined
+
+
+def get_max_merged_vector(drug_names_list: list) -> Dict[str, float]:
+    """
+    Max-merge MoA across an explicit list of drug name strings.
+
+    Each name is run through classify_by_drug_name; vectors are element-wise maxed.
+    Returns a unified 8D-padded dict (ddr/mapk/pi3k/vegf/her2/io/efflux/rss).
+    """
+    axes = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"]
+    out = {k: 0.0 for k in axes}
+    if not drug_names_list:
+        return out
+    for name in drug_names_list:
+        hit = classify_by_drug_name(str(name or ""))
+        if not hit:
+            continue
+        _, vec, _ = hit
+        for k in axes:
+            out[k] = max(out[k], float(vec.get(k, 0.0)))
+        for k, v in vec.items():
+            if k not in out:
+                out[k] = float(v)
+            else:
+                out[k] = max(out[k], float(v))
+    return out
 
 
 def get_surface_antigen(mechanism_class: str) -> Optional[Tuple[str, float]]:
     """Return (antigen_name, hgsoc_prevalence) for ADC mechanisms, else None."""
-    return ADC_SURFACE_ANTIGEN.get(mechanism_class)
+    # Support joined classes from max-merge ("adc_folr1+io_pd1")
+    for part in str(mechanism_class or "").split("+"):
+        hit = ADC_SURFACE_ANTIGEN.get(part)
+        if hit:
+            return hit
+    return None
 
 
 def get_moa_tags(mechanism_class: str) -> list:
-    """Return chip tags list for a mechanism_class."""
-    return MECHANISM_CLASS_TO_TAGS.get(mechanism_class, [])
+    """Return chip tags list for a mechanism_class (union across joined classes)."""
+    tags: list = []
+    seen = set()
+    for part in str(mechanism_class or "").split("+"):
+        for t in MECHANISM_CLASS_TO_TAGS.get(part, []):
+            if t not in seen:
+                seen.add(t)
+                tags.append(t)
+    return tags
