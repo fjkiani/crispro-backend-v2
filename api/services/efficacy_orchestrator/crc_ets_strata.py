@@ -1,0 +1,367 @@
+"""
+Dual-strata CRC early-tumour-shrinkage (ETS30) benchmarks for the efficacy orchestrator.
+
+WHY THIS MODULE EXISTS
+----------------------
+The 1L metastatic CRC control-arm benchmark is not one number. It is two, because
+two different estimands are available and they answer different questions:
+
+  GOLD_KRAS_STRATUM            PRIME 309 control arm, FOLFOX alone, *measured*
+                               KRAS exon-2 mutant, Week-8 ETS30. n = 80.
+                               This is the biomarker-matched benchmark.
+
+  ALL_COMERS_BACKBONE_STRATUM  HORIZON III (78) and EFC5505 (136), plus the PRIME
+                               309 control arm as reference: 1L metastatic,
+                               FOLFOX-based backbone, day-56 ETS30, no genotype
+                               stratification. n = 638 + 404 + 219.
+                               This is the backbone-matched benchmark.
+
+An attempt was made to collapse these into one by imputing KRAS status onto the
+1,124 un-genotyped patients in deposits 78 and 136. It failed, and the failure is
+recorded in the committed payload rather than hidden:
+
+  * RandomForest AUC 0.5329 and XGBoost AUC 0.4946 against a permutation null of
+    0.4991 (p = 0.134) on 866 genotyped PRIME 309 subjects, using a 12-feature
+    baseline set richer than either target deposit can supply.
+  * Inside PRIME, where truth is known, the imputed mutant subgroup reproduced the
+    ALL-COMERS rate (28.75 percent) rather than the true mutant rate
+    (21.25 percent). The bridge transports prevalence, not genotype.
+  * The mandated Gold-versus-Expanded delta was +16.6877 pp against a 3 pp
+    admission threshold, rejecting on 4 of 4 reader x model combinations.
+
+Method note: this was supervised RandomForest / XGBoost classification. MICE was
+NOT used; MICE-style and BRAF-based inference were rejected earlier on a
+missing-at-random violation and must not be reintroduced.
+
+CONTRACT
+--------
+* The two strata are NEVER pooled, averaged, or returned as a single benchmark.
+* No imputed-KRAS benchmark is ever served by any route.
+* The bevacizumab null-signal is never served without its confidence interval.
+* Read-level concordance figures that have not been reproduced from the deposit
+  are never served.
+
+This surfaces evidence WITHOUT collapsing estimands. It is not vaccine validation
+and it is not an efficacy claim for any investigational product.
+"""
+import json
+import os
+from typing import Any, Dict, FrozenSet, List, Optional
+
+# --- Invariants ---------------------------------------------------------------
+STRATA_NEVER_POOLED: bool = True          # HARD INVARIANT — never flip to False.
+IMPUTED_KRAS_NEVER_SERVED: bool = True    # HARD INVARIANT — never flip to False.
+BEV_SIGNAL_REQUIRES_INTERVAL: bool = True  # HARD INVARIANT — never flip to False.
+
+GOLD = "GOLD_KRAS_STRATUM"
+ALL_COMERS = "ALL_COMERS_BACKBONE_STRATUM"
+
+# Genotype tokens that route to the biomarker-matched stratum.
+_MUTANT_TOKENS: FrozenSet[str] = frozenset(
+    {"MUTANT", "MUT", "KRAS_MUT", "KRAS_MUTANT", "POSITIVE", "POS"}
+)
+# Genotype tokens that route to the backbone-matched fallback.
+_UNKNOWN_TOKENS: FrozenSet[str] = frozenset(
+    {"", "UNKNOWN", "UNK", "NOT_TESTED", "NOTTESTED", "INDETERMINATE",
+     "FAILED", "FAILURE", "PENDING", "NA", "N/A", "NONE"}
+)
+# Wild-type is NOT served from either stratum: the gold stratum is mutant-only and
+# the all-comers stratum is a mixture. A WT-specific benchmark exists in the
+# frozen baseline artifact but is out of scope for this accessor.
+_WILDTYPE_TOKENS: FrozenSet[str] = frozenset(
+    {"WT", "WILDTYPE", "WILD_TYPE", "WILD-TYPE", "NEGATIVE", "NEG"}
+)
+
+# Any of these substrings in a served payload means an imputed genotype leaked.
+IMPUTATION_MARKERS: FrozenSet[str] = frozenset(
+    {
+        "IMPUTED_hard_mutant_ets30",
+        "IMPUTED_soft_weighted_ets30_pct",
+        "EXPANDED_gold_plus_imputed",
+        "expanded_synthetic",
+        "imputed_mutant",
+        "imputed_hard",
+        "imputed_soft",
+        "probabilistically_imputed",
+    }
+)
+
+# Read-level concordance metrics that must not be served. The PACCE 64.5 percent
+# figure is included because it could not be located in this backend or in any
+# artifact of the CRC workstream; an unlocatable metric cannot be validated, so it
+# is denied rather than silently trusted.
+CONCORDANCE_DENYLIST: FrozenSet[str] = frozenset(
+    {
+        "pacce_concordance_64_5",
+        "pacce_central_local_discordance",
+        "pacce_64_5",
+        "respeval_rstype_concordance",
+    }
+)
+
+_DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+_STRATA_FILE = os.path.join(_DATA_DIR, "crc_ets_dual_strata.json")
+
+_TARGET_TRIAL_TOKENS: FrozenSet[str] = frozenset(
+    {"BREAK CRC-001", "BREAK-CRC-001", "BREAKCRC001", "NCT06934538"}
+)
+
+
+class StrataInvariantError(RuntimeError):
+    """Raised when a hard invariant of this module would be violated."""
+
+
+def _load_source() -> Dict[str, Any]:
+    """Load the committed dual-strata payload. Fail loudly if absent."""
+    if not os.path.exists(_STRATA_FILE):
+        raise StrataInvariantError(
+            f"dual-strata source artifact missing: {_STRATA_FILE}. "
+            "Regenerate with kras_07_emit_strata_payload.py; do not hand-write it."
+        )
+    with open(_STRATA_FILE, "r") as fh:
+        return json.load(fh)
+
+
+def _normalise(status: Optional[str]) -> str:
+    return str(status or "").strip().upper().replace(" ", "_")
+
+
+def resolve_ets_benchmark(
+    kras_status: Optional[str],
+    msi_status: Optional[str] = None,
+    disease: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Route a patient to the correct ETS30 control benchmark.
+
+    MUTANT  -> GOLD_KRAS_STRATUM (biomarker-matched, n = 80)
+    UNKNOWN -> ALL_COMERS_BACKBONE_STRATUM (backbone-matched, n = 638/404/219)
+    WILDTYPE-> served as out-of-scope, with the reason, not silently downgraded.
+
+    The returned payload always carries ``stratum``, ``fallback_applied``,
+    ``pooled`` (always False) and the stratum's precision warning. It never
+    carries an imputed-genotype estimate.
+    """
+    src = _load_source()
+    status = _normalise(kras_status)
+
+    out: Dict[str, Any] = {
+        "schema_version": src["schema_version"],
+        "setting": src["setting"],
+        "endpoint": src["endpoint"],
+        "kras_status_received": kras_status,
+        "kras_status_normalised": status or None,
+        "msi_status_received": msi_status,
+        "pooled": False,
+        "imputation_offered": False,
+        "imputation_prohibited_reason": src["IMPUTATION_PROHIBITED"]["verdict"],
+        "source_adjudication": src["source_adjudication"],
+        "delivery_gate": src["delivery_gate"],
+    }
+
+    if status in _MUTANT_TOKENS:
+        s = src[GOLD]
+        out.update({
+            "stratum": GOLD,
+            "fallback_applied": False,
+            "benchmark_ets30_pct": s["ets30_pct"],
+            "n": s["n"],
+            "ci95_pct": s["ci95_pct"],
+            "trial": s["trial"],
+            "arm": s["arm"],
+            "genotype": s["genotype"],
+            "primary_reader": s["primary_reader"],
+            "reader_sensitivity": s["reader_sensitivity"],
+            "precision_warning": s["precision_warning"],
+            "closed_to": s["closed_to"],
+        })
+    elif status in _UNKNOWN_TOKENS:
+        s = src[ALL_COMERS]
+        out.update({
+            "stratum": ALL_COMERS,
+            "fallback_applied": True,
+            "fallback_reason": (
+                "KRAS status unavailable. The biomarker-matched stratum is not "
+                "applicable and genotype cannot be imputed (see "
+                "imputation_prohibited_reason). Serving the backbone-matched "
+                "benchmark, which is a prevalence-weighted mixture of mutant and "
+                "wild-type patients and is NOT an estimate of the mutant stratum."
+            ),
+            "benchmark_ets30_range_pct": s["range_pct"],
+            "members": s["members"],
+            "between_trial_gap": s["between_trial_gap"],
+            "usage": s["usage"],
+            "precision_warning": (
+                "this stratum spans "
+                f"{s['range_pct'][0]} to {s['range_pct'][1]} percent across three "
+                "independent deposits on the same backbone. Quote the range, not a "
+                "single pooled point estimate."
+            ),
+        })
+    elif status in _WILDTYPE_TOKENS:
+        out.update({
+            "stratum": None,
+            "fallback_applied": False,
+            "out_of_scope": True,
+            "out_of_scope_reason": (
+                "KRAS wild-type has no benchmark in this accessor. The gold stratum "
+                "is mutant-only by construction and the all-comers stratum is a "
+                "mixture, so neither answers a wild-type question. Read the "
+                "wild-type rate from the frozen 1L ETS baseline artifact instead."
+            ),
+        })
+    else:
+        out.update({
+            "stratum": None,
+            "fallback_applied": False,
+            "out_of_scope": True,
+            "out_of_scope_reason": (
+                f"unrecognised KRAS status token {kras_status!r}. Refusing to guess. "
+                "Send MUTANT, WILDTYPE, or UNKNOWN."
+            ),
+        })
+
+    assert_not_pooled(out)
+    assert_no_imputation(out)
+    return out
+
+
+def bevacizumab_null_signal(target_trial: Optional[str]) -> Optional[Dict[str, Any]]:
+    """
+    Return the bevacizumab null-signal block, but only for the target trial and
+    only with its confidence interval attached.
+
+    The point difference is +0.82 pp. The 95 percent interval on that difference
+    runs -6.56 to +7.80 pp. Serving the point estimate alone would imply the
+    bevacizumab effect on day-56 ETS30 is known to be nil, which these data do not
+    establish -- so the interval is structurally inseparable from the estimate.
+    """
+    if not target_trial:
+        return None
+    token = _normalise(target_trial).replace("_", "-")
+    if token not in {t.replace(" ", "-") for t in _TARGET_TRIAL_TOKENS}:
+        return None
+
+    src = _load_source()
+    b = dict(src["BEVACIZUMAB_NULL_SIGNAL"])
+
+    if BEV_SIGNAL_REQUIRES_INTERVAL and (
+        b.get("diff_ci95_pp") is None or len(b.get("diff_ci95_pp") or []) != 2
+    ):
+        raise StrataInvariantError(
+            "bevacizumab null-signal is missing its confidence interval; refusing "
+            "to serve a bare point estimate."
+        )
+    b["evidence_grade"] = "NON_RANDOMISED_CROSS_TRIAL_CORROBORATION"
+    b["pooling_licence"] = False
+    return b
+
+
+def read_level_concordance() -> Dict[str, Any]:
+    """
+    Return the read-level concordance disposition.
+
+    Nothing is served as a validated number. The PACCE 64.5 percent metric could
+    not be located in this backend or in the CRC workstream artifacts, and the
+    PRIME 264 figures come from a tasking brief rather than from a reproduction
+    against the deposit. Both are reported as quarantined with their provenance.
+    """
+    src = _load_source()
+    block = dict(src["READ_LEVEL_CONCORDANCE"])
+    block["served_as_validated"] = False
+    block["denylist"] = sorted(CONCORDANCE_DENYLIST)
+    return block
+
+
+def assert_not_pooled(payload: Dict[str, Any]) -> None:
+    """Guard the no-pooling invariant."""
+    if not STRATA_NEVER_POOLED:
+        raise StrataInvariantError("STRATA_NEVER_POOLED was flipped to False.")
+    if payload.get("pooled") is True:
+        raise StrataInvariantError(
+            "a pooled CRC ETS benchmark was constructed. The gold KRAS stratum and "
+            "the all-comers backbone stratum are different estimands and must never "
+            "be combined."
+        )
+    if payload.get("stratum") == GOLD and payload.get("fallback_applied") is True:
+        raise StrataInvariantError(
+            "the gold stratum was reached through a fallback path; fallback is only "
+            "valid into the all-comers stratum."
+        )
+
+
+def assert_no_imputation(payload: Dict[str, Any]) -> None:
+    """Guard the no-imputed-genotype and no-denied-metric invariants."""
+    if not IMPUTED_KRAS_NEVER_SERVED:
+        raise StrataInvariantError("IMPUTED_KRAS_NEVER_SERVED was flipped to False.")
+    hits = scan_for_imputation_leakage(payload)
+    if hits:
+        raise StrataInvariantError(
+            f"imputed-genotype markers leaked into a served payload: {hits}"
+        )
+    denied = scan_for_denied_metric_keys(payload)
+    if denied:
+        raise StrataInvariantError(
+            f"denied read-level concordance metrics leaked into a served payload: {denied}"
+        )
+
+
+def scan_for_imputation_leakage(obj: Any) -> List[str]:
+    """
+    Recursively scan a payload for imputed-genotype markers.
+
+    Substring semantics are correct here: every IMPUTATION_MARKERS entry is a
+    field name from the bridge artifact that only ever appears when an imputed
+    estimate is actually being carried.
+    """
+    found: List[str] = []
+    blob = json.dumps(obj, default=str)
+    for marker in IMPUTATION_MARKERS:
+        if marker in blob:
+            found.append(marker)
+    return sorted(found)
+
+
+# Keys whose VALUE is a declaration of the denylist itself, not a served metric.
+# Scanning these would make the quarantine notice trip its own guard.
+_DENYLIST_DECLARATION_KEYS: FrozenSet[str] = frozenset({"denylist", "denied_keys"})
+
+
+def scan_for_denied_metric_keys(obj: Any) -> List[str]:
+    """
+    Recursively scan for denied read-level concordance metrics carried as DICT KEYS.
+
+    Key semantics, not substring semantics. A denied metric leaks when something
+    serves ``{"pacce_64_5": 0.645}``. It does not leak when a quarantine notice
+    names the metric in prose, or when the guard declares the denylist it enforces
+    -- naming a thing you are refusing to serve is the opposite of serving it. The
+    earlier substring implementation could not tell those apart and blocked its own
+    disclosure.
+    """
+    found: List[str] = []
+
+    def _walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, val in node.items():
+                if str(key) in CONCORDANCE_DENYLIST:
+                    found.append(str(key))
+                if str(key) in _DENYLIST_DECLARATION_KEYS:
+                    continue
+                _walk(val)
+        elif isinstance(node, list):
+            for val in node:
+                _walk(val)
+
+    _walk(obj)
+    return sorted(set(found))
+
+
+def load_crc_ets_dual_strata() -> Dict[str, Any]:
+    """
+    Reference-only accessor: return the whole committed dual-strata payload,
+    including the recorded imputation failure and the concordance quarantine.
+    """
+    src = _load_source()
+    src["pooled"] = False
+    assert_not_pooled(src)
+    return src

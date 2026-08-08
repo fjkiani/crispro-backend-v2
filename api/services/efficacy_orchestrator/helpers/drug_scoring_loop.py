@@ -102,6 +102,95 @@ def _aocs_s_quarantine_provenance(receipt_path: str = "docs/audits/aocs_ov_plati
         "receipt": receipt_path,
     }
 
+# ─────────────────────────────────────────────────────────────────────────────
+# READ-LEVEL CONCORDANCE DENYLIST  (CRC / PACCE 64.5% deprecation)
+# ─────────────────────────────────────────────────────────────────────────────
+# Mandate: drop the PACCE 64.5% central-vs-local concordance artifact from the
+# drug scoring loop.
+#
+# Finding: the metric is not here. A repo-wide search of api/ for "64.5" and for
+# "PACCE" returns zero pre-existing occurrences, and it is absent from every CRC
+# workstream artifact. There is nothing to remove. What is implemented instead is
+# a standing guard: if any upstream source ever attaches a denied concordance key
+# to a drug payload, it is stripped before serialization and the removal is
+# recorded. This is defence in depth, not a deletion that already happened.
+#
+# Why the PACCE figure is denied rather than corrected: the underlying respeval
+# RSTYPE split is not a reader pair. In PACCE 262 the Local arm has 4,199 rows
+# with ZERO response days populated, 943 blank responses and 308 complete
+# responses against Central's 7. A "concordance" computed across that split is
+# comparing a populated read against a largely empty one.
+#
+# Why the PRIME replacement is NOT wired in as verified: the Central 47.8% /
+# Investigator 49.3% / kappa 0.717 figures come from a tasking brief, not from a
+# reproduction against the deposit by this service. They are also PRIME 264, while
+# the ETS benchmarks served alongside them come from PRIME 309 — mutually
+# exclusive deposits. They are carried as quarantined-pending-reproduction with
+# their provenance, and are not presented as validated.
+try:
+    from ..crc_ets_strata import CONCORDANCE_DENYLIST, read_level_concordance
+    _CRC_CONCORDANCE_GUARD_AVAILABLE = True
+except Exception:  # pragma: no cover - module or data artifact absent
+    CONCORDANCE_DENYLIST = frozenset()
+    read_level_concordance = None
+    _CRC_CONCORDANCE_GUARD_AVAILABLE = False
+
+
+def _scrub_denied_concordance(payload: Dict[str, Any]) -> List[str]:
+    """
+    Remove denied read-level concordance keys from a drug payload, in place.
+
+    Returns the list of dotted key paths removed. Empty list is the expected and
+    overwhelmingly common result: the metric is not produced anywhere upstream.
+    """
+    removed: List[str] = []
+    if not CONCORDANCE_DENYLIST:
+        return removed
+
+    def _walk(node: Any, path: str) -> None:
+        if isinstance(node, dict):
+            for key in [k for k in list(node.keys()) if str(k) in CONCORDANCE_DENYLIST]:
+                node.pop(key, None)
+                removed.append(f"{path}.{key}" if path else str(key))
+            for key, val in list(node.items()):
+                _walk(val, f"{path}.{key}" if path else str(key))
+        elif isinstance(node, list):
+            for idx, val in enumerate(node):
+                _walk(val, f"{path}[{idx}]")
+
+    _walk(payload, "")
+    return removed
+
+
+def _crc_concordance_provenance(removed_total: int) -> Dict[str, Any]:
+    """Provenance stamp for the concordance guard. Not a validation claim."""
+    block: Dict[str, Any] = {
+        "guard": "READ_LEVEL_CONCORDANCE_DENYLIST",
+        "active": _CRC_CONCORDANCE_GUARD_AVAILABLE,
+        "denied_keys": sorted(CONCORDANCE_DENYLIST),
+        "keys_removed_this_request": removed_total,
+        "pacce_64_5_pct_status": "NOT_PRESENT_IN_BACKEND",
+        "pacce_64_5_pct_note": (
+            "searched api/ for '64.5' and 'PACCE'; zero pre-existing occurrences. "
+            "Nothing was deleted. The denylist is a standing guard against future "
+            "reintroduction."
+        ),
+        "prime_264_replacement_status": "QUARANTINED_PENDING_REPRODUCTION",
+        "prime_264_replacement_note": (
+            "Central 47.81 / Investigator 49.30 / kappa 0.717 originate from a "
+            "tasking brief, not from a reproduction against deposit 264 by this "
+            "service, and 264 is mutually exclusive with the 309 deposit supplying "
+            "the ETS benchmark. Not served as validated."
+        ),
+    }
+    if _CRC_CONCORDANCE_GUARD_AVAILABLE and read_level_concordance is not None:
+        try:
+            block["disposition"] = read_level_concordance()
+        except Exception as e:
+            block["disposition_error"] = str(e)
+    return block
+
+
 async def score_drugs_in_panel(
     drug_scorer: DrugScorer,
     panel: List[Dict],
@@ -151,6 +240,11 @@ async def score_drugs_in_panel(
             "(EXTERNALLY_TESTED_NOT_PROMOTED); P/E/SL unaffected.",
             getattr(request, "disease", None) or panel_disease,
         )
+
+    # Read-level concordance denylist: decide ONCE per request, count removals
+    # across the whole panel, stamp the outcome on every drug payload.
+    _concordance_removed_total = 0
+    _concordance_removed_paths: List[str] = []
 
     for i, drug in enumerate(panel):
         # Apply ablation mode by masking components
@@ -358,8 +452,26 @@ async def score_drugs_in_panel(
         if _s_quarantine_block is not None:
             drug_dict["s_quarantine"] = _s_quarantine_block
 
+        # Read-level concordance denylist. Strips any denied concordance key that
+        # reached this payload from an upstream source, before serialization.
+        _removed = _scrub_denied_concordance(drug_dict)
+        if _removed:
+            _concordance_removed_total += len(_removed)
+            _concordance_removed_paths.extend(f"{drug.get('name')}:{p}" for p in _removed)
+            logger.warning(
+                "READ_LEVEL_CONCORDANCE_DENYLIST stripped %d denied key(s) from drug %r: %s",
+                len(_removed), drug.get("name"), _removed,
+            )
+
         drugs_out.append(drug_dict)
-    
+
+    # Stamp the concordance guard outcome on every payload (once-per-request value).
+    _concordance_block = _crc_concordance_provenance(_concordance_removed_total)
+    if _concordance_removed_paths:
+        _concordance_block["removed_paths"] = _concordance_removed_paths
+    for _d in drugs_out:
+        _d["read_level_concordance_guard"] = _concordance_block
+
     # Sort by confidence
     drugs_out.sort(key=lambda d: d["confidence"], reverse=True)
     

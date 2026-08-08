@@ -47,6 +47,155 @@ except ImportError:
     print("⚠️  Treatment line integration not available - skipping treatment line features")
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# CRC DUAL-STRATA ETS30 CONTROL BENCHMARK — request-side routing helpers
+# ─────────────────────────────────────────────────────────────────────────────
+# The 1L metastatic CRC control benchmark is two estimands, not one. See
+# crc_ets_strata.py for the contract. These helpers only decide WHICH stratum a
+# request is entitled to; they never compute or blend a rate.
+#
+# Hard rule encoded below: absence of KRAS from a mutation list is UNKNOWN, never
+# WILD-TYPE. A panel that did not report KRAS and a panel that reported KRAS as
+# wild-type are different states, and collapsing them would silently route
+# un-genotyped patients into a genotype-matched benchmark.
+
+_CRC_DISEASE_TOKENS = ("colorectal", "colon", "rectal", "rectum", "crc", "coadread")
+
+# PRIME 309 genotyped exon 2 only: BMMTNM1 reads verbatim "KRAS exon 2 (c12/13)"
+# for all 935 subjects. So GOLD is an exon-2 mutant stratum. A KRAS Q61 / A146
+# patient would have been called WILD-TYPE by that assay and sits inside the PRIME
+# wild-type group, not in the gold numerator. Such a patient is still routed to
+# GOLD (they are KRAS-mutant) but the assay-scope mismatch is stamped, not hidden.
+_KRAS_EXON2_CODONS = (12, 13)
+
+_KRAS_GENE_TOKENS = ("KRAS", "K-RAS", "KRAS2")
+
+
+def _norm_token(value: Any) -> str:
+    return str(value or "").strip().upper().replace(" ", "_")
+
+
+def _is_colorectal(panel_disease: Optional[str], request: EfficacyRequest) -> bool:
+    """True when the request is a colorectal query and the CRC ETS benchmark applies."""
+    try:
+        blob = " ".join(
+            str(x or "").lower()
+            for x in (getattr(request, "disease", "") or "", panel_disease or "")
+        )
+        if any(tok in blob for tok in _CRC_DISEASE_TOKENS):
+            return True
+        tc = getattr(request, "tumor_context", None) or {}
+        if isinstance(tc, dict):
+            ctx = str(tc.get("cancer_type") or tc.get("disease") or "").lower()
+            if any(tok in ctx for tok in _CRC_DISEASE_TOKENS):
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _kras_codon(mutation: Dict[str, Any]) -> Optional[int]:
+    """Best-effort codon number from an hgvs_p / protein_change string."""
+    import re
+    for key in ("hgvs_p", "protein_change", "aa_change", "variant", "hgvs"):
+        raw = str(mutation.get(key) or "")
+        if not raw:
+            continue
+        m = re.search(r"(?:p\.)?[A-Za-z]{1,3}(\d+)", raw)
+        if m:
+            try:
+                return int(m.group(1))
+            except ValueError:
+                continue
+    return None
+
+
+def _extract_kras_status(request: EfficacyRequest) -> Dict[str, Any]:
+    """
+    Resolve KRAS status from the request.
+
+    EfficacyRequest has no KRAS field, so status is read in this priority order:
+      1. tumor_context.kras_status / tumor_context.biomarkers.KRAS  (explicit)
+      2. options.kras_status                                        (explicit)
+      3. a KRAS entry in request.mutations                          (inferred MUTANT)
+      4. nothing                                                    -> UNKNOWN
+
+    Step 3 is one-directional on purpose: a KRAS variant in the list proves MUTANT,
+    but no KRAS variant in the list does NOT prove wild-type. Unreported is UNKNOWN.
+    """
+    out: Dict[str, Any] = {
+        "kras_status": "UNKNOWN",
+        "source": "absent_from_request",
+        "explicit": False,
+        "exon2_concordant": None,
+        "observed_codon": None,
+    }
+
+    tc = getattr(request, "tumor_context", None) or {}
+    if isinstance(tc, dict):
+        for key in ("kras_status", "KRAS_status", "kras", "KRAS"):
+            if tc.get(key) is not None:
+                out.update({"kras_status": _norm_token(tc.get(key)),
+                            "source": f"tumor_context.{key}", "explicit": True})
+                return out
+        bios = tc.get("biomarkers")
+        if isinstance(bios, dict):
+            for key in ("KRAS", "kras", "KRAS_status"):
+                if bios.get(key) is not None:
+                    out.update({"kras_status": _norm_token(bios.get(key)),
+                                "source": f"tumor_context.biomarkers.{key}", "explicit": True})
+                    return out
+
+    opts = getattr(request, "options", None) or {}
+    if isinstance(opts, dict):
+        for key in ("kras_status", "kras"):
+            if opts.get(key) is not None:
+                out.update({"kras_status": _norm_token(opts.get(key)),
+                            "source": f"options.{key}", "explicit": True})
+                return out
+
+    for mut in (getattr(request, "mutations", None) or []):
+        if not isinstance(mut, dict):
+            continue
+        gene = _norm_token(mut.get("gene") or mut.get("symbol"))
+        if gene in {_norm_token(g) for g in _KRAS_GENE_TOKENS}:
+            codon = _kras_codon(mut)
+            out.update({
+                "kras_status": "MUTANT",
+                "source": "mutations[].gene==KRAS",
+                "explicit": False,
+                "observed_codon": codon,
+                "exon2_concordant": (codon in _KRAS_EXON2_CODONS) if codon is not None else None,
+            })
+            return out
+
+    return out
+
+
+def _extract_msi_status(request: EfficacyRequest) -> Optional[str]:
+    tc = getattr(request, "tumor_context", None) or {}
+    if isinstance(tc, dict):
+        for key in ("msi_status", "MSI_status", "msi", "MSI", "mmr_status", "MMR"):
+            if tc.get(key) is not None:
+                return _norm_token(tc.get(key))
+    opts = getattr(request, "options", None) or {}
+    if isinstance(opts, dict):
+        for key in ("msi_status", "msi"):
+            if opts.get(key) is not None:
+                return _norm_token(opts.get(key))
+    return None
+
+
+def _extract_target_trial(request: EfficacyRequest) -> Optional[str]:
+    for container_name in ("options", "tumor_context"):
+        container = getattr(request, container_name, None) or {}
+        if isinstance(container, dict):
+            for key in ("target_trial", "trial", "trial_id", "nct_id", "protocol"):
+                if container.get(key):
+                    return str(container.get(key))
+    return None
+
+
 class EfficacyOrchestrator:
     """Main orchestrator for efficacy prediction."""
     
@@ -91,7 +240,30 @@ class EfficacyOrchestrator:
         try:
             # Load drug panel
             panel_disease, panel = load_drug_panel(request)
-            
+
+            # CRC dual-strata ETS30 control benchmark.
+            # Resolved ONCE per request. MUTANT routes to the biomarker-matched
+            # GOLD_KRAS_STRATUM (PRIME 309 control, measured genotype, n = 80);
+            # UNKNOWN falls back to the ALL_COMERS_BACKBONE_STRATUM (HORIZON III 78
+            # + EFC5505 136 + PRIME 309 control reference). The two strata are
+            # different estimands and are never pooled. Genotype is never imputed:
+            # the imputation bridge failed at AUC 0.5329 vs a 0.4991 permutation
+            # null, and inside PRIME the imputed mutant subgroup reproduced the
+            # all-comers rate instead of the mutant rate.
+            #
+            # PLACEMENT IS DELIBERATE. This runs BEFORE sequence scoring and
+            # therefore before the `if not seq_scores: return response` early exit.
+            # The benchmark is a static, deposit-derived control rate; it has no
+            # dependency on Evo2, on the panel scores, or on any model output. When
+            # it sat after the early return, an unreachable Evo2 endpoint silently
+            # produced a response with no benchmark at all — a missing control arm
+            # presented as a normal empty result. It must attach whenever the
+            # disease is colorectal, independent of model availability.
+            crc_ets_context = None
+            if _is_colorectal(panel_disease, request):
+                crc_ets_context = self._resolve_crc_ets_context(request)
+                response.provenance["crc_ets_benchmark"] = crc_ets_context
+
             # Score sequences and aggregate pathways
             seq_scores, pathway_scores, seq_provenance = await score_sequences_and_pathways(
                 self.sequence_processor,
@@ -399,6 +571,115 @@ class EfficacyOrchestrator:
             "method": "Multi-modal scoring with confidence modulation",
             "run_signature": str(uuid.uuid4())
         }
+
+    def _resolve_crc_ets_context(self, request: EfficacyRequest) -> Dict[str, Any]:
+        """
+        Resolve the CRC ETS30 control benchmark for this request.
+
+        Routing:
+            KRAS MUTANT   -> GOLD_KRAS_STRATUM (PRIME 309 control, measured
+                             exon-2 genotype, FOLFOX alone, Week-8 ETS30, n = 80)
+            KRAS UNKNOWN  -> ALL_COMERS_BACKBONE_STRATUM (HORIZON III 78 +
+                             EFC5505 136 + PRIME 309 control reference)
+            KRAS WILDTYPE -> out of scope, with the reason stated
+
+        The two strata are different estimands and are never pooled. Genotype is
+        never imputed. This method is additive: it writes to provenance and does
+        not modify any drug score, so a failure here degrades to a recorded error
+        rather than a failed prediction.
+
+        MSI note: no admitted deposit carries a mismatch-repair or microsatellite
+        variable. Every MSI/MMR token found across the deposit codebooks was a
+        substring coincidence (TIMMRESP, SUMMRY, TMMSITE, HEMSIG). An MSS query is
+        therefore answered with a benchmark that is NOT MSI-matched, and the
+        payload says so rather than implying a match that does not exist.
+        """
+        try:
+            from .crc_ets_strata import (
+                bevacizumab_null_signal,
+                read_level_concordance,
+                resolve_ets_benchmark,
+                scan_for_denied_metric_keys,
+                scan_for_imputation_leakage,
+            )
+        except Exception as e:  # module or data artifact missing
+            return {"status": "unavailable", "error": str(e)}
+
+        try:
+            kras = _extract_kras_status(request)
+            msi = _extract_msi_status(request)
+            target_trial = _extract_target_trial(request)
+
+            ctx = resolve_ets_benchmark(
+                kras_status=kras["kras_status"],
+                msi_status=msi,
+                disease=getattr(request, "disease", None),
+            )
+
+            ctx["kras_resolution"] = kras
+            if kras["kras_status"] == "MUTANT" and kras["exon2_concordant"] is False:
+                ctx["assay_scope_mismatch"] = (
+                    "the request reports a KRAS mutation at codon "
+                    f"{kras['observed_codon']}, outside exon 2. PRIME 309 genotyped "
+                    "exon 2 codons 12/13 only, so a patient like this would have been "
+                    "classified WILD-TYPE by that assay and is not represented in the "
+                    "gold stratum numerator. The benchmark is served, the mismatch is "
+                    "declared."
+                )
+
+            ctx["msi_matching"] = {
+                "msi_status_received": msi,
+                "msi_matched": False,
+                "reason": (
+                    "no admitted deposit (PRIME 309, HORIZON III 78, EFC5505 136) "
+                    "carries an MSI or MMR variable. The benchmark is unselected for "
+                    "mismatch-repair status and cannot be described as MSS-matched."
+                ),
+            }
+
+            # Bevacizumab null-signal. Served only for the target trial and only
+            # with its interval. The point difference is small; the interval is
+            # wide enough to contain a clinically meaningful bevacizumab effect, so
+            # the block is explicitly NOT a licence to pool the +/- bev arms.
+            bev = bevacizumab_null_signal(target_trial)
+            ctx["target_trial"] = target_trial
+            if bev is not None:
+                ctx["bevacizumab_null_signal"] = bev
+                # The frontend Evidence Matrix reads an "overall_evidence_level"
+                # block. It is scoped INSIDE crc_ets_benchmark on purpose: a
+                # top-level key of that name already belongs to the synthetic
+                # lethality multimodal schema and must not be shadowed.
+                ctx["overall_evidence_level"] = {
+                    "domain": "crc_ets30_control_benchmark",
+                    "grade": bev.get("evidence_grade"),
+                    "bevacizumab_null_signal": bev,
+                    "pooling_licence": False,
+                    "statement": (
+                        "Day-56/Week-8 ETS30 differs by "
+                        f"{bev.get('diff_pp')} pp between a FOLFOX + bevacizumab "
+                        "deposit and a FOLFOX-alone control arm, 95% CI "
+                        f"{bev.get('diff_ci95_pp')}. The interval is wide, so this "
+                        "does not establish bevacizumab equivalence and does not "
+                        "license pooling the +/- bevacizumab arms. It supports "
+                        "bevacizumab use as a stratification factor and prespecified "
+                        "covariate."
+                    ),
+                }
+
+            ctx["read_level_concordance"] = read_level_concordance()
+
+            leaks = scan_for_imputation_leakage(ctx) + scan_for_denied_metric_keys(ctx)
+            if leaks:
+                return {
+                    "status": "blocked",
+                    "reason": "imputation or denied-metric markers present",
+                    "markers": sorted(set(leaks)),
+                }
+            ctx["status"] = "ok"
+            return ctx
+        except Exception as e:
+            logger.warning(f"CRC ETS benchmark resolution failed: {e}")
+            return {"status": "error", "error": str(e)}
 
     def get_adjuvant_reference_strata(self) -> Dict[str, Any]:
         """
