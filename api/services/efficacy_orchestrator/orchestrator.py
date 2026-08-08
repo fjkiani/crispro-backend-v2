@@ -259,6 +259,19 @@ class EfficacyOrchestrator:
             # produced a response with no benchmark at all — a missing control arm
             # presented as a normal empty result. It must attach whenever the
             # disease is colorectal, independent of model availability.
+            # Panel-disease resolution guard. Stamped for EVERY request, not just
+            # colorectal, and stamped here so it is above the seq_scores early
+            # return for the same reason the benchmark is. get_panel_for_disease()
+            # silently falls back to DEFAULT_MM_PANEL for any disease it has no
+            # branch for, including colorectal, while panel_disease continues to
+            # echo the request. Without this stamp a myeloma panel can be read as
+            # a colorectal ranking.
+            from .crc_ets_strata import resolve_panel_disease_guard as _panel_guard
+
+            response.provenance["panel_disease_resolution"] = _panel_guard(
+                request.disease, panel
+            )
+
             crc_ets_context = None
             if _is_colorectal(panel_disease, request):
                 crc_ets_context = self._resolve_crc_ets_context(request)

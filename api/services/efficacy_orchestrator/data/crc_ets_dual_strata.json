@@ -179,7 +179,7 @@
     ]
   },
   "READ_LEVEL_CONCORDANCE": {
-    "status": "QUARANTINED_UNREPRODUCED",
+    "status": "REPRODUCED_BY_PARALLEL_AGENT_NOT_INDEPENDENTLY_VERIFIED",
     "pacce_64_5_pct_metric": {
       "exists_in_backend": false,
       "exists_in_my_artifacts": false,
@@ -202,7 +202,54 @@
       "concordance": 0.7993,
       "kappa": 0.598,
       "independently_reproduced_by_me": false
-    }
+    },
+    "reproduction": {
+      "reproduced_by": "parallel agent (agent hex), item 8 delivery",
+      "table": "a_eendpt",
+      "flags": {
+        "central": "ROSCR",
+        "investigator": "ROSLR"
+      },
+      "filter_chain": "all rows; both flags non-missing; no exclusions applied",
+      "marginals_are": "whole-deposit, NOT a published response-evaluable population",
+      "cells": {
+        "Colorec_Amgen_2005_262": {
+          "n": 842,
+          "c1i1": 311,
+          "c1i0": 60,
+          "c0i1": 109,
+          "c0i0": 362
+        },
+        "Colorec_Amgen_2006_264": {
+          "n": 935,
+          "c1i1": 388,
+          "c1i0": 59,
+          "c0i1": 73,
+          "c0i0": 415
+        }
+      },
+      "artifact_sha256": "1e08270e7c31f6d446afabd65361b7ffbefca23658bb041287f5b7d25babcdac",
+      "artifact_hashable_from_this_service": false,
+      "arithmetic_recheck": "PASS: kappa recomputed 0.59846 (262) and 0.71747 (264) from the cells",
+      "cells_are_algebraically_determined_by_the_summaries": true,
+      "cells_add_no_information_beyond_the_summaries": true,
+      "determinacy_note": "For both deposits exactly one 2x2 table satisfies (n, central marginal, investigator marginal, observed agreement). Agreement between the table and the summaries is therefore a tautology, not corroboration.",
+      "independent_evidence_present": [
+        "coding direction: RDYCR/RDURCR populated iff responder flag == 1",
+        "SLD best change -50.0 pct vs -18.9 pct, correct direction",
+        "verbatim column labels",
+        "on-disk STUDYID identity",
+        "stated filter chain"
+      ],
+      "independently_verified_by_this_service": false,
+      "axis_constraints": [
+        "ROSCR/ROSLR are responder flags, not BOR categories.",
+        "262/264 central-vs-investigator is a different axis from 309 LSREADER.",
+        "264 and 309 are the same 935 patients in disjoint SUBJID namespaces; a 264 concordance figure is never additive to a 309 ETS benchmark."
+      ],
+      "verifier_artifact": "hex_item8_concordance_check.json"
+    },
+    "served_as_validated": false
   },
   "HARD_INVARIANTS": {
     "strata_never_pooled": true,
