@@ -135,30 +135,129 @@ def _effective_model_id(request_model_id: str) -> str:
         return (FORCE_MODEL_ID or DEFAULT_EVO_MODEL).lower()
 
 # --- Helpers: coordinate→sequence mapping for upstream /score_delta ---
-async def _fetch_reference_window(assembly: str, chrom: str, start: int, end: int) -> str:
-    # Ensembl expects X/Y/MT rather than numeric 23/24/25 and no "chr" prefix.
+#
+# Reference retrieval was a single hard runtime dependency on one third-party
+# REST API. When rest.ensembl.org returned 500 - which it did, for every request
+# including /info/ping - every variant in the system became unscoreable, with the
+# outage surfacing as a generic "no_signal" result. A scoring pipeline that goes
+# dark because someone else's web server is down is not a scoring pipeline.
+#
+# Three changes: a disk cache so a window is fetched at most once, a second
+# independent provider (UCSC), and explicit length validation so a truncated or
+# error-page response can never be mistaken for sequence.
+_REF_CACHE_DIR = Path(os.getenv("EVO_REF_CACHE_DIR", str(_cache_dir / "reference_windows")))
+_REF_PROVIDER_ORDER = [
+    p.strip().lower()
+    for p in os.getenv("EVO_REF_PROVIDERS", "ensembl,ucsc").split(",")
+    if p.strip()
+]
+_VALID_SEQ_CHARS = set("ACGTN")
+# Per-provider timeout. A degraded provider must cost seconds, not the whole
+# request budget: with a 30 s timeout a single dead provider added 30 s to every
+# uncached variant.
+_REF_TIMEOUT_S = float(os.getenv("EVO_REF_TIMEOUT_SECONDS", "12"))
+
+
+def _normalise_chrom(chrom: str, style: str) -> str:
+    """Chromosome naming differs by provider: Ensembl uses 12/X/MT, UCSC uses chr12/chrX/chrM."""
+    c = str(chrom or "").strip()
+    if c.lower().startswith("chr"):
+        c = c[3:]
+    cu = c.upper()
+    if cu == "23":
+        cu = "X"
+    elif cu == "24":
+        cu = "Y"
+    elif cu in ("25", "M", "MT"):
+        cu = "MT" if style == "ensembl" else "M"
+    if style == "ucsc":
+        return "chr%s" % cu
+    return cu
+
+
+def _ref_cache_path(assembly: str, chrom: str, start: int, end: int) -> Path:
+    key = hashlib.sha256(("ref|%s|%s|%s|%s" % (assembly, chrom, start, end)).encode()).hexdigest()
+    return _REF_CACHE_DIR / ("%s.txt" % key)
+
+
+def _ref_cache_get(assembly: str, chrom: str, start: int, end: int) -> str:
     try:
-        c = str(chrom or "").strip()
-        if c.lower().startswith("chr"):
-            c = c[3:]
-        cu = c.upper()
-        if cu == "23":
-            chrom = "X"
-        elif cu == "24":
-            chrom = "Y"
-        elif cu in ("25", "M"):
-            chrom = "MT"
-        else:
-            chrom = cu
+        p = _ref_cache_path(assembly, chrom, start, end)
+        if p.exists():
+            seq = p.read_text().strip().upper()
+            if len(seq) == (int(end) - int(start) + 1):
+                return seq
     except Exception:
         pass
-    asm = "GRCh38" if str(assembly).lower() in ("grch38","hg38") else "GRCh37"
-    region = f"{chrom}:{start}-{end}:1"
-    url = f"https://rest.ensembl.org/sequence/region/human/{region}?content-type=text/plain;coord_system_version={asm}"
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        r = await client.get(url)
-        r.raise_for_status()
-        return (r.text or "").strip().upper()
+    return ""
+
+
+def _ref_cache_put(assembly: str, chrom: str, start: int, end: int, seq: str) -> None:
+    try:
+        _REF_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        _ref_cache_path(assembly, chrom, start, end).write_text(seq)
+    except Exception:
+        pass
+
+
+def _validate_window(seq: str, start: int, end: int) -> str:
+    """Reject anything that is not exactly the requested span of nucleotides."""
+    s = (seq or "").strip().upper()
+    expected = int(end) - int(start) + 1
+    if len(s) != expected:
+        raise ValueError("reference window length %d != expected %d" % (len(s), expected))
+    bad = set(s) - _VALID_SEQ_CHARS
+    if bad:
+        raise ValueError("reference window contains non-nucleotide characters: %s" % sorted(bad)[:5])
+    return s
+
+
+async def _fetch_reference_window(assembly: str, chrom: str, start: int, end: int) -> str:
+    asm = "GRCh38" if str(assembly).lower() in ("grch38", "hg38") else "GRCh37"
+    ucsc_genome = "hg38" if asm == "GRCh38" else "hg19"
+
+    cached = _ref_cache_get(asm, chrom, start, end)
+    if cached:
+        return cached
+
+    errors = []
+    async with httpx.AsyncClient(timeout=_REF_TIMEOUT_S) as client:
+        for provider in _REF_PROVIDER_ORDER:
+            try:
+                if provider == "ensembl":
+                    c = _normalise_chrom(chrom, "ensembl")
+                    url = (
+                        "https://rest.ensembl.org/sequence/region/human/%s:%s-%s:1"
+                        "?content-type=text/plain;coord_system_version=%s" % (c, start, end, asm)
+                    )
+                    r = await client.get(url)
+                    r.raise_for_status()
+                    seq = _validate_window(r.text, start, end)
+                elif provider == "ucsc":
+                    # UCSC getData/sequence is 0-based half-open, so start-1.
+                    c = _normalise_chrom(chrom, "ucsc")
+                    url = (
+                        "https://api.genome.ucsc.edu/getData/sequence"
+                        "?genome=%s;chrom=%s;start=%d;end=%d" % (ucsc_genome, c, int(start) - 1, int(end))
+                    )
+                    r = await client.get(url)
+                    r.raise_for_status()
+                    js = r.json() or {}
+                    if js.get("error"):
+                        raise ValueError(str(js.get("error"))[:200])
+                    seq = _validate_window(js.get("dna") or "", start, end)
+                else:
+                    continue
+                _ref_cache_put(asm, chrom, start, end, seq)
+                return seq
+            except Exception as exc:
+                errors.append("%s: %s: %s" % (provider, type(exc).__name__, str(exc)[:160]))
+                continue
+
+    raise ValueError(
+        "reference window unavailable from all providers (%s) | %s"
+        % (",".join(_REF_PROVIDER_ORDER), " | ".join(errors))
+    )
 
 def _assemble_ref_alt(window_seq: str, pos: int, window_start: int, ref: str, alt: str) -> Dict[str, str]:
     """
@@ -634,8 +733,118 @@ async def evo_health():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Evo health check failed: {str(e)}") 
 
+# --------------------------------------------------------------------------- #
+# MyVariant.info dynamic coordinate resolution
+#
+# Evo2 scores genomic sequence. A "naked" protein string such as
+# {"gene": "KRAS", "hgvs_p": "p.G12D"} has no chromosome, position or alleles, so
+# it cannot be scored and is dropped upstream, producing a run with zero drugs
+# and engine_used="none". This helper intercepts those payloads and resolves the
+# protein change to GRCh38 coordinates (KRAS p.G12D -> chr12:25245350 C>T) before
+# anything is sent to the Evo2 endpoint.
+#
+# It fails closed. An unresolvable or ambiguous protein change is returned
+# unchanged with a recorded failure code; no coordinate is ever guessed and a
+# caller-supplied coordinate is never overwritten.
+#
+# PLACEMENT NOTE. This is the mandated interception point and it is the correct
+# one for direct callers of /api/evo/*. It is NOT sufficient on its own for the
+# efficacy pipeline: EfficacyOrchestrator drops coordinate-free mutations inside
+# SequenceProcessor.score_sequences() before any Evo router call is made, so the
+# same resolver is also invoked there. Both call sites share this one module, so
+# there is one resolution rule, not two.
+# --------------------------------------------------------------------------- #
+from ..services.variant_resolution import (  # noqa: E402
+    resolve_hgvs_p as _mv_resolve_hgvs_p,
+    resolve_mutations as _mv_resolve_mutations,
+)
+
+
+async def resolve_naked_hgvs_p(payload: Dict[str, Any]) -> tuple:
+    """
+    Resolve coordinate-free protein-level mutations in an Evo request payload.
+
+    Handles both shapes this router receives:
+      1. a mutations array:  {"mutations": [{"gene": "KRAS", "hgvs_p": "p.G12D"}]}
+      2. a flat single variant: {"gene": "KRAS", "hgvs_p": "p.G12D"} with no
+         chrom/pos/ref/alt
+
+    Returns (payload_out, receipt). payload_out is a copy; the input is not
+    mutated. When nothing needed resolving the receipt records that and the
+    payload is returned unchanged.
+    """
+    receipt: Dict[str, Any] = {"resolver": "myvariant.info", "n_attempted": 0}
+    if not isinstance(payload, dict):
+        return payload, receipt
+
+    assembly = str(payload.get("assembly") or "GRCh38")
+    out = dict(payload)
+
+    muts = payload.get("mutations")
+    if isinstance(muts, list) and muts:
+        resolved, receipt = await _mv_resolve_mutations(muts, assembly=assembly)
+        out["mutations"] = resolved
+        return out, receipt
+
+    has_coords = bool(payload.get("chrom")) and payload.get("pos") not in (None, "")
+    prot = payload.get("hgvs_p") or payload.get("protein_change") or payload.get("aa_change")
+    if (not has_coords) and prot:
+        res = await _mv_resolve_hgvs_p(payload.get("gene"), prot, assembly=assembly)
+        receipt = {
+            "resolver": "myvariant.info",
+            "shape": "flat_single_variant",
+            "n_attempted": 1,
+            "n_resolved": 1 if res.get("resolved") else 0,
+            "n_failed": 0 if res.get("resolved") else 1,
+            "detail": res,
+            "policy": "fail closed; coordinates are never guessed",
+        }
+        if res.get("resolved"):
+            out["chrom"] = res["chrom"]
+            out["pos"] = res["pos"]
+            out["ref"] = res["ref"]
+            out["alt"] = res["alt"]
+            out["assembly"] = res["assembly"]
+    return out, receipt
+
+
+@router.post("/resolve_variant")
+async def resolve_variant_coordinates(request: Dict[str, Any]):
+    """
+    Resolve gene + hgvs_p to genomic coordinates without scoring anything.
+
+    Exposed so coordinate resolution can be verified independently of Evo2:
+    a scoring failure and a resolution failure are different defects and must be
+    separately observable.
+    """
+    resolved, receipt = await resolve_naked_hgvs_p(request or {})
+    return {"resolved_payload": resolved, "coordinate_resolution": receipt}
+
+
 @router.post("/score_variant_multi")
 async def score_variant_multi(request: Dict[str, Any]):
+    """
+    Score a variant, resolving a naked protein change to coordinates first.
+
+    Thin wrapper: resolution happens before any upstream Evo2 call, and the
+    resolution receipt is stamped into the response provenance so a reader can
+    tell a supplied coordinate from a resolved one.
+    """
+    resolved_request, receipt = await resolve_naked_hgvs_p(request or {})
+    result = await _score_variant_multi_core(resolved_request)
+    try:
+        if isinstance(result, dict) and int(receipt.get("n_attempted") or 0) > 0:
+            prov = result.get("provenance")
+            if not isinstance(prov, dict):
+                prov = {}
+                result["provenance"] = prov
+            prov["coordinate_resolution"] = receipt
+    except Exception:
+        pass
+    return result
+
+
+async def _score_variant_multi_core(request: Dict[str, Any]):
     try:
         def _flip_assembly(a: str) -> str:
             return "GRCh37" if str(a).lower() in ("grch38", "hg38") else "GRCh38"
