@@ -172,6 +172,105 @@ def _extract_kras_status(request: EfficacyRequest) -> Dict[str, Any]:
     return out
 
 
+_NRAS_GENE_TOKENS = ("NRAS",)
+_BRAF_GENE_TOKENS = ("BRAF",)
+_BRAF_V600E_PATTERNS = ("V600E", "P.V600E", "VAL600GLU", "P.VAL600GLU")
+
+
+def _extract_crc_biomarker_status(request: EfficacyRequest) -> Dict[str, Any]:
+    """
+    Resolve the biomarker tokens the colorectal panel gates on: KRAS, NRAS and
+    BRAF_V600E.
+
+    Three-valued on purpose. MUTANT requires an observed variant or an explicit
+    declaration. WILD_TYPE requires an explicit declaration that an assay was
+    performed and was negative. Everything else is UNKNOWN. Absence of a gene
+    from request.mutations is UNKNOWN, never WILD_TYPE - the same one-directional
+    rule already applied to KRAS in _extract_kras_status().
+
+    BRAF_V600E is deliberately narrower than "BRAF mutant". Only V600E (class 1)
+    is the encorafenib indication; class 2 and class 3 BRAF alterations are not,
+    so a non-V600E BRAF variant leaves BRAF_V600E at UNKNOWN and additionally
+    records observed_braf_non_v600e for the audit trail.
+    """
+    status: Dict[str, str] = {
+        "KRAS": "UNKNOWN",
+        "NRAS": "UNKNOWN",
+        "BRAF_V600E": "UNKNOWN",
+    }
+    sources: Dict[str, str] = {
+        "KRAS": "absent_from_request",
+        "NRAS": "absent_from_request",
+        "BRAF_V600E": "absent_from_request",
+    }
+    observed_braf_non_v600e: List[str] = []
+
+    # 1. KRAS reuses the existing resolver so there is exactly one KRAS rule.
+    kras = _extract_kras_status(request)
+    status["KRAS"] = str(kras.get("kras_status") or "UNKNOWN")
+    sources["KRAS"] = str(kras.get("source") or "absent_from_request")
+
+    # 2. Explicit declarations for NRAS / BRAF from tumor_context or options.
+    def _explicit(keys):
+        tc = getattr(request, "tumor_context", None) or {}
+        if isinstance(tc, dict):
+            for key in keys:
+                if tc.get(key) is not None:
+                    return _norm_token(tc.get(key)), "tumor_context.%s" % key
+            bios = tc.get("biomarkers")
+            if isinstance(bios, dict):
+                for key in keys:
+                    if bios.get(key) is not None:
+                        return _norm_token(bios.get(key)), "tumor_context.biomarkers.%s" % key
+        opts = getattr(request, "options", None) or {}
+        if isinstance(opts, dict):
+            for key in keys:
+                if opts.get(key) is not None:
+                    return _norm_token(opts.get(key)), "options.%s" % key
+        return None, None
+
+    nras_val, nras_src = _explicit(("nras_status", "NRAS_status", "nras", "NRAS"))
+    if nras_val is not None:
+        status["NRAS"] = nras_val
+        sources["NRAS"] = nras_src
+
+    braf_val, braf_src = _explicit(
+        ("braf_v600e_status", "BRAF_V600E", "braf_status", "BRAF_status", "braf", "BRAF")
+    )
+    if braf_val is not None:
+        status["BRAF_V600E"] = braf_val
+        sources["BRAF_V600E"] = braf_src
+
+    # 3. Observed variants. One-directional: proves MUTANT, never WILD_TYPE.
+    for mut in (getattr(request, "mutations", None) or []):
+        if not isinstance(mut, dict):
+            continue
+        gene = _norm_token(mut.get("gene") or mut.get("symbol"))
+        prot = _norm_token(
+            mut.get("hgvs_p") or mut.get("protein_change") or mut.get("aa_change") or ""
+        ).replace(" ", "")
+        if gene in {_norm_token(g) for g in _NRAS_GENE_TOKENS} and status["NRAS"] != "MUTANT":
+            status["NRAS"] = "MUTANT"
+            sources["NRAS"] = "mutations[].gene==NRAS"
+        if gene in {_norm_token(g) for g in _BRAF_GENE_TOKENS}:
+            if any(p in prot for p in _BRAF_V600E_PATTERNS):
+                status["BRAF_V600E"] = "MUTANT"
+                sources["BRAF_V600E"] = "mutations[].gene==BRAF and hgvs_p==V600E"
+            else:
+                observed_braf_non_v600e.append(prot or "unspecified")
+
+    return {
+        "status": status,
+        "sources": sources,
+        "observed_braf_non_v600e": observed_braf_non_v600e,
+        "rule": (
+            "MUTANT requires an observed variant or an explicit declaration; "
+            "WILD_TYPE requires an explicit negative assay declaration; "
+            "absence is UNKNOWN and UNKNOWN is not eligibility"
+        ),
+    }
+
+
 def _extract_msi_status(request: EfficacyRequest) -> Optional[str]:
     tc = getattr(request, "tumor_context", None) or {}
     if isinstance(tc, dict):
@@ -268,12 +367,107 @@ class EfficacyOrchestrator:
             # a colorectal ranking.
             from .crc_ets_strata import resolve_panel_disease_guard as _panel_guard
 
+            is_crc_request = _is_colorectal(panel_disease, request)
+
+            # Colorectal biomarker gating. Runs BEFORE scoring, so a
+            # contraindicated agent is never scored and therefore can never
+            # appear anywhere in a ranked list. Down-weighting is not a
+            # substitute: a ranked contraindicated drug is still a ranked
+            # contraindicated drug.
+            crc_withheld: List[Dict[str, Any]] = []
+            if is_crc_request:
+                try:
+                    from ..pathway.panel_config import (
+                        apply_crc_biomarker_gates,
+                        DEFAULT_CRC_PANEL,
+                    )
+                    crc_bio = _extract_crc_biomarker_status(request)
+
+                    # options.limit_panel truncates in load_drug_panel(), i.e.
+                    # BEFORE this gate. Truncation can remove the anti-EGFR
+                    # partner and make encorafenib look
+                    # COMBINATION_PARTNER_UNAVAILABLE when the partner was simply
+                    # cut off. The direction is safe (it withholds) but the stated
+                    # reason would be wrong, so the truncation is recorded.
+                    _full_n = len(DEFAULT_CRC_PANEL)
+                    _truncated = len(panel) < _full_n
+
+                    _allowed, crc_withheld = apply_crc_biomarker_gates(
+                        panel, crc_bio.get("status") or {}
+                    )
+                    panel = _allowed
+                    response.provenance["crc_biomarker_gating"] = {
+                        "applied": True,
+                        "panel_truncated_before_gating": {
+                            "applied": bool(_truncated),
+                            "full_branch_panel_n": _full_n,
+                            "panel_received_n": _full_n if not _truncated else len(_allowed) + len(crc_withheld),
+                            "note": (
+                                "options.limit_panel truncated the panel before gating; "
+                                "withheld reasons that depend on other panel members "
+                                "(combination partners) may reflect truncation, not biology"
+                            ) if _truncated else None,
+                        },
+                        "biomarker_status": crc_bio.get("status"),
+                        "biomarker_sources": crc_bio.get("sources"),
+                        "observed_braf_non_v600e": crc_bio.get("observed_braf_non_v600e"),
+                        "status_rule": crc_bio.get("rule"),
+                        "scored": [str((d or {}).get("name") or "") for d in _allowed],
+                        "withheld": [
+                            {
+                                "name": str((d or {}).get("name") or ""),
+                                "drug_class": (d or {}).get("drug_class"),
+                                "withheld_reason": (d or {}).get("withheld_reason"),
+                            }
+                            for d in crc_withheld
+                        ],
+                        "withheld_are_not_scored_and_not_ranked": True,
+                    }
+                except Exception as exc:
+                    # FAIL CLOSED. A biomarker gate that cannot run must not
+                    # degrade into "no gate". The first version of this handler
+                    # swallowed an ImportError and served panitumumab and
+                    # cetuximab as the top two ranked drugs for a KRAS-mutant
+                    # patient, while panel_disease_resolution still reported the
+                    # ranking as interpretable. Every drug that declares a
+                    # biomarker_gate is withheld when the gate is unavailable.
+                    _gated = [d for d in (panel or []) if (d or {}).get("biomarker_gate")]
+                    _ungated = [d for d in (panel or []) if not (d or {}).get("biomarker_gate")]
+                    crc_withheld = [
+                        dict(d, withheld_reason={
+                            "code": "GATE_UNAVAILABLE_FAIL_CLOSED",
+                            "trigger": "crc_biomarker_gate",
+                            "detail": "the biomarker gate could not be evaluated, so gated agents are withheld rather than ranked ungated",
+                        })
+                        for d in _gated
+                    ]
+                    panel = _ungated
+                    response.provenance["crc_biomarker_gating"] = {
+                        "applied": False,
+                        "failed_closed": True,
+                        "gating_error": "%s: %s" % (type(exc).__name__, exc),
+                        "scored": [str((d or {}).get("name") or "") for d in _ungated],
+                        "withheld": [
+                            {"name": str((d or {}).get("name") or ""),
+                             "drug_class": (d or {}).get("drug_class"),
+                             "withheld_reason": (d or {}).get("withheld_reason")}
+                            for d in crc_withheld
+                        ],
+                        "withheld_are_not_scored_and_not_ranked": True,
+                        "drug_ranking_is_not_biomarker_qualified": True,
+                    }
+
+            _gate_ok = None
+            if is_crc_request:
+                _gate_ok = bool(
+                    (response.provenance.get("crc_biomarker_gating") or {}).get("applied")
+                )
             response.provenance["panel_disease_resolution"] = _panel_guard(
-                request.disease, panel
+                request.disease, panel, crc_withheld, _gate_ok
             )
 
             crc_ets_context = None
-            if _is_colorectal(panel_disease, request):
+            if is_crc_request:
                 crc_ets_context = self._resolve_crc_ets_context(request)
                 response.provenance["crc_ets_benchmark"] = crc_ets_context
 

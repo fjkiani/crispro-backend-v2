@@ -72,6 +72,223 @@ DEFAULT_SL_PUBLICATION_PANEL: List[Dict[str, Any]] = [
 
 ]
 
+# ---------------------------------------------------------------------------
+# Colorectal cancer drug panel
+# ---------------------------------------------------------------------------
+#
+# Added because get_panel_for_disease() previously had NO colorectal branch, so
+# every colorectal request fell through to get_default_panel() and was scored
+# against DEFAULT_MM_PANEL - a multiple myeloma panel containing IMiD,
+# Proteasome inhibitor and Anti-CD38, none of which have a role in colorectal
+# cancer. The fallback was silent.
+#
+# TWO OF THESE FOUR CLASSES ARE BIOMARKER-GATED, AND THE GATE IS NOT OPTIONAL.
+#
+# anti-EGFR (panitumumab, cetuximab): no benefit and possible harm in RAS-mutant
+#   disease. NCCN Colon Cancer v3.2024 states these agents show no clinical
+#   benefit and may be associated with worse outcomes in KRAS/RAS-mutant mCRC.
+#   Extended-RAS analyses of PRIME (panitumumab-FOLFOX4) and OPUS (cetuximab-
+#   FOLFOX4) both show benefit confined to RAS wild-type with no benefit and
+#   potential harm in any-RAS-mutant. The ARCAD pooled individual-patient
+#   analysis finds no survival benefit in KRAS, NRAS or BRAF mutant disease.
+#   The gate is written as "requires DEMONSTRATED RAS wild-type", not "blocked
+#   if mutant", because unknown RAS status is not evidence of wild-type status.
+#
+# BRAF inhibitor (encorafenib): active in colorectal cancer only in combination
+#   with an anti-EGFR antibody, and only in BRAF V600E disease. Single-agent
+#   BRAF inhibition is minimally active in CRC - vemurafenib monotherapy gave a
+#   median PFS of 2.1 months and median OS of 7.7 months - because EGFR-mediated
+#   MAPK reactivation drives intrinsic resistance. BEACON established encorafenib
+#   + cetuximab as the effective regimen. So the BRAF entry carries BOTH a
+#   requirement for demonstrated BRAF V600E AND a declared combination partner
+#   that is itself RAS-gated.
+#
+# fluoropyrimidines and bevacizumab carry no predictive biomarker gate. There is
+# no validated predictive biomarker for bevacizumab benefit; it is included as a
+# backbone agent, not as a biomarker-selected one.
+#
+# pathway_weights are mechanism-fit proxies for the existing scorer. They are NOT
+# evidence of clinical benefit and must never be read as such. Eligibility is
+# decided by the gate, not by the weight.
+
+DEFAULT_CRC_PANEL: List[Dict[str, Any]] = [
+    # --- fluoropyrimidine backbone: ungated -------------------------------
+    {"name": "5-fluorouracil",
+     "moa": "fluoropyrimidine antimetabolite, thymidylate synthase inhibition",
+     "drug_class": "fluoropyrimidines",
+     "pathway_weights": {"tp53": 0.3},
+     "biomarker_gate": None,
+     "note": "backbone agent; component of FOLFOX/FOLFIRI and of the BreAK CRC-001 mFOLFOX6 backbone"},
+
+    {"name": "capecitabine",
+     "moa": "oral fluoropyrimidine, prodrug of 5-fluorouracil",
+     "drug_class": "fluoropyrimidines",
+     "pathway_weights": {"tp53": 0.3},
+     "biomarker_gate": None,
+     "note": "backbone agent; oral alternative to infusional 5-FU"},
+
+    # --- anti-EGFR: requires demonstrated RAS wild-type -------------------
+    {"name": "panitumumab",
+     "moa": "anti-EGFR IgG2 monoclonal antibody",
+     "drug_class": "anti_egfr",
+     "pathway_weights": {"ras_mapk": 0.9},
+     "biomarker_gate": {
+         "requires_demonstrated": ["RAS_WILD_TYPE"],
+         "contraindicated_if_any": ["KRAS_MUTANT", "NRAS_MUTANT"],
+         "unknown_status_is_not_eligibility": True,
+         "reason_if_mutant": "no benefit and possible harm in RAS-mutant mCRC",
+         "reason_if_unknown": "RAS wild-type must be demonstrated before anti-EGFR; unknown is not wild-type",
+         "evidence": ("NCCN Colon Cancer v3.2024; PRIME extended-RAS (panitumumab-FOLFOX4); "
+                      "OPUS extended-RAS (cetuximab-FOLFOX4); ARCAD pooled individual-patient analysis")}},
+
+    {"name": "cetuximab",
+     "moa": "anti-EGFR IgG1 monoclonal antibody",
+     "drug_class": "anti_egfr",
+     "pathway_weights": {"ras_mapk": 0.9},
+     "biomarker_gate": {
+         "requires_demonstrated": ["RAS_WILD_TYPE"],
+         "contraindicated_if_any": ["KRAS_MUTANT", "NRAS_MUTANT"],
+         "unknown_status_is_not_eligibility": True,
+         "reason_if_mutant": "no benefit and possible harm in RAS-mutant mCRC",
+         "reason_if_unknown": "RAS wild-type must be demonstrated before anti-EGFR; unknown is not wild-type",
+         "evidence": ("NCCN Colon Cancer v3.2024; OPUS extended-RAS; ARCAD pooled individual-patient analysis; "
+                      "ASPECCT establishes panitumumab non-inferiority to cetuximab in RAS-WT only")}},
+
+    # --- anti-VEGF: ungated, no validated predictive biomarker ------------
+    {"name": "bevacizumab",
+     "moa": "anti-VEGF-A monoclonal antibody",
+     "drug_class": "anti_vegf",
+     "pathway_weights": {"vegf": 0.9},
+     "biomarker_gate": None,
+     "note": ("no validated predictive biomarker for benefit; included as a backbone agent. "
+              "The cross-trial bevacizumab ETS30 comparison in this codebase is a NULL result "
+              "with a 14.36 pp confidence interval and licenses no pooling.")},
+
+    # --- BRAF inhibitor: requires BRAF V600E AND a combination partner ----
+    {"name": "encorafenib",
+     "moa": "BRAF V600E kinase inhibitor; in CRC only as part of an anti-EGFR combination",
+     "drug_class": "braf_inhibitors",
+     "pathway_weights": {"ras_mapk": 0.9},
+     "biomarker_gate": {
+         "requires_demonstrated": ["BRAF_V600E"],
+         "contraindicated_if_any": [],
+         "unknown_status_is_not_eligibility": True,
+         "requires_combination_partner": "anti_egfr",
+         "monotherapy_prohibited": True,
+         "reason_if_unknown": "BRAF V600E must be demonstrated; unknown is not V600E",
+         "reason_monotherapy": ("single-agent BRAF inhibition is minimally active in CRC "
+                                "(vemurafenib monotherapy median PFS 2.1 months, median OS 7.7 months) "
+                                "because EGFR-mediated MAPK reactivation drives intrinsic resistance"),
+         "evidence": "BEACON CRC (encorafenib + cetuximab); BREAKWATER first-line; NCCN Colon Cancer v3.2024"}},
+]
+
+
+# Colorectal biomarker status tokens. Deliberately three-valued: absence of an
+# observed mutation is UNKNOWN, never WILD_TYPE. A negative result requires a
+# performed assay, and a request that simply omits a gene is not an assay.
+CRC_STATUS_MUTANT = "MUTANT"
+CRC_STATUS_WILD_TYPE = "WILD_TYPE"
+CRC_STATUS_UNKNOWN = "UNKNOWN"
+
+
+def apply_crc_biomarker_gates(panel, biomarker_status):
+    """
+    Split a colorectal panel into scoreable and withheld drugs.
+
+    Args:
+        panel: list of panel entries, each optionally carrying "biomarker_gate".
+        biomarker_status: dict of token -> one of MUTANT / WILD_TYPE / UNKNOWN,
+            e.g. {"KRAS": "MUTANT", "NRAS": "UNKNOWN", "BRAF_V600E": "UNKNOWN"}.
+            Missing keys are treated as UNKNOWN.
+
+    Returns:
+        (allowed, withheld) where withheld entries carry a "withheld_reason".
+
+    A drug is withheld when a required biomarker is not DEMONSTRATED, or when a
+    contraindicating biomarker is MUTANT. Withheld drugs are not scored and do
+    not appear in any ranking - a contraindicated agent that is merely
+    down-weighted is still a contraindicated agent in a ranked list.
+    """
+    def status_of(token):
+        if token == "RAS_WILD_TYPE":
+            kras = (biomarker_status or {}).get("KRAS", CRC_STATUS_UNKNOWN)
+            nras = (biomarker_status or {}).get("NRAS", CRC_STATUS_UNKNOWN)
+            if CRC_STATUS_MUTANT in (kras, nras):
+                return CRC_STATUS_MUTANT
+            if kras == CRC_STATUS_WILD_TYPE and nras == CRC_STATUS_WILD_TYPE:
+                return CRC_STATUS_WILD_TYPE
+            return CRC_STATUS_UNKNOWN
+        return (biomarker_status or {}).get(token, CRC_STATUS_UNKNOWN)
+
+    allowed, withheld = [], []
+    for drug in (panel or []):
+        gate = (drug or {}).get("biomarker_gate")
+        if not gate:
+            allowed.append(drug)
+            continue
+
+        blocked_reason = None
+
+        for token in gate.get("contraindicated_if_any") or []:
+            gene = token.replace("_MUTANT", "")
+            if (biomarker_status or {}).get(gene, CRC_STATUS_UNKNOWN) == CRC_STATUS_MUTANT:
+                blocked_reason = {
+                    "code": "CONTRAINDICATED",
+                    "trigger": token,
+                    "detail": gate.get("reason_if_mutant"),
+                    "evidence": gate.get("evidence")}
+                break
+
+        if blocked_reason is None:
+            for token in gate.get("requires_demonstrated") or []:
+                st = status_of(token)
+                if st == CRC_STATUS_MUTANT and token == "RAS_WILD_TYPE":
+                    blocked_reason = {
+                        "code": "CONTRAINDICATED",
+                        "trigger": "RAS_MUTANT",
+                        "detail": gate.get("reason_if_mutant"),
+                        "evidence": gate.get("evidence")}
+                    break
+                if st != CRC_STATUS_WILD_TYPE and token == "RAS_WILD_TYPE":
+                    blocked_reason = {
+                        "code": "REQUIRED_BIOMARKER_NOT_DEMONSTRATED",
+                        "trigger": token,
+                        "observed_status": st,
+                        "detail": gate.get("reason_if_unknown"),
+                        "evidence": gate.get("evidence")}
+                    break
+                if token != "RAS_WILD_TYPE" and st != CRC_STATUS_MUTANT:
+                    blocked_reason = {
+                        "code": "REQUIRED_BIOMARKER_NOT_DEMONSTRATED",
+                        "trigger": token,
+                        "observed_status": st,
+                        "detail": gate.get("reason_if_unknown"),
+                        "evidence": gate.get("evidence")}
+                    break
+
+        if blocked_reason is None and gate.get("monotherapy_prohibited"):
+            partner_class = gate.get("requires_combination_partner")
+            partner_available = any(
+                (d or {}).get("drug_class") == partner_class
+                and (d or {}).get("name") in [a.get("name") for a in allowed]
+                for d in (panel or []))
+            if not partner_available:
+                blocked_reason = {
+                    "code": "COMBINATION_PARTNER_UNAVAILABLE",
+                    "trigger": partner_class,
+                    "detail": gate.get("reason_monotherapy"),
+                    "evidence": gate.get("evidence")}
+
+        if blocked_reason is None:
+            allowed.append(drug)
+        else:
+            entry = dict(drug)
+            entry["withheld_reason"] = blocked_reason
+            withheld.append(entry)
+
+    return allowed, withheld
+
+
 # Melanoma drug panel
 DEFAULT_MELANOMA_PANEL: List[Dict[str, Any]] = [
     {"name": "BRAF inhibitor", "moa": "MAPK blockade", "pathway_weights": {"ras_mapk": 0.9}},
@@ -114,8 +331,14 @@ def get_panel_for_disease(disease: str = None) -> List[Dict[str, Any]]:
         return DEFAULT_MELANOMA_PANEL.copy()
     elif "myeloma" in disease_lower or disease_lower == "mm":
         return DEFAULT_MM_PANEL.copy()
-    
-    # Fallback to MM panel for unknown diseases
+    elif ("colorectal" in disease_lower or "colon" in disease_lower
+          or "rectal" in disease_lower or disease_lower in {"crc", "mcrc"}):
+        return DEFAULT_CRC_PANEL.copy()
+
+    # Fallback to MM panel for unknown diseases.
+    # This fallback is SILENT and is the reason panel_disease_resolution is
+    # stamped into every response. Adding a branch above is the only correct way
+    # to serve a new indication; relying on this line is a defect, not a default.
     return get_default_panel()
 
 
