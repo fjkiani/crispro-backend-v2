@@ -427,7 +427,19 @@ _MM_PANEL_SIGNATURE = (
     "Anti-CD38",
 )
 
+_CRC_PANEL_SIGNATURE = (
+    "5-fluorouracil",
+    "capecitabine",
+    "panitumumab",
+    "cetuximab",
+    "bevacizumab",
+    "encorafenib",
+)
+
 _PANEL_BRANCHES = (
+    "colorectal",
+    "colon",
+    "rectal",
     "ovarian",
     "breast",
     "prostate",
@@ -437,14 +449,30 @@ _PANEL_BRANCHES = (
 )
 
 
-def resolve_panel_disease_guard(requested_disease, panel):
+def _panel_is(signature, names):
+    """
+    True when every served name belongs to the signature.
+
+    Subset rather than prefix because options.limit_panel truncates from the
+    front AND colorectal biomarker gating removes withheld drugs from the
+    middle of the list. A prefix test would fail to recognise a gated CRC panel
+    and would silently report it as an unidentified panel.
+    """
+    return bool(names) and all(n in signature for n in names)
+
+
+def resolve_panel_disease_guard(requested_disease, panel, withheld=None, biomarker_gate_ok=None):
     """
     Record whether the served drug panel is actually specific to the requested
     disease, or a silent fallback.
 
     Args:
         requested_disease: the disease string the caller asked for.
-        panel: the panel list that load_drug_panel() actually returned.
+        panel: the panel list that was actually scored (post biomarker gating).
+        withheld: optional list of entries removed by biomarker gating. Included
+            in panel identity so a gated panel is still identified as its branch,
+            and reported separately so the served list is never confused with the
+            branch content.
 
     Returns a dict for response.provenance["panel_disease_resolution"].
     Never raises: a guard that can break the response is a guard that gets removed.
@@ -453,6 +481,8 @@ def resolve_panel_disease_guard(requested_disease, panel):
         req = str(requested_disease or "").strip()
         req_norm = req.lower().replace(" ", "_")
         names = tuple(str((d or {}).get("name") or "") for d in (panel or []))
+        withheld_names = tuple(str((d or {}).get("name") or "") for d in (withheld or []))
+        identity_names = names + withheld_names
 
         matched_branch = None
         for branch in _PANEL_BRANCHES:
@@ -461,23 +491,51 @@ def resolve_panel_disease_guard(requested_disease, panel):
                 break
         if matched_branch is None and req_norm in {"mm", "sl", "synthetic_lethality"}:
             matched_branch = "myeloma" if req_norm == "mm" else "sl_publication"
+        if matched_branch is None and req_norm in {"crc", "mcrc"}:
+            matched_branch = "colorectal"
 
-        # A panel that is a prefix of the MM signature is the MM fallback, since
-        # options.limit_panel truncates from the front.
-        is_mm_panel = bool(names) and _MM_PANEL_SIGNATURE[: len(names)] == names
+        is_mm_panel = _panel_is(_MM_PANEL_SIGNATURE, identity_names)
+        is_crc_panel = _panel_is(_CRC_PANEL_SIGNATURE, identity_names)
 
-        disease_specific = matched_branch is not None
-        fallback = (not disease_specific) and is_mm_panel
+        # MM content served against a non-myeloma request is a fallback whether
+        # or not the disease string matched a branch name. Matching a branch is
+        # not proof the branch was served, so branch match alone is never
+        # accepted as evidence of disease specificity.
+        fallback = is_mm_panel and matched_branch != "myeloma"
+        disease_specific = (matched_branch is not None) and (not fallback)
+
+        if is_mm_panel:
+            identity = "DEFAULT_MM_PANEL"
+        elif is_crc_panel:
+            identity = "DEFAULT_CRC_PANEL"
+        elif not identity_names:
+            identity = "EMPTY_PANEL"
+        else:
+            identity = "branch_panel"
 
         out = {
             "requested_disease": req or None,
             "matched_branch": matched_branch,
             "panel_names_served": list(names),
+            "panel_names_withheld_by_biomarker_gate": list(withheld_names),
             "panel_is_disease_specific": bool(disease_specific),
             "silent_fallback_to_mm_panel": bool(fallback),
-            "served_panel_identity": "DEFAULT_MM_PANEL" if is_mm_panel else "branch_panel",
+            "served_panel_identity": identity,
             "drug_ranking_interpretable_as_disease_specific": bool(disease_specific),
         }
+
+        # A disease-specific panel whose biomarker gate did not run is not an
+        # interpretable ranking. This is enforced here rather than at the call
+        # site so no caller can report a gate-failed ranking as trustworthy.
+        if biomarker_gate_ok is False:
+            out["biomarker_gate_evaluated"] = False
+            out["drug_ranking_interpretable_as_disease_specific"] = False
+            out["reason_not_interpretable"] = (
+                "the disease panel resolved correctly but the biomarker gate did not "
+                "evaluate; eligibility is unproven for any gated agent"
+            )
+        elif biomarker_gate_ok is True:
+            out["biomarker_gate_evaluated"] = True
         if fallback:
             out["reason"] = (
                 "get_panel_for_disease() has no branch for this disease; it fell "

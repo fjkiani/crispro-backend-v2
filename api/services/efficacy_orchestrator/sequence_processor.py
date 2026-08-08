@@ -95,10 +95,44 @@ class SequenceProcessor:
             except Exception:
                 return str(id(m))
 
+        # Coordinate resolution BEFORE the allele-completeness filter.
+        #
+        # This is the interception point that actually matters for the efficacy
+        # pipeline. A mutation supplied as {"gene": "KRAS", "hgvs_p": "p.G12D"}
+        # has no chrom/pos/ref/alt, so every branch below excludes it and the run
+        # returns zero drugs with engine_used="none". Resolving here converts a
+        # resolvable protein change into an allele-complete SNV so Evo2 receives
+        # something it can score.
+        #
+        # Fails closed: an unresolvable or ambiguous change is left exactly as it
+        # arrived and is then excluded by the same filter as before. The resolver
+        # never guesses a coordinate and never overwrites a supplied one, so a
+        # caller who provides coordinates gets their own coordinates scored.
+        mutations_in = list(request.mutations or [])
+        try:
+            if os.getenv("MYVARIANT_RESOLVE_ENABLED", "1") in ("1", "true", "yes"):
+                from ..variant_resolution import resolve_mutations as _resolve_mutations
+                mutations_in, _res_receipt = await _resolve_mutations(
+                    mutations_in, assembly="GRCh38"
+                )
+                receipts["coordinate_resolution"] = _res_receipt
+            else:
+                receipts["coordinate_resolution"] = {"resolver": "myvariant.info", "enabled": False}
+        except Exception as exc:
+            # Resolution is an enrichment step. If it breaks, the pipeline must
+            # behave exactly as it did before it existed, not fail the request.
+            receipts["coordinate_resolution"] = {
+                "resolver": "myvariant.info",
+                "enabled": True,
+                "resolver_error": "%s: %s" % (type(exc).__name__, exc),
+                "fell_back_to_unresolved_mutations": True,
+            }
+            mutations_in = list(request.mutations or [])
+
         # Track exclusions early and deterministically.
         snv_mutations: List[Dict[str, Any]] = []
         seen = set()
-        for m in (request.mutations or []):
+        for m in mutations_in:
             if not isinstance(m, dict):
                 continue
             k = _variant_key(m)
