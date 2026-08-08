@@ -262,9 +262,27 @@ def read_level_concordance() -> Dict[str, Any]:
     Return the read-level concordance disposition.
 
     Nothing is served as a validated number. The PACCE 64.5 percent metric could
-    not be located in this backend or in the CRC workstream artifacts, and the
-    PRIME 264 figures come from a tasking brief rather than from a reproduction
-    against the deposit. Both are reported as quarantined with their provenance.
+    not be located in this backend or in the CRC workstream artifacts.
+
+    STATUS CHANGE. The 262 and 264 figures were reproduced from the deposit table
+    a_eendpt (flags ROSCR central x ROSLR investigator) by a parallel agent, whose
+    2x2 cells recompute to the reported kappas (0.59846 and 0.71747). Status moved
+    from QUARANTINED_UNREPRODUCED to
+    REPRODUCED_BY_PARALLEL_AGENT_NOT_INDEPENDENTLY_VERIFIED.
+
+    The status stops there, and served_as_validated stays False, for two reasons:
+
+    1. The 2x2 cells are algebraically forced by the four summary figures they
+       were presented to corroborate. Given n, both marginals and the observed
+       agreement, exactly one table exists - verified by enumeration for both
+       deposits. So the table matching the summaries is a tautology, not
+       confirmation. What is genuinely independent is the coding-direction check,
+       the SLD direction, the verbatim labels, the on-disk STUDYID identity and
+       the stated filter chain.
+    2. The reproducing artifact lives on the other agent's filesystem and cannot
+       be hashed from here, and the deposit was not re-queried in this session.
+
+    Servable with attribution. Not servable as verified by this service.
     """
     src = _load_source()
     block = dict(src["READ_LEVEL_CONCORDANCE"])
@@ -365,3 +383,123 @@ def load_crc_ets_dual_strata() -> Dict[str, Any]:
     src["pooled"] = False
     assert_not_pooled(src)
     return src
+
+
+# ---------------------------------------------------------------------------
+# Panel-disease resolution guard
+# ---------------------------------------------------------------------------
+#
+# WHY THIS EXISTS
+#
+# api/services/pathway/panel_config.py::get_panel_for_disease() branches on
+# ovarian / breast / prostate / melanoma / myeloma / sl_publication. There is no
+# colorectal branch. A colorectal request therefore falls through to
+# get_default_panel(), whose docstring reads "Get the default MM drug panel
+# configuration" and which returns DEFAULT_MM_PANEL verbatim.
+#
+# Verified by identity comparison, not by reading the source:
+#   get_panel_for_disease("colorectal") == DEFAULT_MM_PANEL  ->  True
+#
+# So a request with disease="colorectal" is scored against
+#   ['BRAF inhibitor', 'MEK inhibitor', 'IMiD', 'Proteasome inhibitor', 'Anti-CD38']
+# of which IMiD, Proteasome inhibitor and Anti-CD38 are plasma-cell-disorder
+# classes with no role in MSS colorectal cancer.
+#
+# The fallback is SILENT. It emits no warning, and the response continues to
+# report panel_disease == "colorectal", which is the request echo, not the panel
+# that was served. That is the same failure shape as the CRC benchmark sitting
+# below the Evo2 early return: a clean-looking response with a wrong internal.
+#
+# This function does NOT fix the panel. Inventing a colorectal drug panel here
+# would be fabricating therapeutic content, which is worse than the defect. It
+# records what was actually served so that a drug list from a colorectal query
+# can never be presented as a colorectal ranking.
+#
+# The correct fix is upstream in panel_config.py and requires a clinically
+# sourced MSS CRC panel. Until that exists, DRUG RANKINGS FROM THIS PATH ARE
+# NOT DISEASE-SPECIFIC AND MUST NOT BE SERVED AS SUCH.
+
+_MM_PANEL_SIGNATURE = (
+    "BRAF inhibitor",
+    "MEK inhibitor",
+    "IMiD",
+    "Proteasome inhibitor",
+    "Anti-CD38",
+)
+
+_PANEL_BRANCHES = (
+    "ovarian",
+    "breast",
+    "prostate",
+    "melanoma",
+    "myeloma",
+    "sl_publication",
+)
+
+
+def resolve_panel_disease_guard(requested_disease, panel):
+    """
+    Record whether the served drug panel is actually specific to the requested
+    disease, or a silent fallback.
+
+    Args:
+        requested_disease: the disease string the caller asked for.
+        panel: the panel list that load_drug_panel() actually returned.
+
+    Returns a dict for response.provenance["panel_disease_resolution"].
+    Never raises: a guard that can break the response is a guard that gets removed.
+    """
+    try:
+        req = str(requested_disease or "").strip()
+        req_norm = req.lower().replace(" ", "_")
+        names = tuple(str((d or {}).get("name") or "") for d in (panel or []))
+
+        matched_branch = None
+        for branch in _PANEL_BRANCHES:
+            if branch in req_norm:
+                matched_branch = branch
+                break
+        if matched_branch is None and req_norm in {"mm", "sl", "synthetic_lethality"}:
+            matched_branch = "myeloma" if req_norm == "mm" else "sl_publication"
+
+        # A panel that is a prefix of the MM signature is the MM fallback, since
+        # options.limit_panel truncates from the front.
+        is_mm_panel = bool(names) and _MM_PANEL_SIGNATURE[: len(names)] == names
+
+        disease_specific = matched_branch is not None
+        fallback = (not disease_specific) and is_mm_panel
+
+        out = {
+            "requested_disease": req or None,
+            "matched_branch": matched_branch,
+            "panel_names_served": list(names),
+            "panel_is_disease_specific": bool(disease_specific),
+            "silent_fallback_to_mm_panel": bool(fallback),
+            "served_panel_identity": "DEFAULT_MM_PANEL" if is_mm_panel else "branch_panel",
+            "drug_ranking_interpretable_as_disease_specific": bool(disease_specific),
+        }
+        if fallback:
+            out["reason"] = (
+                "get_panel_for_disease() has no branch for this disease; it fell "
+                "through to get_default_panel(), which returns DEFAULT_MM_PANEL. "
+                "The served classes are multiple myeloma classes."
+            )
+            out["off_indication_classes"] = [
+                n for n in names if n in ("IMiD", "Proteasome inhibitor", "Anti-CD38")
+            ]
+            out["required_fix"] = (
+                "Add a clinically sourced panel branch in "
+                "api/services/pathway/panel_config.py. Not fixable from this module "
+                "without fabricating therapeutic content."
+            )
+            out["do_not_serve_as"] = (
+                "a %s drug ranking" % (req or "disease-specific")
+            )
+        return out
+    except Exception as exc:  # pragma: no cover - guard must never break a response
+        return {
+            "requested_disease": None,
+            "guard_error": "%s: %s" % (type(exc).__name__, exc),
+            "panel_is_disease_specific": False,
+            "drug_ranking_interpretable_as_disease_specific": False,
+        }
