@@ -7,15 +7,22 @@ and assert the exact number of exclusions.
 """
 import json
 import os
+from pathlib import Path
 
 import pytest
 
-from assay_provenance import resolve_assay_provenance
-from tmb_normalize import (PLAUSIBLE_MAX_MUT_PER_MB, cap_biological_tmb)
+from api.services.tmb_guard import (PLAUSIBLE_MAX_MUT_PER_MB,
+                                    cap_biological_tmb,
+                                    resolve_assay_provenance)
+from api.schemas.tumor_context import TMBMetrics, TumorContext
 
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+
+# Repo-relative by default so the suite runs in CI and in any clone. The env
+# override exists only for out-of-tree cohort copies.
 DATA = os.environ.get(
     "TMB_COHORT_DIR",
-    "/workspace/crispro-backend-v2/biomarker_enriched_cohorts/data")
+    str(_REPO_ROOT / "biomarker_enriched_cohorts" / "data"))
 
 
 # ------------------------------------------------------------------ TMB guard
@@ -228,3 +235,81 @@ def test_the_directive_cap_would_have_moved_63_samples():
         total += sum(1 for r in recs
                      if r.get("tmb") is not None and float(r["tmb"]) > 100.0)
     assert total == 63
+
+
+# ---------------------------------------------------------------------------
+# Live-schema wiring. These assert the guard is actually reached through the
+# TumorContext choke point, not merely importable.
+# ---------------------------------------------------------------------------
+
+def _ctx(**kw):
+    base = dict(level="L1", completeness_score=0.5)
+    base.update(kw)
+    return TumorContext(**base)
+
+
+def test_schema_wires_the_guard_and_does_not_touch_the_mss_ultramutated_tail():
+    """382.633 is the observed COADREAD maximum. It must survive intact."""
+    c = _ctx(tmb=382.633)
+    assert c.tmb == 382.633
+    assert c.tmb_guard["flag"] == "ULTRAMUTATED_PLAUSIBLE"
+    assert c.tmb_guard["capped"] is False
+    assert c.tmb_guard["excluded"] is False
+
+
+def test_schema_caps_at_the_plausibility_bound_and_keeps_the_original():
+    c = _ctx(tmb=5000.0)
+    assert c.tmb == PLAUSIBLE_MAX_MUT_PER_MB == 1000.0
+    assert c.tmb_guard["capped"] is True
+    assert c.tmb_guard["tmb_original"] == 5000.0
+    assert c.tmb_guard["flag"] == "MUTATIONAL_OVERFLOW_EXCLUDED"
+    assert c.tmb_guard["excluded"] is True
+
+
+def test_schema_passes_panel_size_through_to_the_resolution_floor():
+    c = _ctx(tmb=0.3, tmb_metrics=TMBMetrics(value=0.3, panel_size_mb=1.1))
+    assert c.tmb_guard["below_assay_resolution"] is True
+    assert c.tmb == 0.3
+
+
+def test_schema_absent_tmb_leaves_the_guard_unpopulated():
+    c = _ctx()
+    assert c.tmb is None and c.tmb_guard is None
+
+
+def test_schema_resolves_guardant_tissuenext_to_tissue_not_plasma():
+    c = _ctx(tmb=12.0, assay_name="Guardant360 TissueNext")
+    assert c.specimen_class == "TISSUE"
+    assert c.assay_provenance["vendor"] == "GUARDANT"
+    assert c.assay_provenance["IS_GUARDANT_PTMB"] is False
+    assert c.assay_provenance["ptmb_flag_resolved"] is True
+
+
+def test_schema_resolves_guardant_plasma_products_to_plasma():
+    for name in ("Guardant360 Liquid CDx", "GuardantOMNI", "Guardant360 Response"):
+        c = _ctx(tmb=12.0, assay_name=name)
+        assert c.specimen_class == "PLASMA", name
+        assert c.assay_provenance["IS_GUARDANT_PTMB"] is True, name
+
+
+def test_schema_non_guardant_assay_is_not_flagged_as_ptmb():
+    c = _ctx(tmb=12.0, assay_name="FoundationOne CDx")
+    assert c.assay_provenance["vendor"] != "GUARDANT"
+    assert c.assay_provenance["IS_GUARDANT_PTMB"] is False
+
+
+def test_guard_is_a_no_op_for_every_real_cohort_value_below_the_bound():
+    """Regression: the wiring must not silently alter any committed value."""
+    moved = 0
+    for fn, _n, _o100, _o1000 in COHORTS:
+        path = os.path.join(DATA, fn)
+        if not os.path.exists(path):
+            pytest.skip("cohort file absent: %s" % fn)
+        d = json.load(open(path))
+        for p in d["cohort"]["patients"]:
+            t = p.get("tmb")
+            if t is None:
+                continue
+            if _ctx(tmb=float(t)).tmb != float(t):
+                moved += 1
+    assert moved == 0
