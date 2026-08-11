@@ -25,7 +25,9 @@ recorded in the committed payload rather than hidden:
     baseline set richer than either target deposit can supply.
   * Inside PRIME, where truth is known, the imputed mutant subgroup reproduced the
     ALL-COMERS rate (28.75 percent) rather than the true mutant rate
-    (21.25 percent). The bridge transports prevalence, not genotype.
+    (the WITHDRAWN single-reader 21.25 percent, msi_matched false, since
+    superseded by the reader pair 21.52/26.58 on paired n=79). The bridge
+    transports prevalence, not genotype.
   * The mandated Gold-versus-Expanded delta was +16.6877 pp against a 3 pp
     admission threshold, rejecting on 4 of 4 reader x model combinations.
 
@@ -187,15 +189,17 @@ def resolve_ets_benchmark(
                 "benchmark, which is a prevalence-weighted mixture of mutant and "
                 "wild-type patients and is NOT an estimate of the mutant stratum."
             ),
-            "benchmark_ets30_range_pct": s["range_pct"],
-            "members": s["members"],
+            "benchmark_ets30_per_deposit_rows": s["per_deposit_rows"],
+            "range_withdrawn": s["range_withdrawn"],
             "between_trial_gap": s["between_trial_gap"],
             "usage": s["usage"],
             "precision_warning": (
-                "this stratum spans "
-                f"{s['range_pct'][0]} to {s['range_pct'][1]} percent across three "
-                "independent deposits on the same backbone. Quote the range, not a "
-                "single pooled point estimate."
+                "this stratum is served as named per-deposit rows and has no "
+                "interval and no pooled point. The three deposits are not "
+                "comparable estimates of one quantity: one is a randomised control "
+                "arm, one is a single-arm bevacizumab-containing deposit, and one "
+                "is the placebo arm of a neuropathy-prevention trial. Quote a "
+                "named deposit row with its own n and its own Wilson interval."
             ),
         })
     elif status in _WILDTYPE_TOKENS:
@@ -223,6 +227,7 @@ def resolve_ets_benchmark(
 
     assert_not_pooled(out)
     assert_no_imputation(out)
+    assert_no_interval(out)
     return out
 
 
@@ -561,3 +566,38 @@ def resolve_panel_disease_guard(requested_disease, panel, withheld=None, biomark
             "panel_is_disease_specific": False,
             "drug_ranking_interpretable_as_disease_specific": False,
         }
+
+
+class RangeReintroducedError(RuntimeError):
+    """Raised when a benchmark payload tries to serve an interval again."""
+
+
+_RANGE_TOKENS = ("range", "interval", "span", "lower_upper", "min_max")
+
+
+def assert_no_interval(payload: Dict[str, Any]) -> None:
+    """ORDER 4 structural guard.
+
+    The ALL_COMERS interval was withdrawn because an interval implies two
+    comparable estimates of one quantity and invites the top to be quoted. This
+    makes reintroducing it a crash rather than a review comment. Confidence
+    intervals are exempt by name: they are a statement about one estimate, not a
+    span between two deposits.
+    """
+    allowed = ("ci95", "ci_95", "wilson", "confidence", "diff_ci95_pp",
+               "range_withdrawn", "ci_method")
+    def walk(o, path=""):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                kl = str(k).lower()
+                p = f"{path}.{k}" if path else str(k)
+                if any(t in kl for t in _RANGE_TOKENS) and not any(
+                        a in kl for a in allowed):
+                    raise RangeReintroducedError(
+                        f"ORDER 4: key {p!r} looks like a withdrawn ALL_COMERS "
+                        f"interval. Serve named per-deposit rows.")
+                walk(v, p)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                walk(v, f"{path}[{i}]")
+    walk(payload)
