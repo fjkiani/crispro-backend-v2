@@ -1,266 +1,408 @@
 {
-  "schema_version": "crc_ets_dual_strata/v1",
-  "generated_utc": "2026-08-08T18:18:48Z",
-  "source_adjudication": {
-    "file": "A0_1L_RECIST_POOL_v9.json",
-    "sha256": "31cf92058a7672a4fb7ac458da91aadbb3f66ddae2e8c01dd14b99c6434d43f3",
-    "generated_utc": "2026-08-08T17:29:12Z"
+ "schema_version": "crc_ets_dual_strata/v1",
+ "generated_utc": "2026-08-08T18:18:48Z",
+ "source_adjudication": {
+  "file": "A0_1L_RECIST_POOL_v9.json",
+  "sha256": "31cf92058a7672a4fb7ac458da91aadbb3f66ddae2e8c01dd14b99c6434d43f3",
+  "generated_utc": "2026-08-08T17:29:12Z"
+ },
+ "delivery_gate": {
+  "file": "delivery_verdict_kras_bridge.json",
+  "overall_verdict": "PASS",
+  "passed": 8,
+  "total_claims": 8
+ },
+ "setting": "METASTATIC_FIRST_LINE",
+ "endpoint": {
+  "name": "ETS30",
+  "definition": "percent change in sum of longest diameters from baseline <= -30 at the first scheduled post-baseline assessment",
+  "assessment_window": "day 56 (Week 8)",
+  "note": "panitumumab-family trials define ETS at >= 30 percent; CRYSTAL/OPUS define it at >= 20 percent. This payload is the 30 percent definition only."
+ },
+ "GOLD_KRAS_STRATUM": {
+  "parent_level_value_status": "WITHDRAWN UNDER ORDER 5 + ORDER 6. The keys primary_reader, ets30_pct, n, n_responders, ci95_pct and ci95_halfwidth_pp at THIS level are Radiologist 1 alone on Radiologist 1's own evaluable denominator (n=80). PRIME carries no adjudicated central read, so no protocol lookup selects a single reader and no single-reader rate is the benchmark. Do not serve, quote or display the values at this level. SUCCESSOR: reader_pair_benchmark in this same object -- paired cohort n=79, Radiologist 1 21.519 pct (17/79), Radiologist 2 26.5823 pct (21/79), 10 discordant calls; withdrawal record in single_reader_value_superseded.",
+  "why_the_withdrawn_keys_are_still_here": "api/services/efficacy_orchestrator/crc_ets_strata.py line 169 reads s[\"ets30_pct\"] at this level and returns it as benchmark_ets30_pct, so this object is what the API actually serves. Deleting the key would raise KeyError and re-valuing it would silently change an API contract. Neither is done in this relabelling commit: the served defect is marked here and the fix belongs in its own reviewed commit that changes crc_ets_strata.py to read reader_pair_benchmark and ships a test.",
+  "applies_when_kras_status_in": [
+   "MUTANT",
+   "KRAS_MUT",
+   "MUT"
+  ],
+  "deposit": "Colorec_Amgen_2006_309",
+  "trial": "PRIME (2019 re-release)",
+  "arm": "FOLFOX alone (control)",
+  "genotype": "KRAS exon 2 (c12/13) mutant, measured",
+  "primary_reader": "Radiologist 1",
+  "ets30_pct": 21.25,
+  "n": 80,
+  "n_responders": 17,
+  "ci95_pct": [
+   13.7124,
+   31.4222
+  ],
+  "ci95_halfwidth_pp": 8.8549,
+  "reader_sensitivity": {
+   "Radiologist 2": {
+    "ets30_pct": 25.9259,
+    "n": 81,
+    "ci95_pct": [
+     17.6276,
+     36.4043
+    ]
+   }
   },
-  "delivery_gate": {
-    "file": "delivery_verdict_kras_bridge.json",
-    "overall_verdict": "PASS",
-    "passed": 8,
-    "total_claims": 8
-  },
-  "setting": "METASTATIC_FIRST_LINE",
-  "endpoint": {
-    "name": "ETS30",
-    "definition": "percent change in sum of longest diameters from baseline <= -30 at the first scheduled post-baseline assessment",
-    "assessment_window": "day 56 (Week 8)",
-    "note": "panitumumab-family trials define ETS at >= 30 percent; CRYSTAL/OPUS define it at >= 20 percent. This payload is the 30 percent definition only."
-  },
-  "GOLD_KRAS_STRATUM": {
-    "applies_when_kras_status_in": [
-      "MUTANT",
-      "KRAS_MUT",
-      "MUT"
-    ],
-    "deposit": "Colorec_Amgen_2006_309",
+  "precision_warning": "n = 80. The 95 percent interval half-width is 8.8549 pp. Resolving a 3 pp difference at this rate requires n = 715. Do not quote this benchmark as if it were precise to single percentage points.",
+  "closed_to": [
+   "Colorec_AstraZe_2006_78",
+   "Colorec_SanofiU_2005_136"
+  ],
+  "reason_closed": "neither deposit carries a genotype layer and genotype is not imputable",
+  "msi_matched": false,
+  "population_unselected_for_defining_variable": true,
+  "reader_pair_benchmark": {
+   "benchmark_id": "PRIME_309_KRAS_MUT_CONTROL_ETS30_DAY56",
+   "description": "day-56 ETS30 in the KRAS exon-2 mutant, FOLFOX-alone control arm of PRIME, served as a reader pair on the cohort both radiologists read",
+   "reader_pair_required": true,
+   "reader_selection_rule": "Reader choice is a protocol lookup, never a computation. PRIME carries no adjudicated central read, so no protocol lookup resolves to a single reader. Both reads are therefore primary and are emitted together. Neither rate is selected by being higher, lower, or more convenient.",
+   "readers": [
+    {
+     "reader": "Radiologist 1",
+     "n": 79,
+     "n_responders_ets30": 17,
+     "ets30_pct": 21.519,
+     "wilson_ci95_pct": [
+      13.8922,
+      31.7872
+     ],
+     "msi_matched": false,
+     "population_unselected_for_defining_variable": true
+    },
+    {
+     "reader": "Radiologist 2",
+     "n": 79,
+     "n_responders_ets30": 21,
+     "ets30_pct": 26.5823,
+     "wilson_ci95_pct": [
+      18.0933,
+      37.243
+     ],
+     "msi_matched": false,
+     "population_unselected_for_defining_variable": true
+    }
+   ],
+   "reader_agreement": {
+    "paired_n": 79,
+    "per_patient_discordance_n": 10,
+    "per_patient_discordance_pct": 12.6582,
+    "concordant_both_ets30_yes": 14,
+    "concordant_both_ets30_no": 55,
+    "adjudicated_read_exists": false
+   },
+   "rate_spread_pp": 5.0633,
+   "deposit": {
+    "caslib": "Colorec_Amgen_2006_309",
     "trial": "PRIME (2019 re-release)",
-    "arm": "FOLFOX alone (control)",
-    "genotype": "KRAS exon 2 (c12/13) mutant, measured",
-    "primary_reader": "Radiologist 1",
+    "studyid": "none in data",
+    "line_of_therapy": "1L metastatic",
+    "backbone": "FOLFOX alone, control arm",
+    "first_scheduled_assessment_day": 56
+   },
+   "threshold": "ETS30: >=30% reduction in sum of longest diameters from baseline",
+   "cohort_definition": "subjects with an evaluable week-8 central read from BOTH radiologists",
+   "filter_chain_with_n_at_each_step": [],
+   "provenance": {
+    "builder": "lesion_core.build_ladder + strata",
+    "same_code_path_as_the_originally_served_value": true
+   },
+   "msi_qualifier_note": "No admitted deposit (PRIME 309, HORIZON III 78, EFC5505 136) carries an MSI or MMR variable. STC-1010 Arm 2A-1 enrols MSS/pMMR only. This rate is therefore computed on a population unselected for the variable that defines the target population. This is a condition on the number, not an appendix item.",
+   "msi_matched": false,
+   "population_unselected_for_defining_variable": true
+  },
+  "single_reader_value_superseded": {
+   "value_withdrawn": {
     "ets30_pct": 21.25,
     "n": 80,
     "n_responders": 17,
-    "ci95_pct": [
-      13.7124,
-      31.4222
+    "wilson_ci95_pct": [
+     13.7124,
+     31.4222
     ],
-    "ci95_halfwidth_pp": 8.8549,
-    "reader_sensitivity": {
-      "Radiologist 2": {
-        "ets30_pct": 25.9259,
-        "n": 81,
-        "ci95_pct": [
-          17.6276,
-          36.4043
-        ]
-      }
-    },
-    "precision_warning": "n = 80. The 95 percent interval half-width is 8.8549 pp. Resolving a 3 pp difference at this rate requires n = 715. Do not quote this benchmark as if it were precise to single percentage points.",
-    "closed_to": [
-      "Colorec_AstraZe_2006_78",
-      "Colorec_SanofiU_2005_136"
-    ],
-    "reason_closed": "neither deposit carries a genotype layer and genotype is not imputable"
+    "reader": "Radiologist 1",
+    "msi_matched": false,
+    "population_unselected_for_defining_variable": true
+   },
+   "why": "one radiologist's evaluable set served as the trial-level genotype-matched benchmark. PRIME carries no adjudicated central read, so no protocol lookup selects a reader.",
+   "identical_cohort_n_is_79_not_80": "one of Radiologist 1's 80 subjects has no Radiologist 2 week-8 central read, so the identical-cohort denominator is 79",
+   "withdrawn_under": "ORDER 5 + ORDER 6"
   },
-  "ALL_COMERS_BACKBONE_STRATUM": {
-    "applies_when_kras_status_in": [
-      "UNKNOWN",
-      "NOT_TESTED",
-      "INDETERMINATE",
-      "FAILED",
-      null,
-      ""
-    ],
-    "definition": "first-line metastatic CRC, FOLFOX-based backbone, day-56 first scheduled assessment, ETS30 without genotype stratification",
-    "members": [
-      {
-        "deposit": "Colorec_AstraZe_2006_78",
-        "trial": "HORIZON III",
-        "study_id": "D8480C00013",
-        "regimen": "FOLFOX + bevacizumab 5 mg/kg, single arm",
-        "ets30_pct": 33.6991,
-        "n": 638,
-        "n_responders": 215,
-        "ci95_pct": [
-          30.1385,
-          37.4547
-        ]
-      },
-      {
-        "deposit": "Colorec_SanofiU_2005_136",
-        "trial": "EFC5505",
-        "study_id": "EFC5505",
-        "regimen": "FOLFOX, placebo arm; 9.7 percent received any bevacizumab",
-        "ets30_pct": 42.5743,
-        "n": 404,
-        "n_responders": 172,
-        "ci95_pct": [
-          37.8449,
-          47.4435
-        ]
-      },
-      {
-        "deposit": "Colorec_Amgen_2006_309",
-        "trial": "PRIME control reference",
-        "study_id": "none",
-        "regimen": "FOLFOX alone, control arm",
-        "ets30_pct": 32.8767,
-        "n": 219,
-        "n_responders": 72,
-        "ci95_pct": [
-          26.997,
-          39.3468
-        ]
-      }
-    ],
-    "range_pct": [
-      32.8767,
-      42.5743
-    ],
-    "between_trial_gap": {
-      "comparison": "EFC5505 (136) minus HORIZON III (78)",
-      "diff_pp": 8.8752,
-      "ci95_pp": [
-        2.836,
-        14.9073
-      ],
-      "status": "UNEXPLAINED",
-      "note": "136 sits about 9 pp above 78 and above the PRIME control. That gap is a between-trial difference to explain, not to average away. Era, region mix and measurement convention are the candidate explanations and are not yet tested."
-    },
-    "usage": "fallback benchmark when genotype is unavailable. It is a prevalence-weighted mixture of KRAS-mutant and wild-type patients, NOT an estimate of the mutant stratum."
+  "quoting_rule": "this rate may not be quoted without both reader rates, the per-patient discordance count, and both qualifier keys in this same object"
+ },
+ "ALL_COMERS_BACKBONE_STRATUM": {
+  "applies_when_kras_status_in": [
+   "UNKNOWN",
+   "NOT_TESTED",
+   "INDETERMINATE",
+   "FAILED",
+   null,
+   ""
+  ],
+  "definition": "first-line metastatic CRC, FOLFOX-based backbone, day-56 first scheduled assessment, ETS30 without genotype stratification",
+  "between_trial_gap": {
+   "comparison": "EFC5505 (136) minus HORIZON III (78)",
+   "diff_pp": 8.8752,
+   "ci95_pp": [
+    2.836,
+    14.9074
+   ],
+   "ci_method": "Newcombe hybrid score, built from the row Wilson intervals",
+   "status": "UNEXPLAINED",
+   "note": "reported as a difference between two named trials. Never averaged, never presented as the endpoints of one interval."
   },
-  "IMPUTATION_PROHIBITED": {
-    "attempted": true,
-    "method": "RandomForest and XGBoost supervised classification on baseline covariates",
-    "method_explicitly_not_used": [
-      "MICE",
-      "BRAF-based inference"
-    ],
-    "training_cohort": "PRIME 309 (Colorec_Amgen_2006_309)",
-    "n_train": 866,
-    "prevalence_mutant": 0.4064665127020785,
-    "auc_randomforest": 0.5328909842589318,
-    "auc_xgboost": 0.4945668995401486,
-    "permutation_null_mean": 0.4991176324283693,
-    "p_vs_permutation": 0.13432835820895522,
-    "residual_signal_caveat": "the 5-feature transportable set reached AUC 0.5401 at p = 0.0448. There is a whisper of association, almost certainly primary tumour location, but it is far too small to assign genotype to an individual patient. 'Uncoupled' overstates it; 'not assignable' is correct.",
-    "mandated_delta_pp": 16.6877,
-    "delta_threshold_pp": 3.0,
-    "verdict": "REJECT on 4 of 4 reader x model combinations",
-    "ground_truth_failure": "within PRIME itself the imputed mutant rate (28.75 pct) lands on the all-comers rate (32.5123 pct), not the true mutant rate (21.25 pct).",
-    "api_contract": "no imputed-KRAS benchmark may be returned by any route"
-  },
-  "BEVACIZUMAB_NULL_SIGNAL": {
-    "target_trial": "BreAK CRC-001",
-    "comparison": "HORIZON III (78) FOLFOX + bevacizumab 5 mg/kg versus PRIME 309 control FOLFOX alone, both day-56 all-comers ETS30",
-    "with_bev": {
-      "ets30_pct": 33.6991,
-      "n": 638,
-      "ci95_pct": [
-        30.1385,
-        37.4547
+  "usage": "fallback benchmark when genotype is unavailable. Serve the rows. A prevalence-weighted mixture of mutant and wild-type patients, NOT an estimate of the mutant stratum. No interval and no pooled point may be derived from these rows.",
+  "per_deposit_rows": [
+   {
+    "deposit": "Colorec_Amgen_2006_309",
+    "trial": "PRIME control reference",
+    "study_id": "none in data",
+    "regimen": "FOLFOX alone, control arm",
+    "line_of_therapy": "1L metastatic",
+    "first_scheduled_assessment_day": 56,
+    "served_as_reader_pair": true,
+    "n": 215,
+    "readers": {
+     "Radiologist 1": {
+      "n_responders": 71,
+      "ets30_pct": 33.0233,
+      "wilson_ci95_pct": [
+       27.0832,
+       39.5593
       ]
-    },
-    "without_bev": {
-      "ets30_pct": 32.8767,
-      "n": 219,
-      "ci95_pct": [
-        26.997,
-        39.3468
+     },
+     "Radiologist 2": {
+      "n_responders": 69,
+      "ets30_pct": 32.093,
+      "wilson_ci95_pct": [
+       26.2143,
+       38.6004
       ]
+     }
     },
-    "diff_pp": 0.8223,
-    "diff_ci95_pp": [
-      -6.5627,
-      7.7992
-    ],
-    "diff_ci95_width_pp": 14.3619,
-    "design": "NON_RANDOMISED_CROSS_TRIAL",
-    "supports": "treating +/- bevacizumab as a randomisation stratification factor and a prespecified covariate, because bevacizumab is not a large driver of day-56 ETS30",
-    "does_NOT_support": "pooling the +/- bevacizumab arms as though the effect were zero. The point difference is 0.8223 pp but the interval runs -6.5627 to 7.7992 pp, so a bevacizumab benefit as large as 7.7992 pp remains fully compatible with these data. Excluding a 5 pp difference at 80 percent power needs about 1,434 patients per arm.",
-    "confounders_not_adjusted": [
-      "trial era",
-      "region mix",
-      "reader convention",
-      "eligibility drift"
+    "per_patient_discordance_n": 26,
+    "note": "n=215 is the cohort both radiologists read. The previously served n=219 was Radiologist 1's evaluable set alone."
+   },
+   {
+    "deposit": "Colorec_AstraZe_2006_78",
+    "trial": "HORIZON III",
+    "study_id": "D8480C00013",
+    "regimen": "FOLFOX + bevacizumab 5 mg/kg, single arm",
+    "line_of_therapy": "1L metastatic",
+    "first_scheduled_assessment_day": 56,
+    "served_as_reader_pair": false,
+    "reader_axis_present": false,
+    "n": 638,
+    "n_responders": 215,
+    "ets30_pct": 33.6991,
+    "wilson_ci95_pct": [
+     30.1385,
+     37.4547
     ]
+   },
+   {
+    "deposit": "Colorec_SanofiU_2005_136",
+    "trial": "EFC5505 (xaliproden)",
+    "study_id": "EFC5505",
+    "regimen": "FOLFOX; placebo arm of a neuropathy-prevention trial; 9.7 percent received any bevacizumab",
+    "line_of_therapy": "1L metastatic",
+    "first_scheduled_assessment_day": 56,
+    "served_as_reader_pair": false,
+    "reader_axis_present": false,
+    "n": 404,
+    "n_responders": 172,
+    "ets30_pct": 42.5743,
+    "wilson_ci95_pct": [
+     37.8449,
+     47.4435
+    ],
+    "not_an_upper_bound": "this is the top of the withdrawn interval and it is a supportive-care placebo arm, not an oncology control arm matched to any anti-tumour question"
+   }
+  ],
+  "range_withdrawn": {
+   "withdrawn_field": "range_pct",
+   "withdrawn_value": "DELETED - not retained anywhere in this object",
+   "withdrawn_under": "ORDER 4",
+   "reason": "an interval implies comparable estimates of one quantity. Three sponsors, three eras, three control-arm semantics. The top of the interval was a xaliproden neuropathy-prevention placebo arm and would have been quoted as the benchmark.",
+   "replacement": "per_deposit_rows",
+   "footnote_was_not_an_acceptable_remedy": true
   },
-  "READ_LEVEL_CONCORDANCE": {
-    "status": "REPRODUCED_BY_PARALLEL_AGENT_NOT_INDEPENDENTLY_VERIFIED",
-    "pacce_64_5_pct_metric": {
-      "exists_in_backend": false,
-      "exists_in_my_artifacts": false,
-      "disposition": "no such metric was located in the API or in any artifact I produced. Nothing to deprecate. If it exists it belongs to another agent's workstream and must be produced before it can be retracted."
-    },
-    "prime_264_figures_from_tasking_brief": {
-      "central_pct": 47.81,
-      "investigator_pct": 49.3,
-      "concordance": 0.8588,
-      "kappa": 0.717,
-      "deposit": "Colorec_Amgen_2006_264",
-      "provenance": "ARBITER_TASKING_BRIEF.md item 8",
-      "independently_reproduced_by_me": false,
-      "blocking_issue": "264 and 309 are mutually exclusive deposits. The ETS benchmarks in this payload come from 309. Wiring a 264 concordance figure alongside them mixes deposits and needs an explicit cross-deposit note first.",
-      "api_contract": "not served by any route until reproduced from the deposit"
-    },
-    "pacce_262_figures_from_tasking_brief": {
-      "central_pct": 44.06,
-      "investigator_pct": 49.88,
-      "concordance": 0.7993,
-      "kappa": 0.598,
-      "independently_reproduced_by_me": false
-    },
-    "reproduction": {
-      "reproduced_by": "parallel agent (agent hex), item 8 delivery",
-      "table": "a_eendpt",
-      "flags": {
-        "central": "ROSCR",
-        "investigator": "ROSLR"
-      },
-      "filter_chain": "all rows; both flags non-missing; no exclusions applied",
-      "marginals_are": "whole-deposit, NOT a published response-evaluable population",
-      "cells": {
-        "Colorec_Amgen_2005_262": {
-          "n": 842,
-          "c1i1": 311,
-          "c1i0": 60,
-          "c0i1": 109,
-          "c0i0": 362
-        },
-        "Colorec_Amgen_2006_264": {
-          "n": 935,
-          "c1i1": 388,
-          "c1i0": 59,
-          "c0i1": 73,
-          "c0i0": 415
-        }
-      },
-      "artifact_sha256": "1e08270e7c31f6d446afabd65361b7ffbefca23658bb041287f5b7d25babcdac",
-      "artifact_hashable_from_this_service": false,
-      "arithmetic_recheck": "PASS: kappa recomputed 0.59846 (262) and 0.71747 (264) from the cells",
-      "cells_are_algebraically_determined_by_the_summaries": true,
-      "cells_add_no_information_beyond_the_summaries": true,
-      "determinacy_note": "For both deposits exactly one 2x2 table satisfies (n, central marginal, investigator marginal, observed agreement). Agreement between the table and the summaries is therefore a tautology, not corroboration.",
-      "independent_evidence_present": [
-        "coding direction: RDYCR/RDURCR populated iff responder flag == 1",
-        "SLD best change -50.0 pct vs -18.9 pct, correct direction",
-        "verbatim column labels",
-        "on-disk STUDYID identity",
-        "stated filter chain"
-      ],
-      "independently_verified_by_this_service": false,
-      "axis_constraints": [
-        "ROSCR/ROSLR are responder flags, not BOR categories.",
-        "262/264 central-vs-investigator is a different axis from 309 LSREADER.",
-        "264 and 309 are the same 935 patients in disjoint SUBJID namespaces; a 264 concordance figure is never additive to a 309 ETS benchmark."
-      ],
-      "verifier_artifact": "hex_item8_concordance_check.json"
-    },
-    "served_as_validated": false
+  "ci_method": "Wilson score interval recomputed from integer counts"
+ },
+ "IMPUTATION_PROHIBITED": {
+  "attempted": true,
+  "method": "RandomForest and XGBoost supervised classification on baseline covariates",
+  "method_explicitly_not_used": [
+   "MICE",
+   "BRAF-based inference"
+  ],
+  "training_cohort": "PRIME 309 (Colorec_Amgen_2006_309)",
+  "n_train": 866,
+  "prevalence_mutant": 0.4064665127020785,
+  "auc_randomforest": 0.5328909842589318,
+  "auc_xgboost": 0.4945668995401486,
+  "permutation_null_mean": 0.4991176324283693,
+  "p_vs_permutation": 0.13432835820895522,
+  "residual_signal_caveat": "the 5-feature transportable set reached AUC 0.5401 at p = 0.0448. There is a whisper of association, almost certainly primary tumour location, but it is far too small to assign genotype to an individual patient. 'Uncoupled' overstates it; 'not assignable' is correct.",
+  "mandated_delta_pp": 16.6877,
+  "delta_threshold_pp": 3.0,
+  "verdict": "REJECT on 4 of 4 reader x model combinations",
+  "ground_truth_failure": "within PRIME itself the imputed mutant rate (28.75 pct) lands on the all-comers rate (32.5123 pct), not the measured mutant rate. QUALIFIERS ON THE 21.25 pct FIGURE PREVIOUSLY QUOTED IN THIS SENTENCE: 21.25 pct is Radiologist 1 alone on n=80 and is WITHDRAWN UNDER ORDER 5 + ORDER 6; the served successor is the reader pair on the paired cohort n=79 (Radiologist 1 21.519 pct, Radiologist 2 26.5823 pct, 10 discordant calls). Every PRIME rate in this file is MSI-UNSELECTED (msi_matched = false) and is therefore not MSS/pMMR-matched to BreAK CRC-001. The imputation verdict does not depend on which reader value is used.",
+  "api_contract": "no imputed-KRAS benchmark may be returned by any route"
+ },
+ "BEVACIZUMAB_NULL_SIGNAL": {
+  "target_trial": "BreAK CRC-001",
+  "comparison": "HORIZON III (78) FOLFOX + bevacizumab 5 mg/kg versus PRIME 309 control FOLFOX alone, both day-56 all-comers ETS30",
+  "with_bev": {
+   "ets30_pct": 33.6991,
+   "n": 638,
+   "ci95_pct": [
+    30.1385,
+    37.4547
+   ]
   },
-  "HARD_INVARIANTS": {
-    "strata_never_pooled": true,
-    "imputed_kras_never_served": true,
-    "unreproduced_concordance_never_served": true,
-    "bev_null_signal_never_served_without_its_interval": true
+  "without_bev": {
+   "deposit": "Colorec_Amgen_2006_309",
+   "n": 215,
+   "served_as_reader_pair": true,
+   "readers": {
+    "Radiologist 1": {
+     "ets30_pct": 33.0233,
+     "n_responders": 71
+    },
+    "Radiologist 2": {
+     "ets30_pct": 32.093,
+     "n_responders": 69
+    }
+   }
   },
-  "prohibitions": [
-    "quoting a pooled 1L ETS benchmark across the two strata",
-    "pooling 262 with 309 or 264 (different first scheduled assessment)",
-    "quoting any imputed-KRAS subgroup rate",
-    "reusing the 3 pp admission threshold at a reference n below 715"
-  ]
+  "diff_pp": {
+   "Radiologist 1": 0.6758,
+   "Radiologist 2": 1.606
+  },
+  "diff_ci95_pp": [
+   -6.7671,
+   7.7035
+  ],
+  "design": "NON_RANDOMISED_CROSS_TRIAL",
+  "supports": "treating +/- bevacizumab as a randomisation stratification factor and a prespecified covariate, because bevacizumab is not a large driver of day-56 ETS30",
+  "does_NOT_support": "pooling the +/- bevacizumab arms as though the effect were zero. The point difference is 0.6758 pp against Radiologist 1 and 1.606 pp against Radiologist 2, but the Newcombe interval runs -6.7671 to 7.7035 pp and -5.8117 to 8.582 pp respectively, so a bevacizumab benefit of that size remains fully compatible with these data. Excluding a 5 pp difference at 80 percent power needs about 1,434 patients per arm.",
+  "confounders_not_adjusted": [
+   "trial era",
+   "region mix",
+   "reader convention",
+   "eligibility drift"
+  ],
+  "superseded_comparator": {
+   "was": "PRIME 309 control arm, Radiologist 1 evaluable set, n=219, ETS30 32.8767 pct",
+   "why": "single-reader denominator; replaced by the paired cohort"
+  },
+  "diff_ci95_pp_by_reader": {
+   "Radiologist 1": [
+    -6.7671,
+    7.7035
+   ],
+   "Radiologist 2": [
+    -5.8117,
+    8.582
+   ]
+  },
+  "ci_method": "Newcombe hybrid score",
+  "diff_ci95_width_pp_by_reader": {
+   "Radiologist 1": 14.4706,
+   "Radiologist 2": 14.3937
+  }
+ },
+ "READ_LEVEL_CONCORDANCE": {
+  "status": "REPRODUCED_BY_PARALLEL_AGENT_NOT_INDEPENDENTLY_VERIFIED",
+  "pacce_64_5_pct_metric": {
+   "exists_in_backend": false,
+   "exists_in_my_artifacts": false,
+   "disposition": "no such metric was located in the API or in any artifact I produced. Nothing to deprecate. If it exists it belongs to another agent's workstream and must be produced before it can be retracted."
+  },
+  "prime_264_figures_from_tasking_brief": {
+   "central_pct": 47.81,
+   "investigator_pct": 49.3,
+   "concordance": 0.8588,
+   "kappa": 0.717,
+   "deposit": "Colorec_Amgen_2006_264",
+   "provenance": "ARBITER_TASKING_BRIEF.md item 8",
+   "independently_reproduced_by_me": false,
+   "blocking_issue": "264 and 309 are mutually exclusive deposits. The ETS benchmarks in this payload come from 309. Wiring a 264 concordance figure alongside them mixes deposits and needs an explicit cross-deposit note first.",
+   "api_contract": "not served by any route until reproduced from the deposit"
+  },
+  "pacce_262_figures_from_tasking_brief": {
+   "central_pct": 44.06,
+   "investigator_pct": 49.88,
+   "concordance": 0.7993,
+   "kappa": 0.598,
+   "independently_reproduced_by_me": false
+  },
+  "reproduction": {
+   "reproduced_by": "parallel agent (agent hex), item 8 delivery",
+   "table": "a_eendpt",
+   "flags": {
+    "central": "ROSCR",
+    "investigator": "ROSLR"
+   },
+   "filter_chain": "all rows; both flags non-missing; no exclusions applied",
+   "marginals_are": "whole-deposit, NOT a published response-evaluable population",
+   "cells": {
+    "Colorec_Amgen_2005_262": {
+     "n": 842,
+     "c1i1": 311,
+     "c1i0": 60,
+     "c0i1": 109,
+     "c0i0": 362
+    },
+    "Colorec_Amgen_2006_264": {
+     "n": 935,
+     "c1i1": 388,
+     "c1i0": 59,
+     "c0i1": 73,
+     "c0i0": 415
+    }
+   },
+   "artifact_sha256": "1e08270e7c31f6d446afabd65361b7ffbefca23658bb041287f5b7d25babcdac",
+   "artifact_hashable_from_this_service": false,
+   "arithmetic_recheck": "PASS: kappa recomputed 0.59846 (262) and 0.71747 (264) from the cells",
+   "cells_are_algebraically_determined_by_the_summaries": true,
+   "cells_add_no_information_beyond_the_summaries": true,
+   "determinacy_note": "For both deposits exactly one 2x2 table satisfies (n, central marginal, investigator marginal, observed agreement). Agreement between the table and the summaries is therefore a tautology, not corroboration.",
+   "independent_evidence_present": [
+    "coding direction: RDYCR/RDURCR populated iff responder flag == 1",
+    "SLD best change -50.0 pct vs -18.9 pct, correct direction",
+    "verbatim column labels",
+    "on-disk STUDYID identity",
+    "stated filter chain"
+   ],
+   "independently_verified_by_this_service": false,
+   "axis_constraints": [
+    "ROSCR/ROSLR are responder flags, not BOR categories.",
+    "262/264 central-vs-investigator is a different axis from 309 LSREADER.",
+    "264 and 309 are the same 935 patients in disjoint SUBJID namespaces; a 264 concordance figure is never additive to a 309 ETS benchmark."
+   ],
+   "verifier_artifact": "hex_item8_concordance_check.json"
+  },
+  "served_as_validated": false
+ },
+ "HARD_INVARIANTS": {
+  "strata_never_pooled": true,
+  "imputed_kras_never_served": true,
+  "unreproduced_concordance_never_served": true,
+  "bev_null_signal_never_served_without_its_interval": true
+ },
+ "prohibitions": [
+  "quoting a pooled 1L ETS benchmark across the two strata",
+  "pooling 262 with 309 or 264 (different first scheduled assessment)",
+  "quoting any imputed-KRAS subgroup rate",
+  "reusing the 3 pp admission threshold at a reference n below 715",
+  "no ALL_COMERS interval, range, span or pooled point may be emitted; the accessor raises if any emitted key matches range/interval/span"
+ ]
 }

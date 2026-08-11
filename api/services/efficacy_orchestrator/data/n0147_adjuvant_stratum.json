@@ -106,7 +106,7 @@
   },
   "replication_concordance": "Re-derived KRAS-WT DFS HR 1.18 [np.float64(0.958), np.float64(1.454)] vs published 1.21 (0.98-1.49) -- CONCORDANT (validates extraction fidelity + tox-based arm identification).",
   "scientific_interpretation": [
-    "ADJUVANT anti-EGFR is unhelpful even in KRAS-WT (HR ~1.18-1.21, numerically harmful) -- OPPOSITE to the METASTATIC RAS-WT benefit (SOT ras_gating: 1L PFS HR 0.732 RAS-WT).",
+    "ADJUVANT anti-EGFR is unhelpful even in KRAS-WT (HR ~1.18-1.21, numerically harmful) -- OPPOSITE to the METASTATIC RAS-WT benefit (SOT ras_gating: CROSS-LINE POOLED PFS HR 0.732 RAS-WT -- 1L+2L+chemorefractory, n=2,016, two different comparators, NOT a 1L effect size [T1.0 POOL GUARD]; the line-matched 1L successor is PRIME alone, RAS-WT 0.833 (0.688-1.008); stc1010_two_gate_system_v1.1.md section 2.6).",
     "This setting-dependent REVERSAL is why N0147 is kept as a separate ADJUVANT stratum and never pooled with the metastatic backbone.",
     "treat x KRAS interaction is null in adjuvant (HR 1.06, p=0.70): cetuximab confers no adjuvant benefit regardless of KRAS -- distinct from the metastatic treat x RAS interaction (HR-ratio 1.43).",
     "Validates the ENGINE design choice to flag non-metastatic/adjuvant patients as out-of-scope (Gate-1 fail), and the anti-EGFR x RAS AXIS direction -- NOT STC-1010 vaccine efficacy."
