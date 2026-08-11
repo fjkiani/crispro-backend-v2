@@ -7,7 +7,14 @@ The 1L metastatic CRC control-arm benchmark is not one number. It is two, becaus
 two different estimands are available and they answer different questions:
 
   GOLD_KRAS_STRATUM            PRIME 309 control arm, FOLFOX alone, *measured*
-                               KRAS exon-2 mutant, Week-8 ETS30. n = 80.
+                               KRAS exon-2 mutant, Week-8 ETS30. Served as a
+                               READER PAIR on the paired cohort n = 79:
+                               Radiologist 1 21.519 pct (17/79) and
+                               Radiologist 2 26.5823 pct (21/79), 10 discordant
+                               calls, no adjudicated read. The single-reader
+                               21.25 pct on n = 80 is WITHDRAWN under
+                               ORDER 5 + ORDER 6 and is no longer served
+                               (fix: O49/O56).
                                This is the biomarker-matched benchmark.
 
   ALL_COMERS_BACKBONE_STRATUM  HORIZON III (78) and EFC5505 (136), plus the PRIME
@@ -42,6 +49,9 @@ CONTRACT
 * The bevacizumab null-signal is never served without its confidence interval.
 * Read-level concordance figures that have not been reproduced from the deposit
   are never served.
+* No single-reader scalar rate is ever served for the gold stratum. PRIME carries
+  no adjudicated central read, so reader choice is not a computation the server
+  is entitled to make. Enforced by assert_no_single_reader_scalar().
 
 This surfaces evidence WITHOUT collapsing estimands. It is not vaccine validation
 and it is not an efficacy claim for any investigational product.
@@ -54,6 +64,11 @@ from typing import Any, Dict, FrozenSet, List, Optional
 STRATA_NEVER_POOLED: bool = True          # HARD INVARIANT — never flip to False.
 IMPUTED_KRAS_NEVER_SERVED: bool = True    # HARD INVARIANT — never flip to False.
 BEV_SIGNAL_REQUIRES_INTERVAL: bool = True  # HARD INVARIANT — never flip to False.
+SINGLE_READER_NEVER_SERVED: bool = True   # HARD INVARIANT — never flip to False.
+# ^ ORDER 5 + ORDER 6 + O49/O56. PRIME carries no adjudicated central read, so no
+#   protocol lookup resolves to one reader. Any scalar ETS30 rate for the gold
+#   stratum is by construction one reader's own evaluable set and may not be
+#   served. The gold stratum is served as a reader PAIR or not at all.
 
 GOLD = "GOLD_KRAS_STRATUM"
 ALL_COMERS = "ALL_COMERS_BACKBONE_STRATUM"
@@ -163,18 +178,43 @@ def resolve_ets_benchmark(
 
     if status in _MUTANT_TOKENS:
         s = src[GOLD]
+        pair = s["reader_pair_benchmark"]
+        readers = pair["readers"]
+        agree = pair["reader_agreement"]
+        # ORDER 5 + ORDER 6 + O49/O56. The parent-level keys ets30_pct (21.25),
+        # n (80), n_responders, ci95_pct and primary_reader are Radiologist 1
+        # alone on Radiologist 1's own evaluable denominator. They are WITHDRAWN
+        # and are deliberately NOT read here. Serving the pair is not a
+        # presentational choice: with no adjudicated read, the spread between the
+        # two readers (5.0633 pp) is a real component of the uncertainty and
+        # collapsing it to either endpoint understates it.
         out.update({
             "stratum": GOLD,
             "fallback_applied": False,
-            "benchmark_ets30_pct": s["ets30_pct"],
-            "n": s["n"],
-            "ci95_pct": s["ci95_pct"],
+            "benchmark_id": pair["benchmark_id"],
+            "reader_pair_required": True,
+            "reader_pair_benchmark": pair,
+            "readers": readers,
+            "reader_agreement": agree,
+            "rate_spread_pp": pair["rate_spread_pp"],
+            "envelope_ets30_pct": [
+                min(r["ets30_pct"] for r in readers),
+                max(r["ets30_pct"] for r in readers),
+            ],
+            "n_paired": agree["paired_n"],
+            "adjudicated_read_exists": agree["adjudicated_read_exists"],
+            "single_reader_value_withdrawn": s["single_reader_value_superseded"],
+            "parent_level_value_status": s["parent_level_value_status"],
+            "quoting_rule": s["quoting_rule"],
             "trial": s["trial"],
             "arm": s["arm"],
             "genotype": s["genotype"],
-            "primary_reader": s["primary_reader"],
-            "reader_sensitivity": s["reader_sensitivity"],
+            "reader_sensitivity_unpaired_denominators_not_the_benchmark":
+                s["reader_sensitivity"],
             "precision_warning": s["precision_warning"],
+            "msi_matched": s["msi_matched"],
+            "population_unselected_for_defining_variable":
+                s["population_unselected_for_defining_variable"],
             "closed_to": s["closed_to"],
         })
     elif status in _UNKNOWN_TOKENS:
@@ -228,6 +268,7 @@ def resolve_ets_benchmark(
     assert_not_pooled(out)
     assert_no_imputation(out)
     assert_no_interval(out)
+    assert_no_single_reader_scalar(out)
     return out
 
 
@@ -585,7 +626,16 @@ def assert_no_interval(payload: Dict[str, Any]) -> None:
     span between two deposits.
     """
     allowed = ("ci95", "ci_95", "wilson", "confidence", "diff_ci95_pp",
-               "range_withdrawn", "ci_method")
+               "range_withdrawn", "ci_method",
+               # EXPLICIT EXEMPTION, added under O56 rather than left to pass
+               # silently on a name the token list happens not to match.
+               # envelope_ets30_pct IS a span, so it must be exempted openly.
+               # It is admissible where the ALL_COMERS range was not, because
+               # its two endpoints are two readers of the SAME 79 patients
+               # (a measurement-uncertainty span), whereas the withdrawn
+               # ALL_COMERS range spanned three different trials with different
+               # designs (an incomparability dressed as a range).
+               "envelope_ets30_pct")
     def walk(o, path=""):
         if isinstance(o, dict):
             for k, v in o.items():
@@ -601,3 +651,78 @@ def assert_no_interval(payload: Dict[str, Any]) -> None:
             for i, v in enumerate(o):
                 walk(v, f"{path}[{i}]")
     walk(payload)
+
+
+class WithdrawnValueServedError(RuntimeError):
+    """Raised when a payload tries to serve the withdrawn single-reader rate."""
+
+
+# Radiologist 1 alone, on Radiologist 1's own evaluable denominator. Withdrawn
+# under ORDER 5 + ORDER 6; the fix that stopped serving it is O49/O56.
+_WITHDRAWN_SINGLE_READER = {"ets30_pct": 21.25, "n": 80}
+_SINGLE_READER_SCALAR_KEYS = (
+    "benchmark_ets30_pct", "ets30_pct", "primary_reader", "n_responders",
+)
+_WITHDRAWAL_CONTEXT_KEYS = (
+    "single_reader_value_withdrawn", "single_reader_value_superseded",
+    "parent_level_value_status", "reader_pair_benchmark", "readers",
+    "reader_sensitivity_unpaired_denominators_not_the_benchmark",
+    "why_the_withdrawn_keys_are_still_here",
+)
+
+
+def assert_no_single_reader_scalar(payload: Dict[str, Any]) -> None:
+    """O49 / O56 structural guard.
+
+    The gold stratum has no adjudicated central read, so any single scalar ETS30
+    rate for it is one radiologist's own evaluable set. This makes serving one a
+    crash rather than a review comment.
+
+    The guard is positional, not name-based: a scalar key is a violation only
+    when it sits at the TOP level of the served payload or inside a block that
+    is not itself a withdrawal record. The withdrawn value may still appear
+    inside ``single_reader_value_withdrawn`` and friends, because a withdrawal
+    record that cannot state what was withdrawn is not a withdrawal record.
+    """
+    if not SINGLE_READER_NEVER_SERVED:
+        raise WithdrawnValueServedError(
+            "SINGLE_READER_NEVER_SERVED was flipped to False. It is a hard "
+            "invariant of ORDER 5 + ORDER 6 and may not be flipped.")
+    if payload.get("stratum") != GOLD:
+        return
+
+    for k in _SINGLE_READER_SCALAR_KEYS:
+        if k in payload:
+            raise WithdrawnValueServedError(
+                f"O49/O56: key {k!r} is a single-reader scalar at the top level "
+                f"of a {GOLD} payload. PRIME has no adjudicated read, so no "
+                f"protocol lookup selects a reader. Serve reader_pair_benchmark.")
+
+    def walk(o: Any, path: str = "", shielded: bool = False) -> None:
+        if isinstance(o, dict):
+            for k, v in o.items():
+                p = f"{path}.{k}" if path else str(k)
+                sh = shielded or (k in _WITHDRAWAL_CONTEXT_KEYS)
+                if (not sh and k == "ets30_pct"
+                        and v == _WITHDRAWN_SINGLE_READER["ets30_pct"]):
+                    raise WithdrawnValueServedError(
+                        f"O49/O56: the withdrawn single-reader rate 21.25 is "
+                        f"being served at {p!r} outside a withdrawal record.")
+                walk(v, p, sh)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                walk(v, f"{path}[{i}]", shielded)
+
+    walk(payload)
+
+    pair = payload.get("reader_pair_benchmark") or {}
+    rs = (pair.get("readers") or [])
+    if len(rs) != 2:
+        raise WithdrawnValueServedError(
+            f"O49/O56: a {GOLD} payload must carry exactly two reader rows; "
+            f"found {len(rs)}.")
+    if (pair.get("reader_agreement") or {}).get(
+            "per_patient_discordance_n") is None:
+        raise WithdrawnValueServedError(
+            "O49/O56: the reader pair is served without its per-patient "
+            "discordance count, which the quoting rule requires.")
