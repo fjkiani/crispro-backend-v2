@@ -5,9 +5,11 @@ Supports Level 0 (no report), Level 1 (partial data), Level 2 (full NGS report)
 for germline-negative patients requiring tumor-centric analysis.
 """
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
+
+from api.services.tmb_guard import cap_biological_tmb, resolve_assay_provenance
 
 
 class SomaticMutation(BaseModel):
@@ -127,7 +129,26 @@ class TumorContext(BaseModel):
     report_date: Optional[str] = None
     panel_name: Optional[str] = None
     panel_version: Optional[str] = None
-    
+
+    # Assay provenance. panel_name / tumor_context_source cannot express a
+    # liquid-biopsy vendor: tumor_context_source is a closed Literal of
+    # Foundation / Tempus / Manual / Quick Intake, and specimen_type is an
+    # anatomic site Literal (primary / metastasis / ascites / biopsy) with no
+    # plasma value. These two fields are additive so the existing Literals stay
+    # non-breaking, and they carry the plasma-vs-tissue distinction that TMB
+    # comparability depends on.
+    assay_name: Optional[str] = Field(
+        None, description="Vendor assay name as reported, e.g. 'Guardant360 TissueNext'")
+    specimen_class: Optional[Literal["PLASMA", "TISSUE", "UNRESOLVED"]] = Field(
+        None, description="Resolved specimen class; set by the provenance resolver")
+    assay_provenance: Optional[Dict[str, Any]] = Field(
+        None, description="Full resolver record; retains both metadata and name-derived sources")
+
+    # TMB plausibility guard record: flag, classification, thresholds, whether
+    # the value was capped, and the pre-cap original. Populated automatically.
+    tmb_guard: Optional[Dict[str, Any]] = Field(
+        None, description="cap_biological_tmb record for the tmb field")
+
     @field_validator('tmb')
     @classmethod
     def validate_tmb(cls, v):
@@ -135,6 +156,49 @@ class TumorContext(BaseModel):
         if v is not None and v < 0:
             raise ValueError("TMB must be >= 0")
         return v
+
+    @model_validator(mode="after")
+    def apply_tmb_guard_and_provenance(self):
+        """Wire the TMB plausibility guard and the assay provenance resolver.
+
+        TMB: values above PLAUSIBLE_MAX_MUT_PER_MB (1000 mut/Mb, the density
+        implied by 0.1% of sequenced bases) are capped, with the pre-cap value
+        retained in tmb_guard['tmb_original'] and capped=True, so a cap can
+        never become invisible downstream. Values between 100 and 1000 are
+        labelled ULTRAMUTATED_PLAUSIBLE and pass through UNCHANGED: in the two
+        cohort files committed under biomarker_enriched_cohorts/data, 63 of
+        1051 samples exceed 100 mut/Mb and 36 of those are MSS, the POLE
+        proofreading-deficient tail that is mismatch-repair proficient and
+        immunotherapy-responsive because of the burden. Zero samples exceed
+        1000. Excluding above 100 would delete that subgroup and, via
+        api/services/efficacy_orchestrator/io_pathway_gates.py, would withdraw
+        the IO boost from the patients with the strongest IO rationale.
+
+        Provenance: the resolver sets the vendor from the assay name by regex,
+        but does not infer the specimen from the vendor. Guardant sells both
+        plasma assays and Guardant360 TissueNext, and both report TMB in
+        mut/Mb, so a vendor substring cannot license a plasma-TMB claim.
+        """
+        panel_mb = self.tmb_metrics.panel_size_mb if self.tmb_metrics else None
+
+        if self.tmb is not None:
+            rec = cap_biological_tmb(
+                self.tmb, panel_size_mb=panel_mb, strict_cap=True)
+            self.tmb_guard = rec
+            # Only the out-of-bounds branch changes the number.
+            if rec.get("capped"):
+                self.tmb = rec["tmb_out"]
+
+        if self.assay_name:
+            prov = resolve_assay_provenance(
+                self.assay_name,
+                metadata_is_guardant=None,
+                specimen_type=None)
+            self.assay_provenance = prov
+            self.specimen_class = prov.get("specimen")
+
+        return self
+
     
     @field_validator('hrd_score')
     @classmethod
