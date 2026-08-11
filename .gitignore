@@ -71,3 +71,7 @@ tests/resistance_prophet/kill-chain/outputs/synapse_cache/
 *.soft.gz
 scripts/data_acquisition/
 venv/
+
+# Purged from history 2026-08-11: third-party paper supplements,
+# 124.72 MB / 38 blobs. Fetch out of band, do not re-commit.
+tests/resistance_prophet/kill-chain/downloads/
