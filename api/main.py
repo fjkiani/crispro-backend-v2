@@ -75,6 +75,7 @@ try:
 except ImportError:
     ayesha_therapy_fit_router = None
     logger.warning("⚠️ ayesha_therapy_fit router not available - skipping")
+from .routers import sl_therapy_bridge as sl_therapy_bridge_router
 try:
     from .routers import therapy_fit_router as spe_arsenal_router  # SPE Repurposing Arsenal (Mar 2026)
 except ImportError:
@@ -241,6 +242,7 @@ if ayesha_trials_router and hasattr(ayesha_trials_router, 'router'):
     app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
 if ayesha_therapy_fit_router and hasattr(ayesha_therapy_fit_router, 'router'):
     app.include_router(ayesha_therapy_fit_router.router)  # NEW: Ayesha Therapy Fit - Drug recommendations & completeness (Jan 25, 2026)
+app.include_router(sl_therapy_bridge_router.router)
 if spe_arsenal_router and hasattr(spe_arsenal_router, 'router'):
     app.include_router(spe_arsenal_router.router)  # SPE Repurposing Arsenal - Mars verdicts & PK gating (Mar 2026)
 if ayesha_l1_router and hasattr(ayesha_l1_router, 'router'):
