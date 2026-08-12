@@ -32,6 +32,10 @@ services:
         value: production
       - key: KEEP_ALIVE_ENABLED
         value: "true"
+      - key: ONCOLOGY_ARBITER_BRIDGE_KEY
+        sync: false
+      - key: SL_BRIDGE_TIMEOUT_SECONDS
+        value: "45"
 
 # ── Cron job: keep crispro-backend-v2 warm ───────────────────────────────────
 # Render free-tier services sleep after 15 min of no inbound traffic.
