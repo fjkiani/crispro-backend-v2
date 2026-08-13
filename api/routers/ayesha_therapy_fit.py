@@ -627,8 +627,20 @@ async def ayesha_analysis_bundle(
          if comp_obj:
              patient_context["completeness_score"] = comp_obj.get("completeness_score")
 
+    # ZETA-CORE v4 (ADDITIVE): attach the universal tumor-marker kinetics contract.
+    # `contract_version` is deliberately left at "v2.0" — the bundle envelope is
+    # unchanged. The kinetics block carries its own independent version.
+    from api.services.tumor_marker_kinetics.models import (
+        TUMOR_MARKER_KINETICS_CONTRACT_VERSION as _TMK_VERSION,
+    )
+    from api.services.tumor_marker_kinetics.serializer import (
+        serialize_axis_contract as _tmk_serialize_axis_contract,
+    )
+
     return {
         "contract_version": "v2.0",
+        "tumor_marker_kinetics": _tmk_serialize_axis_contract(),
+        "tumor_marker_kinetics_contract_version": _TMK_VERSION,
         "patient_id": "AK",
         "requested_levels": [k.upper() for k in levels],
         "generated_at": datetime.now().isoformat(),
@@ -939,6 +951,120 @@ async def get_completeness():
     from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
     from api.services.ayesha_fit.builder import calculate_completeness_level
     return calculate_completeness_level(AYESHA_BASE_PROFILE)
+
+
+# =============================================================================
+# ZETA-CORE v4: Universal tumor-marker kinetics (ADDITIVE)
+#
+# These endpoints extend the existing Therapy-Fit router in place. They share
+# the same `/api/ayesha/therapy-fit` prefix, the same tags, and the same RUO
+# discipline. No parallel API is created and no existing route, field or
+# `contract_version` value is changed.
+#
+# Fail-closed guarantee: every response is produced by
+# api.services.tumor_marker_kinetics.serializer, which forces `score` and every
+# probability key to null for any axis whose status is not in the (currently
+# empty) CALIBRATED_AXIS_STATUSES set. Raw `k_day` is released alongside its
+# model family, observation count, early window, canonical unit, eligibility,
+# QC counters, evidence-receipt checksums and RUO scope.
+# =============================================================================
+
+class MarkerObservationIn(BaseModel):
+    """One raw marker measurement. No patient identifier is accepted or echoed."""
+
+    time: float = Field(..., description="Elapsed time in the declared time_kind unit")
+    value: float = Field(..., description="Raw marker value in the declared unit")
+    unit: str = Field(..., description="Raw unit label, e.g. 'ug/L' or 'ng/mL'")
+    analyte: Optional[str] = Field(
+        None, description="Raw analyte label; validated by exact alias match"
+    )
+
+
+class MarkerKineticsFitRequest(BaseModel):
+    """Fit one de-identified marker series with the universal first-order model."""
+
+    axis_id: str = Field(..., description="Registered Therapy-Fit kinetics axis id")
+    marker_id: str = Field(..., description="Canonical marker id, e.g. CEA or PSA")
+    canonical_unit: str = Field(..., description="Target canonical unit")
+    unit_factors_to_canonical: Dict[str, float] = Field(
+        ..., description="Explicit unit -> canonical multiplicative factors"
+    )
+    early_window_end_day: float = Field(..., description="Inclusive early-window end, days")
+    observations: List[MarkerObservationIn] = Field(default_factory=list)
+    time_kind: str = Field("day", description="'day' or 'week'")
+    early_window_start_day: float = Field(0.0)
+    positive_floor: float = Field(0.0, description="Values at or below this are rejected")
+    analyte_column_present: bool = Field(
+        True, description="Set False when the payload carries no analyte label"
+    )
+
+
+@router.get("/marker-kinetics/contract")
+async def tumor_marker_kinetics_contract() -> Dict[str, Any]:
+    """Return the four-axis universal tumor-marker kinetics contract (fail-closed)."""
+    from api.services.tumor_marker_kinetics.serializer import serialize_axis_contract
+
+    return serialize_axis_contract()
+
+
+@router.post("/marker-kinetics/fit")
+async def tumor_marker_kinetics_fit(
+    payload: MarkerKineticsFitRequest = Body(...),
+) -> Dict[str, Any]:
+    """Normalize and fit one marker series; emit k_day + QC with a null score."""
+    from api.services.tumor_marker_kinetics.registry import AXIS_CONTRACTS
+    from api.services.tumor_marker_kinetics.serializer import serialize_fit
+    from api.services.tumor_marker_kinetics.universal_decay_fitter import (
+        fit_first_order_decay,
+    )
+    from api.services.tumor_marker_kinetics.universal_kinetics_parser import (
+        CohortParserSpec,
+        normalize_marker_frame,
+    )
+
+    if payload.axis_id not in AXIS_CONTRACTS:
+        raise HTTPException(
+            status_code=404,
+            detail=f"unknown tumor-marker kinetics axis: {payload.axis_id}",
+        )
+
+    _SERIES = "series"
+    rows = [
+        {
+            _SERIES: "s",
+            "time": obs.time,
+            "value": obs.value,
+            "unit": obs.unit,
+            "analyte": obs.analyte,
+        }
+        for obs in payload.observations
+    ]
+
+    try:
+        spec = CohortParserSpec(
+            marker_id=payload.marker_id,
+            patient_column=_SERIES,
+            value_column="value",
+            unit_column="unit",
+            time_column="time",
+            time_kind=payload.time_kind,
+            canonical_unit=payload.canonical_unit,
+            unit_factors_to_canonical=payload.unit_factors_to_canonical,
+            positive_floor=payload.positive_floor,
+            analyte_column="analyte" if payload.analyte_column_present else None,
+        )
+        series = normalize_marker_frame(rows, spec)
+        fit = fit_first_order_decay(
+            [o.elapsed_day for o in series.observations],
+            [o.marker_value for o in series.observations],
+            early_window_start_day=payload.early_window_start_day,
+            early_window_end_day=payload.early_window_end_day,
+            positive_floor=payload.positive_floor,
+        )
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    return serialize_fit(fit, axis_id=payload.axis_id, qc_receipt=series.qc_receipt())
 
 
 # =============================================================================
