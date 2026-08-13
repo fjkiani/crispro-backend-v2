@@ -77,7 +77,44 @@ FROZEN_PROSTATE_COX_RECEIPT = EvidenceReceiptRef(
     receipt_id="kelim_multicohort_rank_cox",
     sha256="21f3a2674368b4d95e3d1e283466fb511fa87bcb4be12354383f6b23d248e9c2",
     repository=EVIDENCE_REPOSITORY,
-    path="resistance_remediation/receipts/kelim_multicohort_rank_cox.json",
+    # Verified against the Brenus evidence branch: this frozen upstream Cox
+    # receipt lives outside EVIDENCE_DIR, under the KELIM validation folder.
+    path="clinical_validation/kelim/kelim_multicohort_rank_cox.json",
+)
+
+#: Every receipt this service pins, with the exact repository-relative path it
+#: must resolve to. Path resolution is verified out-of-band against a Brenus
+#: checkout; this tuple is the in-repo lock that makes a silent path edit fail
+#: a test rather than break the chain of custody at audit time.
+PINNED_RECEIPT_PATHS: tuple[tuple[str, str], ...] = (
+    (
+        "zeta_core_v4_axis_evidence_state_v1",
+        f"{EVIDENCE_DIR}/zeta_core_v4_axis_evidence_state_v1.json",
+    ),
+    (
+        "crc_cea_adam_landmark_validation",
+        f"{EVIDENCE_DIR}/crc_cea_adam_landmark_validation.json",
+    ),
+    (
+        "crc_cea_legacy_ols_landmark_validation",
+        f"{EVIDENCE_DIR}/crc_cea_legacy_ols_landmark_validation.json",
+    ),
+    (
+        "crc_legacy_reconstruction",
+        f"{EVIDENCE_DIR}/crc_legacy_reconstruction.json",
+    ),
+    (
+        "prostate_cox_anchor_verification",
+        f"{EVIDENCE_DIR}/prostate_cox_anchor_verification.json",
+    ),
+    (
+        "prostate_universal_fitter_bridge",
+        f"{EVIDENCE_DIR}/prostate_universal_fitter_bridge.json",
+    ),
+    (
+        "kelim_multicohort_rank_cox",
+        "clinical_validation/kelim/kelim_multicohort_rank_cox.json",
+    ),
 )
 
 
