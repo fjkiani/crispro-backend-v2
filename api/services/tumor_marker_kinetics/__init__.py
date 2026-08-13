@@ -31,6 +31,7 @@ from api.services.tumor_marker_kinetics.registry import (  # noqa: F401
     AXIS_STATUS,
     MARKERS,
     MARKER_BY_ID,
+    PINNED_RECEIPT_PATHS,
     axis_contract,
     resolve_marker,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "FitStatus",
     "MARKERS",
     "MARKER_BY_ID",
+    "PINNED_RECEIPT_PATHS",
     "MIN_DISTINCT_EARLY_OBSERVATIONS",
     "MODEL_EQUATION",
     "MODEL_FAMILY",

@@ -28,6 +28,7 @@ from api.services.tumor_marker_kinetics.registry import (
     AXIS_IDS,
     AXIS_STATUS,
     LEGACY_AXIS_SUPERSESSION,
+    PINNED_RECEIPT_PATHS,
     PROHIBITED_CLAIM_TOKENS,
     axis_contract,
 )
@@ -478,3 +479,74 @@ def test_contract_is_json_serializable_and_stable(contract):
     second = json.dumps(serialize_axis_contract(), sort_keys=True)
     assert first == second
     assert json.loads(first)["axes"].keys() == contract["axes"].keys()
+
+
+# ---------------------------------------------------------------------------
+# Evidence receipt path pinning
+#
+# A receipt is only a chain of custody if the recorded path actually resolves
+# in the evidence repository. A stale path silently breaks auditability while
+# every checksum still "matches", so the exact repository-relative path of
+# every pinned receipt is locked here.
+# ---------------------------------------------------------------------------
+
+EXPECTED_RECEIPT_PATHS = {
+    "zeta_core_v4_axis_evidence_state_v1":
+        "clinical_validation/universal_kinetics/receipts/"
+        "zeta_core_v4_axis_evidence_state_v1.json",
+    "crc_cea_adam_landmark_validation":
+        "clinical_validation/universal_kinetics/receipts/"
+        "crc_cea_adam_landmark_validation.json",
+    "crc_cea_legacy_ols_landmark_validation":
+        "clinical_validation/universal_kinetics/receipts/"
+        "crc_cea_legacy_ols_landmark_validation.json",
+    "crc_legacy_reconstruction":
+        "clinical_validation/universal_kinetics/receipts/"
+        "crc_legacy_reconstruction.json",
+    "prostate_cox_anchor_verification":
+        "clinical_validation/universal_kinetics/receipts/"
+        "prostate_cox_anchor_verification.json",
+    "prostate_universal_fitter_bridge":
+        "clinical_validation/universal_kinetics/receipts/"
+        "prostate_universal_fitter_bridge.json",
+    # Frozen upstream Cox receipt; deliberately outside EVIDENCE_DIR.
+    "kelim_multicohort_rank_cox":
+        "clinical_validation/kelim/kelim_multicohort_rank_cox.json",
+}
+
+
+def test_pinned_receipt_paths_match_the_locked_manifest():
+    """Every pinned receipt path is exactly the audited repository path."""
+    assert dict(PINNED_RECEIPT_PATHS) == EXPECTED_RECEIPT_PATHS
+
+
+def test_every_referenced_receipt_appears_in_the_pinned_path_lock():
+    """No axis may cite a receipt whose path was never audited."""
+    pinned = dict(PINNED_RECEIPT_PATHS)
+    for axis_id, contract in AXIS_CONTRACTS.items():
+        for ref in contract.evidence_receipts:
+            assert ref.receipt_id in pinned, (
+                f"{axis_id} cites unpinned receipt {ref.receipt_id!r}"
+            )
+            assert ref.path == pinned[ref.receipt_id], (
+                f"{axis_id} receipt {ref.receipt_id!r} path drifted: "
+                f"{ref.path!r} != {pinned[ref.receipt_id]!r}"
+            )
+
+
+def test_pinned_receipt_paths_are_repository_relative_and_well_formed():
+    """Paths must be relative, POSIX, .json, and free of traversal."""
+    for receipt_id, path in PINNED_RECEIPT_PATHS:
+        assert not path.startswith("/"), f"{receipt_id}: path must be relative"
+        assert "\\" not in path, f"{receipt_id}: path must use POSIX separators"
+        assert ".." not in path.split("/"), f"{receipt_id}: no parent traversal"
+        assert path.endswith(".json"), f"{receipt_id}: receipts are JSON"
+        assert path == path.strip(), f"{receipt_id}: no surrounding whitespace"
+
+
+def test_pinned_receipt_ids_and_paths_are_unique():
+    """A duplicated id or path would make the audit trail ambiguous."""
+    ids = [r for r, _ in PINNED_RECEIPT_PATHS]
+    paths = [p for _, p in PINNED_RECEIPT_PATHS]
+    assert len(ids) == len(set(ids)), "duplicate pinned receipt id"
+    assert len(paths) == len(set(paths)), "duplicate pinned receipt path"
