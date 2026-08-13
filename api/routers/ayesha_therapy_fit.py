@@ -997,6 +997,24 @@ class MarkerKineticsFitRequest(BaseModel):
     analyte_column_present: bool = Field(
         True, description="Set False when the payload carries no analyte label"
     )
+    # ZETA-CORE v4 (ADDITIVE): explicit week-15 survival attestation. Required for
+    # the prostate PSA relative prognostic index, ignored by every other axis.
+    # Both fields must be supplied and agree. Missing, False or inconsistent ->
+    # OUTSIDE_VALIDATED_LANDMARK_SCOPE. Silence is never treated as eligibility.
+    landmark_confirmed: Optional[bool] = Field(
+        None,
+        description=(
+            "Explicit attestation that this series comes from a patient who "
+            "survived beyond the validated week-15 landmark. Never inferred."
+        ),
+    )
+    survived_through_landmark_day: Optional[float] = Field(
+        None,
+        description=(
+            "Day through which survival is attested. Must be strictly greater "
+            "than 105.0 (week 15) to be inside the validated population."
+        ),
+    )
 
 
 @router.get("/marker-kinetics/contract")
@@ -1012,6 +1030,11 @@ async def tumor_marker_kinetics_fit(
     payload: MarkerKineticsFitRequest = Body(...),
 ) -> Dict[str, Any]:
     """Normalize and fit one marker series; emit k_day + QC with a null score."""
+    from api.services.tumor_marker_kinetics.prognostic_index import (
+        PROSTATE_AXIS_ID as _PROSTATE_AXIS_ID,
+        compute_relative_prognostic_index as _tmk_compute_prognostic_index,
+        landmark_attestation as _tmk_landmark_attestation,
+    )
     from api.services.tumor_marker_kinetics.registry import AXIS_CONTRACTS
     from api.services.tumor_marker_kinetics.serializer import serialize_fit
     from api.services.tumor_marker_kinetics.universal_decay_fitter import (
@@ -1064,7 +1087,36 @@ async def tumor_marker_kinetics_fit(
     except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
 
-    return serialize_fit(fit, axis_id=payload.axis_id, qc_receipt=series.qc_receipt())
+    # ZETA-CORE v4 (ADDITIVE): the prostate PSA axis, and only that axis, also
+    # carries the externally OS-associated RELATIVE prognostic index. Every other
+    # axis takes the unchanged code path below, so CRC, breast and lung responses
+    # keep exactly the values they had before this block existed.
+    if payload.axis_id != _PROSTATE_AXIS_ID:
+        return serialize_fit(
+            fit, axis_id=payload.axis_id, qc_receipt=series.qc_receipt()
+        )
+
+    attestation = _tmk_landmark_attestation(
+        landmark_confirmed=payload.landmark_confirmed,
+        survived_through_landmark_day=payload.survived_through_landmark_day,
+    )
+    fit_dict = fit.to_dict()
+    prognostic = _tmk_compute_prognostic_index(
+        k_day=fit_dict["k_day"],
+        axis_id=payload.axis_id,
+        marker_id=payload.marker_id,
+        rate_unit=fit_dict["k_day_unit"],
+        fit_status=fit_dict["status"],
+        landmark_confirmed=attestation["attested"],
+    )
+    response = serialize_fit(
+        fit,
+        axis_id=payload.axis_id,
+        qc_receipt=series.qc_receipt(),
+        prognostic=prognostic,
+    )
+    response["landmark_attestation"] = attestation
+    return response
 
 
 # =============================================================================

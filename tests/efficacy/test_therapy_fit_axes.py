@@ -74,15 +74,27 @@ LEGACY_SUPERSESSION = {
 
 REQUIRED_FIELDS = ("status", "label", "score", "reason", "definition_needed", "data_needed", "ruo")
 
-#: Every key that must be null on a non-calibrated axis.
-FAIL_CLOSED_KEYS = (
+#: Every key that must be null on a non-calibrated axis. Imported rather than
+#: re-typed so this suite and the service module can never drift apart; the
+#: v4 prognostic release added the three treatment-framing keys.
+from api.services.tumor_marker_kinetics.models import (  # noqa: E402
+    FAIL_CLOSED_KEYS as _SERVICE_FAIL_CLOSED_KEYS,
+    PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS as _PROSTATE_RELEASED_OUTPUTS,
+)
+
+FAIL_CLOSED_KEYS = tuple(sorted(_SERVICE_FAIL_CLOSED_KEYS))
+
+EXPECTED_FAIL_CLOSED_KEYS = (
+    "calibrated_probability",
+    "calibrated_response_probability",
+    "calibrated_survival_probability",
+    "predicted_treatment_benefit",
+    "probability",
+    "risk_score",
     "score",
     "therapy_fit_score",
-    "probability",
-    "calibrated_probability",
-    "calibrated_survival_probability",
-    "calibrated_response_probability",
-    "risk_score",
+    "treatment_priority",
+    "treatment_recommendation",
 )
 
 # Forbidden overclaim language — must never appear in any axis payload.
@@ -101,6 +113,28 @@ PROHIBITED_CLAIM_TOKENS = ("0.726", "2.7e-50", "1,554", "path b")
 
 
 # ── Constant-level invariants ─────────────────────────────────────────────────
+def test_the_imported_fail_closed_key_set_is_the_expected_ten():
+    """Pin the imported set so it cannot silently shrink.
+
+    ``FAIL_CLOSED_KEYS`` is imported from the service rather than re-typed, which
+    keeps this suite from drifting — but it also means a key deleted upstream
+    would quietly stop being asserted anywhere below. This node is the tripwire:
+    every parametrized fail-closed test derives from the imported tuple, so the
+    tuple itself must be pinned against the expected ten.
+    """
+    assert FAIL_CLOSED_KEYS == EXPECTED_FAIL_CLOSED_KEYS
+    assert len(FAIL_CLOSED_KEYS) == 10
+    assert len(set(FAIL_CLOSED_KEYS)) == 10
+    assert FAIL_CLOSED_KEYS == tuple(sorted(FAIL_CLOSED_KEYS))
+    # the three treatment-framing keys added by the v4 prognostic release
+    for added in (
+        "predicted_treatment_benefit",
+        "treatment_priority",
+        "treatment_recommendation",
+    ):
+        assert added in FAIL_CLOSED_KEYS
+
+
 @pytest.mark.parametrize("axis", THERAPY_FIT_AXES_NAMES)
 def test_therapy_fit_axis_declared(axis):
     assert axis in THERAPY_FIT_AXES, f"{axis} missing from Therapy-Fit contract axes"
@@ -227,8 +261,15 @@ def test_prostate_axis_is_externally_associated_not_algorithm_validated():
     assert gate["observed_pct"] == 66.5
     assert gate["passed"] is False
 
-    # Only k_day and QC are released; no calibrated probability.
-    assert entry["released_outputs"] == ["k_day", "fit_qc"]
+    # v4: the 13 authorized released outputs. Still no calibrated probability,
+    # no absolute survival probability and no treatment recommendation.
+    assert entry["released_outputs"] == list(_PROSTATE_RELEASED_OUTPUTS)
+    assert len(entry["released_outputs"]) == 13
+    assert entry["released_outputs"][:2] == ["k_day", "fit_qc"]
+    for banned in ("calibrated_probability", "calibrated_survival_probability",
+                   "treatment_recommendation", "treatment_priority",
+                   "predicted_treatment_benefit", "score", "therapy_fit_score"):
+        assert banned not in entry["released_outputs"]
 
     # ALGORITHM_VALIDATED may appear ONLY inside the superseded-promotion block.
     superseded = entry["superseded_upstream_promotion"]

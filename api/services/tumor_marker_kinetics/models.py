@@ -62,6 +62,33 @@ class AxisStatus(str, Enum):
 #: asserts this set stays empty.
 CALIBRATED_AXIS_STATUSES: frozenset = frozenset()
 
+#: Statuses that would permit an **absolute** risk / survival probability to be
+#: serialized. DELIBERATELY EMPTY. ``EXTERNALLY_OS_ASSOCIATED`` is deliberately
+#: NOT a member: an externally replicated prognostic association is not
+#: absolute-risk calibration. Populating this set requires a frozen
+#: transportability receipt (a fully frozen discovery-trial model, baseline
+#: cumulative hazard included, evaluated in an external cohort without
+#: refitting) clearing a pre-registered calibration gate, plus separate
+#: authorization.
+ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES: frozenset = frozenset()
+
+#: Statuses that would permit a treatment-benefit / treatment-recommendation
+#: field to be serialized. DELIBERATELY EMPTY. Establishing treatment prediction
+#: requires randomized experimental-arm individual patient data and a
+#: pre-specified treatment x kinetics interaction. Every released cohort behind
+#: the registered axes is a comparator/control arm, so a comparator-only
+#: prognostic association can never license a member here.
+TREATMENT_PREDICTIVE_AXIS_STATUSES: frozenset = frozenset()
+
+#: Statuses permitted to emit a **relative** prognostic index: an externally
+#: OS-associated log-hazard index and relative hazard multiplier expressed
+#: against a reference patient at ``z_rank = 0``. This is a strictly weaker
+#: capability than either set above and authorizes no probability, no absolute
+#: risk, no Therapy-Fit score and no recommendation.
+PROGNOSTIC_INDEX_AXIS_STATUSES: frozenset = frozenset(
+    {AxisStatus.EXTERNALLY_OS_ASSOCIATED.value}
+)
+
 #: Any of these keys is forced to ``None`` whenever the axis status is not in
 #: ``CALIBRATED_AXIS_STATUSES``.
 FAIL_CLOSED_KEYS: Tuple[str, ...] = (
@@ -72,6 +99,9 @@ FAIL_CLOSED_KEYS: Tuple[str, ...] = (
     "calibrated_survival_probability",
     "calibrated_response_probability",
     "risk_score",
+    "treatment_recommendation",
+    "treatment_priority",
+    "predicted_treatment_benefit",
 )
 
 #: Keys that must never appear in any serialized payload or log line.
@@ -264,4 +294,188 @@ class AxisContract:
             payload["status_derivation"] = self.status_derivation
         for key, value in self.extra.items():
             payload[key] = value
+        return payload
+
+
+# ---------------------------------------------------------------------------
+# Relative prognostic index (prostate PSA kinetics)
+#
+# Locked external Cox coefficient for the within-trial inverse-normal midrank of
+# k_day, copied verbatim from the frozen evidence receipt
+# ``clinical_validation/kelim/kelim_multicohort_rank_cox.json`` in
+# ``fjkiani/Brenus`` at JSON path ``.external_only.terms.z_rank`` (identical to
+# ``.trial_specific.VENICE.terms.z_rank``; VENICE is the independent external
+# cohort and TAX327 is discovery).
+#
+# DIRECTION, stated once and enforced by tests: beta is NEGATIVE. A higher
+# k_day means faster PSA elimination, which maps to a higher reference
+# percentile, a higher z_rank, a LOWER log hazard index and therefore a LOWER
+# relative hazard multiplier. The reverse mapping is a scientific error and
+# ``tests/unit/test_prognostic_direction_negative.py`` proves it cannot be
+# produced by this module.
+# ---------------------------------------------------------------------------
+PROSTATE_PSA_COX_BETA = -0.17278419421744848
+PROSTATE_PSA_COX_SE = 0.05678256010479415
+
+#: Two-sided 97.5th percentile of the standard normal, pinned to the exact value
+#: used by the frozen evidence receipt so the emitted CI reproduces it bitwise.
+NORMAL_QUANTILE_97_5 = 1.959963984540054
+
+#: The mandated verbatim disclosure. Emitted with the contract, with every
+#: prostate axis payload and with every relative prognostic index object.
+PROGNOSTIC_INDEX_DISCLOSURE = (
+    "Externally associated with overall survival in comparator cohorts. "
+    "Relative prognostic index only. Not an absolute survival probability, "
+    "treatment-benefit estimate, or therapy recommendation. Validated among "
+    "week-15 survivors with positive estimable early PSA decline. "
+    "A1-RSE precision gate failed: 66.5% versus 80%."
+)
+
+#: The validated landmark. VENICE eligibility for the locked Cox model was
+#: ``os_weeks > 15.0`` — survival strictly beyond day 105 — matching
+#: ``clinical_validation/pipeline/kelim_os_cox_validation.py::prepare_landmark``.
+#: The comparison is strict ``>``; day 105 exactly is outside scope.
+PROGNOSTIC_LANDMARK_WEEKS = 15.0
+PROGNOSTIC_LANDMARK_DAY = 105.0
+
+#: Descriptive UI band thresholds. These are deterministic display categories on
+#: the reference percentile. They are NOT clinically validated decision
+#: thresholds and no decision rule was fitted at these cut points.
+RELATIVE_PROGNOSTIC_BAND_UPPER = 0.75
+RELATIVE_PROGNOSTIC_BAND_LOWER = 0.25
+RELATIVE_PROGNOSTIC_BAND_SEMANTICS = (
+    "Deterministic UI display categories on the frozen reference percentile. "
+    "Not clinically validated decision thresholds."
+)
+
+#: Names and phrasings that must never be used for the band field or anywhere in
+#: a prognostic payload or contract. Enforced by a serializer-level text scan.
+FORBIDDEN_PROGNOSTIC_LABELS: Tuple[str, ...] = (
+    "triage_band",
+    "triage band",
+    "clinical triage",
+    "clinical risk",
+    "low risk",
+    "high risk",
+    "favorable prognosis",
+    "treatment priority",
+    "treatment guidance",
+    "calibrated risk",
+)
+
+
+class RelativePrognosticBand(str, Enum):
+    """Descriptive display band on the frozen reference percentile."""
+
+    LOWER_RELATIVE_HAZARD = "LOWER_RELATIVE_HAZARD"
+    REFERENCE_RANGE_RELATIVE_HAZARD = "REFERENCE_RANGE_RELATIVE_HAZARD"
+    HIGHER_RELATIVE_HAZARD = "HIGHER_RELATIVE_HAZARD"
+
+
+class PrognosticIneligibilityReason(str, Enum):
+    """Typed fail-closed reasons. The index is ``None`` whenever one is set.
+
+    No reason is ever accompanied by a substituted percentile. Zero, the
+    reference median, a cohort mean and a default percentile are all prohibited
+    substitutions and no code path produces them.
+    """
+
+    INSUFFICIENT_DISTINCT_OBSERVATIONS = "INSUFFICIENT_DISTINCT_OBSERVATIONS"
+    INVALID_MARKER_VALUE = "INVALID_MARKER_VALUE"
+    NONPOSITIVE_DECLINE_RATE = "NONPOSITIVE_DECLINE_RATE"
+    FIT_QC_FAILED = "FIT_QC_FAILED"
+    OUTSIDE_VALIDATED_LANDMARK_SCOPE = "OUTSIDE_VALIDATED_LANDMARK_SCOPE"
+    INCOMPATIBLE_RATE_UNIT = "INCOMPATIBLE_RATE_UNIT"
+    MARKER_AXIS_MISMATCH = "MARKER_AXIS_MISMATCH"
+    REFERENCE_ARTIFACT_MISSING = "REFERENCE_ARTIFACT_MISSING"
+    REFERENCE_CHECKSUM_MISMATCH = "REFERENCE_CHECKSUM_MISMATCH"
+    REFERENCE_VERSION_UNSUPPORTED = "REFERENCE_VERSION_UNSUPPORTED"
+    INVALID_CDF_OUTPUT = "INVALID_CDF_OUTPUT"
+
+
+#: Exactly the fields the prostate axis is authorized to release. Asserted for
+#: set equality by ``tests/unit/test_prostate_prognostic_index.py`` so neither an
+#: extra field nor a silent omission can ship.
+PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS: Tuple[str, ...] = (
+    "k_day",
+    "fit_qc",
+    "reference_percentile",
+    "z_rank",
+    "prognostic_log_hazard_index",
+    "relative_hazard_multiplier",
+    "relative_hazard_multiplier_ci",
+    "relative_prognostic_band",
+    "reference_artifact_version",
+    "reference_artifact_sha256",
+    "validated_population_scope",
+    "evidence_status",
+    "limitations",
+)
+
+
+#: Control and disclosure metadata emitted alongside the 13 released outputs.
+#: These are deliberately a *separate* named set: they carry eligibility state,
+#: the frozen coefficient provenance and the mandated disclosure, and are not
+#: data outputs. Keeping them separate is what lets
+#: ``PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS`` remain exactly the 13 authorized
+#: fields while the wire payload still states whether the index is eligible and
+#: what it may not be used for.
+PROGNOSTIC_BLOCK_METADATA_KEYS: Tuple[str, ...] = (
+    "eligible",
+    "ineligible_reason",
+    "beta",
+    "beta_standard_error",
+    "reference_z_rank",
+    "interpretation",
+    "band_semantics",
+    "disclosure",
+)
+
+#: The exact key set of an emitted ``relative_prognostic_index`` block.
+PROSTATE_PROGNOSTIC_BLOCK_KEYS: Tuple[str, ...] = (
+    PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS + PROGNOSTIC_BLOCK_METADATA_KEYS
+)
+
+
+@dataclass(frozen=True)
+class RelativePrognosticIndex:
+    """An externally OS-associated **relative** prognostic index.
+
+    ``relative_hazard_multiplier`` is interpreted against a reference patient at
+    ``z_rank = 0`` (the frozen VENICE reference median) holding the Cox
+    adjustment covariates (age >= 65, ECOG) constant. It is a hazard ratio, not
+    an individual survival probability, not an absolute risk and not a
+    treatment-benefit estimate.
+    """
+
+    eligible: bool
+    ineligible_reason: Optional[str]
+    reference_percentile: Optional[float]
+    z_rank: Optional[float]
+    prognostic_log_hazard_index: Optional[float]
+    relative_hazard_multiplier: Optional[float]
+    relative_hazard_multiplier_ci: Optional[Tuple[float, float]]
+    relative_prognostic_band: Optional[str]
+    reference_artifact_version: Optional[str]
+    reference_artifact_sha256: Optional[str]
+    validated_population_scope: Optional[str]
+    evidence_status: str
+    limitations: Tuple[str, ...]
+    beta: float = PROSTATE_PSA_COX_BETA
+    beta_standard_error: float = PROSTATE_PSA_COX_SE
+    reference_z_rank: float = 0.0
+    interpretation: str = (
+        "Hazard ratio relative to a reference patient at z_rank = 0 (frozen "
+        "VENICE reference median), holding the Cox adjustment covariates "
+        "(age >= 65, ECOG) constant. Not an individual survival probability."
+    )
+    band_semantics: str = RELATIVE_PROGNOSTIC_BAND_SEMANTICS
+    disclosure: str = PROGNOSTIC_INDEX_DISCLOSURE
+
+    def to_dict(self) -> Dict[str, Any]:
+        payload = asdict(self)
+        ci = payload.get("relative_hazard_multiplier_ci")
+        if ci is not None:
+            payload["relative_hazard_multiplier_ci"] = list(ci)
+        payload["limitations"] = list(self.limitations)
         return payload
