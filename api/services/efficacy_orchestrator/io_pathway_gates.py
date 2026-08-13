@@ -60,6 +60,7 @@ import pandas as pd
 from api.services.io_engine.profile_card import generate_io_profile_card
 from api.services.io_engine.domain_registry import DomainStatus
 from api.services.tmb_guard import cap_biological_tmb
+from api.services.tmb_guard.assay_provenance import resolve_assay_provenance
 
 logger = logging.getLogger(__name__)
 
@@ -85,14 +86,44 @@ WITHHELD_TMB_GUARD_CAPPED = "TMB_GUARD_CAPPED"
 WITHHELD_TMB_GUARD_EXCLUDED = "TMB_GUARD_EXCLUDED"
 WITHHELD_PROVENANCE_ADJUDICATION = "PROVENANCE_REQUIRES_ADJUDICATION"
 WITHHELD_NOT_POOLABLE = "NOT_ELIGIBLE_FOR_POOLED_TMB"
+# v0.4: absence of provenance is no longer a pass. A TMB value with no assay
+# record cannot be attributed to a measurand or a panel footprint, so it has no
+# interpretable threshold and is withheld rather than assumed to be tissue.
+WITHHELD_ASSAY_PROVENANCE_MISSING = "ASSAY_PROVENANCE_MISSING"
+# Provenance resolved and eligible, but the measurand is neither tissue nor
+# plasma (NONE / UNRESOLVED / absent key). Fail closed rather than guess.
+WITHHELD_MEASURAND_UNRESOLVED = "TMB_MEASURAND_UNRESOLVED"
+# Plasma-specific: eligible bTMB whose product has no sourced cutoff here.
+WITHHELD_PLASMA_THRESHOLD_NOT_SOURCED = "PLASMA_TMB_THRESHOLD_NOT_SOURCED"
 
 _MSI_H_TOKENS = {"MSI-H", "MSI-HIGH", "MSI_H", "MSIH", "MSI HIGH"}
 
+# TISSUE thresholds. These are tTMB_TISSUE cutoffs and are applied ONLY when
+# the resolved measurand is tTMB_TISSUE. They are not generic TMB thresholds.
 TMB_HIGH_MUT_PER_MB = 20.0
 TMB_INTERMEDIATE_MUT_PER_MB = 10.0
 BOOST_TMB_HIGH = 1.35
 BOOST_TMB_INTERMEDIATE = 1.25
 BOOST_MSI_H = 1.30
+
+# ------------------------------------------------------- plasma bTMB policy
+# Deliberately EMPTY of generic entries. Plasma bTMB cutoffs are product- AND
+# disease-specific, and no single global plasma number is defensible:
+#
+#   GuardantOMNI bTMB >= 20 mut/Mb   MYSTIC (NCT02453282), NSCLC
+#   GuardantOMNI pTMB >= 28 mut/Mb   CO.26, CRC -- already encoded elsewhere in
+#                                    this repo (api/routers/ceacam5_demo.py)
+#   Guardant360 LDT  bTMB 16 ~ tTMB 10 mut/Mb, newly diagnosed advanced NSCLC
+#
+# The same vendor and the same measurand therefore take 20 in NSCLC and 28 in
+# CRC. classify_tmb_signal() receives no disease context, so it cannot select
+# between them, and inventing a global plasma cutoff would fabricate a number
+# no source supports. Until a (vendor, product) entry is added WITH a disease
+# key threaded through, eligible plasma TMB is withheld.
+#
+# Key:   (vendor, product)
+# Value: {"disease": {"high": float, "intermediate": float, "evidence": str}}
+_PLASMA_TMB_POLICY: Dict[Tuple[str, str], Dict[str, Any]] = {}
 
 
 def _panel_size_from_context(tumor_context: Dict[str, Any]) -> Optional[float]:
@@ -124,6 +155,13 @@ def classify_tmb_signal(
         "tmb_guard_flag": None,
         "tmb_guard_source": None,
         "assay_provenance_verdict": None,
+        "assay_provenance_source": None,
+        # Populated only when provenance resolves. Absent thresholds are how a
+        # caller can tell that no comparison was authorised.
+        "tmb_measurand": None,
+        "tmb_threshold_high": None,
+        "tmb_threshold_intermediate": None,
+        "tmb_threshold_basis": None,
     }
 
     raw = tumor_context.get("tmb")
@@ -156,22 +194,77 @@ def classify_tmb_signal(
     if guard.get("excluded") is True:
         return TMB_STATUS_WITHHELD, WITHHELD_TMB_GUARD_EXCLUDED, None, detail
 
-    # Provenance. Present => enforced strictly. Absent => NOT withheld on
-    # provenance grounds.
+    # ------------------------------------------------------------ provenance
+    # FAIL-CLOSED (v0.4). The v0.3 fail-open is closed here: an absent
+    # assay_provenance no longer skips provenance enforcement.
     #
-    # FAIL-OPEN PATH, NAMED RATHER THAN HIDDEN: TumorContext only populates
-    # assay_provenance when assay input exists, so requiring
-    # eligible_for_pooled_tmb is True unconditionally would withhold TMB for
-    # every legacy context that never named an assay, i.e. most of the
-    # existing corpus. Closing it is a one-line change.
+    # Rationale for closing it rather than grandfathering: a bare TMB number
+    # carries no measurand and no panel footprint, so there is no threshold it
+    # can legitimately be compared against. Treating it as tissue silently
+    # assumed the most permissive interpretation of an unknown assay. The size
+    # of the affected corpus is a migration cost, recorded in
+    # scripts/provenance_failclosed_blast_radius.py, not a reason to keep the
+    # gate open.
     prov = tumor_context.get("assay_provenance")
     if isinstance(prov, dict):
-        detail["assay_provenance_verdict"] = prov.get("verdict")
-        if prov.get("requires_adjudication") is True:
-            return (TMB_STATUS_WITHHELD, WITHHELD_PROVENANCE_ADJUDICATION,
+        detail["assay_provenance_source"] = "context"
+    else:
+        # Mirror of the inline TMB guard above. TumorContext resolves
+        # provenance during validation, but the production caller in
+        # sporadic_gates passes a plain dict that never met the schema. If such
+        # a dict NAMES its assay, the provenance is derivable and withholding
+        # on "missing" would be wrong -- and would make the ordered upstream
+        # backfill ineffective for that path, since adding assay_name would
+        # have no effect. Absent any assay identifier, it stays missing.
+        if any(tumor_context.get(k) is not None for k in
+               ("assay_name", "assay_product", "assay_specimen_text",
+                "metadata_is_guardant")):
+            prov = resolve_assay_provenance(
+                assay_name=tumor_context.get("assay_name"),
+                metadata_is_guardant=tumor_context.get("metadata_is_guardant"),
+                specimen_type=tumor_context.get("assay_specimen_text"),
+                product=tumor_context.get("assay_product"),
+                product_version=tumor_context.get("assay_product_version"),
+            )
+            detail["assay_provenance_source"] = "computed_inline"
+        else:
+            return (TMB_STATUS_WITHHELD, WITHHELD_ASSAY_PROVENANCE_MISSING,
                     None, detail)
-        if prov.get("eligible_for_pooled_tmb") is False:
-            return TMB_STATUS_WITHHELD, WITHHELD_NOT_POOLABLE, None, detail
+
+    detail["assay_provenance_verdict"] = prov.get("verdict")
+    if prov.get("requires_adjudication") is True:
+        return (TMB_STATUS_WITHHELD, WITHHELD_PROVENANCE_ADJUDICATION,
+                None, detail)
+    # `is not True` rather than `is False`: a missing or null eligibility field
+    # is an unanswered question, not a yes.
+    if prov.get("eligible_for_pooled_tmb") is not True:
+        return TMB_STATUS_WITHHELD, WITHHELD_NOT_POOLABLE, None, detail
+
+    # ------------------------------------------------------------- measurand
+    # Thresholds are selected by measurand and returned in `detail`, so the
+    # caller cannot apply a tissue cutoff to a plasma value: it never sees one.
+    measurand = prov.get("tmb_measurand")
+    detail["tmb_measurand"] = measurand
+
+    if measurand == "tTMB_TISSUE":
+        detail["tmb_threshold_high"] = TMB_HIGH_MUT_PER_MB
+        detail["tmb_threshold_intermediate"] = TMB_INTERMEDIATE_MUT_PER_MB
+        detail["tmb_threshold_basis"] = "tissue_tTMB"
+    elif measurand == "bTMB_PLASMA":
+        policy = _PLASMA_TMB_POLICY.get(
+            (prov.get("vendor"), prov.get("product"))
+        )
+        if not policy:
+            # No tissue-threshold reuse. Nothing to compare against => withheld.
+            return (TMB_STATUS_WITHHELD, WITHHELD_PLASMA_THRESHOLD_NOT_SOURCED,
+                    None, detail)
+        detail["tmb_threshold_high"] = policy["high"]
+        detail["tmb_threshold_intermediate"] = policy["intermediate"]
+        detail["tmb_threshold_basis"] = "plasma_bTMB:%s" % policy.get(
+            "evidence", "unsourced")
+    else:
+        return (TMB_STATUS_WITHHELD, WITHHELD_MEASURAND_UNRESOLVED,
+                None, detail)
 
     value = guard.get("tmb_out")
     if not isinstance(value, (int, float)) or isinstance(value, bool):
@@ -231,6 +324,9 @@ def apply_io_boost(
         "tmb_guard_flag": tmb_detail["tmb_guard_flag"],
         "tmb_guard_source": tmb_detail["tmb_guard_source"],
         "assay_provenance_verdict": tmb_detail["assay_provenance_verdict"],
+        "assay_provenance_source": tmb_detail.get("assay_provenance_source"),
+        "tmb_measurand": tmb_detail.get("tmb_measurand"),
+        "tmb_threshold_basis": tmb_detail.get("tmb_threshold_basis"),
     }
 
     if tmb_status == TMB_STATUS_WITHHELD:
@@ -295,8 +391,14 @@ def apply_io_boost(
     # ==================================================================
     # tmb_value is None unless the classifier returned VALID, so a withheld
     # 1500 or 5000 is not merely skipped here, it is unavailable.
-    if io_boost == 1.0 and tmb_status == TMB_STATUS_VALID and tmb_value is not None:
-        if tmb_value >= TMB_HIGH_MUT_PER_MB:
+    # Thresholds come from the classifier's detail, never from module constants
+    # directly, so a plasma measurand cannot be scored on a tissue cutoff.
+    _t_high = tmb_detail.get("tmb_threshold_high")
+    _t_int = tmb_detail.get("tmb_threshold_intermediate")
+    if (io_boost == 1.0 and tmb_status == TMB_STATUS_VALID
+            and tmb_value is not None
+            and _t_high is not None and _t_int is not None):
+        if tmb_value >= _t_high:
             io_boost = BOOST_TMB_HIGH
             rationale.update({
                 "gate": "IO_TMB_BOOST",
@@ -305,9 +407,11 @@ def apply_io_boost(
                 "io_boost": BOOST_TMB_HIGH,
                 "io_boost_source": SOURCE_TMB,
                 "tmb": tmb_value,
-                "reason": f"TMB-high (≥20): {tmb_value:.1f} mut/Mb → 1.35x boost",
+                "reason": (f"TMB-high (≥{_t_high:g}, basis "
+                           f"{tmb_detail.get('tmb_threshold_basis')}): "
+                           f"{tmb_value:.1f} mut/Mb → 1.35x boost"),
             })
-        elif tmb_value >= TMB_INTERMEDIATE_MUT_PER_MB:
+        elif tmb_value >= _t_int:
             io_boost = BOOST_TMB_INTERMEDIATE
             rationale.update({
                 "gate": "IO_TMB_BOOST",
@@ -316,8 +420,9 @@ def apply_io_boost(
                 "io_boost": BOOST_TMB_INTERMEDIATE,
                 "io_boost_source": SOURCE_TMB,
                 "tmb": tmb_value,
-                "reason": (f"TMB-intermediate (≥10): {tmb_value:.1f} mut/Mb "
-                           f"→ 1.25x boost"),
+                "reason": (f"TMB-intermediate (≥{_t_int:g}, basis "
+                           f"{tmb_detail.get('tmb_threshold_basis')}): "
+                           f"{tmb_value:.1f} mut/Mb → 1.25x boost"),
             })
 
     # ==================================================================
