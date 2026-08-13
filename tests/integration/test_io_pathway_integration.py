@@ -214,8 +214,19 @@ def test_apply_io_boost_pathway_vs_tmb():
 
 
 def test_apply_io_boost_fallback_to_tmb():
-    """Test apply_io_boost() fallback: no expression data → use TMB."""
-    tumor_context = {"tmb": 25.0, "msi_status": None}  # TMB ≥20
+    """Test apply_io_boost() fallback: no expression data → use TMB.
+
+    Fail-closed provenance contract (io_pathway_gates v0.4): the TMB candidate is
+    only scored when assay provenance is complete and eligible for pooled TMB.
+    'Guardant360 TissueNext' + metadata_is_guardant=True resolves to TISSUE /
+    tTMB_TISSUE / eligible, so the historical 1.35x behaviour is unchanged.
+    """
+    tumor_context = {
+        "tmb": 25.0,
+        "msi_status": None,
+        "assay_name": "Guardant360 TissueNext",
+        "metadata_is_guardant": True,
+    }  # TMB ≥20 with complete eligible tissue provenance
     
     boost, rationale = apply_io_boost(
         tumor_context=tumor_context,
@@ -225,8 +236,27 @@ def test_apply_io_boost_fallback_to_tmb():
     # Should fall back to TMB boost
     assert boost == 1.35, f"Should use TMB boost 1.35x, got {boost:.2f}x"
     assert rationale["gate"] == "IO_TMB_BOOST", f"Should use TMB boost, got {rationale['gate']}"
+    assert rationale["tmb_measurand"] == "tTMB_TISSUE"
+    assert rationale["tmb_threshold_basis"] == "tissue_tTMB"
     
-    print(f"✅ TMB fallback test: {boost:.2f}x (TMB ≥20)")
+    print(f"✅ TMB fallback test: {boost:.2f}x (TMB ≥20, tissue provenance)")
+
+
+def test_apply_io_boost_bare_tmb_is_withheld():
+    """Same fallback case WITHOUT provenance must not receive a TMB boost."""
+    tumor_context = {"tmb": 25.0, "msi_status": None}  # no assay provenance at all
+
+    boost, rationale = apply_io_boost(
+        tumor_context=tumor_context,
+        expression_data=None
+    )
+
+    assert boost == 1.0, f"Bare TMB must not boost, got {boost:.2f}x"
+    assert rationale["io_boost_source"] != "TMB"
+    assert rationale["tmb_signal_status"] == "WITHHELD"
+    assert rationale["tmb_withheld_reason"] == "ASSAY_PROVENANCE_MISSING"
+
+    print("✅ Bare-TMB fail-closed test: no boost, ASSAY_PROVENANCE_MISSING")
 
 
 def test_apply_io_boost_fallback_to_msi():

@@ -130,9 +130,21 @@ def test_gates_ovarian_no_boost():
 
 
 def test_gates_ovarian_tmb_still_works():
-    """Ovarian patient with TMB ≥ 20 should still get TMB boost."""
+    """Ovarian patient with TMB >= 20 AND complete eligible tissue provenance gets the TMB boost.
+
+    Fail-closed provenance contract (io_pathway_gates v0.4): a bare TMB number is
+    no longer sufficient to score the TMB candidate. 'Guardant360 TissueNext' with
+    metadata_is_guardant=True resolves to specimen TISSUE, measurand tTMB_TISSUE,
+    requires_adjudication False, eligible_for_pooled_tmb True — so the historical
+    1.35x tissue behaviour is preserved unchanged.
+    """
     boost, rationale = apply_io_boost(
-        tumor_context={"tmb": 25.0, "msi_status": None},
+        tumor_context={
+            "tmb": 25.0,
+            "msi_status": None,
+            "assay_name": "Guardant360 TissueNext",
+            "metadata_is_guardant": True,
+        },
         expression_data=None,
         cancer_type="Ovarian Cancer",
     )
@@ -143,7 +155,30 @@ def test_gates_ovarian_tmb_still_works():
 
     assert boost == 1.35
     assert rationale["gate"] == "IO_TMB_BOOST"
-    print("  ✅ PASS")
+    assert rationale["tmb_signal_status"] == "VALID"
+    assert rationale["tmb_measurand"] == "tTMB_TISSUE"
+    assert rationale["tmb_threshold_basis"] == "tissue_tTMB"
+    print("  PASS")
+
+
+def test_gates_ovarian_bare_tmb_is_now_withheld():
+    """The same ovarian case WITHOUT provenance must not be boosted (fail-closed)."""
+    boost, rationale = apply_io_boost(
+        tumor_context={"tmb": 25.0, "msi_status": None},
+        expression_data=None,
+        cancer_type="Ovarian Cancer",
+    )
+
+    print("\n=== GATES: OVARIAN + TMB HIGH, NO PROVENANCE ===")
+    print(f"  Boost: {boost}")
+    print(f"  Gate: {rationale.get('gate')}")
+    print(f"  Withheld reason: {rationale.get('tmb_withheld_reason')}")
+
+    assert boost == 1.0
+    assert rationale["io_boost_source"] != "TMB"
+    assert rationale["tmb_signal_status"] == "WITHHELD"
+    assert rationale["tmb_withheld_reason"] == "ASSAY_PROVENANCE_MISSING"
+    print("  PASS")
 
 
 def test_model_card_integrity():
@@ -275,6 +310,7 @@ if __name__ == "__main__":
     test_gates_melanoma_boost()
     test_gates_ovarian_no_boost()
     test_gates_ovarian_tmb_still_works()
+    test_gates_ovarian_bare_tmb_is_now_withheld()
     test_model_card_integrity()
     test_risk_benefit_gate_rule_out()
     test_risk_benefit_gate_justified()
