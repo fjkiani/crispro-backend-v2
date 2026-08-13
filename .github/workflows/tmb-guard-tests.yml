@@ -1,0 +1,116 @@
+name: TMB guard and assay provenance
+
+# The repository previously had only keep_alive.yml, which runs no tests.
+# These three jobs are the ones intended to become required status checks on
+# main. Each is deliberately narrow so a failure names its own cause.
+#
+#   tmb-guard-unit      guard, provenance, contract-table and schema contracts
+#   tmb-guard-cohort    real-data replay, gated on two pinned SHA-256 digests
+#   tmb-io-integration  the IO gate cannot be moved by an invalid TMB
+#
+# No job may skip. The prior suite carried three pytest.skip calls around the
+# only tests that could fail against data rather than against inputs chosen to
+# pass, which let it report green while never opening a cohort file. Those
+# skips are removed; absent or mutated data now fails.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+
+  tmb-guard-unit:
+    name: tmb-guard-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install CI dependency closure
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      - name: Assert no skip path was reintroduced
+        run: |
+          set -euo pipefail
+          # Comments and docstrings may mention the call; an executable one may
+          # not exist. Strip full-line comments, then look for a real call.
+          if grep -nE '^[^#]*[^a-zA-Z_.]pytest\.skip\(' \
+              tests/test_tmb_guard_and_provenance.py \
+              tests/test_tmb_io_refusal_integration.py; then
+            echo "::error::pytest.skip reintroduced. Defect 8 was exactly this:"
+            echo "::error::a suite that reports green without running its"
+            echo "::error::real-data tests. Make the condition a failure."
+            exit 1
+          fi
+          echo "no executable pytest.skip call in either suite"
+
+      - name: Run unit contracts
+        run: pytest -q tests/test_tmb_guard_and_provenance.py -m "not cohort"
+
+  tmb-guard-cohort:
+    name: tmb-guard-cohort
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install CI dependency closure
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      # Runs BEFORE pytest so an absent or mutated cohort file fails here,
+      # with a message that names the file, rather than surfacing later as a
+      # confusing count mismatch. Every count asserted by the replay tests is
+      # pinned to these exact bytes.
+      - name: Verify pinned cohort checksums
+        working-directory: biomarker_enriched_cohorts/data
+        run: |
+          set -euo pipefail
+          cat > /tmp/cohort.sha256 <<'EOF'
+          8d78e14e30bccba3697fc2906b54881900015c534d416e88c87d12487274bee1  coadread_tcga_pan_can_atlas_2018_enriched_v1.json
+          3cf180238e9d78f107c4e8b645489be894c010de7f0e2833fd48bf69aa75f494  ucec_tcga_pan_can_atlas_2018_enriched_v1.json
+          EOF
+          sha256sum -c /tmp/cohort.sha256
+
+      - name: Replay both committed cohorts through the guard
+        run: pytest -q tests/test_tmb_guard_and_provenance.py -m cohort
+
+  tmb-io-integration:
+    name: tmb-io-integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install CI dependency closure
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      # Proves the two halves of the independent-candidate model together:
+      # an overflow, a provenance contradiction and an unresolved product all
+      # fail to move the boost, while an independently valid MSI-H still
+      # returns 1.30 in each of those same records.
+      - name: Invalid TMB cannot boost, independent MSI-H still can
+        run: pytest -q tests/test_tmb_io_refusal_integration.py

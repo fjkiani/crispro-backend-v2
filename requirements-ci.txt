@@ -1,0 +1,20 @@
+# Minimal dependency closure for the TMB guard / provenance / IO-gate CI jobs.
+#
+# Scope, deliberately narrow: only what is needed to import
+#   api.schemas.tumor_context
+#   api.services.tmb_guard
+#   api.services.efficacy_orchestrator.io_pathway_gates
+# and run tests/test_tmb_guard_and_provenance.py and
+# tests/test_tmb_io_refusal_integration.py.
+#
+# requirements-minimal.txt is insufficient: io_pathway_gates imports
+# api.services.io_engine.profile_card at module scope, which pulls in
+# scipy.interpolate and numpy. Neither appears in requirements-minimal.txt.
+#
+# Versions are pinned to the ones the suite was verified against in a clean
+# virtualenv on Python 3.11.
+pydantic==2.11.7
+pandas==2.3.3
+numpy==2.4.6
+scipy==1.17.1
+pytest==9.1.1
