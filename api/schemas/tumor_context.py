@@ -5,9 +5,11 @@ Supports Level 0 (no report), Level 1 (partial data), Level 2 (full NGS report)
 for germline-negative patients requiring tumor-centric analysis.
 """
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
+
+from api.services.tmb_guard import cap_biological_tmb, resolve_assay_provenance
 
 
 class SomaticMutation(BaseModel):
@@ -127,7 +129,59 @@ class TumorContext(BaseModel):
     report_date: Optional[str] = None
     panel_name: Optional[str] = None
     panel_version: Optional[str] = None
-    
+
+    # ---------------------------------------------------------------- assay
+    # Why these are new fields rather than reuse of the existing ones:
+    #   tumor_context_source is a closed Literal of Foundation / Tempus /
+    #     Manual / Quick Intake and cannot name a liquid-biopsy vendor.
+    #   specimen_type is an ANATOMIC site Literal (primary / metastasis /
+    #     ascites / biopsy) with no plasma value. It describes where the
+    #     disease is, not what medium the assay ran on. Feeding it into a
+    #     plasma-vs-tissue resolver would manufacture contradictions for every
+    #     plasma assay drawn from a patient with metastatic disease, so it is
+    #     deliberately NOT passed to resolve_assay_provenance().
+    # All fields below are additive and optional; no existing Literal changes.
+    assay_name: Optional[str] = Field(
+        None,
+        description="Vendor assay name exactly as reported, e.g. "
+                    "'Guardant360 TissueNext'")
+    assay_product: Optional[str] = Field(
+        None,
+        description="Explicit structured product name. Takes precedence over "
+                    "name matching. This is the supported route for records "
+                    "that carry only a bare vendor string such as "
+                    "'Guardant360', which is intentionally not name-matchable")
+    assay_product_version: Optional[str] = Field(
+        None,
+        description="Explicit product version, e.g. 'v2_498gene'. Required to "
+                    "disambiguate products whose contract changed between "
+                    "versions")
+    assay_specimen_text: Optional[str] = Field(
+        None,
+        description="Specimen medium as reported by the laboratory, e.g. "
+                    "'plasma EDTA', 'FFPE block'. Distinct from specimen_type, "
+                    "which is anatomic")
+    metadata_is_guardant: Optional[StrictBool] = Field(
+        None,
+        description="Vendor flag carried by the source system. StrictBool on "
+                    "purpose: a plain bool field would let Pydantic coerce the "
+                    "string 'false' to False, which is the exact silent "
+                    "coercion the provenance resolver refuses")
+    specimen_class: Optional[Literal["PLASMA", "TISSUE", "UNRESOLVED"]] = Field(
+        None,
+        description="Resolved specimen class. Output of the provenance "
+                    "resolver; not an input")
+    assay_provenance: Optional[Dict[str, Any]] = Field(
+        None,
+        description="Full resolver record. Retains name-derived and "
+                    "metadata-derived candidates separately so a contradiction "
+                    "is auditable")
+
+    # TMB plausibility guard record: flag, classification, thresholds, whether
+    # the record is excluded, and the original value. Populated automatically.
+    tmb_guard: Optional[Dict[str, Any]] = Field(
+        None, description="cap_biological_tmb record for the tmb field")
+
     @field_validator('tmb')
     @classmethod
     def validate_tmb(cls, v):
@@ -135,6 +189,61 @@ class TumorContext(BaseModel):
         if v is not None and v < 0:
             raise ValueError("TMB must be >= 0")
         return v
+
+    @model_validator(mode="after")
+    def apply_tmb_guard_and_provenance(self):
+        """Wire the TMB plausibility guard and the assay provenance resolver.
+
+        THE GUARD IS NON-DESTRUCTIVE HERE. strict_cap is False, so self.tmb is
+        never rewritten. A prior revision ran this path with strict_cap=True:
+        a 5000 mut/Mb input came back as 1000.0 with excluded=True, and 1000.0
+        still cleared the `tmb >= 20` comparison in
+        api/services/efficacy_orchestrator/io_pathway_gates.py, so an excluded
+        value silently bought an immunotherapy boost. The value now survives
+        untouched and the record carries excluded=True; downstream consumers
+        must read tmb_guard['excluded'], never the number alone.
+
+        Values between 100 and 1000 mut/Mb pass through as
+        ULTRAMUTATED_PLAUSIBLE. In the two cohort files committed under
+        biomarker_enriched_cohorts/data, 63 of 1051 samples exceed 100 mut/Mb
+        and 36 of those are MSS: the POLE proofreading-deficient tail that is
+        mismatch-repair proficient and immunotherapy-responsive because of the
+        burden. Zero samples exceed 1000. Excluding above 100 would delete that
+        subgroup, which in an MSS-anchored programme is the single subgroup
+        where TMB carries treatment-relevant information.
+
+        Provenance resolution never infers a specimen from a vendor. Guardant
+        sells plasma assays and Guardant360 TissueNext, and both report TMB in
+        mut/Mb, so a vendor substring cannot license a plasma-TMB claim.
+        Explicit assay_product / assay_product_version take precedence over
+        assay-name matching.
+        """
+        panel_mb = self.tmb_metrics.panel_size_mb if self.tmb_metrics else None
+
+        if self.tmb is not None:
+            rec = cap_biological_tmb(
+                self.tmb, panel_size_mb=panel_mb, strict_cap=False)
+            self.tmb_guard = rec
+            # Belt and braces: strict_cap=False cannot set capped, but if a
+            # future edit flips the default this assertion fails loudly in the
+            # test suite rather than silently rewriting patient data.
+            assert rec["capped"] is False, (
+                "production TumorContext path must never cap the TMB value")
+
+        if (self.assay_name or self.assay_product
+                or self.assay_specimen_text
+                or self.metadata_is_guardant is not None):
+            prov = resolve_assay_provenance(
+                self.assay_name,
+                metadata_is_guardant=self.metadata_is_guardant,
+                specimen_type=self.assay_specimen_text,
+                product=self.assay_product,
+                product_version=self.assay_product_version)
+            self.assay_provenance = prov
+            self.specimen_class = prov.get("specimen")
+
+        return self
+
     
     @field_validator('hrd_score')
     @classmethod
