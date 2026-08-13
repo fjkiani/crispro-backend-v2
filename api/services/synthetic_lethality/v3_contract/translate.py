@@ -129,7 +129,7 @@ NOT_IMPLEMENTED_AXES: Dict[str, Dict[str, Any]] = {
 # DO NOT promote any of these to a numeric `score` without a defined metric +
 # multi-trial calibration + a frozen pre-registered holdout clearing the gate.
 # ---------------------------------------------------------------------------
-THERAPY_FIT_AXES: Dict[str, Dict[str, Any]] = {
+_THERAPY_FIT_AXES_V3: Dict[str, Dict[str, Any]] = {
     "CRC_CEA_KINETICS": {
         "status": "NOT_YET_CALIBRATED",
         "label": "Colorectal CEA Kinetics Therapy-Fit",
@@ -244,6 +244,74 @@ THERAPY_FIT_AXES: Dict[str, Dict[str, Any]] = {
         "ruo": True,
     },
 }
+
+
+# ---------------------------------------------------------------------------
+# Zeta-Core v4 universal tumor-marker kinetics — ADDITIVE contract overlay.
+#
+# The v4 engine (api/services/tumor_marker_kinetics/) is the single source of
+# truth for the four registered kinetics axes. It is merged ON TOP of the v3
+# literals above rather than replacing them, so that:
+#
+#   * every v3 axis key that a consumer may already read stays present;
+#   * the v3 CRC single-trial `prototype` block is preserved verbatim as
+#     provenance, and the superseded v3 `status` is preserved as
+#     `legacy_status`;
+#   * `LUNG_LDH_KINETICS` and `BREAST_MARKER_KINETICS` are NOT deleted and NOT
+#     aliased onto the new axes. LDH is a non-specific burden proxy, not
+#     CYFRA 21-1, and the v3 breast axis never named a specific analyte. They
+#     are retained with an explicit `superseded_by` pointer instead.
+#
+# Score stays None on every axis: the v4 serializer forces every fail-closed
+# numeric key to null because `CALIBRATED_AXIS_STATUSES` is empty.
+# ---------------------------------------------------------------------------
+from api.services.tumor_marker_kinetics.registry import (  # noqa: E402
+    LEGACY_AXIS_SUPERSESSION as _TMK_LEGACY_SUPERSESSION,
+)
+from api.services.tumor_marker_kinetics.serializer import (  # noqa: E402
+    assert_no_prohibited_claims as _tmk_assert_no_prohibited_claims,
+    serialize_axis_contract as _tmk_serialize_axis_contract,
+)
+
+TUMOR_MARKER_KINETICS_CONTRACT: Dict[str, Any] = _tmk_serialize_axis_contract()
+
+
+def _merge_v4_marker_kinetics_axes(
+    v3_axes: Dict[str, Dict[str, Any]],
+) -> Dict[str, Dict[str, Any]]:
+    """Overlay the v4 kinetics axes on the v3 literals without dropping keys."""
+    import copy
+
+    merged: Dict[str, Dict[str, Any]] = copy.deepcopy(v3_axes)
+    for axis_id, v4_entry in TUMOR_MARKER_KINETICS_CONTRACT["axes"].items():
+        entry = copy.deepcopy(v4_entry)
+        legacy = merged.get(axis_id)
+        if legacy is not None:
+            entry["legacy_status"] = legacy.get("status")
+            if legacy.get("prototype"):
+                # v3 single-trial prototype retained as provenance only.
+                entry["prototype"] = copy.deepcopy(legacy["prototype"])
+        merged[axis_id] = entry
+
+    for legacy_id, successor in _TMK_LEGACY_SUPERSESSION.items():
+        if legacy_id in merged:
+            merged[legacy_id]["superseded_by"] = successor
+            merged[legacy_id]["separate_marker_note"] = (
+                f"{legacy_id} is retained for backward compatibility and is a "
+                f"distinct analyte from {successor}; the two must not be aliased "
+                "or pooled."
+            )
+
+    for entry in merged.values():
+        if "score" in entry and entry["score"] is not None:
+            raise RuntimeError("a Therapy-Fit axis attempted to emit a non-null score")
+    _tmk_assert_no_prohibited_claims(merged)
+    return merged
+
+
+THERAPY_FIT_AXES: Dict[str, Dict[str, Any]] = _merge_v4_marker_kinetics_axes(
+    _THERAPY_FIT_AXES_V3
+)
 
 
 def _not_implemented_axes() -> Dict[str, Dict[str, Any]]:
