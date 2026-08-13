@@ -192,3 +192,220 @@ def test_bundle_attaches_kinetics_additively_without_bumping_contract_version():
     )
     assert '"tumor_marker_kinetics"' in source
     assert '"tumor_marker_kinetics_contract_version"' in source
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ZETA-CORE v4: the prostate prognostic surface at the endpoint boundary
+#
+# The index is additive on ONE axis. These nodes drive the real handlers to prove
+# three things end to end: the prostate axis releases the relative index only when
+# week-15 survival is explicitly attested, every non-attested shape fails closed
+# while still releasing raw ``k_day``, and the CRC path is untouched — it carries
+# no prognostic surface whatsoever.
+# ══════════════════════════════════════════════════════════════════════════════
+from api.services.tumor_marker_kinetics.models import (  # noqa: E402
+    FAIL_CLOSED_KEYS,
+    PROSTATE_PROGNOSTIC_BLOCK_KEYS,
+    PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS,
+)
+
+#: Anchor produced by the canonical fitter input reused across this suite.
+ANCHOR_K_DAY = 0.03833793027167849
+ANCHOR_PERCENTILE = 0.9539617085054027
+ANCHOR_Z_RANK = 1.6845440026314946
+ANCHOR_MULTIPLIER = 0.7474689013570107
+
+PROGNOSTIC_SURFACE_KEYS = (
+    "relative_prognostic_index",
+    "landmark_attestation",
+    "prognostic_index_disclosure",
+    "capability_separation",
+)
+
+
+def _psa_request(**overrides):
+    """A prostate PSA request built on the same four-point canonical series."""
+    kwargs = dict(
+        axis_id="PROSTATE_PSA_KINETICS",
+        marker_id="PSA",
+        canonical_unit="NG/ML",
+        unit_factors_to_canonical={"NG/ML": 1.0, "UG/L": 1.0},
+        early_window_end_day=56.0,
+        time_kind="day",
+        observations=[
+            MarkerObservationIn(time=0, value=100, unit="ng/mL", analyte="PSA"),
+            MarkerObservationIn(time=14, value=60, unit="ng/mL", analyte="PSA"),
+            MarkerObservationIn(time=28, value=35, unit="ng/mL", analyte="PSA"),
+            MarkerObservationIn(time=42, value=20, unit="ng/mL", analyte="PSA"),
+        ],
+    )
+    kwargs.update(overrides)
+    return MarkerKineticsFitRequest(**kwargs)
+
+
+def _attested_psa_request(**overrides):
+    return _psa_request(
+        landmark_confirmed=True, survived_through_landmark_day=140.0, **overrides
+    )
+
+
+# ── The two additive request fields ───────────────────────────────────────────
+def test_the_fit_request_gained_exactly_two_optional_landmark_fields():
+    fields = MarkerKineticsFitRequest.model_fields
+    for name in ("landmark_confirmed", "survived_through_landmark_day"):
+        assert name in fields, f"{name} missing from the fit request model"
+        assert fields[name].default is None, f"{name} must default to None"
+        assert not fields[name].is_required(), f"{name} must stay optional"
+    landmark_fields = {n for n in fields if "landmark" in n and n != "early_window_end_day"}
+    assert landmark_fields == {"landmark_confirmed", "survived_through_landmark_day"}
+
+
+def test_omitting_the_landmark_fields_leaves_them_none_not_falsy_defaults():
+    request = _psa_request()
+    assert request.landmark_confirmed is None
+    assert request.survived_through_landmark_day is None
+
+
+# ── The attested prostate path ────────────────────────────────────────────────
+def test_the_attested_prostate_fit_releases_the_relative_prognostic_index():
+    payload = _post_fit(_attested_psa_request())
+    assert payload["axis_id"] == "PROSTATE_PSA_KINETICS"
+    assert payload["axis_status"] == "EXTERNALLY_OS_ASSOCIATED"
+    assert payload["kinetics"]["k_day"] == pytest.approx(ANCHOR_K_DAY, rel=1e-12)
+
+    block = payload["relative_prognostic_index"]
+    assert set(block) == set(PROSTATE_PROGNOSTIC_BLOCK_KEYS)
+    assert block["eligible"] is True
+    assert block["ineligible_reason"] is None
+    assert block["k_day"] == pytest.approx(ANCHOR_K_DAY, rel=1e-12)
+    assert block["reference_percentile"] == pytest.approx(ANCHOR_PERCENTILE, rel=1e-12)
+    assert block["z_rank"] == pytest.approx(ANCHOR_Z_RANK, rel=1e-12)
+    assert block["relative_hazard_multiplier"] == pytest.approx(ANCHOR_MULTIPLIER, rel=1e-12)
+    assert block["relative_prognostic_band"] == "LOWER_RELATIVE_HAZARD"
+    assert block["beta"] == -0.17278419421744848
+    assert block["evidence_status"] == "EXTERNALLY_OS_ASSOCIATED"
+    assert block["reference_artifact_version"] == "v1"
+
+
+def test_the_endpoint_direction_is_faster_decline_lower_relative_hazard():
+    """A fast decliner and a slow decliner must land on opposite sides of unity."""
+    fast = _post_fit(_attested_psa_request())["relative_prognostic_index"]
+    slow = _post_fit(
+        _attested_psa_request(
+            observations=[
+                MarkerObservationIn(time=0, value=100, unit="ng/mL", analyte="PSA"),
+                MarkerObservationIn(time=14, value=98, unit="ng/mL", analyte="PSA"),
+                MarkerObservationIn(time=28, value=96, unit="ng/mL", analyte="PSA"),
+                MarkerObservationIn(time=42, value=94, unit="ng/mL", analyte="PSA"),
+            ]
+        )
+    )["relative_prognostic_index"]
+
+    assert slow["k_day"] < fast["k_day"]
+    assert slow["reference_percentile"] < fast["reference_percentile"]
+    assert slow["z_rank"] < fast["z_rank"]
+    assert slow["relative_hazard_multiplier"] > 1.0 > fast["relative_hazard_multiplier"]
+    assert slow["relative_prognostic_band"] == "HIGHER_RELATIVE_HAZARD"
+    assert fast["relative_prognostic_band"] == "LOWER_RELATIVE_HAZARD"
+
+
+def test_the_prostate_response_carries_the_landmark_attestation_record():
+    attestation = _post_fit(_attested_psa_request())["landmark_attestation"]
+    assert attestation["attested"] is True
+    assert attestation["landmark_weeks"] == 15.0
+    assert attestation["landmark_day"] == 105.0
+    assert attestation["comparison"] == "strictly_greater_than"
+    assert attestation["landmark_confirmed_input"] is True
+    assert attestation["survived_through_landmark_day_input"] == 140.0
+    assert attestation["not_attested_because"] is None
+    assert (
+        attestation["consequence_if_not_attested"] == "OUTSIDE_VALIDATED_LANDMARK_SCOPE"
+    )
+
+
+def test_the_prostate_response_still_nulls_every_fail_closed_key():
+    payload = _post_fit(_attested_psa_request())
+    for key in FAIL_CLOSED_KEYS:
+        assert payload[key] is None, key
+    assert payload["ruo"] is True
+
+
+# ── Every non-attested shape fails closed ─────────────────────────────────────
+@pytest.mark.parametrize(
+    "overrides, note",
+    [
+        ({}, "silence"),
+        ({"landmark_confirmed": False, "survived_through_landmark_day": 140.0}, "false"),
+        ({"landmark_confirmed": True}, "confirmed but no day"),
+        ({"landmark_confirmed": True, "survived_through_landmark_day": 105.0}, "day == 105"),
+        ({"landmark_confirmed": True, "survived_through_landmark_day": 90.0}, "day < 105"),
+    ],
+)
+def test_a_non_attested_prostate_request_fails_closed_but_still_releases_k_day(
+    overrides, note
+):
+    payload = _post_fit(_psa_request(**overrides))
+    block = payload["relative_prognostic_index"]
+
+    assert block["eligible"] is False, note
+    assert block["ineligible_reason"] == "OUTSIDE_VALIDATED_LANDMARK_SCOPE", note
+    assert payload["landmark_attestation"]["attested"] is False, note
+    assert payload["landmark_attestation"]["not_attested_because"], note
+
+    # raw kinetics are still released; only the prognostic numerics are withheld
+    assert payload["kinetics"]["k_day"] == pytest.approx(ANCHOR_K_DAY, rel=1e-12), note
+    assert block["k_day"] == pytest.approx(ANCHOR_K_DAY, rel=1e-12), note
+    for withheld in (
+        "reference_percentile",
+        "z_rank",
+        "prognostic_log_hazard_index",
+        "relative_hazard_multiplier",
+        "relative_hazard_multiplier_ci",
+        "relative_prognostic_band",
+    ):
+        assert block[withheld] is None, (note, withheld)
+
+
+# ── The CRC path is untouched ─────────────────────────────────────────────────
+@pytest.mark.parametrize("key", PROGNOSTIC_SURFACE_KEYS)
+def test_the_crc_response_carries_no_prognostic_surface(key):
+    assert key not in _post_fit(_request())
+
+
+def test_the_contract_still_declares_crc_as_releasing_only_k_day_and_fit_qc():
+    """``released_outputs`` is a contract-level declaration, not a fit field."""
+    axes = _get_contract()["axes"]
+    assert axes["CRC_CEA_KINETICS"]["released_outputs"] == ["k_day", "fit_qc"]
+    assert axes["PROSTATE_PSA_KINETICS"]["released_outputs"] == list(
+        PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS
+    )
+    for not_implemented in ("BREAST_CA153_KINETICS", "LUNG_CYFRA_KINETICS"):
+        assert axes[not_implemented]["released_outputs"] == []
+
+
+def test_the_crc_fit_payload_key_set_is_disjoint_from_the_prognostic_surface():
+    crc_keys = set(_post_fit(_request()))
+    prostate_keys = set(_post_fit(_attested_psa_request()))
+    assert crc_keys & set(PROGNOSTIC_SURFACE_KEYS) == set()
+    # the prostate payload is the CRC payload plus exactly the prognostic surface
+    assert prostate_keys - crc_keys == set(PROGNOSTIC_SURFACE_KEYS)
+    assert crc_keys - prostate_keys == set()
+
+
+# ── The contract endpoint exposes the tiers ───────────────────────────────────
+def test_the_contract_endpoint_exposes_the_three_capability_tiers():
+    tiers = _get_contract()["capability_separation"]
+    assert set(tiers) == {
+        "relative_prognostic_index",
+        "absolute_risk_calibrated",
+        "treatment_predictive",
+    }
+    assert tiers["relative_prognostic_index"]["authorized_axis_statuses"] == [
+        "EXTERNALLY_OS_ASSOCIATED"
+    ]
+    assert tiers["relative_prognostic_index"]["released_outputs_prostate_psa"] == list(
+        PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS
+    )
+    for absent in ("absolute_risk_calibrated", "treatment_predictive"):
+        assert tiers[absent]["status"] == "NOT_AVAILABLE_IN_THIS_RELEASE"
+        assert tiers[absent]["authorized_axis_statuses"] == []

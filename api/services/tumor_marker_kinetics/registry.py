@@ -22,9 +22,24 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
 
 from api.services.tumor_marker_kinetics.models import (
+    ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES,
+    PROGNOSTIC_INDEX_AXIS_STATUSES,
+    PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS,
+    TREATMENT_PREDICTIVE_AXIS_STATUSES,
     AxisContract,
     AxisStatus,
     EvidenceReceiptRef,
+)
+
+#: Capability separation, re-exported here so the registry is the single place a
+#: caller has to look. ``PROGNOSTIC_INDEX_AXIS_STATUSES`` authorizes a RELATIVE
+#: prognostic index only. The other two sets are empty and no code path adds to
+#: them: nothing in this release is absolute-risk calibrated and nothing is
+#: treatment-predictive.
+__all_capability_sets__ = (
+    "PROGNOSTIC_INDEX_AXIS_STATUSES",
+    "ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES",
+    "TREATMENT_PREDICTIVE_AXIS_STATUSES",
 )
 
 EVIDENCE_REPOSITORY = "fjkiani/Brenus"
@@ -376,7 +391,7 @@ PROSTATE_AXIS = AxisContract(
         "positive, estimable k_day. This is an association, not a calibrated "
         "survival probability, and the A1-RSE precision gate failed."
     ),
-    released_outputs=("k_day", "fit_qc"),
+    released_outputs=PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS,
     definition_needed=(
         "A calibrated mapping from k_day to an absolute survival probability with a "
         "pre-registered gate, plus clearance of the A1-RSE precision requirement."

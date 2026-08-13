@@ -16,10 +16,17 @@ import re
 import pytest
 
 from api.services.tumor_marker_kinetics.models import (
+    ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES,
     CALIBRATED_AXIS_STATUSES,
     FAIL_CLOSED_KEYS,
+    FORBIDDEN_PROGNOSTIC_LABELS,
     IDENTIFIER_KEYS,
+    PROGNOSTIC_INDEX_AXIS_STATUSES,
+    PROGNOSTIC_INDEX_DISCLOSURE,
+    PROSTATE_PROGNOSTIC_BLOCK_KEYS,
+    PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS,
     RUO_DISCLAIMER,
+    TREATMENT_PREDICTIVE_AXIS_STATUSES,
     TUMOR_MARKER_KINETICS_CONTRACT_VERSION,
     AxisStatus,
 )
@@ -302,7 +309,10 @@ def test_prostate_label_is_externally_os_associated_with_four_qualifiers(contrac
         "A1-RSE precision gate failed: 66.5% vs 80%",
     ]
     assert psa["implementation_state"] == "OS_ANCHORED_EARLY_DECLINE_PROXY"
-    assert psa["released_outputs"] == ["k_day", "fit_qc"]
+    # v4: the prostate axis now also releases the relative prognostic index, so
+    # the authorized set is the 13 documented fields -- and nothing else.
+    assert psa["released_outputs"] == list(PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS)
+    assert psa["released_outputs"][:2] == ["k_day", "fit_qc"]
     assert psa["biomarker"] == "PSA"
 
 
@@ -550,3 +560,401 @@ def test_pinned_receipt_ids_and_paths_are_unique():
     paths = [p for _, p in PINNED_RECEIPT_PATHS]
     assert len(ids) == len(set(ids)), "duplicate pinned receipt id"
     assert len(paths) == len(set(paths)), "duplicate pinned receipt path"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ZETA-CORE v4: capability separation, the prognostic block, and label hygiene
+#
+# The release adds ONE new capability (an externally OS-associated RELATIVE
+# prognostic index on the prostate PSA axis) and must make it impossible to
+# confuse that with the two capabilities it does NOT have: absolute-risk
+# calibration and treatment prediction. The tests below hold the boundary from
+# three sides — the contract, the serializer entry point, and the emitted wire
+# block.
+# ══════════════════════════════════════════════════════════════════════════════
+from api.services.tumor_marker_kinetics.models import (  # noqa: E402
+    PROGNOSTIC_BLOCK_METADATA_KEYS,
+    RELATIVE_PROGNOSTIC_BAND_SEMANTICS,
+)
+from api.services.tumor_marker_kinetics.prognostic_index import (  # noqa: E402
+    compute_relative_prognostic_index,
+)
+from api.services.tumor_marker_kinetics.serializer import (  # noqa: E402
+    assert_capability_separation,
+    assert_no_forbidden_prognostic_labels,
+)
+
+#: Claim-shaped phrasings that must never describe a patient in this release.
+#: ``Therapy-Fit`` as an API *surface* name is a separate matter and is asserted
+#: explicitly below.
+BANNED_CLAIM_PHRASINGS = (
+    "calibrated risk",
+    "clinical triage",
+    "therapy fit",
+    "therapy_fit",
+    "treatment guidance",
+    "triage_band",
+)
+
+TIERS = ("relative_prognostic_index", "absolute_risk_calibrated", "treatment_predictive")
+
+
+def _prognostic_fit(**overrides):
+    kwargs = dict(k_day=_eligible_fit().k_day, landmark_confirmed=True)
+    kwargs.update(overrides)
+    return compute_relative_prognostic_index(**kwargs)
+
+
+def _prostate_payload(**overrides):
+    return serialize_fit(
+        _eligible_fit(), axis_id="PROSTATE_PSA_KINETICS", prognostic=_prognostic_fit(**overrides)
+    )
+
+
+# ── Capability separation ─────────────────────────────────────────────────────
+def test_contract_separates_exactly_three_capability_tiers(contract):
+    assert set(contract["capability_separation"]) == set(TIERS)
+
+
+def test_only_the_relative_prognostic_tier_is_available_in_this_release(contract):
+    tiers = contract["capability_separation"]
+    assert "status" not in tiers["relative_prognostic_index"]
+    for absent in ("absolute_risk_calibrated", "treatment_predictive"):
+        assert tiers[absent]["status"] == "NOT_AVAILABLE_IN_THIS_RELEASE"
+        assert tiers[absent]["authorized_axis_statuses"] == []
+        assert tiers[absent]["blocking_gap"]
+
+
+def test_the_absolute_risk_tier_names_the_missing_baseline_hazard(contract):
+    gap = contract["capability_separation"]["absolute_risk_calibrated"]["blocking_gap"]
+    assert "baseline hazard" in gap and "calibration gate" in gap
+
+
+def test_the_treatment_predictive_tier_names_the_comparator_arm_limitation(contract):
+    gap = contract["capability_separation"]["treatment_predictive"]["blocking_gap"]
+    assert "comparator" in gap and "interaction" in gap
+
+
+def test_the_prognostic_tier_authorizes_only_the_externally_associated_status(contract):
+    tier = contract["capability_separation"]["relative_prognostic_index"]
+    assert tier["authorized_axis_statuses"] == ["EXTERNALLY_OS_ASSOCIATED"]
+    assert PROGNOSTIC_INDEX_AXIS_STATUSES == frozenset({AxisStatus.EXTERNALLY_OS_ASSOCIATED})
+    assert tier["released_outputs_prostate_psa"] == list(PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS)
+    assert tier["disclosure"] == PROGNOSTIC_INDEX_DISCLOSURE
+    assert tier["band_semantics"] == RELATIVE_PROGNOSTIC_BAND_SEMANTICS
+
+
+def test_the_prognostic_tier_describes_a_relative_hazard_not_a_probability(contract):
+    meaning = contract["capability_separation"]["relative_prognostic_index"]["meaning"]
+    assert "relative to a reference patient at z_rank = 0" in meaning
+    assert "probability" not in meaning.lower()
+
+
+def test_capability_separation_guard_passes_on_the_shipped_configuration():
+    assert assert_capability_separation() is None
+
+
+@pytest.mark.parametrize(
+    "attribute",
+    ["CALIBRATED_AXIS_STATUSES", "ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES",
+     "TREATMENT_PREDICTIVE_AXIS_STATUSES"],
+)
+def test_capability_separation_guard_fires_if_an_absent_tier_is_populated(
+    monkeypatch, attribute
+):
+    import api.services.tumor_marker_kinetics.serializer as ser
+
+    monkeypatch.setattr(
+        ser, attribute, frozenset({AxisStatus.EXTERNALLY_OS_ASSOCIATED}), raising=True
+    )
+    with pytest.raises(SerializationSafetyError):
+        ser.assert_capability_separation()
+
+
+def test_the_prognostic_tier_cannot_be_widened_to_a_second_axis(monkeypatch):
+    """Widening the authorized *status* set still does not authorize a second axis.
+
+    ``assert_capability_separation`` deliberately does not police
+    ``PROGNOSTIC_INDEX_AXIS_STATUSES``; that set is legitimately non-empty in this
+    release. The defense that matters is the hard-coded axis-identity gate inside
+    ``serialize_fit``, which is evaluated *before* the status gate and is not
+    reachable from configuration. Proven by widening the status set to admit the
+    CRC axis status and showing CRC is still refused, by axis, not by status.
+    """
+    import api.services.tumor_marker_kinetics.serializer as ser
+
+    crc_status = axis_contract("CRC_CEA_KINETICS").status
+    monkeypatch.setattr(
+        ser,
+        "PROGNOSTIC_INDEX_AXIS_STATUSES",
+        frozenset({AxisStatus.EXTERNALLY_OS_ASSOCIATED, crc_status}),
+    )
+    assert crc_status in ser.PROGNOSTIC_INDEX_AXIS_STATUSES  # the widening took effect
+    with pytest.raises(SerializationSafetyError, match="not authorized for CRC_CEA_KINETICS"):
+        ser.serialize_fit(
+            _eligible_fit(), axis_id="CRC_CEA_KINETICS", prognostic=_prognostic_fit()
+        )
+
+
+def test_the_status_gate_refuses_the_prostate_axis_once_deauthorized(monkeypatch):
+    """The second gate is reachable and fires: an empty status set blocks prostate."""
+    import api.services.tumor_marker_kinetics.serializer as ser
+
+    monkeypatch.setattr(ser, "PROGNOSTIC_INDEX_AXIS_STATUSES", frozenset())
+    with pytest.raises(SerializationSafetyError, match="not authorized to carry"):
+        ser.serialize_fit(
+            _eligible_fit(), axis_id="PROSTATE_PSA_KINETICS", prognostic=_prognostic_fit()
+        )
+
+
+# ── Forbidden label hygiene ───────────────────────────────────────────────────
+def test_the_forbidden_label_vocabulary_is_the_locked_ten():
+    assert len(FORBIDDEN_PROGNOSTIC_LABELS) == 10
+    assert set(FORBIDDEN_PROGNOSTIC_LABELS) == {
+        "triage_band", "triage band", "clinical triage", "clinical risk", "low risk",
+        "high risk", "favorable prognosis", "treatment priority", "treatment guidance",
+        "calibrated risk",
+    }
+
+
+@pytest.mark.parametrize("label", sorted(FORBIDDEN_PROGNOSTIC_LABELS))
+def test_the_forbidden_label_scanner_catches_each_banned_phrasing(label):
+    with pytest.raises(SerializationSafetyError, match="forbidden"):
+        assert_no_forbidden_prognostic_labels({"band": f"prefix {label} suffix"})
+
+
+@pytest.mark.parametrize("label", sorted(FORBIDDEN_PROGNOSTIC_LABELS))
+def test_the_forbidden_label_scanner_catches_a_banned_key_name(label):
+    """Keys are scanned, not only values."""
+    with pytest.raises(SerializationSafetyError, match="forbidden"):
+        assert_no_forbidden_prognostic_labels({label: "x"})
+
+
+@pytest.mark.parametrize("label", sorted(FORBIDDEN_PROGNOSTIC_LABELS))
+@pytest.mark.parametrize("separator", ["_", "-"])
+def test_the_scanner_catches_separator_styled_evasions(label, separator):
+    """``clinical_risk`` and ``low-risk`` must not pass on styling alone.
+
+    The second, separator-normalized pass exists precisely so a forbidden phrase
+    cannot be smuggled in as an underscored or hyphenated identifier.
+    """
+    styled = label.replace(" ", separator).replace("_", separator)
+    # A styled phrase embedded in surrounding text is a claim and is always
+    # caught, including ``treatment_priority``, whose exemption requires an exact
+    # whole-string self-reference.
+    with pytest.raises(SerializationSafetyError, match="forbidden"):
+        assert_no_forbidden_prognostic_labels({"band": f"prefix {styled} suffix"})
+    if styled in FAIL_CLOSED_KEYS:
+        # The one documented collision: standing alone this names the mandated
+        # fail-closed key, so it is exempt by design. Asserted here so the
+        # carve-out stays visible instead of looking like a scanner miss.
+        assert assert_no_forbidden_prognostic_labels({styled: None}) is None
+        return
+    with pytest.raises(SerializationSafetyError, match="forbidden"):
+        assert_no_forbidden_prognostic_labels({styled: "x"})
+
+
+@pytest.mark.parametrize("key", sorted(FAIL_CLOSED_KEYS))
+def test_the_scanner_exempts_the_mandated_fail_closed_key_names(key):
+    """Every fail-closed key must survive the scan as a null placeholder.
+
+    ``treatment_priority`` is simultaneously a forbidden *phrase* and a mandated
+    fail-closed *key*. The separator-normalized pass exempts exact fail-closed key
+    tokens, so the null placeholder that proves the capability is refused does not
+    itself trip the guard. Without this carve-out no payload could serialize.
+    """
+    assert assert_no_forbidden_prognostic_labels({key: None}) is None
+
+
+def test_the_fail_closed_exemption_is_scoped_to_exact_key_tokens():
+    """The exemption must not become a blanket bypass for the phrase."""
+    with pytest.raises(SerializationSafetyError, match="treatment priority"):
+        assert_no_forbidden_prognostic_labels({"note": "treatment priority is high"})
+    with pytest.raises(SerializationSafetyError, match="treatment priority"):
+        assert_no_forbidden_prognostic_labels({"treatment_priority_band": "x"})
+    # Exact self-reference is exempt in BOTH positions: the null key placeholder
+    # and the ``fail_closed_keys`` manifest entry that names the refused key.
+    assert assert_no_forbidden_prognostic_labels({"treatment_priority": None}) is None
+    assert (
+        assert_no_forbidden_prognostic_labels({"fail_closed_keys": ["treatment_priority"]})
+        is None
+    )
+    # Any surrounding text turns naming into claiming.
+    for claim in ("treatment_priority high", "the treatment-priority is high"):
+        with pytest.raises(SerializationSafetyError, match="treatment priority"):
+            assert_no_forbidden_prognostic_labels({"note": claim})
+
+
+def test_no_forbidden_label_appears_anywhere_in_the_shipped_contract(contract):
+    assert assert_no_forbidden_prognostic_labels(contract) is None
+
+
+def test_no_banned_claim_phrasing_appears_in_a_prognostic_payload():
+    """The only ``therapy_fit`` token in the payload is the mandated null key.
+
+    ``therapy_fit_score`` must be present-and-``None`` (that is the fail-closed
+    proof), so the claim scan is run over everything *except* the fail-closed key
+    names, and separately over the prognostic block itself.
+    """
+    payload = _prostate_payload()
+    for key in FAIL_CLOSED_KEYS:
+        assert key in payload and payload[key] is None
+    scanned = {k: v for k, v in payload.items() if k not in FAIL_CLOSED_KEYS}
+    text = str(scanned).lower()
+    assert [p for p in BANNED_CLAIM_PHRASINGS if p in text] == []
+    block_text = str(payload["relative_prognostic_index"]).lower()
+    assert [p for p in BANNED_CLAIM_PHRASINGS if p in block_text] == []
+
+
+def test_therapy_fit_survives_only_as_a_surface_name_and_an_explicit_negation(contract):
+    """``Therapy-Fit`` is the pre-existing API namespace, never a patient claim."""
+    hits = []
+    for path, value in _walk_values(contract):
+        if isinstance(value, str) and "therapy-fit" in value.lower():
+            hits.append((path, value))
+    assert hits, "the pre-existing Therapy-Fit surface labels disappeared"
+    for path, value in hits:
+        assert path.endswith("/label") or "no therapy-fit score" in value.lower(), (
+            path,
+            value,
+        )
+
+
+# ── The emitted prognostic block ──────────────────────────────────────────────
+def test_the_prostate_fit_payload_carries_the_twenty_one_key_prognostic_block():
+    block = _prostate_payload()["relative_prognostic_index"]
+    assert set(block) == set(PROSTATE_PROGNOSTIC_BLOCK_KEYS)
+    assert len(block) == 21
+    assert set(PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS) < set(block)
+    assert set(PROGNOSTIC_BLOCK_METADATA_KEYS) < set(block)
+
+
+def test_the_prostate_fit_payload_states_eligibility_and_the_frozen_coefficient():
+    block = _prostate_payload()["relative_prognostic_index"]
+    assert block["eligible"] is True
+    assert block["ineligible_reason"] is None
+    assert block["beta"] == -0.17278419421744848
+    assert block["beta_standard_error"] == 0.05678256010479415
+    assert block["reference_z_rank"] == 0.0
+    assert block["relative_prognostic_band"] == "LOWER_RELATIVE_HAZARD"
+    assert block["relative_hazard_multiplier"] < 1.0
+    assert block["evidence_status"] == "EXTERNALLY_OS_ASSOCIATED"
+
+
+def test_the_prognostic_block_repeats_the_disclosure_and_band_semantics():
+    payload = _prostate_payload()
+    assert payload["prognostic_index_disclosure"] == PROGNOSTIC_INDEX_DISCLOSURE
+    assert payload["relative_prognostic_index"]["disclosure"] == PROGNOSTIC_INDEX_DISCLOSURE
+    assert (
+        payload["relative_prognostic_index"]["band_semantics"]
+        == RELATIVE_PROGNOSTIC_BAND_SEMANTICS
+    )
+    assert "Not clinically validated decision thresholds" in RELATIVE_PROGNOSTIC_BAND_SEMANTICS
+
+
+def test_the_prognostic_block_carries_fit_qc_without_gating_on_it():
+    block = _prostate_payload()["relative_prognostic_index"]
+    assert set(block["fit_qc"]) >= {"r_squared", "k_relative_standard_error", "rejections"}
+    # Mutating the copy must not reach back into the payload's own qc section.
+    block["fit_qc"]["r_squared"] = None
+    assert _prostate_payload()["qc"]["r_squared"] is not None
+
+
+def test_a_prostate_payload_with_a_prognostic_block_still_nulls_every_fail_closed_key():
+    payload = _prostate_payload()
+    for key in FAIL_CLOSED_KEYS:
+        assert payload[key] is None, key
+
+
+def test_the_prostate_axis_still_serializes_without_a_prognostic_block():
+    payload = serialize_fit(_eligible_fit(), axis_id="PROSTATE_PSA_KINETICS")
+    assert "relative_prognostic_index" not in payload
+    assert "capability_separation" not in payload
+    assert payload["kinetics"]["k_day"] == pytest.approx(0.03833793027167849, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    "axis_id", ["CRC_CEA_KINETICS", "BREAST_CA153_KINETICS", "LUNG_CYFRA_KINETICS"]
+)
+def test_no_other_axis_may_carry_a_relative_prognostic_index(axis_id):
+    with pytest.raises(SerializationSafetyError, match="not authorized"):
+        serialize_fit(_eligible_fit(), axis_id=axis_id, prognostic=_prognostic_fit())
+
+
+@pytest.mark.parametrize(
+    "axis_id", ["CRC_CEA_KINETICS", "BREAST_CA153_KINETICS", "LUNG_CYFRA_KINETICS"]
+)
+def test_the_non_prostate_payloads_carry_no_prognostic_surface(axis_id):
+    payload = serialize_fit(_eligible_fit(), axis_id=axis_id)
+    for key in ("relative_prognostic_index", "prognostic_index_disclosure",
+                "capability_separation"):
+        assert key not in payload
+
+
+@pytest.mark.parametrize(
+    "overrides,reason",
+    [
+        (dict(landmark_confirmed=None), "OUTSIDE_VALIDATED_LANDMARK_SCOPE"),
+        (dict(landmark_confirmed=False), "OUTSIDE_VALIDATED_LANDMARK_SCOPE"),
+        (dict(k_day=None), "INVALID_MARKER_VALUE"),
+        (dict(k_day=-1.0), "NONPOSITIVE_DECLINE_RATE"),
+        (dict(rate_unit="week^-1"), "INCOMPATIBLE_RATE_UNIT"),
+        (dict(fit_status="NONDECLINING"), "NONPOSITIVE_DECLINE_RATE"),
+        (dict(fit_status="INSUFFICIENT_OBSERVATIONS"), "INSUFFICIENT_DISTINCT_OBSERVATIONS"),
+    ],
+)
+def test_an_ineligible_index_serializes_with_a_typed_reason_and_no_numbers(overrides, reason):
+    block = _prostate_payload(**overrides)["relative_prognostic_index"]
+    assert set(block) == set(PROSTATE_PROGNOSTIC_BLOCK_KEYS)
+    assert block["eligible"] is False
+    assert block["ineligible_reason"] == reason
+    for field in ("reference_percentile", "z_rank", "prognostic_log_hazard_index",
+                  "relative_hazard_multiplier", "relative_hazard_multiplier_ci",
+                  "relative_prognostic_band", "reference_artifact_version",
+                  "reference_artifact_sha256", "validated_population_scope"):
+        assert block[field] is None, field
+    assert block["evidence_status"] == "EXTERNALLY_OS_ASSOCIATED"
+    assert block["disclosure"] == PROGNOSTIC_INDEX_DISCLOSURE
+
+
+def test_an_ineligible_index_still_releases_the_raw_rate():
+    payload = _prostate_payload(landmark_confirmed=None)
+    assert payload["kinetics"]["k_day"] == pytest.approx(0.03833793027167849, rel=1e-12)
+    assert payload["relative_prognostic_index"]["k_day"] == payload["kinetics"]["k_day"]
+
+
+def test_the_serializer_rejects_a_block_whose_key_set_drifted(monkeypatch):
+    import api.services.tumor_marker_kinetics.serializer as ser
+
+    monkeypatch.setattr(
+        ser, "PROSTATE_PROGNOSTIC_BLOCK_KEYS", PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS
+    )
+    with pytest.raises(SerializationSafetyError, match="drifted from the authorized key set"):
+        _prostate_payload()
+
+
+def test_the_contract_fail_closed_key_list_now_covers_the_treatment_framing_keys(contract):
+    keys = contract["fail_closed_keys"]
+    assert len(keys) == 10
+    assert set(keys) == set(FAIL_CLOSED_KEYS)
+    for added in ("predicted_treatment_benefit", "treatment_priority",
+                  "treatment_recommendation"):
+        assert added in keys
+
+
+def test_a_prognostic_payload_is_json_serializable_and_stable():
+    import json
+
+    payload = _prostate_payload()
+    first = json.dumps(payload, sort_keys=True)
+    second = json.dumps(_prostate_payload(), sort_keys=True)
+    assert first == second
+    assert json.loads(first)["relative_prognostic_index"]["eligible"] is True
+
+
+def test_no_identifier_key_appears_anywhere_in_a_prognostic_payload():
+    assert assert_no_identifier_keys(_prostate_payload()) is None
+
+
+def test_no_prohibited_claim_token_appears_in_a_prognostic_payload():
+    assert assert_no_prohibited_claims(_prostate_payload()) is None
