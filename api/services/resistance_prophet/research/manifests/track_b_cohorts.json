@@ -1,0 +1,98 @@
+{
+  "manifest_version": "track_b_source_cohorts.v1",
+  "model_id": "track_b_v3",
+  "purpose": "Data manifest for the fold-contained feature-selection audit of the Track B v3 parsimonious resistance classifier. The audit script (selection_audit_track_b.py) reads this manifest and refuses to run until every cohort below resolves to a local matrix + label file.",
+  "availability": "UNAVAILABLE",
+  "gate_id": "TRACK_B_REPRODUCTION_BLOCKED_SOURCE_COHORTS_UNAVAILABLE",
+  "endpoint_contract": {
+    "label_name": "resistant",
+    "label_encoding": {
+      "1": "platinum-resistant",
+      "0": "platinum-sensitive"
+    },
+    "note": "The Track B v3 receipt records n_events=52 across n_cohorts=5. The per-cohort event split is NOT recorded in the receipt and must be recomputed from restored data; do not assume any split."
+  },
+  "feature_contract": {
+    "feature_order": ["MFAP4", "KRAS", "CCNE1", "NF1", "PTEN"],
+    "note": "Contractual order for the v3 5-gene set. The audit re-derives selection from the full candidate pool below and must NOT be seeded with this order.",
+    "candidate_pool_v2_14": [
+      "MFAP4", "PTEN", "CCNE1", "NF1", "PALB2", "BRCA1", "BRCA2",
+      "KRAS", "TP53", "CDK12", "SLC31A1", "KEAP1", "BRAF", "NRAS"
+    ],
+    "candidate_pool_provenance": "model_53_v2_comparator.json expression_coefficients keys (14 features). The v3 5-gene set is NOT the v2 top-5 by |coefficient| (KRAS ranks 8/14 at 0.0866), so the v3 selection rule is UNRESOLVED and is itself an audit finding."
+  },
+  "expected_totals": {
+    "n_cohorts": 5,
+    "n_events": 52,
+    "n_total": 518,
+    "n_total_provenance": "INFERRED. n=518 is not present in the v3 receipt. It is taken from model_53_v2_comparator.json (n=518, events=52, 5 cohorts) on the assumption that v2 and v3 share the same pooled sample set. The audit MUST re-derive n_total from restored data and hard-fail if it does not equal 518."
+  },
+  "cohorts": [
+    {
+      "cohort_id": "GSE17260",
+      "accession": "GSE17260",
+      "platform_note": "Agilent two-colour; requires platform-specific normalization before pooling.",
+      "expected_paths": {
+        "expression_matrix": "data/track_b/GSE17260/expression.tsv",
+        "labels": "data/track_b/GSE17260/labels.tsv"
+      },
+      "present": false,
+      "sha256": null
+    },
+    {
+      "cohort_id": "GSE26193",
+      "accession": "GSE26193",
+      "platform_note": "Affymetrix HG-U133Plus2.",
+      "expected_paths": {
+        "expression_matrix": "data/track_b/GSE26193/expression.tsv",
+        "labels": "data/track_b/GSE26193/labels.tsv"
+      },
+      "present": false,
+      "sha256": null
+    },
+    {
+      "cohort_id": "GSE30161",
+      "accession": "GSE30161",
+      "platform_note": "Affymetrix HG-U133Plus2.",
+      "expected_paths": {
+        "expression_matrix": "data/track_b/GSE30161/expression.tsv",
+        "labels": "data/track_b/GSE30161/labels.tsv"
+      },
+      "present": false,
+      "sha256": null
+    },
+    {
+      "cohort_id": "GSE49997",
+      "accession": "GSE49997",
+      "platform_note": "ABI Human Genome Survey Microarray.",
+      "expected_paths": {
+        "expression_matrix": "data/track_b/GSE49997/expression.tsv",
+        "labels": "data/track_b/GSE49997/labels.tsv"
+      },
+      "present": false,
+      "sha256": null
+    },
+    {
+      "cohort_id": "GSE9891",
+      "accession": "GSE9891",
+      "platform_note": "Affymetrix HG-U133Plus2 (AOCS).",
+      "expected_paths": {
+        "expression_matrix": "data/track_b/GSE9891/expression.tsv",
+        "labels": "data/track_b/GSE9891/labels.tsv"
+      },
+      "present": false,
+      "sha256": null
+    }
+  ],
+  "file_format_contract": {
+    "expression_matrix": "TSV. First column 'sample_id'. One column per gene symbol. Values are log2 expression on the cohort's native scale; per-cohort standardization is performed inside the audit, fold-contained.",
+    "labels": "TSV. Columns: sample_id, resistant (0/1). Rows with a null label are dropped before any split and the drop count is reported."
+  },
+  "audit_requirements": {
+    "must_compare": ["select_then_cv", "select_within_fold"],
+    "cv_scheme": "leave-one-cohort-out (5 folds, one per cohort)",
+    "optimism_definition": "optimism = auroc(select_then_cv) - auroc(select_within_fold)",
+    "promotion_refusal_rule": "Refuse promotion if optimism > 0.02 OR if the 5-gene set is not selected in at least 4 of 5 folds OR if the fold-contained lower CI bound includes 0.5.",
+    "refusal_is_default": true
+  }
+}

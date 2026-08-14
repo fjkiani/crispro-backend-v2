@@ -1,0 +1,80 @@
+{
+  "payload": {
+    "calibration_status": "FAILED",
+    "claim_sites": [
+      {
+        "action_required": "Replace the Track B verdict string with DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED when this publication tree is opened for revision.",
+        "editable_in_this_repo": false,
+        "enclosing_block": "track_B_parsimonious_resistance_classifier",
+        "excerpt": "\"verdict\": \"CALIBRATED_RUO\"",
+        "file_sha256": "ae91166438800ce59e8d22931d48bad14243a44e533e2d42a5103a228320dcfc",
+        "kind": "receipt_json",
+        "line": 156,
+        "path": "/workspace/crispro_ms/publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/receipts/model_53_v3.json",
+        "repo": "crispro_ms"
+      },
+      {
+        "action_required": "Replace the Track B verdict string with DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED when this publication tree is opened for revision.",
+        "editable_in_this_repo": false,
+        "enclosing_block": null,
+        "excerpt": "<text style=\"font-weight: 700; font-size: 9.2px; font-family: 'Liberation Sans', 'Arimo', 'DejaVu Sans'\" transform=\"translate(355.097102 120.485202)\">CALIBRATED_RUO</text>",
+        "file_sha256": "8d397d901992ac27f901bf6c7aa2696c6eb324219452cad19445f58fcb88e8af",
+        "kind": "figure_svg",
+        "line": 291,
+        "path": "/workspace/crispro_ms/publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/figures/fig_v3_model53_recalibration.svg",
+        "repo": "crispro_ms"
+      },
+      {
+        "action_required": "Replace the Track B verdict string with DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED when this publication tree is opened for revision.",
+        "editable_in_this_repo": false,
+        "enclosing_block": "track_B_parsimonious_resistance_classifier",
+        "excerpt": "\"verdict\": \"CALIBRATED_RUO\"",
+        "file_sha256": "ae91166438800ce59e8d22931d48bad14243a44e533e2d42a5103a228320dcfc",
+        "kind": "receipt_json",
+        "line": 156,
+        "path": "/workspace/crispro_inspect/publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/receipts/model_53_v3.json",
+        "repo": "crispro_inspect"
+      },
+      {
+        "action_required": "Replace the Track B verdict string with DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED when this publication tree is opened for revision.",
+        "editable_in_this_repo": false,
+        "enclosing_block": null,
+        "excerpt": "<text style=\"font-weight: 700; font-size: 9.2px; font-family: 'Liberation Sans', 'Arimo', 'DejaVu Sans'\" transform=\"translate(355.097102 120.485202)\">CALIBRATED_RUO</text>",
+        "file_sha256": "8d397d901992ac27f901bf6c7aa2696c6eb324219452cad19445f58fcb88e8af",
+        "kind": "figure_svg",
+        "line": 291,
+        "path": "/workspace/crispro_inspect/publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/figures/fig_v3_model53_recalibration.svg",
+        "repo": "crispro_inspect"
+      }
+    ],
+    "corrected_evidence_grade": "DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED",
+    "in_repo_enforcement": [
+      "api/services/resistance_prophet/research/evidence.py::assign_evidence_grade cannot return a CALIBRATED_* grade without an explicit calibration PASS.",
+      "api/services/resistance_prophet/research/evidence.py::guard_serialization refuses to serialize a calibration-claiming grade when calibration failed.",
+      "api/services/resistance_prophet/research/track_b_v3.py emits only DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED."
+    ],
+    "model_id": "track_b_v3",
+    "n_claim_sites": 4,
+    "notice_version": "track_b_calibration_correction.v1",
+    "out_of_scope_note": "All claim sites are in separate frozen publication repositories. This notice supersedes the claim without amending sealed receipts; no cross-repo write is performed.",
+    "preserved_measured_evidence": {
+      "brier": 0.22715163413648767,
+      "brier_prevalence_only": 0.09030873123537216,
+      "brier_ratio_model_over_baseline": 2.515278766838846,
+      "calibration_assessment": "failed",
+      "feature_selection_audit": "PENDING_SOURCE_COHORTS",
+      "n_events": 52,
+      "n_total_inferred": 518,
+      "oof_auc": 0.6438038705480565,
+      "oof_auc_ci95": [
+        0.5577603325504418,
+        0.7206930708061199
+      ],
+      "permutation_p": 0.004975124378109453,
+      "prevalence": 0.10038610038610038
+    },
+    "rationale": "The CALIBRATED_RUO verdict was derived from discrimination evidence only (bootstrap CI excludes 0.5; permutation p=0.004975). Reported Brier 0.22715 is 2.5153x WORSE than the prevalence-only Brier 0.090309 at 52/518. No calibration test is present in the receipt.",
+    "superseded_claim": "CALIBRATED_RUO"
+  },
+  "payload_sha256": "b9db65267217c6721c6a104464491f7eaeff7cbc09653e2c82548e9ac87c86e7"
+}

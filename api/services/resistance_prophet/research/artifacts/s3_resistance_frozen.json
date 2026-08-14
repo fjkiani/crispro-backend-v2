@@ -1,0 +1,62 @@
+{
+  "payload": {
+    "artifact_version": "s3_resistance.frozen.v1",
+    "calibration_assessment": {
+      "baseline_brier": 0.11628425038984185,
+      "method": "brier_vs_prevalence_baseline",
+      "model_brier": 0.15286348564965177,
+      "n_events": 9,
+      "n_total": 67,
+      "prevalence": 0.13432835820895522,
+      "ratio_model_over_baseline": 1.3145674082016987,
+      "schema_version": "resistance_prophet.research.evidence.v1",
+      "status": "FAILED"
+    },
+    "calibration_status": "FAILED",
+    "direction": {
+      "beta1_sign_negative": true,
+      "protective": true,
+      "protective_statement": "HIGH s3 => HR-deficient => platinum-SENSITIVE.",
+      "raw_axis_meaning": "s3 is a BRCA1/2-HRD copy-number signature exposure (Macintyre 2018).",
+      "resistance_orientation": "Resistance ranking is the REVERSED axis (beta1 < 0)."
+    },
+    "evidence_grade": "DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED",
+    "form": "sigmoid(beta0 + beta1 * z(s3_diag)), z=(x-mu)/sd",
+    "honesty_statement": "This RE-DERIVES a known HRD/platinum-sensitivity axis with an independent implementation: method validation, not a novel biomarker. It is a CN-exposure -> outcome association, NOT a synthetic-lethal knockout.",
+    "intended_use": "RESEARCH_STRATIFICATION",
+    "known_limitations": [
+      "Absolute risk is NOT trustworthy: OOF Brier is worse than the prevalence baseline.",
+      "Internal cross-validation only (n=67, 9 events). Discovery-grade, not clinically proven.",
+      "s3 CANNOT be computed from a BAM in this repository; a precomputed value is required.",
+      "Rank/threshold use only. Never emit absolute risk or a confidence percentage."
+    ],
+    "model_id": "s3_resistance_oriented",
+    "parameters": {
+      "beta0": -1.5244530417837185,
+      "beta1": -2.349692574868657,
+      "mu": 0.1767425892802721,
+      "sd": 0.13804070487798628
+    },
+    "provenance": {
+      "frozen_model": "cn_resistance_scorer_frozen_model.json",
+      "frozen_model_sha256": "80ff3b2c31f2f0061aa62fa8312c9ee41c22b168ebf21d7fd9d080d8dc5e0b7b",
+      "generator": "api.services.resistance_prophet.research.build_artifacts",
+      "validation_receipt": "s3_diag_cv_validation.json",
+      "validation_receipt_sha256": "95565d2ccf079a9d9e80496fee746fb28e310f760e228e5d07572b068fdc946a"
+    },
+    "published_evidence": {
+      "brier_oof": 0.15286348564965177,
+      "brier_prevalence_only": 0.11628425038984185,
+      "brier_ratio_model_over_baseline": 1.3145674082016987,
+      "loo_auroc": 0.871647509578544,
+      "n": 67,
+      "n_resistant": 9,
+      "n_sensitive": 58,
+      "permutation_p_two_sided": 0.0003999200159968006,
+      "prevalence": 0.13432835820895522,
+      "raw_axis_auroc": 0.11302681992337164,
+      "resistance_oriented_auroc": 0.8807231800766283
+    }
+  },
+  "payload_sha256": "86644dfa209132ec39c0c4fbfdcbfd4289a91b8faaaee404e9ab2ec29cb3ff65"
+}
