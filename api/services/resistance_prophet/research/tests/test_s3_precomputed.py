@@ -1,6 +1,9 @@
 """S3 precomputed-input contract: provenance rejection matrix, axis direction, no risk."""
 
 import copy
+import csv
+import pathlib
+import statistics
 import hashlib
 import json
 import math
@@ -277,3 +280,95 @@ def test_input_provenance_is_echoed_for_audit():
     assert prov["source_artifact_sha256"] == GOOD_SHA
     assert prov["calculation_method"] == VALID["calculation_method"]
     assert prov["specimen_timing"] == "diagnosis"
+
+
+# ------------------------------------------------- stratum asymmetry (measured)
+
+BRITROC_CSV = pathlib.Path(
+    "/workspace/Brenus/clinical_validation/trackA/britroc_master_published.csv"
+)
+
+requires_britroc = pytest.mark.skipif(
+    not BRITROC_CSV.exists(),
+    reason="BriTROC master CSV not on disk; patient-level data is not vendored here",
+)
+
+
+def _labelled_rows():
+    """The exact labelled subset used by score_cn_resistance.py:142 (dropna both cols)."""
+    with BRITROC_CSV.open() as fh:
+        rows = list(csv.DictReader(fh))
+    out = []
+    for r in rows:
+        if r.get("s3_diag", "") in ("", "NA") or r.get("resistant", "") in ("", "NA"):
+            continue
+        out.append((float(r["s3_diag"]), int(float(r["resistant"]))))
+    return out
+
+
+@requires_britroc
+def test_frozen_mu_sits_on_the_sensitive_median_so_strata_are_asymmetric():
+    """MODEL_CARD 2.5.1 is a measured fact, not an opinion: pin the cause.
+
+    The +/-0.5 z cuts are unbalanced because the frozen centring constant is
+    within 0.002 z of the platinum-SENSITIVE median. If someone silently
+    re-centres mu on the same cohort, this test must fail loudly.
+    """
+    params = s3.load_artifact()["parameters"]
+    mu, sd = float(params["mu"]), float(params["sd"])
+    rows = _labelled_rows()
+    assert len(rows) == 67 and sum(t for _, t in rows) == 9
+
+    sens_median = statistics.median([v for v, t in rows if t == 0])
+    res_median = statistics.median([v for v, t in rows if t == 1])
+    assert sens_median == pytest.approx(0.1765128612447275, abs=1e-12)
+    assert res_median == pytest.approx(0.0243531972097147, abs=1e-12)
+
+    # mu is indistinguishable from the sensitive median on the z scale.
+    assert abs((mu - sens_median) / sd) < 0.01
+    # ...so the sensitive median itself cannot reach the sensitive-leaning cut.
+    assert (sens_median - mu) / sd < 0.5
+    # The resistant median is a full standard deviation below centre.
+    assert (res_median - mu) / sd == pytest.approx(-1.103945334133536, abs=1e-9)
+
+
+@requires_britroc
+def test_stratum_composition_is_pinned_and_is_enrichment_not_a_call():
+    """Pin the measured 28/16/23 split so a cut change cannot pass silently."""
+    params = s3.load_artifact()["parameters"]
+    mu, sd = float(params["mu"]), float(params["sd"])
+
+    counts = {}
+    for v, t in _labelled_rows():
+        z = (v - mu) / sd
+        if z >= 0.5:
+            k = "S3_HIGH_HRD_LIKE__PLATINUM_SENSITIVE_LEANING"
+        elif z <= -0.5:
+            k = "S3_LOW__PLATINUM_RESISTANT_LEANING"
+        else:
+            k = "S3_INTERMEDIATE"
+        d = counts.setdefault(k, {"n": 0, "res": 0})
+        d["n"] += 1
+        d["res"] += t
+
+    assert counts["S3_LOW__PLATINUM_RESISTANT_LEANING"] == {"n": 28, "res": 9}
+    assert counts["S3_INTERMEDIATE"] == {"n": 16, "res": 0}
+    assert counts["S3_HIGH_HRD_LIKE__PLATINUM_SENSITIVE_LEANING"] == {"n": 23, "res": 0}
+
+    low = counts["S3_LOW__PLATINUM_RESISTANT_LEANING"]
+    # 100% recall of resistant cases...
+    assert low["res"] == 9
+    # ...but only 32.1% of that stratum is resistant: enrichment, not a call.
+    assert low["res"] / low["n"] == pytest.approx(0.32142857142857145, abs=1e-12)
+    # Sensitive-leaning stratum captures well under half of sensitive cases.
+    assert counts["S3_HIGH_HRD_LIKE__PLATINUM_SENSITIVE_LEANING"]["n"] / 58 < 0.5
+
+
+@requires_britroc
+def test_zero_resistant_strata_are_never_described_as_zero_risk():
+    """The model card must not turn 0/16 and 0/23 into a safety claim."""
+    card = (pathlib.Path(__file__).resolve().parents[1] / "MODEL_CARD.md").read_text()
+    assert "2.5.1" in card
+    assert "never be reported as \"no resistance risk\"" in card
+    assert "deliberately not retuned" in card
+    assert "S3_EXTERNAL_VALIDATION_PENDING" in card
