@@ -573,11 +573,22 @@ def test_pinned_receipt_ids_and_paths_are_unique():
 # block.
 # ══════════════════════════════════════════════════════════════════════════════
 from api.services.tumor_marker_kinetics.models import (  # noqa: E402
+    BAND_STABILITY_GATE_OBSERVED,
+    BAND_STABILITY_GATE_REQUIRED,
+    BAND_STATUS_UNSTABLE,
+    BAND_SUPPRESSION_STATEMENT,
+    COEFFICIENT_INTERVAL_STATEMENT,
+    EXPLORATORY_BAND_DEFINITION_STATUS,
+    FIT_PRECISION_SEMANTICS,
+    LANDMARK_SCOPE_SOURCE_CALLER_ATTESTED,
+    LANDMARK_SCOPE_SOURCE_NOT_ESTABLISHED,
     PROGNOSTIC_BLOCK_METADATA_KEYS,
     RELATIVE_PROGNOSTIC_BAND_SEMANTICS,
+    exploratory_band_definition,
 )
 from api.services.tumor_marker_kinetics.prognostic_index import (  # noqa: E402
     compute_relative_prognostic_index,
+    exploratory_relative_prognostic_band,
 )
 from api.services.tumor_marker_kinetics.serializer import (  # noqa: E402
     assert_capability_separation,
@@ -603,6 +614,25 @@ def _prognostic_fit(**overrides):
     kwargs = dict(k_day=_eligible_fit().k_day, landmark_confirmed=True)
     kwargs.update(overrides)
     return compute_relative_prognostic_index(**kwargs)
+
+
+class _OutOfRangeCDF:
+    """Minimal stub whose CDF escapes (0, 1) so INVALID_CDF_OUTPUT is reachable.
+
+    Contract A removed the landmark refusal, so this is now the construction used
+    to drive the serializer's refused path from the contract tests.
+    """
+
+    epsilon = 1e-12
+    artifact_version = "v1"
+    content_sha256 = "stub"
+    validated_population_scope = "stub"
+
+    def __init__(self, value):
+        self._value = value
+
+    def percentile(self, _k_day):
+        return self._value
 
 
 def _prostate_payload(**overrides):
@@ -821,12 +851,49 @@ def test_therapy_fit_survives_only_as_a_surface_name_and_an_explicit_negation(co
 
 
 # ── The emitted prognostic block ──────────────────────────────────────────────
-def test_the_prostate_fit_payload_carries_the_twenty_one_key_prognostic_block():
+def test_the_prostate_fit_payload_carries_the_forty_three_key_prognostic_block():
     block = _prostate_payload()["relative_prognostic_index"]
     assert set(block) == set(PROSTATE_PROGNOSTIC_BLOCK_KEYS)
-    assert len(block) == 21
+    assert len(block) == 43
+    assert len(PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS) == 26
+    assert len(PROGNOSTIC_BLOCK_METADATA_KEYS) == 17
+    # CONTRACT A additions are on the wire, so a consumer can read which
+    # contract produced the response instead of inferring it.
+    for added in (
+        "landmark_scope_annotation",
+        "release_contract",
+        "refusal_boundary_statement",
+        "three_observation_disclosure",
+    ):
+        assert added in block, added
+    assert block["release_contract"] == "CONTRACT_A_RUO_SCIENTIFIC_WITHHOLDING"
     assert set(PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS) < set(block)
     assert set(PROGNOSTIC_BLOCK_METADATA_KEYS) < set(block)
+    # D3: the retired patient-level-sounding name is gone from the wire entirely.
+    assert "relative_hazard_multiplier_ci" not in block
+    # D2/D3/D5/D8: every v4 addition is actually on the wire.
+    for added in (
+        "coefficient_conditional_relative_hazard_interval",
+        "band_status",
+        "band_gate_observed",
+        "band_gate_required",
+        "band_gate_pass",
+        "exploratory_band_definition",
+        "band_suppression_statement",
+        "interval_semantics",
+        "fit_precision_status",
+        "fit_precision_semantics",
+        "fit_precision_design",
+        "k_day_uncertainty_interval",
+        "percentile_uncertainty_interval",
+        "multiplier_uncertainty_interval",
+        "decline_sign_stability",
+        "boundary_crossing_probability",
+        "landmark_scope_source",
+        "landmark_scope_verified",
+        "landmark_scope_statement",
+    ):
+        assert added in block, added
 
 
 def test_the_prostate_fit_payload_states_eligibility_and_the_frozen_coefficient():
@@ -836,7 +903,24 @@ def test_the_prostate_fit_payload_states_eligibility_and_the_frozen_coefficient(
     assert block["beta"] == -0.17278419421744848
     assert block["beta_standard_error"] == 0.05678256010479415
     assert block["reference_z_rank"] == 0.0
-    assert block["relative_prognostic_band"] == "LOWER_RELATIVE_HAZARD"
+    # D2: the categorical band is suppressed on the ELIGIBLE path too. The
+    # failed gate is reported as data, and the quartile mapping survives only as
+    # a module-level exploratory helper that the payload never applies.
+    assert block["relative_prognostic_band"] is None
+    assert block["band_status"] == BAND_STATUS_UNSTABLE == "UNSTABLE_NOT_FOR_RENDERING"
+    assert block["band_gate_observed"] == BAND_STABILITY_GATE_OBSERVED == 0.6662
+    assert block["band_gate_required"] == BAND_STABILITY_GATE_REQUIRED == 0.90
+    assert block["band_gate_pass"] is False
+    assert block["exploratory_band_definition"] == exploratory_band_definition()
+    assert (
+        block["exploratory_band_definition"]["status"]
+        == EXPLORATORY_BAND_DEFINITION_STATUS
+        == "EXPLORATORY_ONLY_NOT_FOR_RENDERING"
+    )
+    assert (
+        exploratory_relative_prognostic_band(block["reference_percentile"])
+        == "LOWER_RELATIVE_HAZARD"
+    )
     assert block["relative_hazard_multiplier"] < 1.0
     assert block["evidence_status"] == "EXTERNALLY_OS_ASSOCIATED"
 
@@ -849,7 +933,28 @@ def test_the_prognostic_block_repeats_the_disclosure_and_band_semantics():
         payload["relative_prognostic_index"]["band_semantics"]
         == RELATIVE_PROGNOSTIC_BAND_SEMANTICS
     )
-    assert "Not clinically validated decision thresholds" in RELATIVE_PROGNOSTIC_BAND_SEMANTICS
+    for phrase in (
+        "Exploratory definition only",
+        "band stability gate failed",
+        "no categorical band is emitted",
+        "none may be reconstructed from reference_percentile",
+    ):
+        assert phrase in RELATIVE_PROGNOSTIC_BAND_SEMANTICS, phrase
+    block = payload["relative_prognostic_index"]
+    assert block["band_suppression_statement"] == BAND_SUPPRESSION_STATEMENT
+    assert "suppressed because its prespecified stability gate failed" in (
+        block["band_suppression_statement"]
+    )
+    # D3: the interval carries its coefficient-only scope statement verbatim.
+    assert block["interval_semantics"] == COEFFICIENT_INTERVAL_STATEMENT
+    assert (
+        "propagates Cox coefficient uncertainty only" in block["interval_semantics"]
+    )
+    assert (
+        "does not include uncertainty in the patient's PSA-rate fit, reference "
+        "CDF or assay measurements" in block["interval_semantics"]
+    )
+    assert block["fit_precision_semantics"] == FIT_PRECISION_SEMANTICS
 
 
 def test_the_prognostic_block_carries_fit_qc_without_gating_on_it():
@@ -894,8 +999,10 @@ def test_the_non_prostate_payloads_carry_no_prognostic_surface(axis_id):
 @pytest.mark.parametrize(
     "overrides,reason",
     [
-        (dict(landmark_confirmed=None), "OUTSIDE_VALIDATED_LANDMARK_SCOPE"),
-        (dict(landmark_confirmed=False), "OUTSIDE_VALIDATED_LANDMARK_SCOPE"),
+        # CONTRACT A: the two landmark rows are gone; an unverified scope is an
+        # annotation. What replaces them is the reference-artifact fault, which
+        # is a genuine refusal and reaches the same serializer path.
+        (dict(reference=_OutOfRangeCDF(1.5)), "INVALID_CDF_OUTPUT"),
         (dict(k_day=None), "INVALID_MARKER_VALUE"),
         (dict(k_day=-1.0), "NONPOSITIVE_DECLINE_RATE"),
         (dict(rate_unit="week^-1"), "INCOMPATIBLE_RATE_UNIT"),
@@ -909,16 +1016,28 @@ def test_an_ineligible_index_serializes_with_a_typed_reason_and_no_numbers(overr
     assert block["eligible"] is False
     assert block["ineligible_reason"] == reason
     for field in ("reference_percentile", "z_rank", "prognostic_log_hazard_index",
-                  "relative_hazard_multiplier", "relative_hazard_multiplier_ci",
+                  "relative_hazard_multiplier",
+                  "coefficient_conditional_relative_hazard_interval",
                   "relative_prognostic_band", "reference_artifact_version",
-                  "reference_artifact_sha256", "validated_population_scope"):
+                  "reference_artifact_sha256", "validated_population_scope",
+                  "percentile_uncertainty_interval",
+                  "multiplier_uncertainty_interval"):
         assert block[field] is None, field
+    assert "relative_hazard_multiplier_ci" not in block
+    # D2: the failed gate is still reported on a refused path, so a consumer
+    # cannot read the absence of band_status as "gate not evaluated".
+    assert block["band_status"] == BAND_STATUS_UNSTABLE
+    assert block["band_gate_pass"] is False
+    assert block["band_gate_observed"] == BAND_STABILITY_GATE_OBSERVED
+    assert block["band_suppression_statement"] == BAND_SUPPRESSION_STATEMENT
     assert block["evidence_status"] == "EXTERNALLY_OS_ASSOCIATED"
     assert block["disclosure"] == PROGNOSTIC_INDEX_DISCLOSURE
 
 
-def test_an_ineligible_index_still_releases_the_raw_rate():
+def test_an_unverified_scope_still_releases_the_raw_rate():
+    """CONTRACT A renamed this case: unverified scope, not ineligible index."""
     payload = _prostate_payload(landmark_confirmed=None)
+    assert payload["relative_prognostic_index"]["eligible"] is True
     assert payload["kinetics"]["k_day"] == pytest.approx(0.03833793027167849, rel=1e-12)
     assert payload["relative_prognostic_index"]["k_day"] == payload["kinetics"]["k_day"]
 

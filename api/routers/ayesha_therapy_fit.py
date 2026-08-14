@@ -1015,6 +1015,29 @@ class MarkerKineticsFitRequest(BaseModel):
             "than 105.0 (week 15) to be inside the validated population."
         ),
     )
+    # ZETA-CORE v4 (ADDITIVE): preferred landmark provenance. When both dates are
+    # supplied the service computes the interval itself and reports
+    # landmark_scope_source='DERIVED_FROM_DATES' with landmark_scope_verified=True.
+    # The computed interval governs and overrides a contradicting caller boolean.
+    # Without both dates the response is explicitly CALLER_ATTESTED and
+    # landmark_scope_verified=False. Dates are calendar dates only; no patient
+    # identifier is accepted or emitted.
+    treatment_start_date: Optional[str] = Field(
+        None,
+        description=(
+            "ISO-8601 date of treatment start (time zero for the landmark). "
+            "Supplied with last_known_alive_or_event_date so the service can "
+            "verify week-15 scope instead of trusting a boolean."
+        ),
+    )
+    last_known_alive_or_event_date: Optional[str] = Field(
+        None,
+        description=(
+            "ISO-8601 date of last known alive or of the death event. With "
+            "treatment_start_date this yields a service-computed landmark "
+            "interval."
+        ),
+    )
 
 
 @router.get("/marker-kinetics/contract")
@@ -1030,13 +1053,21 @@ async def tumor_marker_kinetics_fit(
     payload: MarkerKineticsFitRequest = Body(...),
 ) -> Dict[str, Any]:
     """Normalize and fit one marker series; emit k_day + QC with a null score."""
+    from api.services.tumor_marker_kinetics.fit_precision import (
+        bootstrap_fit_precision as _tmk_bootstrap_fit_precision,
+    )
     from api.services.tumor_marker_kinetics.prognostic_index import (
         PROSTATE_AXIS_ID as _PROSTATE_AXIS_ID,
         compute_relative_prognostic_index as _tmk_compute_prognostic_index,
         landmark_attestation as _tmk_landmark_attestation,
     )
     from api.services.tumor_marker_kinetics.registry import AXIS_CONTRACTS
-    from api.services.tumor_marker_kinetics.serializer import serialize_fit
+    from api.services.tumor_marker_kinetics.serializer import (
+        assert_no_forbidden_prognostic_labels as _tmk_assert_no_forbidden_prognostic_labels,
+        assert_no_identifier_keys as _tmk_assert_no_identifier_keys,
+        assert_no_prohibited_claims as _tmk_assert_no_prohibited_claims,
+        serialize_fit,
+    )
     from api.services.tumor_marker_kinetics.universal_decay_fitter import (
         fit_first_order_decay,
     )
@@ -1099,8 +1130,22 @@ async def tumor_marker_kinetics_fit(
     attestation = _tmk_landmark_attestation(
         landmark_confirmed=payload.landmark_confirmed,
         survived_through_landmark_day=payload.survived_through_landmark_day,
+        treatment_start_date=payload.treatment_start_date,
+        last_known_alive_or_event_date=payload.last_known_alive_or_event_date,
     )
     fit_dict = fit.to_dict()
+    # ZETA-CORE v4 (ADDITIVE): individual-rate resampling for this series. This is
+    # uncertainty component C, which the shipped coefficient interval never
+    # covered. It is computed from the same normalized series the point fit used,
+    # in the same locked early window, so the two cannot disagree about inputs.
+    precision = _tmk_bootstrap_fit_precision(
+        time_days=[o.elapsed_day for o in series.observations],
+        marker_values=[o.marker_value for o in series.observations],
+        k_day=fit_dict["k_day"],
+        early_window_start_day=payload.early_window_start_day,
+        early_window_end_day=payload.early_window_end_day,
+        positive_floor=payload.positive_floor,
+    )
     prognostic = _tmk_compute_prognostic_index(
         k_day=fit_dict["k_day"],
         axis_id=payload.axis_id,
@@ -1108,14 +1153,29 @@ async def tumor_marker_kinetics_fit(
         rate_unit=fit_dict["k_day_unit"],
         fit_status=fit_dict["status"],
         landmark_confirmed=attestation["attested"],
+        fit_precision=precision,
+        landmark_scope_source=attestation["landmark_scope_source"],
+        landmark_scope_verified=attestation["landmark_scope_verified"],
     )
+    # The attestation and the resampling receipt are handed to the serializer
+    # rather than attached afterwards. Attaching them here put them outside the
+    # fail-closed pass, and a refused index then still shipped the percentile,
+    # z_rank and multiplier bootstrap intervals whose midpoints reproduce the
+    # refused point values.
     response = serialize_fit(
         fit,
         axis_id=payload.axis_id,
         qc_receipt=series.qc_receipt(),
         prognostic=prognostic,
+        fit_precision=precision,
+        landmark_attestation=attestation,
     )
-    response["landmark_attestation"] = attestation
+    # Belt and braces: the serializer already ran these three scans over the
+    # assembled body, including the two blocks above. Re-running them here costs
+    # microseconds and keeps the router honest if the call above ever changes.
+    _tmk_assert_no_identifier_keys(response)
+    _tmk_assert_no_prohibited_claims(response)
+    _tmk_assert_no_forbidden_prognostic_labels(response)
     return response
 
 

@@ -264,7 +264,18 @@ def test_prostate_axis_is_externally_associated_not_algorithm_validated():
     # v4: the 13 authorized released outputs. Still no calibrated probability,
     # no absolute survival probability and no treatment recommendation.
     assert entry["released_outputs"] == list(_PROSTATE_RELEASED_OUTPUTS)
-    assert len(entry["released_outputs"]) == 13
+    assert len(entry["released_outputs"]) == 26
+    # D2/D3: the retired interval name is gone and the failed band gate is
+    # published as part of the released surface.
+    assert "relative_hazard_multiplier_ci" not in entry["released_outputs"]
+    for added in (
+        "coefficient_conditional_relative_hazard_interval",
+        "band_status",
+        "band_gate_pass",
+        "fit_precision_status",
+        "landmark_scope_verified",
+    ):
+        assert added in entry["released_outputs"], added
     assert entry["released_outputs"][:2] == ["k_day", "fit_qc"]
     for banned in ("calibrated_probability", "calibrated_survival_probability",
                    "treatment_recommendation", "treatment_priority",

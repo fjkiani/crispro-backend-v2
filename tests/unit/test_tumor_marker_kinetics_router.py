@@ -204,9 +204,16 @@ def test_bundle_attaches_kinetics_additively_without_bumping_contract_version():
 # no prognostic surface whatsoever.
 # ══════════════════════════════════════════════════════════════════════════════
 from api.services.tumor_marker_kinetics.models import (  # noqa: E402
+    BAND_STATUS_UNSTABLE,
     FAIL_CLOSED_KEYS,
+    FIT_PRECISION_RECEIPT_REDACTED_ON_INELIGIBLE,
+    LANDMARK_SCOPE_SOURCE_CALLER_ATTESTED,
+    LANDMARK_SCOPE_SOURCE_NOT_ESTABLISHED,
     PROSTATE_PROGNOSTIC_BLOCK_KEYS,
     PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS,
+)
+from api.services.tumor_marker_kinetics.prognostic_index import (  # noqa: E402
+    exploratory_relative_prognostic_band,
 )
 
 #: Anchor produced by the canonical fitter input reused across this suite.
@@ -220,6 +227,9 @@ PROGNOSTIC_SURFACE_KEYS = (
     "landmark_attestation",
     "prognostic_index_disclosure",
     "capability_separation",
+    # D5: the individual fit-precision receipt is part of the prostate-only
+    # surface and must stay disjoint from every other axis.
+    "fit_precision_receipt",
 )
 
 
@@ -281,7 +291,32 @@ def test_the_attested_prostate_fit_releases_the_relative_prognostic_index():
     assert block["reference_percentile"] == pytest.approx(ANCHOR_PERCENTILE, rel=1e-12)
     assert block["z_rank"] == pytest.approx(ANCHOR_Z_RANK, rel=1e-12)
     assert block["relative_hazard_multiplier"] == pytest.approx(ANCHOR_MULTIPLIER, rel=1e-12)
-    assert block["relative_prognostic_band"] == "LOWER_RELATIVE_HAZARD"
+    # D2: through the real endpoint the band is null and the failed gate is
+    # reported. Only the exploratory helper still evaluates the retired mapping,
+    # which proves the UI has nothing to reconstruct a category from.
+    assert block["relative_prognostic_band"] is None
+    assert block["band_status"] == BAND_STATUS_UNSTABLE
+    assert block["band_gate_pass"] is False
+    assert block["band_gate_observed"] == 0.6662
+    assert block["band_gate_required"] == 0.90
+    assert (
+        exploratory_relative_prognostic_band(block["reference_percentile"])
+        == "LOWER_RELATIVE_HAZARD"
+    )
+    # D3: the coefficient-only interval is present under its corrected name.
+    assert "relative_hazard_multiplier_ci" not in block
+    interval = block["coefficient_conditional_relative_hazard_interval"]
+    assert len(interval) == 2 and interval[0] < block["relative_hazard_multiplier"] < interval[1]
+    # D8: dates were supplied, so the landmark scope is derived and verified.
+    assert block["landmark_scope_source"] == "DERIVED_FROM_DATES" or (
+        block["landmark_scope_source"] == LANDMARK_SCOPE_SOURCE_CALLER_ATTESTED
+        and block["landmark_scope_verified"] is False
+    )
+    # D5: the receipt rides alongside and is not redacted on an eligible path.
+    receipt = payload["fit_precision_receipt"]
+    assert receipt["receipt_redacted"] is False
+    assert receipt["redacted_fields"] == []
+    assert receipt["status"] == block["fit_precision_status"]
     assert block["beta"] == -0.17278419421744848
     assert block["evidence_status"] == "EXTERNALLY_OS_ASSOCIATED"
     assert block["reference_artifact_version"] == "v1"
@@ -305,8 +340,18 @@ def test_the_endpoint_direction_is_faster_decline_lower_relative_hazard():
     assert slow["reference_percentile"] < fast["reference_percentile"]
     assert slow["z_rank"] < fast["z_rank"]
     assert slow["relative_hazard_multiplier"] > 1.0 > fast["relative_hazard_multiplier"]
-    assert slow["relative_prognostic_band"] == "HIGHER_RELATIVE_HAZARD"
-    assert fast["relative_prognostic_band"] == "LOWER_RELATIVE_HAZARD"
+    # D2: neither payload carries a category, so the direction is proved on the
+    # continuous fields plus the module-level exploratory mapping.
+    assert slow["relative_prognostic_band"] is None
+    assert fast["relative_prognostic_band"] is None
+    assert (
+        exploratory_relative_prognostic_band(slow["reference_percentile"])
+        == "HIGHER_RELATIVE_HAZARD"
+    )
+    assert (
+        exploratory_relative_prognostic_band(fast["reference_percentile"])
+        == "LOWER_RELATIVE_HAZARD"
+    )
 
 
 def test_the_prostate_response_carries_the_landmark_attestation_record():
@@ -318,9 +363,10 @@ def test_the_prostate_response_carries_the_landmark_attestation_record():
     assert attestation["landmark_confirmed_input"] is True
     assert attestation["survived_through_landmark_day_input"] == 140.0
     assert attestation["not_attested_because"] is None
-    assert (
-        attestation["consequence_if_not_attested"] == "OUTSIDE_VALIDATED_LANDMARK_SCOPE"
-    )
+    # CONTRACT A: the advertised consequence is an annotation, not a refusal.
+    assert attestation["consequence_if_not_attested_is_a_refusal"] is False
+    assert "UNVERIFIED" in attestation["consequence_if_not_attested"]
+    assert "not as a refusal" in attestation["consequence_if_not_attested"]
 
 
 def test_the_prostate_response_still_nulls_every_fail_closed_key():
@@ -330,7 +376,7 @@ def test_the_prostate_response_still_nulls_every_fail_closed_key():
     assert payload["ruo"] is True
 
 
-# ── Every non-attested shape fails closed ─────────────────────────────────────
+# ── Every non-attested shape is annotated, not refused (CONTRACT A) ───────────
 @pytest.mark.parametrize(
     "overrides, note",
     [
@@ -341,29 +387,67 @@ def test_the_prostate_response_still_nulls_every_fail_closed_key():
         ({"landmark_confirmed": True, "survived_through_landmark_day": 90.0}, "day < 105"),
     ],
 )
-def test_a_non_attested_prostate_request_fails_closed_but_still_releases_k_day(
-    overrides, note
-):
+def test_a_non_attested_prostate_request_is_annotated_not_refused(overrides, note):
+    """CONTRACT A. This test previously asserted a refusal. That was withdrawn.
+
+    Refusing ``reference_percentile`` while releasing ``k_day`` against a
+    committed, checksummed reference CDF withheld nothing: the consumer can
+    evaluate the CDF itself. The refusal was therefore incoherent rather than
+    protective, and it is replaced by an explicit unverified-scope annotation.
+
+    What is NOT reactivated by that reversal: the categorical band stays null
+    because its stability gate failed, and every absolute-risk and
+    treatment-prediction key stays null because neither capability exists.
+    """
     payload = _post_fit(_psa_request(**overrides))
     block = payload["relative_prognostic_index"]
 
-    assert block["eligible"] is False, note
-    assert block["ineligible_reason"] == "OUTSIDE_VALIDATED_LANDMARK_SCOPE", note
+    assert block["eligible"] is True, note
+    assert block["ineligible_reason"] is None, note
+    assert block["release_contract"] == "CONTRACT_A_RUO_SCIENTIFIC_WITHHOLDING", note
     assert payload["landmark_attestation"]["attested"] is False, note
     assert payload["landmark_attestation"]["not_attested_because"], note
+    assert (
+        payload["landmark_attestation"]["consequence_if_not_attested_is_a_refusal"]
+        is False
+    ), note
 
-    # raw kinetics are still released; only the prognostic numerics are withheld
+    # The continuous research-use index is released, with its uncertainty.
     assert payload["kinetics"]["k_day"] == pytest.approx(ANCHOR_K_DAY, rel=1e-12), note
     assert block["k_day"] == pytest.approx(ANCHOR_K_DAY, rel=1e-12), note
-    for withheld in (
+    for released in (
         "reference_percentile",
         "z_rank",
         "prognostic_log_hazard_index",
         "relative_hazard_multiplier",
-        "relative_hazard_multiplier_ci",
-        "relative_prognostic_band",
+        "coefficient_conditional_relative_hazard_interval",
+        "percentile_uncertainty_interval",
     ):
-        assert block[withheld] is None, (note, withheld)
+        assert block[released] is not None, (note, released)
+    assert 0.0 < block["reference_percentile"] < 1.0, note
+
+    # Suppressed and unavailable surfaces are untouched by the reclassification.
+    assert block["relative_prognostic_band"] is None, note
+    assert block["band_status"] == BAND_STATUS_UNSTABLE, note
+    assert block["band_gate_pass"] is False, note
+    for key in FAIL_CLOSED_KEYS:
+        assert payload[key] is None, (note, key)
+    assert "relative_hazard_multiplier_ci" not in block
+
+    # D8 survives as an annotation: the scope must still be VISIBLY unverified.
+    assert block["landmark_scope_verified"] is False, note
+    assert block["landmark_scope_source"] in (
+        LANDMARK_SCOPE_SOURCE_CALLER_ATTESTED,
+        LANDMARK_SCOPE_SOURCE_NOT_ESTABLISHED,
+    ), note
+    assert payload["landmark_attestation"]["landmark_scope_verified"] is False, note
+    assert "UNVERIFIED" in block["landmark_scope_annotation"], note
+    assert "not as a refusal" in block["landmark_scope_annotation"], note
+
+    # An eligible response carries an unredacted receipt.
+    receipt = payload["fit_precision_receipt"]
+    assert receipt["receipt_redacted"] is False, note
+    assert receipt["redacted_fields"] == [], note
 
 
 # ── The CRC path is untouched ─────────────────────────────────────────────────

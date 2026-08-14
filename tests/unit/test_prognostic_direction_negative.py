@@ -131,7 +131,7 @@ def test_no_upper_band_percentile_can_report_a_higher_relative_hazard():
         for p in SWEEP
         if p > 0.75
         and (
-            pi.relative_prognostic_band(p) == "HIGHER_RELATIVE_HAZARD"
+            pi.exploratory_relative_prognostic_band(p) == "HIGHER_RELATIVE_HAZARD"
             or pi.relative_hazard_multiplier_from_percentile(p) > 1.0
         )
     ]
@@ -144,7 +144,7 @@ def test_no_lower_band_percentile_can_report_a_lower_relative_hazard():
         for p in SWEEP
         if p < 0.25
         and (
-            pi.relative_prognostic_band(p) == "LOWER_RELATIVE_HAZARD"
+            pi.exploratory_relative_prognostic_band(p) == "LOWER_RELATIVE_HAZARD"
             or pi.relative_hazard_multiplier_from_percentile(p) < 1.0
         )
     ]
@@ -155,7 +155,7 @@ def test_the_band_and_the_multiplier_never_disagree_across_the_sweep():
     disagreements = [
         p
         for p in SWEEP
-        if (pi.relative_prognostic_band(p) == "LOWER_RELATIVE_HAZARD")
+        if (pi.exploratory_relative_prognostic_band(p) == "LOWER_RELATIVE_HAZARD")
         != (p > 0.75 and pi.relative_hazard_multiplier_from_percentile(p) < 1.0)
     ]
     assert disagreements == []
@@ -185,7 +185,7 @@ def test_the_multiplier_crosses_unity_exactly_at_the_reference_median():
 def test_the_confidence_interval_never_straddles_unity_in_the_wrong_direction():
     for p in SWEEP:
         z = pi.normal_ppf(p)
-        low, high = pi.multiplier_ci_from_z(z)
+        low, high = pi.coefficient_conditional_interval_from_z(z)
         if p > 0.5:
             assert high < 1.0, p
         elif p < 0.5:
@@ -232,21 +232,43 @@ def test_the_extrapolated_tails_keep_the_validated_direction(cdf):
         k_day=cdf.knots[-1] * 1e6, landmark_confirmed=True
     )
     assert below.relative_hazard_multiplier > 1.0 > above.relative_hazard_multiplier
-    assert below.relative_prognostic_band == "HIGHER_RELATIVE_HAZARD"
-    assert above.relative_prognostic_band == "LOWER_RELATIVE_HAZARD"
+    # The band is suppressed on both tails. The direction is asserted on the
+    # continuous multiplier, which is what the service actually releases, and on
+    # the retained exploratory definition, which is not on the wire.
+    assert below.relative_prognostic_band is None
+    assert above.relative_prognostic_band is None
+    assert (
+        pi.exploratory_relative_prognostic_band(below.reference_percentile)
+        == "HIGHER_RELATIVE_HAZARD"
+    )
+    assert (
+        pi.exploratory_relative_prognostic_band(above.reference_percentile)
+        == "LOWER_RELATIVE_HAZARD"
+    )
     assert math.isfinite(below.z_rank) and math.isfinite(above.z_rank)
 
 
 def test_no_eligible_index_on_the_knot_grid_reports_a_contradictory_band(cdf):
+    """Two claims over the whole frozen knot grid.
+
+    First, no index carries a band at all, on any of the 446 knots. Second, the
+    exploratory definition that was retained still agrees with the continuous
+    multiplier, so suppression removed the category without silently inverting
+    the mapping behind it.
+    """
+    emitted_bands = []
     contradictions = []
     for k in cdf.knots:
         index = pi.compute_relative_prognostic_index(k_day=k, landmark_confirmed=True)
-        band = index.relative_prognostic_band
+        if index.relative_prognostic_band is not None:
+            emitted_bands.append((k, index.relative_prognostic_band))
+        band = pi.exploratory_relative_prognostic_band(index.reference_percentile)
         multiplier = index.relative_hazard_multiplier
         if band == "LOWER_RELATIVE_HAZARD" and multiplier >= 1.0:
             contradictions.append((k, band, multiplier))
         if band == "HIGHER_RELATIVE_HAZARD" and multiplier <= 1.0:
             contradictions.append((k, band, multiplier))
+    assert emitted_bands == []
     assert contradictions == []
 
 
