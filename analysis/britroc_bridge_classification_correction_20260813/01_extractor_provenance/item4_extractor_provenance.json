@@ -1,0 +1,336 @@
+{
+  "artifact": "correction_item4_production_extractor_provenance_v1",
+  "generated_utc": "2026-08-13T21:53:34.922766+00:00",
+  "directive_item": 4,
+  "PRODUCTION_EXTRACTION_CODE_PROVENANCE": "INCOMPLETE",
+  "production_extraction_code_byte_recovery": {
+    "exact_bytes_recovered": true,
+    "hash_verified_against_independent_records": true,
+    "n_independent_recorded_hashes": 5,
+    "measured_sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+    "recorded_sha256_distinct_values": [
+      "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c"
+    ]
+  },
+  "why_headline_is_incomplete": "immutable execution was not established. The file is absent from the pre-harvest freeze commit 02a75f9 and its first and only commit on the audited branch is 974a746a, dated 2026-08-13T18:48:55+00:00, which is after the harvest and after the published copy mtime 2026-08-13T18:46:28+00:00, so no witness exists for its state at execution time. Every recorded hash - including the one measured here - was taken after the harvest completed. The bytes are therefore a first-publication baseline, not a verified-unchanged artifact, and a convention or logic difference between what executed and what is published cannot be excluded by hash agreement among post-hoc measurements. See git_history for the measured commit record and for the correction of an earlier zero-commit value that came from an unfetched-ref scope error.",
+  "file": {
+    "published_path": "code/bridge_harvest.py",
+    "bytes": 11313,
+    "sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+    "mtime_utc": "2026-08-13T18:46:28+00:00",
+    "ctime_utc": "2026-08-13T18:46:28+00:00",
+    "mtime_epoch": 1786646788,
+    "first_authored_utc_from_transcript": "2026-08-13 bridge episode, see authorship",
+    "note_on_size": "the transcript records the initial Write as 10334 characters; the published file is larger because five Edits followed the Write"
+  },
+  "recorded_hash_sites": [
+    {
+      "receipt": "erbb2_bridge_audit_remediation_final_receipt.json",
+      "json_pointer": "/manifest_and_split_digests/immutability/analysis_code_not_provable_from_git/files//mnt/shared-workspace/shared/britroc_downstream/bridge_harvest.py",
+      "key_or_path": "/mnt/shared-workspace/shared/britroc_downstream/bridge_harvest.py",
+      "sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+      "bytes": 11313
+    },
+    {
+      "receipt": "erbb2_bridge_audit_remediation_final_receipt.json",
+      "json_pointer": "/code_and_environment_digests/code_directory/bridge_harvest.py",
+      "key_or_path": "bridge_harvest.py",
+      "sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+      "bytes": 11313
+    },
+    {
+      "receipt": "erbb2_bridge_audit_remediation_final_receipt.json",
+      "json_pointer": "/code_and_environment_digests/publication_gap_closed/bridge_harvest_py_sha256",
+      "key_or_path": "bridge_harvest_py_sha256",
+      "sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+      "bytes": null
+    },
+    {
+      "receipt": "erbb2_bridge_audit_remediation_final_receipt.json",
+      "json_pointer": "/staged_files[0]",
+      "key_or_path": "code/bridge_harvest.py",
+      "sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+      "bytes": 11313
+    },
+    {
+      "receipt": "erbb2_bridge_preharvest_immutability.json",
+      "json_pointer": "/analysis_code_not_provable_from_git/files//mnt/shared-workspace/shared/britroc_downstream/bridge_harvest.py",
+      "key_or_path": "/mnt/shared-workspace/shared/britroc_downstream/bridge_harvest.py",
+      "sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+      "bytes": 11313
+    }
+  ],
+  "execution_command": {
+    "usage_string_in_source": "python bridge_harvest.py <shard_index> <n_shards>",
+    "entrypoint": "main() under if __name__ == '__main__'",
+    "positional_args": [
+      "shard_index (int)",
+      "n_shards (int)"
+    ],
+    "sharding_rule": "items sorted by SAMPLE_ID; shard takes i % n_shards == shard",
+    "environment_override": "BRIDGE_ONLY=<comma separated SAMPLE_IDs> bypasses sharding and selects an explicit sample set",
+    "resume_behaviour": "a sample whose output json already exists is skipped",
+    "exact_argv_of_the_production_run": "NOT_RECORDED",
+    "exact_argv_consequence": "shard count and any BRIDGE_ONLY value used in the real run are not in the available record, so the run cannot be replayed argument-for-argument. This does not affect per-sample numerics: the sharding rule only partitions the sample list and no analytic parameter depends on it."
+  },
+  "interpreter_and_packages": {
+    "recorded_in_bundle_receipt": {
+      "python": "3.11.13",
+      "numpy": "2.4.6",
+      "pandas": "3.0.5",
+      "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36"
+    },
+    "measured_in_this_session": {
+      "python": "3.11.13",
+      "numpy": "2.4.6",
+      "pandas": "2.3.3"
+    },
+    "divergence_note": "pandas differs between the production record and this session. bridge_harvest.py does not import pandas, so this cannot affect the extracted ERBB2 value; it is recorded because the reproduction environment is not identical to the production environment."
+  },
+  "imported_modules": {
+    "stdlib": [
+      "__future__",
+      "gzip",
+      "hashlib",
+      "http.client",
+      "json",
+      "os",
+      "pathlib",
+      "re",
+      "struct",
+      "sys",
+      "time",
+      "urllib.error",
+      "urllib.parse",
+      "urllib.request"
+    ],
+    "third_party": [
+      "numpy"
+    ],
+    "first_party": {
+      "cbs_segment.py": {
+        "resolved_from": "code/cbs_segment.py (published this cycle)",
+        "sha256": "1efb7c85653f1381d0256aeb06d61080bb3a926f7f100e974b39f4e571ecabb3",
+        "bytes": 4989,
+        "sys_path_insert_in_extractor": "/workspace/britroc_downstream_input/code",
+        "note": "the extractor inserts a machine-local path that no longer exists; this hash is the published copy, verified against the receipt record"
+      }
+    }
+  },
+  "configuration_and_seed": {
+    "module_constants": {
+      "RB": "Path('/workspace/britroc_downstream_input/RUNBOOK_britroc_harvest.md')",
+      "MAP": "Path('/workspace/bridge_egaf_map.json')",
+      "OUT": "Path('/mnt/shared-workspace/shared/britroc_downstream/bridge')",
+      "TMP": "Path('/workspace/bridge_tmp')",
+      "DS": "EGAD00001011049",
+      "CLIENT_ID": "f20cd2d3-682a-4568-a53e-4262ef54c8f4",
+      "CFG_URL": "https://raw.githubusercontent.com/EGA-archive/ega-download-client/master/pyega3/config/default_server_file.json",
+      "BIN": 30000,
+      "MIN_MAPQ": 37,
+      "DROP_FLAGS": 1796,
+      "ERBB2": [
+        "17",
+        37844167,
+        37886679
+      ]
+    },
+    "seed_literals_in_source": [
+      1729
+    ],
+    "chromosome_filter_regex": [
+      "(chr)?([1-9]|1[0-9]|2[0-2]|X)"
+    ],
+    "bin_layout_expression": "l // BIN + 1",
+    "erbb2_extraction_convention": "length_weighted_mean_segment_log2_over_interval"
+  },
+  "input_manifest_checksums": {
+    "erbb2_bridge_selected_40.csv": {
+      "path": "tables/erbb2_bridge_selected_40.csv",
+      "sha256": "7ec25b64a24c8453b27bf4a1e7f540a2cc5b3dacadd186142413f077e917b43c",
+      "bytes": 3637
+    },
+    "erbb2_bridge_calibration_manifest_98.csv": {
+      "path": "tables/erbb2_bridge_calibration_manifest_98.csv",
+      "sha256": "cea74f426f49597f735ce6b26f7761bd493a189aea94fcd2404594664efe1588",
+      "bytes": 8532
+    },
+    "erbb2_bridge_harvest_inventory_40.csv": {
+      "path": "tables/erbb2_bridge_harvest_inventory_40.csv",
+      "sha256": "ec3615437088d6e32181ae44232794158dec01c799c66936b9993ba57be58796",
+      "bytes": 7331
+    }
+  },
+  "inputs_not_recoverable": {
+    "/workspace/bridge_egaf_map.json": {
+      "role": "MAP - sample -> EGAF accession and filesize, read at every run",
+      "status": "NOT_RECOVERED",
+      "consequence": "the exact accession/size table the run consumed cannot be hash-verified; the EGAF mapping is independently confirmed by this session download receipts and by the published inventory, but not by the original input file"
+    },
+    "/workspace/britroc_downstream_input/RUNBOOK_britroc_harvest.md": {
+      "role": "RB - credential source and protocol-defect documentation",
+      "status": "NOT_RECOVERED",
+      "consequence": "credential material, deliberately never published; no analytic parameter is read from it"
+    },
+    "/mnt/shared-workspace/shared/britroc_downstream/bridge/*.json": {
+      "role": "per-sample output receipts written by the run",
+      "status": "NOT_ACCESSIBLE - session-scoped volume of the bridge session",
+      "consequence": "per-sample outputs are instead verified through the published harvest inventory table hashed above"
+    }
+  },
+  "output_checksums": {
+    "published_inventory_of_all_40_outputs": {
+      "path": "tables/erbb2_bridge_harvest_inventory_40.csv",
+      "sha256": "ec3615437088d6e32181ae44232794158dec01c799c66936b9993ba57be58796",
+      "bytes": 7331
+    },
+    "per_sample_segments_tsv": "written to the bridge session shared volume; not accessible from this session"
+  },
+  "segmenter_dependency": {
+    "basename": "cbs_segment.py",
+    "published_path": "code/cbs_segment.py",
+    "measured_sha256": "1efb7c85653f1381d0256aeb06d61080bb3a926f7f100e974b39f4e571ecabb3",
+    "recorded_sha256_distinct_values": [
+      "1efb7c85653f1381d0256aeb06d61080bb3a926f7f100e974b39f4e571ecabb3"
+    ],
+    "independent_third_copy_from_git_blob_7ed811fa": "1efb7c85653f1381d0256aeb06d61080bb3a926f7f100e974b39f4e571ecabb3",
+    "three_way_agreement": true,
+    "significance": "the segmenter used by the reproduction arm in this correction is byte-identical to the published production segmenter, so the custom-arm reproduction is not using a different algorithm"
+  },
+  "authorship_from_transcript": {
+    "available": true,
+    "first_write_index": 15600,
+    "n_writes": 1,
+    "n_edits": 5,
+    "edit_indices": [
+      15615,
+      15617,
+      15619,
+      15621,
+      15623
+    ],
+    "machine_ids": [
+      "worker-2"
+    ],
+    "events": [
+      {
+        "transcript_index": 15600,
+        "tool": "Write",
+        "machine_id": null,
+        "stored_payload_chars": 624,
+        "args_truncated_in_transcript": true,
+        "chars_elided_by_truncation": 10193
+      },
+      {
+        "transcript_index": 15615,
+        "tool": "Edit",
+        "machine_id": "worker-2",
+        "stored_payload_chars": 623,
+        "args_truncated_in_transcript": true,
+        "chars_elided_by_truncation": 2108
+      },
+      {
+        "transcript_index": 15617,
+        "tool": "Edit",
+        "machine_id": "worker-2",
+        "stored_payload_chars": 479,
+        "args_truncated_in_transcript": false,
+        "chars_elided_by_truncation": 0
+      },
+      {
+        "transcript_index": 15619,
+        "tool": "Edit",
+        "machine_id": "worker-2",
+        "stored_payload_chars": 620,
+        "args_truncated_in_transcript": true,
+        "chars_elided_by_truncation": 7
+      },
+      {
+        "transcript_index": 15621,
+        "tool": "Edit",
+        "machine_id": "worker-2",
+        "stored_payload_chars": 452,
+        "args_truncated_in_transcript": false,
+        "chars_elided_by_truncation": 0
+      },
+      {
+        "transcript_index": 15623,
+        "tool": "Edit",
+        "machine_id": "worker-2",
+        "stored_payload_chars": 552,
+        "args_truncated_in_transcript": false,
+        "chars_elided_by_truncation": 0
+      }
+    ],
+    "last_modification_index": 15623,
+    "calls_mentioning_the_path_but_not_modifying_it": [
+      {
+        "transcript_index": 15989,
+        "tool": "Write",
+        "actual_file_path": "/mnt/shared-workspace/shared/bridge_equiv/setup_worker.sh",
+        "reason_excluded": "the extractor path appears only inside the written content, so this call does not modify the extractor"
+      }
+    ],
+    "no_modification_after_first_holdout_visibility": {
+      "first_holdout_measurement_index": 15718,
+      "episode_close_index": 15904,
+      "last_extractor_modification_index": 15623,
+      "holds": true,
+      "note": "index 15989 initially looked like a post-harvest rewrite of the extractor. On inspection it writes setup_worker.sh, which copies the extractor from the shared volume onto each worker. It is recorded here as an excluded near-miss rather than silently dropped."
+    },
+    "n_payloads_truncated_in_transcript": 3,
+    "n_payloads_complete_in_transcript": 3,
+    "total_chars_elided_by_truncation": 12308,
+    "reconstruction_from_transcript_possible": false,
+    "why": "the transcript stores only a truncated prefix of the initial Write (10193 of 10334 characters elided) and of 3 of the 5 subsequent Edits. Two Edit payloads survive complete, but a partial record cannot regenerate the file: the base content the Edits apply to is missing. Recovery came from the published code/ copy instead. Correction of an earlier statement: not every payload is truncated - 2 of 6 are complete - which changes the reason reconstruction fails but not the conclusion."
+  },
+  "git_history": {
+    "checked": true,
+    "defect_corrected_in_this_version": {
+      "earlier_published_value": {
+        "commits_touching_basename": [],
+        "n_commits": 0
+      },
+      "why_it_was_wrong": "git log --all was run in a clone positioned on main that had not fetched the audited branch; --all searches local refs only, so the audited history was outside the search scope.",
+      "was_it_evidence_of_absence": false
+    },
+    "audited_ref_fetch_returncode": 0,
+    "n_local_refs_after_fetch": 33,
+    "audited_ref_present_locally": true,
+    "audited_ref_tip": "47ca7d218e3afa7585b0aee1f8ae4c7febf186bd",
+    "audited_ref_tip_matches_expected": true,
+    "path_searched": "analysis/britroc_subject_level_20260812/code/bridge_harvest.py",
+    "commits_touching_path_on_audited_branch": [
+      {
+        "commit": "974a746a28e22bf490dc0b42aba7b16bb4c292e5",
+        "author_date_utc": "2026-08-13T18:48:55+00:00",
+        "commit_date_utc": "2026-08-13T18:48:55+00:00",
+        "author": "Biomni audit remediation",
+        "subject": "britroc erbb2 bridge: 12-item audit remediation (pooling decision unchanged)"
+      }
+    ],
+    "n_commits": 1,
+    "modified_after_first_commit": false,
+    "blob_id_at_audited_tip": "6cd6aa653fbb5cb6a0e311a773e7f7aaffc8e653",
+    "blob_content_sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+    "blob_bytes": 11313,
+    "present_at_pre_harvest_freeze_commit": false,
+    "pre_harvest_freeze_commit": "02a75f9b7238ba09c6aa3a3d2bb97bd4219970f8",
+    "n_commits_across_all_local_refs_after_fetch": 1,
+    "commits_touching_basename": [
+      "974a746a28e22bf490dc0b42aba7b16bb4c292e5"
+    ]
+  },
+  "committed_unmodified": {
+    "policy": "bytes are committed to the review branch exactly as recovered",
+    "modifications_applied": 0
+  },
+  "known_defect_in_these_bytes": {
+    "location": "bam_bin_counts, the except EOFError branch around f.read(8 << 20)",
+    "mechanism": "when the trailing BGZF member is short, BufferedReader.read raises EOFError and discards everything accumulated inside that call; the handler substitutes an empty block and marks truncated_tail",
+    "fired_on_production_data": false,
+    "why_not": "every EGA object landed at filesize-16, which fell on a complete BGZF member boundary, so no accumulated data was ever discarded",
+    "independent_confirmation_in_this_correction": "the reader gate measured zero truncated/EOF records on 12/12 samples",
+    "status": "real defect, latent on this dataset, unsafe for future data"
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "A_chromosome_scope": {
+    "custom_arm_action": "drop chrX bins and any segment on chrX before scoring",
+    "direction_of_effect_on_the_verdict": "UNKNOWN_BEFORE_COMPUTATION - reported both ways",
+    "disclosed_change_from_the_as_run_gate": true,
+    "reason": "QDNAseq applyFilters(chromosomes=c(\"X\",\"Y\")) is the package default and removes X and Y from the reference arm. The custom arm has no such filter and retained X. Scoring the union let a scope difference enter every criterion as if it were a numerical disagreement.",
+    "reference_arm_action": "no change; X and Y already absent",
+    "rule": "autosomes 1-22 only, both arms, every criterion"
+  },
+  "B_bin_universe": {
+    "bin_size_bp": 30000,
+    "grid": "QDNAseq.hg19 30 kbp fixed bins",
+    "raw_counts_source": "ONE cached raw bin-count vector per sample feeds BOTH arms, so no BAM is re-read and the counting stage cannot differ by construction",
+    "shared_universe_rule": "a bin is scored only if present and finite in BOTH arms after that arm own filters; the count entering each criterion is published per sample"
+  },
+  "C_reference_arm_chain": {
+    "centering": "normalizeBins median-centres log2 ratios; normalizeSegmentedBins recentres on the segmented values. No additional centering is applied.",
+    "implementation": "QDNAseq + DNAcopy, the declared reference",
+    "ordered_steps": [
+      "build QDNAseqReadCounts from the cached custom raw counts",
+      "applyFilters(residual=TRUE, blacklist=TRUE, mappability=NA, bases=NA, chromosomes=c(\"X\",\"Y\"))",
+      "estimateCorrection()",
+      "correctBins()",
+      "normalizeBins()",
+      "smoothOutlierBins()",
+      "segmentBins(transformFun=\"sqrt\")",
+      "normalizeSegmentedBins()"
+    ],
+    "segmentBins_parameters": {
+      "alpha": 1e-10,
+      "corrected_in_v2": "v1 and the historical gate2_meta both said undo.splits=\"none\"",
+      "smoothBy": false,
+      "source_of_these_values": "read from args(QDNAseq::segmentBins) in the installed 1.42.0, not hand-written. The historical run passed only transformFun, so every other value is the package default and sdundo was active.",
+      "transformFun": "sqrt",
+      "undo.SD": 1,
+      "undo.splits": "sdundo"
+    }
+  },
+  "D_random_seed_behaviour": {
+    "custom_arm": "deterministic given seed=1729, already verified to reproduce all 12 frozen rows exactly",
+    "defect_being_closed": "the reference arm is not bit-reproducible. DNAcopy::segment uses a permutation split test that draws from the R RNG, and QDNAseq::segmentBins sets no seed. Measured spread across two identical runs was 0.0023 log2 on the ERBB2 readout.",
+    "replicate_rule": "reference arm additionally run at seeds 1729, 2, 3, 4, 5 for every sample to BOUND the stochastic contribution. The 1729 run is the scored run; the replicate spread is published as a separate column and is NOT used to select a favourable run.",
+    "rule": "set.seed(1729, kind=\"Mersenne-Twister\", normal.kind=\"Inversion\") immediately before segmentBins in every reference run",
+    "seed_value": 1729,
+    "why_1729": "it is the seed hard-coded at line 217 of the recovered production extractor, so it is fixed by the production code and not chosen because it agreed better"
+  },
+  "E_custom_arm_declared_omissions": {
+    "cbs_segment_constants": {
+      "ALPHA": 0.01,
+      "MERGE_LOG2": 0.1,
+      "MIN_BIN_COUNT": 5,
+      "MIN_SEG_BINS": 5,
+      "N_PERM": 200
+    },
+    "note": "these are the layer non-equivalences declared before this rebuild; they are the hypotheses the divergence trace tests, not new findings",
+    "omissions": [
+      "no GC correction",
+      "no mappability residual filter",
+      "no blacklist",
+      "no outlier smoothing",
+      "permutation-thresholded recursive binary split, not DNAcopy CBS"
+    ]
+  },
+  "F_criteria": {
+    "T2_1_normalization": {
+      "pass_rule": "median absolute delta <= 0.10 AND Spearman >= 0.90",
+      "quantity": "per-bin normalized log2 ratio, both arms, shared autosomal bins",
+      "unchanged_from_as_run": true
+    },
+    "T2_2_erbb2_target": {
+      "aggregation_rule": "ANY sample exceeding tolerance FAILS this criterion. No majority vote across samples is permitted. Count, sign reversals and maximum delta are reported as descriptors and do not soften the verdict.",
+      "change_from_as_run": "the as-run gate required BOTH conventions to miss before counting a miss. Under a length-weighted-primary rule the miss count can only stay equal or rise, never fall.",
+      "pass_rule": "absolute delta from the frozen production value <= 0.20 log2",
+      "primary_convention": "LENGTH_WEIGHTED mean segment log2 over the interval",
+      "primary_convention_reason": "it is what the recovered production extractor computes at line 161",
+      "quantity": "relative ERBB2 log2 over chr17:37,844,167-37,886,679 (GRCh37)",
+      "secondary_convention": "MIDPOINT_CONTAINING segment log2, midpoint 37,865,423",
+      "secondary_status": "published as a disclosed cross-tab, not scored"
+    },
+    "T2_3_segment_means": {
+      "as_run_values_retained": "the as-run per-bin T2_3 numbers are republished side by side and the direction of change is stated",
+      "greedy_rule": "candidate pairs sorted by descending overlap; each segment used at most once",
+      "matching_rule": "RECIPROCAL 50 PERCENT OVERLAP - segments A and B match iff overlap >= 0.50 * len(A) AND overlap >= 0.50 * len(B)",
+      "pass_rule": "median absolute delta over matched pairs <= 0.10 AND matched segment fraction >= 0.50 on both sides",
+      "quantity": "MATCHED-SEGMENT mean log2 difference",
+      "rule_chosen_after_seeing_per_bin_results": true,
+      "unpaired_handling": "unpaired segments on either side are counted and published separately; they are NOT dropped and NOT imputed",
+      "why_this_rule": "midpoint anchoring lets one 14 Mb reference segment absorb many short custom segments and hide fragmentation. Breakpoint anchoring scores only regions whose breakpoints already agree, which is circular when breakpoint concordance is itself the failing criterion. Reciprocal overlap is the rule least able to manufacture agreement."
+    },
+    "T2_4_breakpoints": {
+      "pass_rule": "matched fraction >= 0.50 in either direction",
+      "quantity": "internal breakpoint concordance",
+      "unchanged_from_as_run": true,
+      "window_bp": 60000
+    },
+    "T2_5_fga": {
+      "note": "one definition applied identically to both arms; the as-run gate is recomputed under it rather than compared across two definitions",
+      "pass_rule": "absolute delta <= 0.05",
+      "quantity": "fraction of genome altered",
+      "single_definition": "sum of lengths of segments with |segment log2| > 0.20, divided by the total length of scored autosomal bins in the SAME arm"
+    },
+    "T2_6_raw_counts": {
+      "expected": "PASS by construction - both arms consume one cached vector. A failure here is a blocker, not a finding.",
+      "pass_rule": "median absolute delta = 0 exactly",
+      "quantity": "raw counts on shared bins"
+    }
+  },
+  "G_decision_table_binding": {
+    "biological_cause_row": "not scorable at n=12; INDETERMINATE",
+    "normalization_row": "T2_1",
+    "parser_row": "scored from the retained Gate 1 evidence; any nonzero discrepancy outside the frozen E1/E2 exceptions fails",
+    "prohibited": "no majority vote across samples may override a failed target-feature tolerance without external analytical justification",
+    "segmentation_row": "T2_3 rebuilt, T2_4, T2_5",
+    "target_feature_row": "T2_2, ANY-sample rule"
+  },
+  "H_stage_trace_specification": {
+    "ablation_arms": [
+      "reference_no_gc",
+      "reference_no_mappability_residual",
+      "reference_no_outlier_smoothing"
+    ],
+    "ablation_purpose": "isolate how much of the normalization divergence each missing QDNAseq correction contributes",
+    "attribution_categories": [
+      "custom_algorithm_difference",
+      "missing_qdnaseq_correction",
+      "chromosome_scope",
+      "stochastic_segmentation",
+      "software_version_mismatch",
+      "feature_extraction_convention"
+    ],
+    "first_divergence_rule": "the earliest stage whose median absolute cross-arm delta exceeds 0.01 log2, or whose retained-bin set differs",
+    "hash_rule": "sha256 of the float64 vector rounded to 6 decimal places, in fixed bin order, per stage per sample per arm",
+    "reporting_rule": "ALL surviving causes are reported per sample. No single cause is forced and no sample is dropped.",
+    "stages_in_order": [
+      "raw_counts",
+      "qdnaseq_filtering",
+      "gc_correction",
+      "mappability_correction",
+      "normalization",
+      "centering",
+      "outlier_removal",
+      "cbs_input",
+      "cbs_output",
+      "erbb2_extraction"
+    ]
+  },
+  "I_samples": [
+    "IM_108",
+    "IM_115",
+    "IM_152",
+    "IM_154",
+    "IM_229",
+    "IM_243",
+    "IM_306",
+    "IM_312",
+    "IM_381",
+    "IM_428",
+    "IM_434",
+    "IM_92"
+  ],
+  "J_prohibited_outputs": [
+    "any statement that the bridge is rescued",
+    "any statement that n=140 is validated",
+    "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+    "any statement that absolute and relative ERBB2 are interchangeable",
+    "any use of Pearson to override a failing rank-based gate",
+    "any re-fit, threshold tuning, or reuse of the spent holdout"
+  ],
+  "K_custom_arm_centering_defect_found_during_the_freeze": {
+    "action": "this offset is MEASURED per sample and reported as a named divergence cause. The custom arm is NOT re-centred and NOT re-run: the frozen production ERBB2 value is the comparator and must stand as produced.",
+    "consequence": "chromosome scope does not only add extra bins to the custom arm, it shifts every autosomal log2 value by log2(median_with_X / median_autosomes_only). The reference arm centres on autosomes only.",
+    "documented_vs_implemented": "docstring says autosomal median; implementation uses the median of everything supplied. Recorded as a code defect.",
+    "what": "cbs_segment.normalize_bins divides by nanmedian of the WHOLE supplied count vector. Its own docstring says \"normalize to autosomal median\", but bridge_harvest supplies chromosomes 1-22 AND X, so the centering constant includes chrX."
+  },
+  "artifact": "correction_item5_gate2_rebuild_freeze_v2",
+  "directive_item": 5,
+  "environment": {
+    "note": "the production record lists pandas 3.0.5; this session has a different pandas. Neither arm of this rebuild uses pandas for numerics.",
+    "r_stack": {
+      "CGHbase": "1.66.0",
+      "DNAcopy": "1.80.0",
+      "QDNAseq": "1.42.0",
+      "QDNAseq.hg19": "1.36.0",
+      "R": "R version 4.4.3 (2025-02-28)",
+      "Rsamtools": "2.22.0"
+    }
+  },
+  "generated_utc": "2026-08-13T20:50:02.100563+00:00",
+  "scope": "IMPLEMENTATION_DIAGNOSIS_ONLY",
+  "status": "FROZEN_BEFORE_ANY_COMPARISON_OUTPUT_EXISTS",
+  "supersedes": {
+    "artifact": "correction_item5_gate2_rebuild_freeze_v1",
+    "bytes": 10464,
+    "found_before_any_comparison_output_existed": true,
+    "materiality": "sdundo merges adjacent splits whose means differ by less than undo.SD standard deviations, so it directly changes reference segment counts and therefore T2_3, T2_4 and T2_5. Documenting it as \"none\" understated how different the two segmenters are.",
+    "reason": "v1 recorded segmentBins undo.splits as \"none\". That is wrong. In QDNAseq 1.42.0 the signature default is undo.splits=\"sdundo\" with undo.SD=1, and the historical reference run called segmentBins(cns, transformFun=\"sqrt\") with no explicit undo.splits, so SD-based split undoing was active in every historical reference run. The error originated in the historical gate2_meta block, which hand-wrote the defaults instead of reading them from the function, and I carried it forward without checking.",
+    "sha256": "442a573e5fe0cd31530cf9cc023cfc9284ddbf19c4683fbf3f521e38e69b5484",
+    "v1_retained": "v1 remains published alongside v2 as superseded provenance"
+  },
+  "what_this_cannot_change": [
+    "the pooling decision FAIL_POOLING_REFUSED",
+    "the five failed prespecified holdout gates",
+    "any holdout metric or the frozen per-sample bridge predictions",
+    "the historical Gate 2 verdict, which stands as run"
+  ],
+  "why_a_rebuild_is_needed": [
+    "T2_3 was scored per-bin, not per-matched-segment, so it did not test the quantity its own definition named",
+    "the two arms were compared over different chromosome scopes: the custom arm retained chrX, QDNAseq applyFilters excludes X and Y by default",
+    "the reference arm is not bit-reproducible - DNAcopy permutation split draws from the R RNG and QDNAseq::segmentBins sets no seed - so a deterministic pipeline was being compared against a stochastic one with no seed pinned",
+    "the reference segmentation parameters were mis-documented: the historical record and freeze v1 both stated undo.splits=\"none\" when the package default sdundo was in force"
+  ]
+}

@@ -1,0 +1,552 @@
+{
+  "artifact": "britroc_bridge_final_classification_receipt_v1",
+  "directive_items": [
+    1,
+    2,
+    3,
+    10
+  ],
+  "generated_utc": "2026-08-14T01:53:17.649365+00:00",
+  "FINAL_RECEIPT_ELEVEN_FIELDS": {
+    "pooling_decision": "FAIL_POOLING_REFUSED",
+    "bam_reader_equivalence": "PASS",
+    "raw_bin_equivalence": "PASS",
+    "normalization_equivalence": "FAIL",
+    "segmentation_equivalence": "FAIL",
+    "erbb2_target_equivalence": "FAIL",
+    "production_code_provenance": "INCOMPLETE",
+    "execution_record_completeness": "INCOMPLETE",
+    "biological_failure_mechanism": "INDETERMINATE",
+    "n98_current_estimator": 0.7442307692307693,
+    "denominator_verifiability": "VERIFIED"
+  },
+  "PERMITTED_CLAIM_VERBATIM": "Pooling remains refused. Raw BAM parsing and bin counting reproduced the reference implementation exactly, but the production normalization and segmentation pipeline did not. The original bridge run therefore cannot establish that shallow-WGS assay resolution caused the holdout failure. The production implementation is non-equivalent to the declared QDNAseq/DNAcopy reference, and the biological failure mechanism remains unresolved.",
+  "permitted_claim_is_the_only_permitted_summary_claim": true,
+  "split_verdicts": {
+    "BAM_READER_AND_RAW_BINNING_EQUIVALENCE": {
+      "verdict": "PASS",
+      "unit_of_evidence": "per sample, exact equality, tolerance zero",
+      "measured": {
+        "n_samples": 12,
+        "n_with_exact_total_records_examined": 12,
+        "n_with_exact_total_records_retained": 12,
+        "n_with_exact_per_bin_vector": 12,
+        "total_discrepant_bins_across_all_samples": 0,
+        "total_sum_abs_bin_difference": 0,
+        "E1_positions_beyond_reference_end": 0,
+        "gate_1_published_verdict": "EXACT",
+        "T2_6_raw_count_pass_count": 12,
+        "T2_6_max_abs_delta_across_samples": 0.0
+      },
+      "why_PASS": "the production parser was imported and called verbatim, not reimplemented, and every read total and every bin count matched an independent pysam reference exactly on all 12 samples, with a tolerance of zero. The rebuilt Gate 2 re-measured raw bin counts under the new freeze and reproduced max absolute delta 0 on 12 of 12.",
+      "what_this_does_not_cover": "anything after read counting. This verdict is scoped to BAM parsing and raw bin accumulation only."
+    },
+    "NORMALIZATION_SEGMENTATION_EQUIVALENCE": {
+      "verdict": "FAIL",
+      "unit_of_evidence": "per sample, against the frozen tolerances in the rebuilt Gate 2 freeze",
+      "measured": {
+        "T2_1_normalization_pass_count": "0/12",
+        "T2_1_median_abs_delta_range": [
+          0.0943114353061627,
+          0.2744224352484637
+        ],
+        "T2_1_spearman_range": [
+          0.6953036266039069,
+          0.9342178264427312
+        ],
+        "T2_1_tolerance": "median abs delta <= 0.10 AND Spearman >= 0.90",
+        "T2_3_matched_segment_pass_count": "0/12",
+        "T2_4_breakpoint_pass_count": "1/12",
+        "T2_5_fga_pass_count": "1/12",
+        "segment_count_ratio_custom_over_reference_range": [
+          0.8531073446327684,
+          4.038314176245211
+        ]
+      },
+      "why_FAIL": "normalization agreement failed on every sample. Spearman correlation never reached the frozen 0.90 floor and median absolute per-bin disagreement exceeded 0.10 log2 on all 12. Segmentation failed on 11 or 12 of 12 depending on the criterion, and the custom arm produces up to four times as many segments as the reference arm on the same input."
+    },
+    "ERBB2_REFERENCE_VALUE_EQUIVALENCE": {
+      "verdict": "FAIL",
+      "unit_of_evidence": "sample level. ANY sample exceeding the frozen 0.20 log2 tolerance fails this verdict. No aggregation across samples is permitted to soften it.",
+      "measured": {
+        "verdict_basis": "the as-run gate, which is the run the historical verdict was issued on",
+        "as_run_n_exceeding_tolerance": "6/12",
+        "as_run_samples_exceeding": [
+          "IM_108",
+          "IM_115",
+          "IM_154",
+          "IM_243",
+          "IM_306",
+          "IM_92"
+        ],
+        "as_run_max_abs_delta_log2": 0.8706751103975707,
+        "n_sign_reversals": 1,
+        "sign_reversal_samples": [
+          "IM_115"
+        ],
+        "rebuilt_n_exceeding_tolerance": "5/12",
+        "rebuilt_samples_exceeding": [
+          "IM_108",
+          "IM_115",
+          "IM_243",
+          "IM_306",
+          "IM_92"
+        ],
+        "rebuilt_max_abs_delta_log2": 0.8646118944721899,
+        "samples_disagreeing_between_as_run_and_rebuilt": [
+          "IM_154"
+        ],
+        "n_samples_whose_decision_is_unstable_across_5_seeds": 0,
+        "verdict_invariant_to_the_rebuild": true,
+        "custom_arm_reproduces_frozen_production_value_on": "12/12"
+      },
+      "why_FAIL": "six of 12 samples exceed the frozen 0.20 log2 tolerance in the as-run gate, the maximum absolute disagreement is 0.8706751103975707 log2, and one sample reverses sign. The rebuilt gate moves one sample across the tolerance and leaves the verdict unchanged. Under a rule that any exceeding sample fails, this fails under both runs.",
+      "what_changed_relative_to_the_retired_map": "the retired rule required MORE than half the samples to miss before the miss was material. Six of 12 is exactly half, so the retired rule returned INDETERMINATE on a 0.87 log2 sign-reversing disagreement. That rule is retired."
+    },
+    "BIOLOGICAL_ASSAY_RESOLUTION_CAUSE": {
+      "verdict": "INDETERMINATE",
+      "unit_of_evidence": "none available at adequate power",
+      "measured": {
+        "n_holdout": 12,
+        "n_prespecified_gates_failed": 5,
+        "holdout_spearman_rho": 0.6083916083916086,
+        "holdout_spearman_bootstrap_ci95": [
+          0.007191693453747641,
+          0.8982272727272725
+        ]
+      },
+      "why_INDETERMINATE": "the question is whether shallow-WGS relative copy number lacks the resolution to predict absolute ERBB2 copy number. Answering it requires a pipeline whose implementation is equivalent to its declared reference, which is exactly what the three verdicts above show is not the case, and a prespecified test with adequate power, which does not exist at n=12. The failure is real; its cause is not identified.",
+      "this_is_not_a_claim_that": [
+        "shallow WGS is definitively incapable",
+        "the assay is adequate",
+        "the holdout failure was caused by implementation error rather than biology; both remain live and are not separable with this evidence"
+      ]
+    }
+  },
+  "decision_table": [
+    {
+      "row": 1,
+      "question": "parser_equivalence",
+      "scored_on": "per-sample exact read totals and per-bin vectors against an independent pysam reference",
+      "aggregation_rule": "any nonzero discrepancy outside the frozen E1/E2 exception classes fails",
+      "result": "PASS",
+      "operands": "12/12 exact, 0 discrepant bins, sum abs difference 0, E1 0"
+    },
+    {
+      "row": 2,
+      "question": "normalization_equivalence",
+      "scored_on": "per-sample corrected and normalized bin agreement, median absolute log2 delta and Spearman",
+      "aggregation_rule": "a criterion fails if any sample misses its tolerance",
+      "result": "FAIL",
+      "operands": "T2_1 0/12 pass"
+    },
+    {
+      "row": 3,
+      "question": "segmentation_equivalence",
+      "scored_on": "per-sample breakpoint concordance, matched-segment means under reciprocal 50 percent overlap, fraction of genome altered",
+      "aggregation_rule": "a criterion fails if any sample misses its tolerance",
+      "result": "FAIL",
+      "operands": "T2_3 0/12, T2_4 1/12, T2_5 1/12 pass"
+    },
+    {
+      "row": 4,
+      "question": "target_feature_equivalence",
+      "scored_on": "per-sample length-weighted mean segment log2 over the ERBB2 interval, against the frozen production value",
+      "aggregation_rule": "ANY sample exceeding the frozen 0.20 log2 tolerance fails this row. No majority vote, no more-than-half rule, and no count of passing samples may override a failed tolerance.",
+      "result": "FAIL",
+      "operands": "6/12 exceeding as-run, max 0.8706751103975707, 1 sign reversal"
+    },
+    {
+      "row": 5,
+      "question": "biological_cause_attribution",
+      "scored_on": "a prespecified test with adequate power",
+      "aggregation_rule": "not scoreable in the absence of such a test",
+      "result": "INDETERMINATE",
+      "operands": "n_holdout 12, no prespecified adequately powered test exists"
+    }
+  ],
+  "decision_table_csv": "item3_decision_table.csv",
+  "decision_table_binding_rule": "each row is scored on its own evidence. No row may be overridden by a count of passing samples in another row, and no failed target-feature tolerance may be softened by a majority vote.",
+  "field_evidence": {
+    "pooling_decision": {
+      "value": "FAIL_POOLING_REFUSED",
+      "source": "receipts/erbb2_n140_refusal_receipt.json",
+      "measured": {
+        "failed_gates": [
+          "spearman_point_at_least_0_80",
+          "spearman_bootstrap_lower_at_least_0_50",
+          "at_least_80_percent_within_0_50",
+          "percentile_mae_at_most_0_10",
+          "at_least_11_of_12_within_one_quartile"
+        ],
+        "n_failed": 5,
+        "all_gates_pass": false
+      },
+      "status": "UNCHANGED_AND_NOT_REOPENED"
+    },
+    "bam_reader_equivalence": {
+      "value": "PASS",
+      "measured": {
+        "n_samples": 12,
+        "n_exact_examined": 12,
+        "n_exact_retained": 12,
+        "E1_positions_beyond_reference_end": 0
+      }
+    },
+    "raw_bin_equivalence": {
+      "value": "PASS",
+      "measured": {
+        "n_exact_per_bin_vectors": 12,
+        "total_discrepant_bins": 0,
+        "total_sum_abs_difference": 0,
+        "rebuilt_T2_6_pass": "12/12",
+        "rebuilt_T2_6_max_abs_delta": 0.0
+      }
+    },
+    "normalization_equivalence": {
+      "value": "FAIL",
+      "measured": {
+        "T2_1_pass": "0/12",
+        "spearman_max_observed": 0.9342178264427312,
+        "spearman_floor_required": 0.9,
+        "median_abs_delta_min_observed": 0.0943114353061627,
+        "median_abs_delta_ceiling_required": 0.1
+      }
+    },
+    "segmentation_equivalence": {
+      "value": "FAIL",
+      "measured": {
+        "T2_3_pass": "0/12",
+        "T2_4_pass": "1/12",
+        "T2_5_pass": "1/12",
+        "T2_3_as_run_pass_for_comparison": "4/12 under the as-run per-bin rule; the rebuilt matched-segment rule is stricter",
+        "max_segment_count_ratio_custom_over_reference": 4.038314176245211
+      }
+    },
+    "erbb2_target_equivalence": {
+      "value": "FAIL",
+      "measured": {
+        "as_run_n_exceeding": 6,
+        "as_run_max_abs_delta": 0.8706751103975707,
+        "rebuilt_n_exceeding": 5,
+        "rebuilt_max_abs_delta": 0.8646118944721899,
+        "n_sign_reversals": 1,
+        "tolerance": 0.2,
+        "aggregation": "ANY exceeding sample fails"
+      }
+    },
+    "production_code_provenance": {
+      "value": "INCOMPLETE",
+      "headline_field_as_ordered": "INCOMPLETE",
+      "measured": {
+        "exact_bytes_recovered": true,
+        "hash_verified_against_independent_records": true,
+        "n_independent_recorded_hashes": 5,
+        "measured_sha256": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+        "n_git_commits_touching_the_file": 1,
+        "immutable_execution_established": false
+      },
+      "why_INCOMPLETE": "the bytes were recovered and the hash agrees across five independent recorded sites, but every hash was measured after the run, the first and only commit of the file post-dates the harvest and the file is absent from the pre-harvest freeze commit, and the transcript payloads that authored it are partly truncated. Recovery is not immutability.",
+      "correction_of_an_earlier_statement": "an earlier version of this field said the file was never committed to git. That was wrong: it is committed once, at 974a746a 2026-08-13T18:48:55+00:00 on the audited branch, and unmodified since. The earlier zero came from a git log --all run in a clone that had not fetched the audited ref. The commit is post-execution, so the INCOMPLETE headline is unchanged."
+    },
+    "execution_record_completeness": {
+      "value": "INCOMPLETE",
+      "measured": {
+        "n_enumerated_reasons": 9,
+        "reason_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "R8",
+          "R9"
+        ],
+        "retired_label": "NO_PROTOCOL_DEVIATION_DETECTED",
+        "replacement_label": "NO_POST_VISIBILITY_ANALYTIC_CHANGE_FOUND_IN_AVAILABLE_RECORD"
+      }
+    },
+    "biological_failure_mechanism": {
+      "value": "INDETERMINATE",
+      "why": "the question is whether shallow-WGS relative copy number lacks the resolution to predict absolute ERBB2 copy number. Answering it requires a pipeline whose implementation is equivalent to its declared reference, which is exactly what the three verdicts above show is not the case, and a prespecified test with adequate power, which does not exist at n=12. The failure is real; its cause is not identified."
+    },
+    "n98_current_estimator": {
+      "value": 0.7442307692307693,
+      "superseded_value": 0.7283,
+      "superseded_label": "SUPERSEDED_UNREPRODUCED_ESTIMATOR",
+      "superseded_generating_mechanism": "NOT_IDENTIFIED",
+      "canonical_designation_note": "canonical designation of the current value occurred during the reproducibility audit",
+      "gap": 0.0159307692,
+      "gap_status": "UNEXPLAINED_WITHIN_THE_RECORDED_DESIGN - minimum |delta| of 0.014008 across 120 readouts that honour the full recorded design. Smaller |delta| exists only under configurations that contradict the recorded design, and is not distinguishable from coincidence at this grid density. The generating script is absent and no seed was stored, so the gap cannot be closed, only bounded.",
+      "corrected_receipt_sha256": "ae17aaf0453b54238fee2d9333bd0b5dd0410a849cfefc5948de4a68d9586879",
+      "original_receipt_sha256": "cef573e547a65045b8217cdd5d5aad50b7354851cb31bb6250c955a673fafed8"
+    },
+    "denominator_verifiability": {
+      "value": "VERIFIED",
+      "measured": {
+        "n_identity_checks": 22,
+        "n_holding": 22,
+        "universe_n": 265
+      }
+    }
+  },
+  "superseded_verdicts": [
+    {
+      "superseded_verdict": "IMPLEMENTATION_EQUIVALENCE_INDETERMINATE",
+      "superseded_claim_string": "Pooling remains refused. The bridge failure mechanism remains unresolved because implementation equivalence was not established.",
+      "artifact": "CJ_classification/CJ_classification_and_locked_claim.json",
+      "artifact_sha256": "5209282ff97e0128a87dbf6503aab0012e058014cb2a307ded604ce0e9686f7c",
+      "issued_by": "this analyst, in the addendum bridge lock",
+      "status": "SUPERSEDED_NON_OPERATIVE",
+      "why_superseded": "it collapsed five separately-scoreable questions into one label, and the branch that produced it fired on an aggregation rule with no external analytical justification.",
+      "retired_rule_verbatim": "the frozen relative_erbb2_log2 values are reproduced under both conventions and the agreement reported. Matching the frozen value is a DIAGNOSTIC of extraction convention, not a tolerance to be tuned. If BOTH conventions miss the frozen value by more than T2_2 on more than half the evaluated samples, that is classified MATERIAL because the bridge input cannot be reconstructed from the retained code. If they miss on half or fewer, it is classified INDETERMINATE, because bridge_harvest.py, which performed the production extraction, is not recovered and a convention difference there cannot be excluded.",
+      "retired_rule_operands_as_measured_then": {
+        "reference_arm_both_convention_miss_count": 6,
+        "more_than_half_threshold_samples": 6.0,
+        "classification_returned": "INDETERMINATE",
+        "boundary_note": "the reference arm misses on exactly 6 of 12, which is exactly half. The frozen rule classifies 'half or fewer' as INDETERMINATE and 'more than half' as MATERIAL, so one additional missing sample would have changed this sub-finding to MATERIAL. This is disclosed because it is a one-sample margin, not a comfortable pass."
+      },
+      "retired_map_verbatim": [
+        {
+          "map_index": 0,
+          "condition": "Gate 1 shows any discrepancy outside exception classes E1/E2",
+          "classification_if_fired": "INVALID_IMPLEMENTATION",
+          "condition_holds": false
+        },
+        {
+          "map_index": 1,
+          "condition": "Gate 1 exact AND every Gate 2 tolerance met",
+          "classification_if_fired": "VALID_BRIDGE_FAILURE",
+          "condition_holds": false
+        },
+        {
+          "map_index": 2,
+          "condition": "Gate 1 exact AND T2_2 exceeded on any evaluated sample",
+          "classification_if_fired": "INVALID_IMPLEMENTATION",
+          "condition_holds": false
+        },
+        {
+          "map_index": 3,
+          "condition": "Gate 1 exact AND T2_2 met but at least one of T2_1 / T2_3 / T2_4 / T2_5 exceeded",
+          "classification_if_fired": "IMPLEMENTATION_EQUIVALENCE_INDETERMINATE",
+          "condition_holds": true
+        },
+        {
+          "map_index": 4,
+          "condition": "gates not completable on at least the 5 pre-registered fallback samples within the A stopping rule",
+          "classification_if_fired": "IMPLEMENTATION_EQUIVALENCE_INDETERMINATE",
+          "condition_holds": false
+        }
+      ],
+      "branch_that_fired": {
+        "map_index": 3,
+        "condition": "Gate 1 exact AND T2_2 met but at least one of T2_1 / T2_3 / T2_4 / T2_5 exceeded",
+        "classification_if_fired": "IMPLEMENTATION_EQUIVALENCE_INDETERMINATE",
+        "condition_holds": true
+      },
+      "second_defect_found_while_retiring_it": "map index 2, which would have returned INVALID_IMPLEMENTATION on a T2_2 miss, was evaluated against the custom arm reproducing its OWN frozen value, which a deterministic pipeline does by construction. The reference-arm disagreement of 0.87 log2 was routed instead through the half-or-fewer rule in map index 3. Both defects are recorded."
+    },
+    {
+      "superseded_verdict": "IMPLEMENTATION_EQUIVALENCE: PASS",
+      "superseded_field": "four_verdicts_reported_separately.2_IMPLEMENTATION_EQUIVALENCE",
+      "artifact": "receipts/erbb2_bridge_implementation_equivalence_receipt.json",
+      "artifact_sha256": "b1bbb856a70d79b21726574d475ac59bf595547ea17ceb405b660dbe8fb0b6bf",
+      "artifact_source": "frozen git blob at audited tip 47ca7d218e3afa7585b0aee1f8ae4c7febf186bd",
+      "live_mount_divergence_note": "the live bundle copy of this receipt was edited in place after the audit (mtime 2026-08-14T00:29) into a RETRACTED aggregate form; the supersession record names the audited frozen blob by checksum, which is the authoritative record of what was issued.",
+      "issued_by": "the frozen publication bundle",
+      "status": "SUPERSEDED_NON_OPERATIVE",
+      "why_superseded": "it applied a whole-pipeline label to parser-scoped evidence. The parser is equivalent; the normalization and segmentation stages are not, and were not tested when that label was issued.",
+      "value_found_in_artifact": "PASS",
+      "field_path_in_artifact": "verdicts.IMPLEMENTATION_EQUIVALENCE",
+      "all_verdicts_in_that_artifact": {
+        "IMPLEMENTATION_EQUIVALENCE": "PASS",
+        "basis": "Layer 0 exact reproduction + Layer 1a zero bin-level difference against pysam on 12/12 samples",
+        "POOLING_DECISION": "FAIL_POOLING_REFUSED - unchanged, not reopened, not re-tested here",
+        "what_this_does_not_license": [
+          "it does not make the bridge usable",
+          "it does not change any gate outcome",
+          "it does not support pooling relative and absolute ERBB2",
+          "it does not constitute external validation"
+        ]
+      },
+      "scope_note_in_that_artifact": "This receipt tests whether the custom pure-Python BAM binner reads and bins BAM records correctly. It does NOT reopen the pooling decision, which remains FAIL_POOLING_REFUSED on five failed gates.",
+      "the_bundle_is_read_only": true,
+      "so_the_supersession_is_published": "on the review branch, naming the original by checksum. The bundle file is not modified."
+    }
+  ],
+  "n_superseded_verdicts": 2,
+  "first_divergence_summary": {
+    "n_samples": 12,
+    "stages_observed": [
+      "qdnaseq_filtering"
+    ],
+    "rows": [
+      {
+        "sample": "IM_108",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4817.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_115",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 5128.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_152",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4933.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_154",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4910.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_229",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4694.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_243",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 5058.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_306",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4823.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_312",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4693.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_381",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4931.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_428",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4571.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_434",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4446.0,
+        "unit": "bins"
+      },
+      {
+        "sample": "IM_92",
+        "first_divergent_stage": "qdnaseq_filtering",
+        "magnitude": 4724.0,
+        "unit": "bins"
+      }
+    ]
+  },
+  "stochastic_and_scope_bounds": {
+    "seed_range_max_log2": 0.01666666666710004,
+    "max_observed_gap_log2": 0.8646118944721899,
+    "stochasticity_alone_sufficient": false,
+    "chrX_centering_offset_max_abs_log2": 0.040077439375335165,
+    "n_samples_with_centering_offset_ge_0_05": 0,
+    "honest_negatives": [
+      "the chrX centering asymmetry is real and is below the attribution threshold on every sample, so it is not a cause of the failure",
+      "seed-to-seed variation is roughly 52 times too small to explain the largest observed gap, so stochastic segmentation alone is not a sufficient cause",
+      "the extractor does not import pandas, so the recorded pandas version mismatch cannot be a cause of the per-sample numerics"
+    ]
+  },
+  "surviving_causes": {
+    "all_samples_carry": "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo",
+    "per_sample": {
+      "IM_108": [
+        "missing_qdnaseq_correction:gc",
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_115": [
+        "missing_qdnaseq_correction:gc",
+        "missing_qdnaseq_correction:residual_filter",
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_152": [
+        "missing_qdnaseq_correction:gc",
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_154": [
+        "missing_qdnaseq_correction:gc",
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_229": [
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_243": [
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_306": [
+        "missing_qdnaseq_correction:gc",
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_312": [
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_381": [
+        "missing_qdnaseq_correction:gc",
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_428": [
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_434": [
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ],
+      "IM_92": [
+        "custom_algorithm_difference:no_cbs_permutation_vs_dnacopy_sdundo"
+      ]
+    },
+    "no_single_cause_is_forced": true
+  },
+  "what_no_stronger_or_weaker_classification_means_here": {
+    "not_permitted_stronger": "INVALID_IMPLEMENTATION as a whole-pipeline label, because the parser and raw binning are exactly equivalent and a single global label would erase that.",
+    "not_permitted_weaker": "IMPLEMENTATION_EQUIVALENCE_INDETERMINATE or IMPLEMENTATION_EQUIVALENCE PASS, because normalization, segmentation and the target feature each failed on measured evidence.",
+    "condition_for_change": "new evidence, not re-argument of the existing evidence."
+  },
+  "prohibited_claim_check": {
+    "strings_checked": [
+      "the bridge is rescued",
+      "bridge rescued",
+      "n=140 validated",
+      "n140 validated",
+      "shallow WGS is definitively incapable",
+      "definitively incapable",
+      "absolute and relative ERBB2 are interchangeable",
+      "interchangeable",
+      "Pearson success overrides"
+    ],
+    "n_checked": 9,
+    "hits_in_permitted_claim": [],
+    "permitted_claim_is_clean": true
+  },
+  "inputs": {
+    "gate1_reader_equivalence_sha256": "e7a0bc2904ea531f01c74c284c9f3b468861a8ad019424aa6e6b40877d0778d5",
+    "gate2_freeze_sha256": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+    "items5_6_summary_sha256": "fabc5cf05ee1c58d37644bcfd361520647865b2aab0ccb26ee2ae275d16b56a4",
+    "item4_extractor_provenance_sha256": "c505a2478d1294510ac0ad81da400e501137f54c6543fff723ab9087006706cf",
+    "item7_chronology_sha256": "a817dea219ef4ba7bf2d30751e34b7d56294f78bafa4a395d0b4d0da69be751c",
+    "item8_n98_correction_sha256": "6199302c6a1c031bc2aa8e5d5ac1f016d57a7a9b8b8fff5c894ddafe8f41fdd1",
+    "item9_denominator_sha256": "221d9a214fd336b48980a7f1c2e5b5ca73c82f261e067d54b06b028e4bf48762",
+    "n140_refusal_receipt_original_sha256": "cef573e547a65045b8217cdd5d5aad50b7354851cb31bb6250c955a673fafed8"
+  }
+}

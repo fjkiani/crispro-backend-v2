@@ -1,0 +1,110 @@
+{
+  "artifact": "britroc_erbb2_n140_refusal_receipt_v2",
+  "status": "POOLING_REFUSED_BRIDGE_GATE_FAILURE",
+  "decision": "NO_N140_ERBB2_ANALYSIS",
+  "retained_cohort_n": 98,
+  "bridge_pooling_decision": "FAIL_POOLING_REFUSED",
+  "bridge_status": "EXECUTED",
+  "failed_gates": [
+    "spearman_point_at_least_0_80",
+    "spearman_bootstrap_lower_at_least_0_50",
+    "at_least_80_percent_within_0_50",
+    "percentile_mae_at_most_0_10",
+    "at_least_11_of_12_within_one_quartile"
+  ],
+  "holdout_metrics": {
+    "selected_model": "huber",
+    "n_holdout": 12,
+    "spearman_rho": 0.6083916083916086,
+    "spearman_bootstrap_ci95": [
+      0.007191693453747641,
+      0.8982272727272725
+    ],
+    "spearman_bootstrap_valid_draws": 2000,
+    "pearson_r": 0.9538577685768698,
+    "calibration_slope_observed_on_predicted": 0.9973607802235278,
+    "calibration_intercept": -0.03475166592488467,
+    "median_absolute_error_log2": 0.2681451728829116,
+    "fraction_within_0_50_log2": 0.6666666666666666,
+    "percentile_mae_against_n98_reference": 0.2287414965986395,
+    "within_one_quartile_n": 10,
+    "bland_altman_bias_predicted_minus_observed": 0.03548176660543825,
+    "bland_altman_limits_95": [
+      -1.0151503618919426,
+      1.0861138951028193
+    ],
+    "gates": {
+      "spearman_point_at_least_0_80": false,
+      "spearman_bootstrap_lower_at_least_0_50": false,
+      "pearson_at_least_0_80": true,
+      "calibration_slope_0_75_to_1_25": true,
+      "absolute_intercept_at_most_0_25": true,
+      "median_absolute_error_at_most_0_35": true,
+      "at_least_80_percent_within_0_50": false,
+      "percentile_mae_at_most_0_10": false,
+      "at_least_11_of_12_within_one_quartile": false
+    },
+    "all_gates_pass": false
+  },
+  "grounds": "The relative->absolute ERBB2 bridge did not clear its prespecified holdout gates. Pooling bridged values with measured absolute copy number would mix two measurement scales that have not been shown to agree.",
+  "unblock": "Either an absolute-CN method validated on these specimens, or additional frozen-reserve calibration samples processed under the same prespecified gates.",
+  "preserved_results": {
+    "CURRENT_FROZEN_OOF_AUROC": 0.7442307692307693,
+    "CURRENT_FROZEN_OOF_AUROC_estimator": {
+      "statistic": "patient_averaged_oof_auroc",
+      "definition": "one AUROC computed on the per-subject mean out-of-fold predicted probability, pooled across 20 repeats of StratifiedKFold(5, shuffle=True) with seeds 1729-1748; percentile transform, residualisation and logistic all refit inside each training fold",
+      "source_script": "code/run_resistance_baseline.py",
+      "source_script_sha256": "a3f9efcc3560e4a4231b3634fc880058ff49e0dda62e0fbc03f9057332b3be91",
+      "bit_exact_stored_vs_fresh_original_env": true,
+      "bit_exact_across_two_sklearn_versions": true,
+      "cohort_n": 98,
+      "cohort_events_resistant": 20,
+      "cohort_subject_ids_sha256": "610d8ed95c2e804b589eb337d4ca8fd1d9e82ad5f66993a30e1e9518d672fd38",
+      "cohort_outcome_vector_sha256": "1333b756e4f39fda2fb20387914a5f30b7e13fc11fb2f4d1eb8cbaed80c35b4d",
+      "recorded_design": "StratifiedKFold(5) x 20; seeds 1729-1748; all transforms fit in train"
+    },
+    "SUPERSEDED_UNREPRODUCED_ESTIMATOR": {
+      "value": 0.7283,
+      "label": "SUPERSEDED_UNREPRODUCED_ESTIMATOR",
+      "estimator_string_as_recorded": "out_of_fold.raw_erbb2_alone",
+      "estimator_source_artifact": "erbb2_focal_signal_v1.json out_of_fold.raw_erbb2_alone",
+      "recorded_design": "5-fold x 20 reps; percentile transform, residualization and logistic all refit inside each training fold",
+      "generating_mechanism": "NOT_IDENTIFIED. The generating script is absent, no random seed was stored with the value, and no checksum-pinned reproduction exists, so the exact estimator and aggregation that produced 0.7283 are unknown. What is excluded by digest is a cohort explanation only: both readouts are the same 98 subjects, 20 resistant events, subject-id digest 610d8ed95c2e804b589eb337d4ca8fd1d9e82ad5f66993a30e1e9518d672fd38 and outcome digest 1333b756e4f39fda2fb20387914a5f30b7e13fc11fb2f4d1eb8cbaed80c35b4d.",
+      "why_superseded": "it is not bit-reproducible from any retained artefact or commit. The script that generated it is absent and no random seed was stored with it, so it cannot be regenerated and cannot be audited.",
+      "design_strings_disagree_on": "the focal-signal string records no seed; both record 5 folds",
+      "aggregation_not_recorded_for_superseded": "the current estimator computes ONE AUROC on the per-subject mean out-of-fold predicted probability pooled across 20 repeats. The superseded string does not record which aggregation it used, and the per-repeat mean-of-AUROCs alternative (0.7440865384615385 stored, 0.7441025641025641 fresh) was itself rejected for not being bit-exact.",
+      "gap_current_minus_superseded": 0.0159307692,
+      "gap_status": "UNEXPLAINED_WITHIN_THE_RECORDED_DESIGN - minimum |delta| of 0.014008 across 120 readouts that honour the full recorded design. Smaller |delta| exists only under configurations that contradict the recorded design, and is not distinguishable from coincidence at this grid density. The generating script is absent and no seed was stored, so the gap cannot be closed, only bounded.",
+      "retained_because": "it is the value quoted in the frozen n=140 refusal receipt and in the manuscript, so it must remain discoverable as provenance",
+      "operative": false
+    },
+    "breakpoint_delta_cox_n42_hr": 1.101864,
+    "breakpoint_delta_cox_n42_ci95": [
+      0.812904,
+      1.49354
+    ],
+    "breakpoint_delta_cox_n42_p": 0.531894
+  },
+  "correction_notice": {
+    "directive_item": 8,
+    "what_changed": "the single n=98 AUROC field under preserved_results was replaced by an explicit current/superseded pair. Nothing else in this receipt was altered.",
+    "fields_unchanged": [
+      "artifact",
+      "bridge_pooling_decision",
+      "bridge_status",
+      "decision",
+      "failed_gates",
+      "grounds",
+      "holdout_metrics",
+      "retained_cohort_n",
+      "status",
+      "unblock"
+    ],
+    "pooling_decision_unchanged": "FAIL_POOLING_REFUSED",
+    "original_file": "erbb2_n140_refusal_receipt.json",
+    "original_sha256": "cef573e547a65045b8217cdd5d5aad50b7354851cb31bb6250c955a673fafed8",
+    "original_bytes": 2371,
+    "original_is_preserved_unmodified": true,
+    "why_a_copy_and_not_an_edit": "the frozen bundle is read-only. The corrected copy is published on the review branch and names the original by checksum so neither version can be mistaken for the other."
+  }
+}

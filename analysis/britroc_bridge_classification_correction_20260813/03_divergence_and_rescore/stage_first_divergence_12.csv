@@ -1,0 +1,121 @@
+sample,stage,magnitude,magnitude_unit,within_stage_tolerance,note,is_first_divergence
+IM_108,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_108,qdnaseq_filtering,4817.0,bins,False,"retained autosomal bin sets differ in 4817 bins (reference 83607, custom 88420); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_108,gc_correction,0.46340131648381,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.463401 log2 (per-bin median effect 0.210069),False
+IM_108,mappability_correction,0.15955841744513055,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.159558 log2. Residual filter, reported separately, moves it by 0.032099 log2",False
+IM_108,normalization,0.20865366386446316,log2_per_bin,False,cross-arm median abs per-bin delta 0.208654 on 83605 shared autosomal bins,False
+IM_108,centering,0.032180405749149855,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.032180 log2",False
+IM_108,outlier_removal,0.047916666666409924,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.047917 log2 (per-bin median effect 0.000000),False
+IM_108,cbs_input,0.20865366386446316,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_108,cbs_output,0.12463824391522701,log2_matched_segment,False,matched-segment median abs delta 0.12463824391522701; 302 matched of 755 custom and 885 reference segments,False
+IM_108,erbb2_extraction,0.27652750974529994,log2_erbb2,False,rebuilt reference minus frozen production 0.27652750974529994; as-run reference minus frozen 0.2765275097453017,False
+IM_115,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_115,qdnaseq_filtering,5128.0,bins,False,"retained autosomal bin sets differ in 5128 bins (reference 83607, custom 88725); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_115,gc_correction,0.5109580008079666,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.510958 log2 (per-bin median effect 0.157546),False
+IM_115,mappability_correction,0.06455853176371296,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.064559 log2. Residual filter, reported separately, moves it by 0.299811 log2",False
+IM_115,normalization,0.21203660764595228,log2_per_bin,False,cross-arm median abs per-bin delta 0.212037 on 83602 shared autosomal bins,False
+IM_115,centering,0.02623154157317966,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.026232 log2",False
+IM_115,outlier_removal,0.004743571768657029,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.004744 log2 (per-bin median effect 0.000000),False
+IM_115,cbs_input,0.21203660764595228,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_115,cbs_output,0.23281533652968545,log2_matched_segment,False,matched-segment median abs delta 0.23281533652968545; 142 matched of 1054 custom and 261 reference segments,False
+IM_115,erbb2_extraction,0.8646118944721899,log2_erbb2,False,rebuilt reference minus frozen production -0.8646118944721899; as-run reference minus frozen 0.8706751103975707,False
+IM_152,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_152,qdnaseq_filtering,4933.0,bins,False,"retained autosomal bin sets differ in 4933 bins (reference 83607, custom 88532); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_152,gc_correction,0.3104822481466773,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.310482 log2 (per-bin median effect 0.188724),False
+IM_152,mappability_correction,0.06647145095316503,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.066471 log2. Residual filter, reported separately, moves it by 0.013216 log2",False
+IM_152,normalization,0.09431143530616273,log2_per_bin,False,cross-arm median abs per-bin delta 0.094311 on 83603 shared autosomal bins,False
+IM_152,centering,0.016873818564396213,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.016874 log2",False
+IM_152,outlier_removal,0.0,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000000 log2 (per-bin median effect 0.000000),False
+IM_152,cbs_input,0.09431143530616273,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_152,cbs_output,0.061676180671982495,log2_matched_segment,False,matched-segment median abs delta 0.061676180671982495; 78 matched of 412 custom and 153 reference segments,False
+IM_152,erbb2_extraction,0.05000125473261799,log2_erbb2,True,rebuilt reference minus frozen production -0.05000125473261799; as-run reference minus frozen 0.05000125473261799,False
+IM_154,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_154,qdnaseq_filtering,4910.0,bins,False,"retained autosomal bin sets differ in 4910 bins (reference 83607, custom 88511); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_154,gc_correction,0.549728753339783,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.549729 log2 (per-bin median effect 0.153132),False
+IM_154,mappability_correction,0.15547885404782513,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.155479 log2. Residual filter, reported separately, moves it by 0.073120 log2",False
+IM_154,normalization,0.1962252256175815,log2_per_bin,False,cross-arm median abs per-bin delta 0.196225 on 83604 shared autosomal bins,False
+IM_154,centering,0.028854862672185143,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.028855 log2",False
+IM_154,outlier_removal,1.3375959934031068e-05,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000013 log2 (per-bin median effect 0.000000),False
+IM_154,cbs_input,0.1962252256175815,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_154,cbs_output,0.24824848702185304,log2_matched_segment,False,matched-segment median abs delta 0.24824848702185304; 189 matched of 1069 custom and 345 reference segments,False
+IM_154,erbb2_extraction,0.18734540869530805,log2_erbb2,True,rebuilt reference minus frozen production -0.18734540869530805; as-run reference minus frozen 0.20610878466134885,False
+IM_229,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_229,qdnaseq_filtering,4694.0,bins,False,"retained autosomal bin sets differ in 4694 bins (reference 83607, custom 88255); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_229,gc_correction,0.12063001048251998,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.120630 log2 (per-bin median effect 0.168371),False
+IM_229,mappability_correction,0.09853152665562998,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.098532 log2. Residual filter, reported separately, moves it by 0.029032 log2",False
+IM_229,normalization,0.1524315184318782,log2_per_bin,False,cross-arm median abs per-bin delta 0.152432 on 83584 shared autosomal bins,False
+IM_229,centering,0.03278993511766953,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.032790 log2",False
+IM_229,outlier_removal,0.0,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000000 log2 (per-bin median effect 0.000000),False
+IM_229,cbs_input,0.1524315184318782,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_229,cbs_output,0.184750412826519,log2_matched_segment,False,matched-segment median abs delta 0.184750412826519; 225 matched of 603 custom and 638 reference segments,False
+IM_229,erbb2_extraction,0.18344274519077797,log2_erbb2,True,rebuilt reference minus frozen production 0.18344274519077797; as-run reference minus frozen 0.18297323255390363,False
+IM_243,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_243,qdnaseq_filtering,5058.0,bins,False,"retained autosomal bin sets differ in 5058 bins (reference 83607, custom 88665); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_243,gc_correction,0.1555471986778497,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.155547 log2 (per-bin median effect 0.229886),False
+IM_243,mappability_correction,0.0312325049939523,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.031233 log2. Residual filter, reported separately, moves it by 0.015765 log2",False
+IM_243,normalization,0.16524788181700575,log2_per_bin,False,cross-arm median abs per-bin delta 0.165248 on 83607 shared autosomal bins,False
+IM_243,centering,0.0,log2_offset,True,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset 0.000000 log2",False
+IM_243,outlier_removal,0.0,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000000 log2 (per-bin median effect 0.000000),False
+IM_243,cbs_input,0.16524788181700575,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_243,cbs_output,0.09232430226573601,log2_matched_segment,False,matched-segment median abs delta 0.09232430226573601; 65 matched of 542 custom and 142 reference segments,False
+IM_243,erbb2_extraction,0.3251801245614397,log2_erbb2,False,rebuilt reference minus frozen production 0.3251801245614397; as-run reference minus frozen 0.32518012456143963,False
+IM_306,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_306,qdnaseq_filtering,4823.0,bins,False,"retained autosomal bin sets differ in 4823 bins (reference 83607, custom 88424); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_306,gc_correction,0.4129648692706589,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.412965 log2 (per-bin median effect 0.259361),False
+IM_306,mappability_correction,0.023565616229620945,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.023566 log2. Residual filter, reported separately, moves it by 0.015723 log2",False
+IM_306,normalization,0.27442243524846377,log2_per_bin,False,cross-arm median abs per-bin delta 0.274422 on 83604 shared autosomal bins,False
+IM_306,centering,0.010341944221458961,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset 0.010342 log2",False
+IM_306,outlier_removal,1.1102230246251565e-16,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000000 log2 (per-bin median effect 0.000000),False
+IM_306,cbs_input,0.27442243524846377,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_306,cbs_output,0.2625332672642887,log2_matched_segment,False,matched-segment median abs delta 0.2625332672642887; 110 matched of 916 custom and 252 reference segments,False
+IM_306,erbb2_extraction,0.5028408550384689,log2_erbb2,False,rebuilt reference minus frozen production 0.5028408550384689; as-run reference minus frozen 0.5028408550384693,False
+IM_312,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_312,qdnaseq_filtering,4693.0,bins,False,"retained autosomal bin sets differ in 4693 bins (reference 83607, custom 88294); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_312,gc_correction,0.05286013858093397,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.052860 log2 (per-bin median effect 0.206741),False
+IM_312,mappability_correction,0.07946894985918806,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.079469 log2. Residual filter, reported separately, moves it by 0.046775 log2",False
+IM_312,normalization,0.1830483210406612,log2_per_bin,False,cross-arm median abs per-bin delta 0.183048 on 83604 shared autosomal bins,False
+IM_312,centering,0.029747343394052068,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.029747 log2",False
+IM_312,outlier_removal,0.001137996611149994,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.001138 log2 (per-bin median effect 0.000000),False
+IM_312,cbs_input,0.1830483210406612,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_312,cbs_output,0.2581369420802395,log2_matched_segment,False,matched-segment median abs delta 0.2581369420802395; 82 matched of 406 custom and 158 reference segments,False
+IM_312,erbb2_extraction,0.04436900684924483,log2_erbb2,True,rebuilt reference minus frozen production 0.04436900684924483; as-run reference minus frozen 0.04038405400019607,False
+IM_381,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_381,qdnaseq_filtering,4931.0,bins,False,"retained autosomal bin sets differ in 4931 bins (reference 83607, custom 88532); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_381,gc_correction,0.40919761732274273,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.409198 log2 (per-bin median effect 0.220363),False
+IM_381,mappability_correction,0.103653169034501,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.103653 log2. Residual filter, reported separately, moves it by 0.040851 log2",False
+IM_381,normalization,0.1337076487639908,log2_per_bin,False,cross-arm median abs per-bin delta 0.133708 on 83604 shared autosomal bins,False
+IM_381,centering,0.017921907997262457,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.017922 log2",False
+IM_381,outlier_removal,0.0,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000000 log2 (per-bin median effect 0.000000),False
+IM_381,cbs_input,0.1337076487639908,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_381,cbs_output,0.1078346431579025,log2_matched_segment,False,matched-segment median abs delta 0.1078346431579025; 56 matched of 512 custom and 194 reference segments,False
+IM_381,erbb2_extraction,0.14964675454661802,log2_erbb2,True,rebuilt reference minus frozen production -0.14964675454661802; as-run reference minus frozen 0.15589675452682106,False
+IM_428,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_428,qdnaseq_filtering,4571.0,bins,False,"retained autosomal bin sets differ in 4571 bins (reference 83607, custom 88172); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_428,gc_correction,0.033433982402303,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.033434 log2 (per-bin median effect 0.244607),False
+IM_428,mappability_correction,0.11088505333987797,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.110885 log2. Residual filter, reported separately, moves it by 0.112881 log2",False
+IM_428,normalization,0.16511831292875032,log2_per_bin,False,cross-arm median abs per-bin delta 0.165118 on 83604 shared autosomal bins,False
+IM_428,centering,0.040077439375335165,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.040077 log2",False
+IM_428,outlier_removal,0.0005152942653059989,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000515 log2 (per-bin median effect 0.000000),False
+IM_428,cbs_input,0.16511831292875032,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_428,cbs_output,0.16120647456622,log2_matched_segment,False,matched-segment median abs delta 0.16120647456622; 70 matched of 304 custom and 142 reference segments,False
+IM_428,erbb2_extraction,2.1163360056031255e-05,log2_erbb2,True,rebuilt reference minus frozen production -2.1163360056031255e-05; as-run reference minus frozen 2.1163360056142277e-05,False
+IM_434,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_434,qdnaseq_filtering,4446.0,bins,False,"retained autosomal bin sets differ in 4446 bins (reference 83607, custom 88033); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_434,gc_correction,0.05744646682497201,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.057446 log2 (per-bin median effect 0.233858),False
+IM_434,mappability_correction,0.07052648679457607,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.070526 log2. Residual filter, reported separately, moves it by 0.038477 log2",False
+IM_434,normalization,0.10653172110488371,log2_per_bin,False,cross-arm median abs per-bin delta 0.106532 on 83597 shared autosomal bins,False
+IM_434,centering,0.02169507109931906,log2_offset,False,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset -0.021695 log2",False
+IM_434,outlier_removal,0.0,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.000000 log2 (per-bin median effect 0.000000),False
+IM_434,cbs_input,0.10653172110488371,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_434,cbs_output,0.058525497450623076,log2_matched_segment,False,matched-segment median abs delta 0.058525497450623076; 93 matched of 303 custom and 131 reference segments,False
+IM_434,erbb2_extraction,0.07078724192261898,log2_erbb2,True,rebuilt reference minus frozen production 0.07078724192261898; as-run reference minus frozen 0.07078724192261887,False
+IM_92,raw_counts,0.0,reads_per_bin,True,max abs cross-arm delta 0.0 over 96043 autosomal bins,False
+IM_92,qdnaseq_filtering,4724.0,bins,False,"retained autosomal bin sets differ in 4724 bins (reference 83607, custom 88313); the custom arm applies only count<5, with no blacklist, mappability or residual filter",True
+IM_92,gc_correction,0.17505014891889603,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.175050 log2 (per-bin median effect 0.178598),False
+IM_92,mappability_correction,0.07334383105641396,log2_erbb2,False,"stage absent in the custom arm; removing the mappability variable from the reference loess moves ERBB2 by 0.073344 log2. Residual filter, reported separately, moves it by 0.078755 log2",False
+IM_92,normalization,0.2054678504477317,log2_per_bin,False,cross-arm median abs per-bin delta 0.205468 on 83598 shared autosomal bins,False
+IM_92,centering,0.0,log2_offset,True,"custom centre divides by the median over chroms 1-22 and X, not autosomes only; offset 0.000000 log2",False
+IM_92,outlier_removal,0.010416666759096027,log2_erbb2,False,stage absent in the custom arm; removing it from the reference arm moves ERBB2 by 0.010417 log2 (per-bin median effect 0.000000),False
+IM_92,cbs_input,0.2054678504477317,log2_per_bin,False,same vector as the normalization stage; carried for stage-order completeness,False
+IM_92,cbs_output,0.20440251709452348,log2_matched_segment,False,matched-segment median abs delta 0.20440251709452348; 164 matched of 569 custom and 312 reference segments,False
+IM_92,erbb2_extraction,0.3176199460740651,log2_erbb2,False,rebuilt reference minus frozen production 0.3176199460740651; as-run reference minus frozen 0.33011994600745154,False

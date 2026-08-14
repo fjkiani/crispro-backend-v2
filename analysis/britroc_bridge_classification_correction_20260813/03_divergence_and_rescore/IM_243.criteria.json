@@ -1,0 +1,250 @@
+{
+  "sample": "IM_243",
+  "freeze_sha256": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+  "T2_1": {
+    "n_bins_compared": 83607,
+    "median_abs_delta": 0.16524788181700575,
+    "spearman": 0.6953036266039069,
+    "pass": false,
+    "median_abs_delta_vs_pre_smoothing_stage": 0.16524788181700573
+  },
+  "T2_2": {
+    "frozen_production_value": -0.326,
+    "reference_length_weighted": -0.0008198754385603,
+    "reference_midpoint": -0.0008198754385603,
+    "reference_n_overlapping_segments": 1,
+    "custom_length_weighted": -0.326,
+    "custom_midpoint": -0.326,
+    "custom_reproduces_frozen": true,
+    "delta_reference_lw_minus_frozen": 0.3251801245614397,
+    "conventions_identical_in_reference": true,
+    "conventions_identical_in_custom": true,
+    "abs_delta": 0.3251801245614397,
+    "pass": false,
+    "sign_reversal": false,
+    "as_run_reference_length_weighted": -0.0008198754385603728,
+    "as_run_abs_delta": 0.32518012456143963,
+    "as_run_pass": false,
+    "rebuilt_minus_as_run_reference_log2": 7.274996577377735e-17,
+    "as_run_and_rebuilt_agree_on_pass_fail": true,
+    "per_seed_abs_delta": {
+      "1729": 0.3251801245614397,
+      "2": 0.3251801245614397,
+      "3": 0.3251801245614397,
+      "4": 0.3251801245614397,
+      "5": 0.3251801245614397
+    },
+    "per_seed_pass": {
+      "1729": false,
+      "2": false,
+      "3": false,
+      "4": false,
+      "5": false
+    },
+    "tolerance_decision_stable_across_5_seeds": true,
+    "abs_delta_min_over_seeds": 0.3251801245614397,
+    "abs_delta_max_over_seeds": 0.3251801245614397,
+    "margin_to_tolerance_log2": -0.12518012456143968
+  },
+  "T2_3": {
+    "n_a": 542,
+    "n_b": 142,
+    "n_matched": 65,
+    "matched_fraction_a": 0.11992619926199262,
+    "matched_fraction_b": 0.45774647887323944,
+    "n_unpaired_a": 477,
+    "n_unpaired_b": 77,
+    "median_abs_delta": 0.09232430226573601,
+    "p95_abs_delta": 0.3531766089402478,
+    "pass": false,
+    "as_run_per_bin_median_abs_delta": 0.16524788181700575
+  },
+  "T2_4": {
+    "n_a": 520,
+    "n_b": 120,
+    "matched_a": 33,
+    "matched_b": 33,
+    "fraction_a": 0.06346153846153846,
+    "fraction_b": 0.275,
+    "pass": false
+  },
+  "T2_5": {
+    "reference_fga": 0.3229988404460656,
+    "custom_fga": 0.3913043098880755,
+    "abs_delta": 0.06830546944200994,
+    "pass": false
+  },
+  "T2_6": {
+    "n_bins": 96043,
+    "median_abs_delta": 0.0,
+    "max_abs_delta": 0.0,
+    "pass": true
+  },
+  "custom_arm_stage_meta": {
+    "n_bins_total": 101219,
+    "n_bins_autosomal": 96043,
+    "n_bins_chrX": 5176,
+    "n_bins_finite_after_filter": 93660,
+    "center_median_as_implemented_includes_chrX": 236.0,
+    "center_median_autosomes_only_as_documented": 236.0,
+    "center_offset_log2": 0.0
+  },
+  "reference_trace_meta": {
+    "sample": "IM_243",
+    "artifact": "correction_item6_stage_trace_v1",
+    "freeze_sha256": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+    "aligned_by": "identical order, no reordering needed",
+    "n_bins_annotation": 103199,
+    "n_bins_raw_supplied": 103199,
+    "total.reads": 21894670,
+    "n_bins_use_annotation": 89705,
+    "n_bins_use_after_filters": 83607,
+    "n_bins_use_no_residual_filter": 88357,
+    "n_bins_use_final": 83607,
+    "center_constant_median_corrected": 1.004069116277,
+    "n_segments_main": 142,
+    "erbb2_length_weighted": -0.0008198754385604,
+    "erbb2_midpoint": -0.0008198754385604,
+    "erbb2_n_overlapping_segments": 1,
+    "erbb2_conventions_identical": true,
+    "fga_main": 0.3229988404461,
+    "value_scale": {
+      "qdnaseq_assays": "RATIO centred on 1",
+      "readouts_reported": "LOG2 of the ratio",
+      "verification": "IM_108 main-chain segmented ratio 30.123709 -> log2 4.912827509 equals the historical reference_C1 4.912827509745302",
+      "n_nonpositive_segmented_bins": 0
+    },
+    "segmentBins_args_actually_used": {
+      "transformFun": "sqrt",
+      "alpha": 1e-10,
+      "undo.splits": "sdundo",
+      "undo.SD": 1,
+      "smoothBy": false
+    },
+    "seed_scored": 1729,
+    "seeds_replicated": [
+      1729,
+      2,
+      3,
+      4,
+      5
+    ],
+    "versions": {
+      "R": "R version 4.4.3 (2025-02-28)",
+      "QDNAseq": "1.42.0",
+      "QDNAseq.hg19": "1.36.0",
+      "DNAcopy": "1.80.0",
+      "CGHbase": "1.66.0"
+    },
+    "secs_main_chain": 7.450996398926,
+    "secs_total": 62.191708087921
+  },
+  "seed_replicates": [
+    {
+      "seed": 1729,
+      "n_segments": 142,
+      "erbb2_length_weighted": -0.0008198754385603,
+      "erbb2_midpoint": -0.0008198754385603,
+      "fga": 0.322998840446066,
+      "n_bins_use_final": 83607
+    },
+    {
+      "seed": 2,
+      "n_segments": 138,
+      "erbb2_length_weighted": -0.0008198754385603,
+      "erbb2_midpoint": -0.0008198754385603,
+      "fga": 0.323364803952759,
+      "n_bins_use_final": 83607
+    },
+    {
+      "seed": 3,
+      "n_segments": 139,
+      "erbb2_length_weighted": -0.0008198754385603,
+      "erbb2_midpoint": -0.0008198754385603,
+      "fga": 0.323364804069891,
+      "n_bins_use_final": 83607
+    },
+    {
+      "seed": 4,
+      "n_segments": 143,
+      "erbb2_length_weighted": -0.0008198754385603,
+      "erbb2_midpoint": -0.0008198754385603,
+      "fga": 0.322781501219909,
+      "n_bins_use_final": 83607
+    },
+    {
+      "seed": 5,
+      "n_segments": 141,
+      "erbb2_length_weighted": -0.0008198754385603,
+      "erbb2_midpoint": -0.0008198754385603,
+      "fga": 0.322998840329065,
+      "n_bins_use_final": 83607
+    }
+  ],
+  "ablations": [
+    {
+      "label": "reference_no_gc",
+      "seed": 1729,
+      "residual": true,
+      "variables": "mappability",
+      "smooth": true,
+      "n_bins_use_after_filter": 83607,
+      "n_bins_use_final": 83607,
+      "n_segments": 228,
+      "erbb2_length_weighted": -0.15636707411641,
+      "erbb2_midpoint": -0.15636707411641,
+      "erbb2_n_overlapping_segments": 1,
+      "fga": 0.315463865598313,
+      "median_abs_delta_cbs_input_vs_main": 0.0335632708696836,
+      "secs": 5.49860692024231
+    },
+    {
+      "label": "reference_no_mappability_correction",
+      "seed": 1729,
+      "residual": true,
+      "variables": "gc",
+      "smooth": true,
+      "n_bins_use_after_filter": 83607,
+      "n_bins_use_final": 83607,
+      "n_segments": 410,
+      "erbb2_length_weighted": -0.0320523804325126,
+      "erbb2_midpoint": -0.0320523804325126,
+      "erbb2_n_overlapping_segments": 1,
+      "fga": 0.379061121057892,
+      "median_abs_delta_cbs_input_vs_main": 0.087991564428797,
+      "secs": 6.38858675956726
+    },
+    {
+      "label": "reference_no_residual_filter",
+      "seed": 1729,
+      "residual": false,
+      "variables": "gc+mappability",
+      "smooth": true,
+      "n_bins_use_after_filter": 88357,
+      "n_bins_use_final": 88357,
+      "n_segments": 309,
+      "erbb2_length_weighted": 0.014944944765051,
+      "erbb2_midpoint": 0.014944944765051,
+      "erbb2_n_overlapping_segments": 1,
+      "fga": 0.356023451344055,
+      "median_abs_delta_cbs_input_vs_main": 0.0140134003009085,
+      "secs": 20.0524542331696
+    },
+    {
+      "label": "reference_no_outlier_smoothing",
+      "seed": 1729,
+      "residual": true,
+      "variables": "gc+mappability",
+      "smooth": false,
+      "n_bins_use_after_filter": 83607,
+      "n_bins_use_final": 83607,
+      "n_segments": 139,
+      "erbb2_length_weighted": -0.0008198754385603,
+      "erbb2_midpoint": -0.0008198754385603,
+      "erbb2_n_overlapping_segments": 1,
+      "fga": 0.323473471835959,
+      "median_abs_delta_cbs_input_vs_main": 0.0,
+      "secs": 4.78272819519043
+    }
+  ]
+}

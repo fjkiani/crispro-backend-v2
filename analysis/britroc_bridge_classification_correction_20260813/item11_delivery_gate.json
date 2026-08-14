@@ -1,0 +1,1074 @@
+{
+  "artifact": "britroc_correction_delivery_gate_v2",
+  "generated_utc": "2026-08-14T01:53:36.903475+00:00",
+  "v1_defect_fixed_here": "v1 classified prohibited-string hits by surrounding text markers and reported 11 false violations, all of them quotations inside declaration blocks. v2 classifies by JSON path: a hit is a violation unless an ancestor key is a named declaration key.",
+  "stale_gate_report_removed_before_scanning": true,
+  "acceptance_criterion_1_freeze_hash_unchanged": {
+    "file": "item5_gate2_rebuild_freeze.json",
+    "hash_published_before_any_comparison": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+    "hash_re_measured_after_all_comparison_output_exists": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+    "expected_from_the_publication_record": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+    "unchanged": true,
+    "bytes": 12983
+  },
+  "acceptance_criterion_6_receipt_integrity": {
+    "file": "britroc_bridge_final_classification_receipt.json",
+    "sha256": "dbbc85d8b47f3eaa1c67e7f59eddcb2a902f4a49e8a06513783ccf2f1ecdab8d",
+    "n_fields_expected": 11,
+    "n_fields_present": 11,
+    "n_fields_matching_expected": 11,
+    "n_null_fields_anywhere_in_receipt": 0,
+    "null_field_paths": [],
+    "permitted_claim_byte_identical_to_directive": true,
+    "permitted_claim_sha256": "6de5ad198372475e171097c0d192c1dabf1c8636bd0c806b042dfedd9aa58208",
+    "n_superseded_verdicts": 2,
+    "fields": [
+      {
+        "field": "pooling_decision",
+        "expected": "FAIL_POOLING_REFUSED",
+        "measured": "FAIL_POOLING_REFUSED",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "bam_reader_equivalence",
+        "expected": "PASS",
+        "measured": "PASS",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "raw_bin_equivalence",
+        "expected": "PASS",
+        "measured": "PASS",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "normalization_equivalence",
+        "expected": "FAIL",
+        "measured": "FAIL",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "segmentation_equivalence",
+        "expected": "FAIL",
+        "measured": "FAIL",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "erbb2_target_equivalence",
+        "expected": "FAIL",
+        "measured": "FAIL",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "production_code_provenance",
+        "expected": "INCOMPLETE",
+        "measured": "INCOMPLETE",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "execution_record_completeness",
+        "expected": "INCOMPLETE",
+        "measured": "INCOMPLETE",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "biological_failure_mechanism",
+        "expected": "INDETERMINATE",
+        "measured": "INDETERMINATE",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "n98_current_estimator",
+        "expected": 0.7442307692307693,
+        "measured": 0.7442307692307693,
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      },
+      {
+        "field": "denominator_verifiability",
+        "expected": "VERIFIED",
+        "measured": "VERIFIED",
+        "present": true,
+        "not_null": true,
+        "matches_expected": true
+      }
+    ]
+  },
+  "acceptance_criterion_8_prohibited_claim_scan": {
+    "method": "JSON_PATH_STRUCTURAL_PLUS_PY_AST_PLUS_TEXT_LINES",
+    "strings_checked": [
+      "the bridge is rescued",
+      "bridge rescued",
+      "n=140 validated",
+      "n140 validated",
+      "shallow wgs is definitively incapable",
+      "definitively incapable",
+      "absolute and relative erbb2 are interchangeable",
+      "pearson success overrides",
+      "pearson overrides"
+    ],
+    "declaration_keys_whitelisted": [
+      "j_prohibited_outputs",
+      "never_permitted",
+      "not_permitted_stronger",
+      "not_permitted_weaker",
+      "prohibited_claims",
+      "prohibited_outputs",
+      "strings_checked",
+      "this_is_not_a_claim_that"
+    ],
+    "declaration_vars_whitelisted_in_python_source": [
+      "declaration_keys",
+      "declaration_vars",
+      "prohibited"
+    ],
+    "declaration_keys_that_actually_fired": {
+      "j_prohibited_outputs": 12,
+      "this_is_not_a_claim_that": 4,
+      "strings_checked": 9,
+      "prohibited": 29
+    },
+    "n_files_scanned": 110,
+    "n_files_with_any_hit": 7,
+    "n_hits_total": 54,
+    "n_hits_in_declaration_context": 54,
+    "n_real_violations": 0,
+    "violations": [],
+    "clean": true,
+    "json_parse_failures": [],
+    "per_file": [
+      {
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.json",
+        "mode": "JSON_STRUCTURAL",
+        "n_hits": 4,
+        "n_declaration": 4,
+        "n_violation": 0
+      },
+      {
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.v1.SUPERSEDED.json",
+        "mode": "JSON_STRUCTURAL",
+        "n_hits": 4,
+        "n_declaration": 4,
+        "n_violation": 0
+      },
+      {
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json",
+        "mode": "JSON_STRUCTURAL",
+        "n_hits": 11,
+        "n_declaration": 11,
+        "n_violation": 0
+      },
+      {
+        "file": "code/item11_verify_and_manifest.py",
+        "mode": "PY_AST_STRUCTURAL",
+        "n_hits": 10,
+        "n_declaration": 10,
+        "n_violation": 0
+      },
+      {
+        "file": "code/item5_gate2_rebuild_freeze.py",
+        "mode": "PY_AST_STRUCTURAL",
+        "n_hits": 4,
+        "n_declaration": 4,
+        "n_violation": 0
+      },
+      {
+        "file": "code/item_1_2_3_10_final_classification.py",
+        "mode": "PY_AST_STRUCTURAL",
+        "n_hits": 11,
+        "n_declaration": 11,
+        "n_violation": 0
+      },
+      {
+        "file": "tests/test_prohibited_claims.py",
+        "mode": "PY_AST_STRUCTURAL",
+        "n_hits": 10,
+        "n_declaration": 10,
+        "n_violation": 0
+      }
+    ],
+    "declaration_hits": [
+      {
+        "json_path": "J_prohibited_outputs.[0]",
+        "string": "the bridge is rescued",
+        "where": "STRING_VALUE",
+        "value": "any statement that the bridge is rescued",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[2]",
+        "string": "shallow wgs is definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[2]",
+        "string": "definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[3]",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "STRING_VALUE",
+        "value": "any statement that absolute and relative ERBB2 are interchangeable",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[0]",
+        "string": "the bridge is rescued",
+        "where": "STRING_VALUE",
+        "value": "any statement that the bridge is rescued",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.v1.SUPERSEDED.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[2]",
+        "string": "shallow wgs is definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.v1.SUPERSEDED.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[2]",
+        "string": "definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.v1.SUPERSEDED.json"
+      },
+      {
+        "json_path": "J_prohibited_outputs.[3]",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "STRING_VALUE",
+        "value": "any statement that absolute and relative ERBB2 are interchangeable",
+        "ancestor_keys": [
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "02_gate2_freeze/item5_gate2_rebuild_freeze.v1.SUPERSEDED.json"
+      },
+      {
+        "json_path": "split_verdicts.BIOLOGICAL_ASSAY_RESOLUTION_CAUSE.this_is_not_a_claim_that.[0]",
+        "string": "shallow wgs is definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "biological_assay_resolution_cause",
+          "split_verdicts",
+          "this_is_not_a_claim_that"
+        ],
+        "declaration_keys_matched": [
+          "this_is_not_a_claim_that"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "split_verdicts.BIOLOGICAL_ASSAY_RESOLUTION_CAUSE.this_is_not_a_claim_that.[0]",
+        "string": "definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "biological_assay_resolution_cause",
+          "split_verdicts",
+          "this_is_not_a_claim_that"
+        ],
+        "declaration_keys_matched": [
+          "this_is_not_a_claim_that"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[0]",
+        "string": "the bridge is rescued",
+        "where": "STRING_VALUE",
+        "value": "the bridge is rescued",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[1]",
+        "string": "bridge rescued",
+        "where": "STRING_VALUE",
+        "value": "bridge rescued",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[2]",
+        "string": "n=140 validated",
+        "where": "STRING_VALUE",
+        "value": "n=140 validated",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[3]",
+        "string": "n140 validated",
+        "where": "STRING_VALUE",
+        "value": "n140 validated",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[4]",
+        "string": "shallow wgs is definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[4]",
+        "string": "definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[5]",
+        "string": "definitively incapable",
+        "where": "STRING_VALUE",
+        "value": "definitively incapable",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[6]",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "STRING_VALUE",
+        "value": "absolute and relative ERBB2 are interchangeable",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "prohibited_claim_check.strings_checked.[8]",
+        "string": "pearson success overrides",
+        "where": "STRING_VALUE",
+        "value": "Pearson success overrides",
+        "ancestor_keys": [
+          "prohibited_claim_check",
+          "strings_checked"
+        ],
+        "declaration_keys_matched": [
+          "strings_checked"
+        ],
+        "is_declaration": true,
+        "file": "07_verdicts/britroc_bridge_final_classification_receipt.json"
+      },
+      {
+        "json_path": "module.prohibited (line 38)",
+        "string": "the bridge is rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "the bridge is rescued",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 38)",
+        "string": "bridge rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "bridge rescued",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 38)",
+        "string": "n=140 validated",
+        "where": "PY_STRING_LITERAL",
+        "value": "n=140 validated",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 38)",
+        "string": "n140 validated",
+        "where": "PY_STRING_LITERAL",
+        "value": "n140 validated",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 39)",
+        "string": "shallow wgs is definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow wgs is definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 39)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow wgs is definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 39)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 40)",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "PY_STRING_LITERAL",
+        "value": "absolute and relative erbb2 are interchangeable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 41)",
+        "string": "pearson success overrides",
+        "where": "PY_STRING_LITERAL",
+        "value": "pearson success overrides",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.prohibited (line 41)",
+        "string": "pearson overrides",
+        "where": "PY_STRING_LITERAL",
+        "value": "pearson overrides",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item11_verify_and_manifest.py"
+      },
+      {
+        "json_path": "module.freeze.J_prohibited_outputs (line 265)",
+        "string": "the bridge is rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "any statement that the bridge is rescued",
+        "ancestor_keys": [
+          "freeze",
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "code/item5_gate2_rebuild_freeze.py"
+      },
+      {
+        "json_path": "module.freeze.J_prohibited_outputs (line 267)",
+        "string": "shallow wgs is definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+        "ancestor_keys": [
+          "freeze",
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "code/item5_gate2_rebuild_freeze.py"
+      },
+      {
+        "json_path": "module.freeze.J_prohibited_outputs (line 267)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "any statement that shallow WGS is definitively incapable of resolving ERBB2",
+        "ancestor_keys": [
+          "freeze",
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "code/item5_gate2_rebuild_freeze.py"
+      },
+      {
+        "json_path": "module.freeze.J_prohibited_outputs (line 268)",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "PY_STRING_LITERAL",
+        "value": "any statement that absolute and relative ERBB2 are interchangeable",
+        "ancestor_keys": [
+          "freeze",
+          "j_prohibited_outputs"
+        ],
+        "declaration_keys_matched": [
+          "j_prohibited_outputs"
+        ],
+        "is_declaration": true,
+        "file": "code/item5_gate2_rebuild_freeze.py"
+      },
+      {
+        "json_path": "module.prohibited (line 49)",
+        "string": "the bridge is rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "the bridge is rescued",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 49)",
+        "string": "bridge rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "bridge rescued",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 49)",
+        "string": "n=140 validated",
+        "where": "PY_STRING_LITERAL",
+        "value": "n=140 validated",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 49)",
+        "string": "n140 validated",
+        "where": "PY_STRING_LITERAL",
+        "value": "n140 validated",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 50)",
+        "string": "shallow wgs is definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 50)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 50)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 51)",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "PY_STRING_LITERAL",
+        "value": "absolute and relative ERBB2 are interchangeable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 52)",
+        "string": "pearson success overrides",
+        "where": "PY_STRING_LITERAL",
+        "value": "Pearson success overrides",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.split_verdicts.BIOLOGICAL_ASSAY_RESOLUTION_CAUSE.this_is_not_a_claim_that (line 210)",
+        "string": "shallow wgs is definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "biological_assay_resolution_cause",
+          "split_verdicts",
+          "this_is_not_a_claim_that"
+        ],
+        "declaration_keys_matched": [
+          "this_is_not_a_claim_that"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.split_verdicts.BIOLOGICAL_ASSAY_RESOLUTION_CAUSE.this_is_not_a_claim_that (line 210)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow WGS is definitively incapable",
+        "ancestor_keys": [
+          "biological_assay_resolution_cause",
+          "split_verdicts",
+          "this_is_not_a_claim_that"
+        ],
+        "declaration_keys_matched": [
+          "this_is_not_a_claim_that"
+        ],
+        "is_declaration": true,
+        "file": "code/item_1_2_3_10_final_classification.py"
+      },
+      {
+        "json_path": "module.prohibited (line 17)",
+        "string": "the bridge is rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "the bridge is rescued",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 17)",
+        "string": "bridge rescued",
+        "where": "PY_STRING_LITERAL",
+        "value": "bridge rescued",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 17)",
+        "string": "n=140 validated",
+        "where": "PY_STRING_LITERAL",
+        "value": "n=140 validated",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 17)",
+        "string": "n140 validated",
+        "where": "PY_STRING_LITERAL",
+        "value": "n140 validated",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 18)",
+        "string": "shallow wgs is definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow wgs is definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 18)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "shallow wgs is definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 18)",
+        "string": "definitively incapable",
+        "where": "PY_STRING_LITERAL",
+        "value": "definitively incapable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 19)",
+        "string": "absolute and relative erbb2 are interchangeable",
+        "where": "PY_STRING_LITERAL",
+        "value": "absolute and relative erbb2 are interchangeable",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 20)",
+        "string": "pearson success overrides",
+        "where": "PY_STRING_LITERAL",
+        "value": "pearson success overrides",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      },
+      {
+        "json_path": "module.prohibited (line 20)",
+        "string": "pearson overrides",
+        "where": "PY_STRING_LITERAL",
+        "value": "pearson overrides",
+        "ancestor_keys": [
+          "prohibited"
+        ],
+        "declaration_keys_matched": [
+          "prohibited"
+        ],
+        "is_declaration": true,
+        "file": "tests/test_prohibited_claims.py"
+      }
+    ],
+    "self_scan_exclusion": "item11_delivery_gate.json is deleted before the scan and rewritten after, because a scan report necessarily contains the strings it searches for. Its checksum is reported externally in the delivery message."
+  },
+  "sidecar_verification": {
+    "n_sidecars": 10,
+    "n_match": 10,
+    "n_not_matching": 0,
+    "results": [
+      {
+        "sidecar": "01_extractor_provenance/bridge_harvest.PRODUCTION.RECOVERED.sha256",
+        "target": "bridge_harvest.PRODUCTION.RECOVERED.py",
+        "recorded": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+        "measured": "12658a0c5fdb9c0fa89f632c293f3d25953fa7a2891b55dabc25c42ad438304c",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "01_extractor_provenance/item4_extractor_provenance.sha256",
+        "target": "item4_extractor_provenance.json",
+        "recorded": "c505a2478d1294510ac0ad81da400e501137f54c6543fff723ab9087006706cf",
+        "measured": "c505a2478d1294510ac0ad81da400e501137f54c6543fff723ab9087006706cf",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "02_gate2_freeze/item5_gate2_rebuild_freeze.sha256",
+        "target": "item5_gate2_rebuild_freeze.json",
+        "recorded": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+        "measured": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "02_gate2_freeze/item5_gate2_rebuild_freeze.v1.SUPERSEDED.sha256",
+        "target": "item5_gate2_rebuild_freeze.v1.SUPERSEDED.json",
+        "recorded": "442a573e5fe0cd31530cf9cc023cfc9284ddbf19c4683fbf3f521e38e69b5484",
+        "measured": "442a573e5fe0cd31530cf9cc023cfc9284ddbf19c4683fbf3f521e38e69b5484",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "03_divergence_and_rescore/items5_6_summary.sha256",
+        "target": "items5_6_summary.json",
+        "recorded": "fabc5cf05ee1c58d37644bcfd361520647865b2aab0ccb26ee2ae275d16b56a4",
+        "measured": "fabc5cf05ee1c58d37644bcfd361520647865b2aab0ccb26ee2ae275d16b56a4",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "04_chronology/item7_chronology_relabel.sha256",
+        "target": "item7_chronology_relabel.json",
+        "recorded": "a817dea219ef4ba7bf2d30751e34b7d56294f78bafa4a395d0b4d0da69be751c",
+        "measured": "a817dea219ef4ba7bf2d30751e34b7d56294f78bafa4a395d0b4d0da69be751c",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "05_n98_estimator/erbb2_n140_refusal_receipt.CORRECTED.sha256",
+        "target": "erbb2_n140_refusal_receipt.CORRECTED.json",
+        "recorded": "ae17aaf0453b54238fee2d9333bd0b5dd0410a849cfefc5948de4a68d9586879",
+        "measured": "ae17aaf0453b54238fee2d9333bd0b5dd0410a849cfefc5948de4a68d9586879",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "05_n98_estimator/item8_n98_estimator_correction.sha256",
+        "target": "item8_n98_estimator_correction.json",
+        "recorded": "6199302c6a1c031bc2aa8e5d5ac1f016d57a7a9b8b8fff5c894ddafe8f41fdd1",
+        "measured": "6199302c6a1c031bc2aa8e5d5ac1f016d57a7a9b8b8fff5c894ddafe8f41fdd1",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "06_denominators/item9_denominator_provenance.sha256",
+        "target": "item9_denominator_provenance.json",
+        "recorded": "221d9a214fd336b48980a7f1c2e5b5ca73c82f261e067d54b06b028e4bf48762",
+        "measured": "221d9a214fd336b48980a7f1c2e5b5ca73c82f261e067d54b06b028e4bf48762",
+        "status": "MATCH"
+      },
+      {
+        "sidecar": "07_verdicts/britroc_bridge_final_classification_receipt.sha256",
+        "target": "britroc_bridge_final_classification_receipt.json",
+        "recorded": "dbbc85d8b47f3eaa1c67e7f59eddcb2a902f4a49e8a06513783ccf2f1ecdab8d",
+        "measured": "dbbc85d8b47f3eaa1c67e7f59eddcb2a902f4a49e8a06513783ccf2f1ecdab8d",
+        "status": "MATCH"
+      }
+    ]
+  },
+  "checksum_manifest": {
+    "file": "CHECKSUM_MANIFEST.txt",
+    "n_files": 109,
+    "manifest_sha256": "282bc1b688263a64e304ba589b7c47f6f6a80d207f41003a05519afc5d9e9942"
+  },
+  "ordering_constraint": "this gate ran last. No generator may be re-run after it without regenerating the manifest and this report.",
+  "gate_verdict": "PASS"
+}

@@ -1,0 +1,6 @@
+row,question,scored_on,aggregation_rule,result,operands
+1,parser_equivalence,per-sample exact read totals and per-bin vectors against an independent pysam reference,any nonzero discrepancy outside the frozen E1/E2 exception classes fails,PASS,"12/12 exact, 0 discrepant bins, sum abs difference 0, E1 0"
+2,normalization_equivalence,"per-sample corrected and normalized bin agreement, median absolute log2 delta and Spearman",a criterion fails if any sample misses its tolerance,FAIL,T2_1 0/12 pass
+3,segmentation_equivalence,"per-sample breakpoint concordance, matched-segment means under reciprocal 50 percent overlap, fraction of genome altered",a criterion fails if any sample misses its tolerance,FAIL,"T2_3 0/12, T2_4 1/12, T2_5 1/12 pass"
+4,target_feature_equivalence,"per-sample length-weighted mean segment log2 over the ERBB2 interval, against the frozen production value","ANY sample exceeding the frozen 0.20 log2 tolerance fails this row. No majority vote, no more-than-half rule, and no count of passing samples may override a failed tolerance.",FAIL,"6/12 exceeding as-run, max 0.8706751103975707, 1 sign reversal"
+5,biological_cause_attribution,a prespecified test with adequate power,not scoreable in the absence of such a test,INDETERMINATE,"n_holdout 12, no prespecified adequately powered test exists"

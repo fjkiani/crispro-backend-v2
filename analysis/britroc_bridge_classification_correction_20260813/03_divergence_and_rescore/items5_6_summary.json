@@ -1,0 +1,74 @@
+{
+  "artifact": "correction_items5_6_gate2_rescore_and_divergence_v1",
+  "freeze_sha256": "7971713b67dc242262d591381b3e80534ea957c2d71ee87f2650505c98c6bca9",
+  "scope": "IMPLEMENTATION_DIAGNOSIS_ONLY",
+  "n_samples": 12,
+  "criteria_pass_counts": {
+    "T2_1_normalization": 0,
+    "T2_2_erbb2_target": 7,
+    "T2_3_matched_segments_rebuilt": 0,
+    "T2_4_breakpoints": 1,
+    "T2_5_fga": 1,
+    "T2_6_raw_counts": 12
+  },
+  "T2_2_detail": {
+    "n_exceeding_tolerance": 5,
+    "max_abs_delta": 0.8646118944721899,
+    "sample_with_max": "IM_115",
+    "n_sign_reversals": 1,
+    "sign_reversal_samples": [
+      "IM_115"
+    ],
+    "aggregation_rule": "ANY sample exceeding tolerance fails the criterion; no majority vote is permitted",
+    "custom_arm_reproduces_frozen_on_n_samples": 12
+  },
+  "T2_2_as_run_versus_rebuilt_reconciliation": {
+    "as_run_n_exceeding_tolerance": 6,
+    "rebuilt_n_exceeding_tolerance": 5,
+    "as_run_max_abs_delta": 0.8706751103975707,
+    "rebuilt_max_abs_delta": 0.8646118944721899,
+    "samples_disagreeing_on_pass_fail": [
+      "IM_154"
+    ],
+    "max_abs_rebuilt_minus_as_run": 0.0187633759660408,
+    "sample_with_max_rebuild_shift": "IM_154",
+    "n_samples_whose_decision_is_unstable_across_5_seeds": 0,
+    "criterion_verdict_under_as_run": "FAIL",
+    "criterion_verdict_under_rebuild": "FAIL",
+    "verdict_is_invariant_to_the_rebuild": true,
+    "why_counts_can_differ": "the reference arm is stochastic - QDNAseq::segmentBins sets no seed and DNAcopy draws permutation splits from the R RNG. The as-run run is one unseeded draw; the rebuild pins seed 1729. Samples sitting within the seed spread of the 0.20 tolerance can move across it. The ANY-sample rule means the criterion fails under both.",
+    "the_verdict_basis_is_the_as_run_gate": true,
+    "the_rebuild_is_diagnosis_only": true
+  },
+  "T2_3_direction_of_change_from_as_run": {
+    "as_run_was_per_bin": true,
+    "rebuilt_is_matched_segment_reciprocal_50pct": true,
+    "as_run_pass_count_4_of_12": true,
+    "rebuilt_pass_count": 0
+  },
+  "stochastic_bound": {
+    "max_seed_range_over_5_seeds": 0.01666666666710004,
+    "median_seed_range": 0.0007026895116355042,
+    "max_observed_gap": 0.8646118944721899,
+    "stochasticity_alone_sufficient_to_explain_max_gap": false
+  },
+  "chromosome_scope_effect": {
+    "n_samples_with_centering_offset_ge_0_05": 0,
+    "max_abs_centering_offset_log2": 0.040077439375335165
+  },
+  "first_divergence_counts": 12,
+  "first_divergence_by_stage": {
+    "qdnaseq_filtering": 12
+  },
+  "reference_arm_reproduction_check": {
+    "note": "the rebuilt reference chain reproduced the historical reference run",
+    "per_sample": "see reference_trace_meta in each criteria json"
+  },
+  "disclosures": {
+    "ablation_arm_decomposition": "freeze v2 H names three ablation arms; the mappability/residual arm was executed as two arms, reference_no_mappability_correction and reference_no_residual_filter, because they are separate QDNAseq operations. This adds diagnostic detail and changes no pass rule.",
+    "T2_1_stage_choice": "the reference quantity is the post-smoothOutlierBins copynumber assay (s7), which is the same slot the as-run gate read, so T2_1 is unchanged from as-run. The pre-smoothing stage (s5) delta is published alongside.",
+    "custom_segment_log2_rounding": "the production segmenter rounds segment log2 to 4 decimal places, so custom-arm deltas inherit that precision floor. It is 4 orders of magnitude below every tolerance used here.",
+    "coordinate_convention": "custom segment starts are 0-based and were shifted to 1-based inclusive to match the reference arm before any overlap or breakpoint comparison.",
+    "custom_arm_not_recentred": "the chrX centering defect is measured and reported as a named cause. The custom arm was NOT re-centred and NOT re-run: the frozen production ERBB2 value is the comparator and must stand as produced."
+  }
+}

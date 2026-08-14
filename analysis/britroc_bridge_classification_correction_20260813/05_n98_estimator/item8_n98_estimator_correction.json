@@ -1,0 +1,129 @@
+{
+  "artifact": "britroc_item8_n98_estimator_correction",
+  "directive_item": 8,
+  "generated_utc": "2026-08-14T01:53:02.636861+00:00",
+  "scope": "replace the n=98 out-of-fold AUROC carried inside the frozen n=140 refusal receipt with the current frozen estimator, retain the old value as a non-operative superseded estimator, and regenerate every downstream checksum.",
+  "directive_filename_note": "the directive names the file bb2_n140_refusal_receipt.json. The real filename is erbb2_n140_refusal_receipt.json; the leading er was lost. Same artefact, corrected here.",
+  "defect": {
+    "file": "erbb2_n140_refusal_receipt.json",
+    "field": "preserved_results.erbb2_resistance_n98_oof_auroc",
+    "value_found": 0.7283,
+    "why_it_is_a_defect": "it presents a superseded, non-reproducible estimator as the preserved n=98 result, with no label, inside the receipt that refuses the n=140 pooling. A reader takes it as current.",
+    "verified_present_before_correction": true
+  },
+  "correction": {
+    "CURRENT_FROZEN_OOF_AUROC": 0.7442307692307693,
+    "canonical_designation_note": "the canonical designation of 0.7442307692307693 as the current frozen patient-averaged OOF AUROC occurred during the reproducibility audit and is pinned by erbb2_n98_canonical_auroc_receipt.json.",
+    "SUPERSEDED_UNREPRODUCED_ESTIMATOR_value": 0.7283,
+    "superseded_generating_mechanism": "NOT_IDENTIFIED - no checksum-pinned reproduction exists; labelled SUPERSEDED_UNREPRODUCED_ESTIMATOR.",
+    "gap": 0.0159307692,
+    "gap_status": "UNEXPLAINED_WITHIN_THE_RECORDED_DESIGN - minimum |delta| of 0.014008 across 120 readouts that honour the full recorded design. Smaller |delta| exists only under configurations that contradict the recorded design, and is not distinguishable from coincidence at this grid density. The generating script is absent and no seed was stored, so the gap cannot be closed, only bounded.",
+    "estimator_difference": "the focal-signal string records no seed; both record 5 folds",
+    "cohort_difference": "none. Identical 98 subjects and identical outcome vector by digest, so a cohort explanation for the gap is excluded; the estimator/aggregation mechanism itself remains unidentified."
+  },
+  "downstream_checksum_cascade": [
+    {
+      "link": 1,
+      "artifact": "receipts/erbb2_n140_refusal_receipt.json",
+      "checksum_before": "cef573e547a65045b8217cdd5d5aad50b7354851cb31bb6250c955a673fafed8",
+      "checksum_after": "ae17aaf0453b54238fee2d9333bd0b5dd0410a849cfefc5948de4a68d9586879",
+      "bytes_before": 2371,
+      "bytes_after": 6623,
+      "reason": "content corrected"
+    },
+    {
+      "link": 2,
+      "artifact": "SHA256SUMS.txt",
+      "checksum_before": "d2aa85d1d43f43d18c75559b88fc7eee06545bd67c13838efd8f8134543b565f",
+      "checksum_after": "8e17adb94d3907530cb3a69e303cc2abcbc85a6ccc30825e1c34e0465a10d942",
+      "bytes_before": 10774,
+      "bytes_after": 11296,
+      "reason": "it is the only artefact in the bundle that embeds the corrected receipt's checksum"
+    }
+  ],
+  "cascade_terminus_proof": {
+    "files_embedding_the_original_receipt_checksum": [
+      "SHA256SUMS.txt"
+    ],
+    "n_files_embedding_it": 0,
+    "files_embedding_the_SHA256SUMS_checksum": [],
+    "SHA256SUMS_lists_itself": false,
+    "conclusion": "the cascade has exactly two links and terminates. The receipt checksum is embedded in one artefact, SHA256SUMS.txt; that file's own checksum is embedded nowhere in the bundle and it does not list itself, so no third checksum changes.",
+    "BUNDLE_RECEIPT_is_out_of_scope_because": "BUNDLE_RECEIPT.json hashes a different artefact, the upstream input archive britroc_downstream_input.tar.gz at commit cfcb2fa8b7e45aa5ea0fba38cba3da80b7497f94, not this bundle tree."
+  },
+  "bundle_ledger_reverification": {
+    "n_lines_in_frozen_ledger": 102,
+    "n_files_remeasured_and_matching": 102,
+    "n_mismatched": 0,
+    "mismatched": [],
+    "n_missing_from_disk": 0,
+    "missing": [],
+    "why_this_matters": "it proves the corrected line is the only line that changes, by measurement rather than by assertion."
+  },
+  "regenerated_ledger": {
+    "file": "SHA256SUMS.REGENERATED.txt",
+    "sha256": "8e17adb94d3907530cb3a69e303cc2abcbc85a6ccc30825e1c34e0465a10d942",
+    "lines_replaced": 1
+  },
+  "corrected_receipt": {
+    "file": "erbb2_n140_refusal_receipt.CORRECTED.json",
+    "sha256": "ae17aaf0453b54238fee2d9333bd0b5dd0410a849cfefc5948de4a68d9586879",
+    "bytes": 6623
+  },
+  "original_receipt": {
+    "file": "erbb2_n140_refusal_receipt.json",
+    "sha256": "cef573e547a65045b8217cdd5d5aad50b7354851cb31bb6250c955a673fafed8",
+    "bytes": 2371,
+    "status": "PRESERVED_UNMODIFIED_IN_READ_ONLY_BUNDLE"
+  },
+  "other_occurrences_of_the_superseded_value": [
+    {
+      "path": "code/audit_item8_n98_finalize.py",
+      "disposition": "NO CORRECTION REQUIRED. Source code is audited provenance and is never retro-edited; the value appears as a reconciliation target constant."
+    },
+    {
+      "path": "code/audit_item8_n98_variant_grid.py",
+      "disposition": "NO CORRECTION REQUIRED. Source code is audited provenance and is never retro-edited; the value appears as a reconciliation target constant."
+    },
+    {
+      "path": "receipts/erbb2_bridge_audit_remediation_final_receipt.json",
+      "disposition": "NO CORRECTION REQUIRED. The value appears there under the key superseded_value, already labelled."
+    },
+    {
+      "path": "receipts/erbb2_bridge_audit_remediation_push_receipt.json",
+      "disposition": "NO NUMERIC CORRECTION REQUIRED, but this receipt contains a false completeness claim: it states that zero unqualified occurrences of 0.7283 remain. One did, in the n=140 refusal receipt, which is what item 8 corrects. The claim is recorded here as contradicted rather than edited, because the bundle is read-only."
+    },
+    {
+      "path": "receipts/erbb2_bridge_final_audit_correction_receipt.json",
+      "disposition": "NO CORRECTION REQUIRED HERE. This file is not part of the audited frozen record: it appeared in the live bundle after the audit (the same post-audit in-place modification event that rewrote the implementation-equivalence receipt to a RETRACTED form, mtime 2026-08-14T00:29). The correction names the audited frozen blobs by checksum; post-audit live-mount additions are outside that record and are noted, not edited."
+    },
+    {
+      "path": "receipts/erbb2_n140_refusal_receipt.json",
+      "disposition": "CORRECTED HERE. This was the one unqualified operative occurrence."
+    },
+    {
+      "path": "receipts/erbb2_n98_canonical_auroc_receipt.json",
+      "disposition": "NO CORRECTION REQUIRED. It already carries the value under canonical_decision.superseded_value with the mechanism of the gap stated, and it is the artefact that establishes the current value."
+    },
+    {
+      "path": "receipts/erbb2_n98_estimator_ledger.json",
+      "disposition": "NO CORRECTION REQUIRED HERE. Post-audit live-mount addition, same event as erbb2_bridge_final_audit_correction_receipt.json; outside the audited frozen record named by checksum in this correction."
+    },
+    {
+      "path": "receipts/resistance_n98_metrics.json",
+      "disposition": "NO CORRECTION REQUIRED. It records the value under frozen_reported_auroc, which is a historical-target field, not a current estimate."
+    },
+    {
+      "path": "tables/erbb2_n98_auroc_variant_grid.csv",
+      "disposition": "NO CORRECTION REQUIRED. The grid is the reconciliation search itself; the value is its search target and must remain."
+    }
+  ],
+  "what_this_does_not_change": [
+    "the pooling decision, which remains FAIL_POOLING_REFUSED",
+    "any holdout metric or gate outcome in the receipt",
+    "the Cox n=42 breakpoint-delta result carried in the same block",
+    "the n=98 cohort definition",
+    "whether the n=98 signal is clinically meaningful, which this does not address"
+  ],
+  "residual_defect_not_fixable_here": "the superseded value cannot be reproduced. Its generating script is absent and no seed was stored, so the 0.0159307692 gap is bounded, not explained."
+}

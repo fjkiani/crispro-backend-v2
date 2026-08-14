@@ -1,0 +1,5 @@
+"label","seed","residual","variables","smooth","n_bins_use_after_filter","n_bins_use_final","n_segments","erbb2_length_weighted","erbb2_midpoint","erbb2_n_overlapping_segments","fga","median_abs_delta_cbs_input_vs_main","secs"
+"reference_no_gc",1729,TRUE,"mappability",TRUE,83607,83607,195,-0.864166291252409,-0.86416629125241,1,0.468438172324423,0.0422000576388191,6.20674133300781
+"reference_no_mappability_correction",1729,TRUE,"gc",TRUE,83607,83607,177,-0.992139244871957,-0.992139244871957,1,0.48156795861622,0.0624164041456577,5.30276417732239
+"reference_no_residual_filter",1729,FALSE,"gc+mappability",TRUE,88357,88357,207,-0.883135281998384,-0.883135281998384,1,0.469575016699557,0.00551754512061597,12.4151134490967
+"reference_no_outlier_smoothing",1729,TRUE,"gc+mappability",FALSE,83607,83607,131,-0.921612758077381,-0.921612758077381,1,0.460693467598954,0,7.11554217338562
