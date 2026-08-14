@@ -42,7 +42,9 @@ FOLDS = 10
 SEED = 20260813
 LANDMARK = tp.LANDMARK_WEEKS
 OUT = Path(os.environ.get("ZC4_D11_OUT", "/workspace/zc4_d11"))
-OUT.mkdir(parents=True, exist_ok=True)
+# The output directory is created at the point of use, never at import: this
+# module is imported transitively by tests/unit/test_zeta_closure_diagnostics.py
+# and a hermetic CI runner cannot create an absolute /workspace path.
 
 SPLINE_INTERNAL_KNOT_QUANTILES = (0.10, 0.50, 0.90)
 SPLINE_BOUNDARY_KNOT_QUANTILES = (0.05, 0.95)
@@ -270,6 +272,7 @@ if __name__ == "__main__":
                 "training-boundary plotting-position clamp; affects only rank-based forms "
                 "and only held-out rows outside the training support",
     }
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "d11_functional_form.json").write_text(
         json.dumps(primary, indent=2, sort_keys=True) + "\n")
 
