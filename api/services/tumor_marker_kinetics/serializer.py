@@ -23,13 +23,28 @@ import re
 from copy import deepcopy
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
+from api.services.tumor_marker_kinetics.refusal_schema import (
+    REFUSED_BLOCK_ALLOWED_FIELDS,
+    REFUSED_BLOCK_NULL_REQUIRED_FIELDS,
+    REFUSED_RECEIPT_ALLOWED_FIELDS,
+    REFUSED_RECEIPT_NULL_REQUIRED_FIELDS,
+    assert_refusal_schema,
+)
 from api.services.tumor_marker_kinetics.models import (
     ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES,
+    BAND_STATUS_UNSTABLE,
+    BAND_SUPPRESSION_STATEMENT,
     CALIBRATED_AXIS_STATUSES,
+    COEFFICIENT_INTERVAL_STATEMENT,
+    EXPLORATORY_BAND_DEFINITION_STATUS,
     DecayFit,
     FAIL_CLOSED_KEYS,
+    FIT_PRECISION_RECEIPT_REDACTED_ON_INELIGIBLE,
+    FIT_PRECISION_SEMANTICS,
     FORBIDDEN_PROGNOSTIC_LABELS,
     IDENTIFIER_KEYS,
+    LANDMARK_SCOPE_SOURCE_CALLER_ATTESTED,
+    LANDMARK_SCOPE_SOURCE_DERIVED_FROM_DATES,
     PROGNOSTIC_INDEX_AXIS_STATUSES,
     PROGNOSTIC_INDEX_DISCLOSURE,
     PROSTATE_PROGNOSTIC_BLOCK_KEYS,
@@ -40,7 +55,14 @@ from api.services.tumor_marker_kinetics.models import (
     TUMOR_MARKER_KINETICS_CONTRACT_VERSION,
     AxisContract,
     AxisStatus,
+    FitPrecisionReport,
     RelativePrognosticIndex,
+    exploratory_band_definition,
+)
+from api.services.tumor_marker_kinetics.fit_precision import (
+    FIT_PRECISION_RECEIPT_KEYS,
+    fit_precision_design,
+    released_fit_precision_receipt,
 )
 from api.services.tumor_marker_kinetics.prognostic_index import (
     PROSTATE_AXIS_ID,
@@ -306,6 +328,12 @@ def _capability_separation_block() -> Dict[str, Any]:
             "released_outputs_prostate_psa": list(PROSTATE_PROGNOSTIC_RELEASED_OUTPUTS),
             "disclosure": PROGNOSTIC_INDEX_DISCLOSURE,
             "band_semantics": RELATIVE_PROGNOSTIC_BAND_SEMANTICS,
+            "band_status": BAND_STATUS_UNSTABLE,
+            "band_suppression_statement": BAND_SUPPRESSION_STATEMENT,
+            "exploratory_band_definition": exploratory_band_definition(),
+            "interval_semantics": COEFFICIENT_INTERVAL_STATEMENT,
+            "fit_precision_semantics": FIT_PRECISION_SEMANTICS,
+            "fit_precision_design": fit_precision_design(),
         },
         "absolute_risk_calibrated": {
             "authorized_axis_statuses": sorted(
@@ -346,11 +374,13 @@ def _prognostic_block(
 ) -> Dict[str, Any]:
     """Build the wire block for a relative prognostic index.
 
-    The block is the 13 authorized released outputs plus a separate, explicitly
+    The block is the authorized released outputs plus a separate, explicitly
     named metadata set (eligibility state, frozen coefficient provenance, the
-    interpretation string, band semantics and the mandated disclosure). The key
-    set is asserted for exact equality so neither an extra field nor a silent
-    omission can ship.
+    interpretation string, the exploratory band semantics, the band-suppression
+    statement, the interval and fit-precision semantics, the resampling design,
+    the landmark-scope statement and the mandated disclosure). The key set is
+    asserted for exact equality so neither an extra field nor a silent omission
+    can ship.
     """
     payload = released_prognostic_payload(index, k_day=k_day, fit_qc=fit_qc)
     payload.update(
@@ -362,6 +392,19 @@ def _prognostic_block(
             "reference_z_rank": index.reference_z_rank,
             "interpretation": index.interpretation,
             "band_semantics": index.band_semantics,
+            "band_suppression_statement": index.band_suppression_statement,
+            "interval_semantics": index.interval_semantics,
+            "fit_precision_semantics": index.fit_precision_semantics,
+            "fit_precision_design": fit_precision_design(),
+            "landmark_scope_statement": index.landmark_scope_statement,
+            "landmark_scope_annotation": index.landmark_scope_annotation,
+            "release_contract": index.release_contract,
+            "refusal_boundary_statement": index.refusal_boundary_statement,
+            "three_observation_disclosure": (
+                list(index.three_observation_disclosure)
+                if index.three_observation_disclosure is not None
+                else None
+            ),
             "disclosure": index.disclosure,
         }
     )
@@ -389,8 +432,14 @@ def _prognostic_block(
                 "z_rank",
                 "prognostic_log_hazard_index",
                 "relative_hazard_multiplier",
-                "relative_hazard_multiplier_ci",
+                "coefficient_conditional_relative_hazard_interval",
                 "relative_prognostic_band",
+                "fit_precision_status",
+                "k_day_uncertainty_interval",
+                "percentile_uncertainty_interval",
+                "multiplier_uncertainty_interval",
+                "decline_sign_stability",
+                "boundary_crossing_probability",
             )
             if payload.get(key) is not None
         ]
@@ -398,7 +447,117 @@ def _prognostic_block(
             raise SerializationSafetyError(
                 f"ineligible prognostic index leaked numeric outputs: {leaked}"
             )
+
+    # The band gate failed. These three invariants hold on every path, eligible
+    # or not, so a category cannot appear and a passing gate cannot be declared.
+    if payload["relative_prognostic_band"] is not None:
+        raise SerializationSafetyError(
+            "prognostic block carried a categorical band while the prespecified "
+            "stability gate is failing"
+        )
+    if payload["band_status"] != BAND_STATUS_UNSTABLE:
+        raise SerializationSafetyError(
+            f"prognostic block band_status must be {BAND_STATUS_UNSTABLE!r}"
+        )
+    if payload["band_gate_pass"] is not False:
+        raise SerializationSafetyError(
+            "prognostic block declared a passing band stability gate"
+        )
+    definition = payload["exploratory_band_definition"]
+    if not isinstance(definition, Mapping) or definition.get("status") != (
+        EXPLORATORY_BAND_DEFINITION_STATUS
+    ):
+        raise SerializationSafetyError(
+            "exploratory band definition lost its not-for-rendering status"
+        )
+
+    # A verified landmark scope may only be claimed when it was derived from
+    # dates. A caller boolean can never promote itself to verified.
+    if payload["landmark_scope_verified"] is True and payload[
+        "landmark_scope_source"
+    ] != LANDMARK_SCOPE_SOURCE_DERIVED_FROM_DATES:
+        raise SerializationSafetyError(
+            "landmark scope claimed verification without date derivation; "
+            f"source={payload['landmark_scope_source']!r}"
+        )
+    if (
+        payload["landmark_scope_source"] == LANDMARK_SCOPE_SOURCE_CALLER_ATTESTED
+        and payload["landmark_scope_verified"] is not False
+    ):
+        raise SerializationSafetyError(
+            "caller-attested landmark scope must be visibly unverified"
+        )
     return payload
+
+
+def _fit_precision_receipt_block(
+    report: FitPrecisionReport, *, index: RelativePrognosticIndex
+) -> Dict[str, Any]:
+    """Build the wire receipt for one series and prove it cannot rebuild a refusal.
+
+    The receipt used to be attached by the router after serialization, which put
+    it outside this module's fail-closed pass. A refused response then still
+    carried the percentile, z_rank and multiplier bootstrap intervals whose
+    midpoints reproduce the refused point values, so the refusal was cosmetic.
+    Building it here keeps it inside the same pass as the block it accompanies.
+    """
+    receipt = released_fit_precision_receipt(report, index_eligible=index.eligible)
+    if set(receipt) != set(FIT_PRECISION_RECEIPT_KEYS):
+        raise SerializationSafetyError(
+            "fit_precision_receipt drifted from the authorized key set; "
+            f"extra={sorted(set(receipt) - set(FIT_PRECISION_RECEIPT_KEYS))} "
+            f"missing={sorted(set(FIT_PRECISION_RECEIPT_KEYS) - set(receipt))}"
+        )
+    if not index.eligible:
+        leaked = [
+            key
+            for key in FIT_PRECISION_RECEIPT_REDACTED_ON_INELIGIBLE
+            if receipt.get(key) is not None
+        ]
+        if leaked:
+            raise SerializationSafetyError(
+                f"fit_precision_receipt leaked refused outputs: {leaked}"
+            )
+        if receipt["receipt_redacted"] is not (len(receipt["redacted_fields"]) > 0):
+            raise SerializationSafetyError(
+                "fit_precision_receipt redaction flag disagrees with redacted_fields"
+            )
+    elif receipt["receipt_redacted"] is not False or receipt["redacted_fields"]:
+        raise SerializationSafetyError(
+            "fit_precision_receipt claims a redaction on an eligible index"
+        )
+    return receipt
+
+
+def _landmark_attestation_block(
+    attestation: Mapping[str, Any], *, index: RelativePrognosticIndex
+) -> Dict[str, Any]:
+    """Copy the attestation and require it to agree with the emitted block.
+
+    An attestation attached alongside a prognostic block is a second statement
+    about the same landmark scope. If the two could disagree, a caller could be
+    shown ``landmark_scope_verified = false`` in one place and a verified scope
+    in the other, so the two are compared instead of trusted.
+    """
+    block = dict(deepcopy(attestation))
+    for key in ("landmark_scope_source", "landmark_scope_verified"):
+        if key not in block:
+            raise SerializationSafetyError(
+                f"landmark attestation is missing {key!r}"
+            )
+        if block[key] != getattr(index, key):
+            raise SerializationSafetyError(
+                f"landmark attestation {key}={block[key]!r} contradicts the "
+                f"prognostic block value {getattr(index, key)!r}"
+            )
+    if (
+        block["landmark_scope_verified"] is True
+        and block["landmark_scope_source"] != LANDMARK_SCOPE_SOURCE_DERIVED_FROM_DATES
+    ):
+        raise SerializationSafetyError(
+            "landmark attestation claimed verification without date derivation"
+        )
+    return block
 
 
 def serialize_fit(
@@ -408,6 +567,8 @@ def serialize_fit(
     eligibility_scope: Optional[Sequence[str]] = None,
     qc_receipt: Optional[Mapping[str, Any]] = None,
     prognostic: Optional[RelativePrognosticIndex] = None,
+    fit_precision: Optional[FitPrecisionReport] = None,
+    landmark_attestation: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Serialize one decay fit under an axis, fail-closed.
 
@@ -421,6 +582,11 @@ def serialize_fit(
     """
     assert_capability_separation()
     axis = axis_contract(axis_id)
+    if prognostic is None and (fit_precision is not None or landmark_attestation):
+        raise SerializationSafetyError(
+            "a fit-precision receipt or landmark attestation was supplied without "
+            "a relative prognostic index; neither has a meaning on its own"
+        )
     if prognostic is not None and axis.axis_id != PROSTATE_AXIS_ID:
         raise SerializationSafetyError(
             f"a relative prognostic index is not authorized for {axis.axis_id}; "
@@ -499,6 +665,14 @@ def serialize_fit(
         )
         payload["prognostic_index_disclosure"] = PROGNOSTIC_INDEX_DISCLOSURE
         payload["capability_separation"] = _capability_separation_block()
+        if landmark_attestation is not None:
+            payload["landmark_attestation"] = _landmark_attestation_block(
+                landmark_attestation, index=prognostic
+            )
+        if fit_precision is not None:
+            payload["fit_precision_receipt"] = _fit_precision_receipt_block(
+                fit_precision, index=prognostic
+            )
     for key in FAIL_CLOSED_KEYS:
         payload[key] = None
     enforce_fail_closed(payload, axis.status.value)
@@ -516,4 +690,51 @@ def serialize_fit(
             raise SerializationSafetyError(
                 "the fail-closed pass mutated the relative_prognostic_index key set"
             )
+        # Final sweep: when the index was refused, no reference-CDF-derived or
+        # band-derived number may survive anywhere in the assembled body, in the
+        # block or in the receipt that accompanies it.
+        if not prognostic.eligible:
+            surviving = [
+                f"{container}.{key}"
+                for container in ("relative_prognostic_index", "fit_precision_receipt")
+                for key in FIT_PRECISION_RECEIPT_REDACTED_ON_INELIGIBLE
+                if isinstance(payload.get(container), Mapping)
+                and payload[container].get(key) is not None
+            ]
+            if surviving:
+                raise SerializationSafetyError(
+                    f"a refused prognostic index left reconstructable outputs in the "
+                    f"response body: {surviving}"
+                )
+            # ---------------------------------------------------------------
+            # ITEM 1: SCHEMA AND LINEAGE VALIDATION OF THE REFUSED RESPONSE.
+            #
+            # This REPLACES the retired numeric-proximity rule ("no number in a
+            # refused response lies within 0.01 of the withheld percentile").
+            # That rule was never a non-leakage proof: it tested a single
+            # hand-picked target, any monotone transform of the percentile
+            # evades it, and it cannot speak about a field nobody thought to
+            # examine. What is enforced instead is structural -- an explicit
+            # allow-list for the refused block and receipt, plus a recursive
+            # lineage check that rejects any percentile / z-rank / multiplier /
+            # interval / band field, alias or transformed descendant at ANY
+            # depth. Structural claims are checkable; proximity claims were not.
+            #
+            # Validation runs BEFORE this function returns, so nothing is
+            # serialized until it passes.
+            # ---------------------------------------------------------------
+            assert_refusal_schema(
+                payload["relative_prognostic_index"],
+                allowed=REFUSED_BLOCK_ALLOWED_FIELDS,
+                null_required=REFUSED_BLOCK_NULL_REQUIRED_FIELDS,
+                what="relative_prognostic_index block",
+            )
+            receipt = payload.get("fit_precision_receipt")
+            if isinstance(receipt, Mapping):
+                assert_refusal_schema(
+                    receipt,
+                    allowed=REFUSED_RECEIPT_ALLOWED_FIELDS,
+                    null_required=REFUSED_RECEIPT_NULL_REQUIRED_FIELDS,
+                    what="fit_precision_receipt",
+                )
     return payload
