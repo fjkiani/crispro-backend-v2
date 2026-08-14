@@ -23,6 +23,13 @@ data/
 !api/services/tumor_marker_kinetics/data/**
 !data/calibration_cache/
 !data/calibration_cache/**
+# data/track_b_public_v1/ is TRACKED, added with `git add -f`, and stays tracked.
+# A `!data/track_b_public_v1/**` negation would be a no-op here: git cannot re-include a
+# path whose parent directory is excluded, and loosening `data/` to `data/*` would activate
+# the !cache.db / !clinical_trials.db lines above and start surfacing local DBs.
+# The committed files are compact and checksum-pinned (largest <100KB); the 400MB upstream
+# Bioconductor tarball and the ~200MB intermediate TSVs are NOT committed.
+# See data/track_b_public_v1/README.md.
 # Production SQLite DBs tracked via Git LFS (clinical data + cache)
 !data/clinical_trials.db
 !data/cache.db

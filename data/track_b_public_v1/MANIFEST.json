@@ -1,0 +1,83 @@
+{
+  "dataset_id": "track_b_public_v1",
+  "generated_at_utc": "2026-08-14T18:58:47Z",
+  "upstream_source": {
+    "package": "curatedOvarianData",
+    "package_version": "1.44.0",
+    "bioconductor_version": "3.20",
+    "source_url": "https://bioconductor.org/packages/3.20/data/experiment/src/contrib/curatedOvarianData_1.44.0.tar.gz",
+    "tarball": "curatedOvarianData_1.44.0.tar.gz",
+    "bytes": 400072625,
+    "sha256": "692394c66d501b0630678ce9a1ea54e4a6d0c5e8947efa807f65d61876d88036",
+    "downloaded_at_utc": "2026-08-14T18:56:35Z",
+    "install_from": "official Bioconductor source contrib (no mirror, no GitHub fork)"
+  },
+  "accession_to_object": {
+    "GSE17260": "GSE17260_eset",
+    "GSE26193": "GSE26193_eset",
+    "GSE30161": "GSE30161_eset",
+    "GSE49997": "GSE49997_eset",
+    "GSE9891": "GSE9891_eset"
+  },
+  "committed_files": {
+    "README.md": {
+      "bytes": 15340,
+      "sha256": "5f8e4a9dfe393c79cee5743e506136e5e166eec66fb8a732088394148cfd8350"
+    },
+    "SOURCE_CHECKSUMS.sha256": {
+      "bytes": 833,
+      "sha256": "4934758736248e13cb5412b7ad9b4bc5f42a64a123d54f4aec28355f5ee126f5"
+    },
+    "cohort_sample_manifest.parquet": {
+      "bytes": 22373,
+      "sha256": "805ec7a30f32c4fa6fd9c45fe2b8c4dc8519299817853139d087d5be317da779"
+    },
+    "denominator_by_cohort.json": {
+      "bytes": 9818,
+      "sha256": "88673c4c93e4ba5fcee273abe0c81b5916d3175f94b9f9a8ef86c48c3b3fd4eb"
+    },
+    "duplicate_audit.json": {
+      "bytes": 832,
+      "sha256": "7d0e99a42dbfad59d8b65fa88f0c7e37c5fbe51ce40554418355fcb31e87c86c"
+    },
+    "object_inventory.json": {
+      "bytes": 15229,
+      "sha256": "aa9dcd054ae1f270803aa110d5d6d2c53148a4cb953ca2794cfa514a4075d7e0"
+    },
+    "schema.json": {
+      "bytes": 2463,
+      "sha256": "aebf2978f5bd58b926bf940798fc0a3d6ca4b18256b8a2431c3264adb2e9efbc"
+    },
+    "track_b_14gene_expression.parquet": {
+      "bytes": 92440,
+      "sha256": "18a4ff856bd2abff0b54b737e1ce5d78714efdcf1879a6284f79dda11e613b1c"
+    },
+    "track_b_phenotypes.parquet": {
+      "bytes": 45825,
+      "sha256": "61e6afd081666869d2f6c2a27846fd2348bac642c6deec9206cac9b8a083e05c"
+    }
+  },
+  "pipeline_scripts": {
+    "01_acquire_package.sh": {
+      "bytes": 2294,
+      "sha256": "fb1ea8560c9b9aca84936a50079ad255f280bd79d7c7ee6b848f9dee75c7b273"
+    },
+    "02_extract_cohorts.R": {
+      "bytes": 5938,
+      "sha256": "0f25746415d80a0e7ffe09740d5546e4a1cda5b220c889d31d136fc050d78d6a"
+    },
+    "03_geo_crosscheck.py": {
+      "bytes": 4349,
+      "sha256": "ab5e03bd58aacb0f90476e110c8b9282d5795c5edc469c17cd8485c0bb1cbbbb"
+    },
+    "04_build_derived.py": {
+      "bytes": 31055,
+      "sha256": "7a471f70e2a29584829e758cf655d2f9b995de81384d7295fd3c8723082fafd9"
+    },
+    "05_validate.py": {
+      "bytes": 15900,
+      "sha256": "8fa256d169f75ae221312aeebfd85f45cf322d84811e6f882d543a59de17282a"
+    }
+  },
+  "regeneration": "bash scripts/track_b_data/01_acquire_package.sh && Rscript scripts/track_b_data/02_extract_cohorts.R && python3 scripts/track_b_data/03_geo_crosscheck.py && python3 scripts/track_b_data/04_build_derived.py && python3 scripts/track_b_data/05_validate.py"
+}
