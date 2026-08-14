@@ -110,6 +110,90 @@ CURATED: dict[str, dict] = {
         ),
         "reviewer_required": "backend_api_reviewer",
     },
+    "api/services/tumor_marker_kinetics/universal_decay_fitter.py": {
+        "artifact_class": "production",
+        "role": (
+            "first-order decay fitter: fit_first_order_decay, summarize_fit_results, "
+            "legacy_crc_landmark_rate"
+        ),
+        "runtime_behavior_affected": True,
+        "public_api_fields_affected": ["k_day"],
+        "fail_closed_behavior_affected": False,
+        "reviewer_required": "clinical_biostatistics_reviewer",
+    },
+    "api/services/tumor_marker_kinetics/universal_kinetics_parser.py": {
+        "artifact_class": "production",
+        "role": (
+            "cohort marker-frame normalization and per-patient grouping: "
+            "CohortParserSpec, normalize_marker_frame, group_by_patient"
+        ),
+        "runtime_behavior_affected": True,
+        "fail_closed_behavior_affected": False,
+        "reviewer_required": "clinical_biostatistics_reviewer",
+    },
+    "api/services/tumor_marker_kinetics/fit_precision.py": {
+        "artifact_class": "production",
+        "role": (
+            "per-fit precision status and leave-one-out decline-sign establishment: "
+            "assign_fit_precision_status, loo_sign_establishment, "
+            "released_fit_precision_receipt"
+        ),
+        "runtime_behavior_affected": True,
+        "fail_closed_behavior_affected": True,
+        "notes": (
+            "The A1-RSE precision gate failed at 66.5 percent against a prespecified 80 "
+            "percent, so precision status is disclosed and the percentile is withheld "
+            "when the decline sign is not independently established."
+        ),
+        "reviewer_required": "clinical_biostatistics_reviewer",
+    },
+    "api/services/tumor_marker_kinetics/registry.py": {
+        "artifact_class": "production",
+        "role": "pinned evidence-receipt registry: AXIS_EVIDENCE_STATE_RECEIPT, PINNED_RECEIPT_PATHS",
+        "runtime_behavior_affected": True,
+        "fail_closed_behavior_affected": True,
+        "notes": "Receipt checksums are pinned and asserted by a named test rather than recomputed.",
+        "reviewer_required": "release_engineering_reviewer",
+    },
+    "api/services/tumor_marker_kinetics/__init__.py": {
+        "artifact_class": "production",
+        "role": "package export surface for the tumour-marker-kinetics subsystem",
+        "runtime_behavior_affected": True,
+        "fail_closed_behavior_affected": False,
+        "reviewer_required": "backend_api_reviewer",
+    },
+    "tests/efficacy/test_therapy_fit_axes.py": {
+        "artifact_class": "test",
+        "role": "existing Therapy-Fit axis tests extended for the additive prognostic axis",
+        "runtime_behavior_affected": False,
+        "fail_closed_behavior_affected": False,
+        "reviewer_required": "qa_test_reviewer",
+    },
+    "tests/fixtures/d9_survival_metric_equivalence.json": {
+        "artifact_class": "fixture",
+        "role": "D9 survival-metric equivalence fixture consumed by the runtime-equivalence test",
+        "runtime_behavior_affected": False,
+        "fail_closed_behavior_affected": False,
+        "reviewer_required": "qa_test_reviewer",
+    },
+    "tumor_marker_kinetics_validation/b6_bootstrap_band_stability.json": {
+        "artifact_class": "artifact",
+        "role": (
+            "B6 band-stability gate output: FAILED, quartile-knot concordance "
+            "0.6661666666666667 against a prespecified 0.90"
+        ),
+        "runtime_behavior_affected": False,
+        "fail_closed_behavior_affected": True,
+        "notes": "This failed gate is the reason the categorical band is null on every path.",
+        "reviewer_required": "clinical_biostatistics_reviewer",
+    },
+    ".gitignore": {
+        "artifact_class": "config",
+        "role": "ignore rules for generated validation output",
+        "runtime_behavior_affected": False,
+        "fail_closed_behavior_affected": False,
+        "reviewer_required": "release_engineering_reviewer",
+    },
     "api/routers/ayesha_therapy_fit.py": {
         "artifact_class": "production",
         "role": "HTTP router surfacing the prognostic block on the Therapy-Fit response",
@@ -165,6 +249,150 @@ EVIDENCE_ONLY_SCRIPTS = {
     "scripts/validation/verify_zeta_core_delivery.py": "delivery manifest verifier, evidence-only",
     "scripts/validation/retire_zeta_delivery_report.py": "report retirement tool, evidence-only",
     "scripts/generate_venice_psa_reference_cdf.py": "reference CDF generator, evidence-only",
+}
+
+
+# Assertions the release directive requires to be stated explicitly rather than
+# left implicit in the per-path records. Every value here is read from the
+# committed source or from a measured command, never restated from memory.
+RELEASE_ASSERTIONS: dict[str, dict] = {
+    "A": {
+        "frozen_artifact": {
+            "path": "api/services/tumor_marker_kinetics/data/venice_psa_k_day_reference_cdf_v1.json",
+            "file_sha256": "2302bfaba3acdb48dbcc731406cded140ce68169fb922ae516215bc8e80e62da",
+            "content_sha256": "a1acb23232c13a4089f6eb78a426292816864b2345e4651ccf01eaa7abd9d51f",
+            "n_reference": 446,
+            "events": 296,
+            "pinned_in": "api/services/tumor_marker_kinetics/reference_cdf.py",
+            "sidecar": (
+                "api/services/tumor_marker_kinetics/data/"
+                "venice_psa_k_day_reference_cdf_v1.json.sha256"
+            ),
+            "unhashed_fields": ["content_sha256", "generated_utc"],
+            "verified_by": "scripts/ci/verify_frozen_artifacts.py",
+        },
+        "prognostic_index_computation": {
+            "path": "api/services/tumor_marker_kinetics/prognostic_index.py",
+            "locked_beta_z": -0.17278419421744848,
+            "form": "log hazard index equals beta_z times the z-rank of the released k_day percentile",
+            "emits": "relative index only",
+        },
+        "serializer_and_router": {
+            "serializer": "api/services/tumor_marker_kinetics/serializer.py",
+            "router": "api/routers/ayesha_therapy_fit.py",
+            "enforcement": (
+                "the serializer raises rather than emitting a populated band, an "
+                "absolute-risk field or a treatment-benefit field, and scans the "
+                "assembled body for band-derived descendants and aliases"
+            ),
+        },
+        "refusal_schema": {
+            "path": "api/services/tumor_marker_kinetics/refusal_schema.py",
+            "enforcement": "unknown keys rejected; percentile lineage rejected inside a refusal",
+        },
+        "fields_that_stay_null": {
+            "categorical_band": {
+                "field": "relative_prognostic_band",
+                "value": None,
+                "band_status": "UNSTABLE_NOT_FOR_RENDERING",
+                "band_gate_pass": False,
+                "reason": (
+                    "the prespecified band-stability gate failed: quartile-knot "
+                    "concordance 0.6661666666666667 against a required 0.90"
+                ),
+            },
+            "absolute_risk_and_treatment_keys": [
+                "score",
+                "therapy_fit_score",
+                "probability",
+                "calibrated_probability",
+                "calibrated_survival_probability",
+                "calibrated_response_probability",
+                "risk_score",
+                "treatment_recommendation",
+                "treatment_priority",
+                "predicted_treatment_benefit",
+            ],
+            "authorizing_capability_sets_are_empty": [
+                "CALIBRATED_AXIS_STATUSES",
+                "ABSOLUTE_RISK_CALIBRATED_AXIS_STATUSES",
+                "TREATMENT_PREDICTIVE_AXIS_STATUSES",
+            ],
+            "source": "api/services/tumor_marker_kinetics/models.py",
+        },
+        "diagnostic_classification": {
+            "note": (
+                "No runtime module imports any path under scripts/validation/, so D9 "
+                "through D12 ship no runtime code. Their conclusions reach runtime only "
+                "as frozen constants and null-by-construction fields."
+            ),
+            "D9": {
+                "classification": "evidence_only",
+                "paths": [
+                    "scripts/validation/survival_metrics.py",
+                    "tests/fixtures/d9_survival_metric_equivalence.json",
+                ],
+                "runtime_consumer": "tests/unit/test_tumor_marker_kinetics_equivalence.py",
+            },
+            "D10": {
+                "classification": "evidence_only",
+                "paths": ["scripts/validation/d10_transport_core.py"],
+                "gate_state": "NOT_MET: 0 PASS, 0 CLEAR_FAIL, 8 INDETERMINATE",
+                "runtime_consequence": "absolute-risk keys stay null",
+            },
+            "D11": {
+                "classification": "evidence_only",
+                "paths": ["scripts/validation/d11_functional_form_validation.py"],
+            },
+            "D12": {
+                "classification": "evidence_only",
+                "paths": [
+                    "scripts/validation/d12_selection_analysis.py",
+                    "scripts/validation/d12_selection_core.py",
+                ],
+            },
+        },
+        "release_contract": "CONTRACT_A_RUO_SCIENTIFIC_WITHHOLDING, 14 reasons, 13 active",
+    },
+    "B": {
+        "cohere_collection_contract": {
+            "module": "tests/test_cohere_with_key.py",
+            "old_behavior_on_main": {
+                "import_side_effects": [
+                    "load_dotenv() at module import",
+                    "banner printed to stdout at import",
+                    "sys.exit(1) at module level when COHERE_API_KEY is absent",
+                    "prints the first 10 characters of the key when a key is present",
+                    "asyncio.run(test_cohere()) at module level, a real provider call",
+                ],
+                "measured_collection_absent_key": (
+                    "pytest --collect-only aborts with INTERNALERROR SystemExit: 1, "
+                    "return code 3, 0 tests collected"
+                ),
+                "real_provider_call_possible_at_collection": True,
+                "credential_prefix_leaked_to_logs": True,
+            },
+            "new_behavior": {
+                "import_side_effects": [],
+                "measured_collection_absent_key": "1 test collected, return code 0",
+                "measured_collection_valid_shape_key": "1 test collected, return code 0",
+                "real_provider_call_possible_at_collection": False,
+                "credential_prefix_leaked_to_logs": False,
+                "live_call_preconditions": [
+                    "key classifies as VALID_SHAPE",
+                    "COHERE_LIVE_TEST equals 1",
+                ],
+            },
+            "key_state_branches": {
+                "absent": "test skips with reason COHERE_KEY_ABSENT",
+                "empty_or_whitespace": "test skips with reason COHERE_KEY_EMPTY",
+                "malformed": "test fails with COHERE_KEY_MALFORMED; it must not skip",
+                "valid_shape_without_opt_in": "test skips with reason COHERE_LIVE_OPT_IN_REQUIRED",
+                "valid_shape_with_opt_in": "the provider path executes a real call",
+            },
+            "hermetic_coverage": "tests/unit/test_cohere_key_harness.py, 13 tests, injected fake provider",
+        }
+    },
 }
 
 
@@ -246,6 +474,11 @@ def main() -> int:
         "head_tree": head_tree,
         "frozen_source_commit": args.frozen_source_commit,
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "release_assertions": RELEASE_ASSERTIONS.get(args.pr, {}),
+        "self_reference_caveat": (
+            "This inventory cannot contain its own digest. It covers every path in the "
+            "diff except itself and the SHA256SUMS file that records its digest."
+        ),
         "record_count": len(records),
         "dependency_additions_total": sorted(
             {dep for record in records for dep in record["dependency_added"]}
