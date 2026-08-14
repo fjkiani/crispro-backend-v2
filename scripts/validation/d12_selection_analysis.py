@@ -19,7 +19,9 @@ import d10_transport_core as tp        # noqa: E402
 import d12_selection_core as d12       # noqa: E402
 
 OUT = Path(os.environ.get("ZC4_D12_OUT", "/workspace/zc4_d12"))
-OUT.mkdir(parents=True, exist_ok=True)
+# The output directory is created at the point of use, never at import: this
+# module is imported transitively by tests/unit/test_zeta_closure_diagnostics.py
+# and a hermetic CI runner cannot create an absolute /workspace path.
 LOCKED_BETA_Z = -0.17278419421744848
 LOCKED_SE_Z = 0.05678256010479415
 
@@ -339,6 +341,7 @@ if __name__ == "__main__":
     res = analyse(fr, labs_used, b=B)
     res["baseline_lab_coverage_among_randomized"] = lab_cov
     res["labs_used"] = labs_used
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "d12_selection_bias.json").write_text(json.dumps(res, indent=2, sort_keys=True) + "\n")
 
     f, p, w, c, b = res["flow"], res["positivity"], res["weights"], res["cox"], res["bootstrap"]

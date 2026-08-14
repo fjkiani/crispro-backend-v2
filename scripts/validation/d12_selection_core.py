@@ -45,7 +45,9 @@ import d10_transport_core as tp  # noqa: E402
 LANDMARK_WEEKS = 15.0
 RAW = Path(os.environ.get("ZC4_VENICE_RAW", "/workspace/cas_raw/VENICE"))
 OUT = Path(os.environ.get("ZC4_D12_OUT", "/workspace/zc4_d12"))
-OUT.mkdir(parents=True, exist_ok=True)
+# The output directory is created at the point of use, never at import: this
+# module is imported transitively by tests/unit/test_zeta_closure_diagnostics.py
+# and a hermetic CI runner cannot create an absolute /workspace path.
 
 # ---- prespecified analysis choices, fixed before any estimate was inspected ----
 BOOTSTRAP_B = 1000
