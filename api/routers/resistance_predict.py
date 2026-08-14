@@ -66,6 +66,28 @@ class ResistancePredictRequest(BaseModel):
         None, description="Baseline SAE features for comparison"
     )
 
+    # ---- RESEARCH SHADOW INPUTS (RUO) --------------------------------------
+    # Consumed only by the research shadow scorers behind ZETA_S3_RESEARCH_ENABLED
+    # (disabled by default). They are not read by the clinical heuristic engine,
+    # signal aggregation, risk stratification, treatment ranking or routing.
+    expression_features: Optional[Dict[str, Any]] = Field(
+        None,
+        description=(
+            "RESEARCH ONLY. Track B v3 expression inputs, keys MFAP4, KRAS, CCNE1, "
+            "NF1, PTEN. Shadow telemetry only; never affects the returned "
+            "probability or recommendations."
+        ),
+    )
+    precomputed_s3: Optional[Dict[str, Any]] = Field(
+        None,
+        description=(
+            "RESEARCH ONLY. Provenance-verified precomputed s3_diag copy-number "
+            "signature exposure. s3 cannot be computed from a BAM here. Requires "
+            "schema_version, value, units, specimen_timing, calculation_method and "
+            "source artifact SHA-256; anything else is rejected with a typed status."
+        ),
+    )
+
 
 class DrugAlternativeResponse(BaseModel):
     drug: str
@@ -134,6 +156,25 @@ class ResistancePredictResponse(BaseModel):
     warnings: List[str]
     contract: Optional[ResistanceContract] = None
 
+    # ---- RESEARCH SHADOW OUTPUT (RUO, additive) -----------------------------
+    # Present only when the ovarian SAE path runs. Absent/None otherwise. When
+    # ZETA_S3_RESEARCH_ENABLED is unset the block reports DISABLED_BY_DEFAULT and
+    # no research scorer is computed. Nothing in it may be used clinically.
+    research_shadow: Optional[Dict[str, Any]] = Field(
+        None,
+        description=(
+            "RESEARCH USE ONLY shadow scorer telemetry (Track B v3, S3). "
+            "influences_routing is always false. Contains no absolute risk."
+        ),
+    )
+    legacy_compatibility: Optional[Dict[str, Any]] = Field(
+        None,
+        description=(
+            "Clearly labeled mirror of the authoritative legacy clinical score, so a "
+            "research shadow score can never be mistaken for the operative one."
+        ),
+    )
+
 
 @router.post("/predict", response_model=ResistancePredictResponse)
 async def predict_resistance(request: ResistancePredictRequest):
@@ -185,6 +226,10 @@ async def predict_resistance(request: ResistancePredictRequest):
                     current_sae_features=request.sae_features,
                     baseline_sae_features=request.baseline_sae_features,
                     current_drug_class=request.current_drug_class,
+                    # Research shadow inputs only. Pass-through, never merged into
+                    # the clinical inputs above.
+                    expression_features=request.expression_features,
+                    precomputed_s3=request.precomputed_s3,
                 )
             else:
                 detected_genes = [m.gene.upper() for m in request.mutations]

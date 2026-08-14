@@ -1,0 +1,69 @@
+{
+  "payload": {
+    "artifact_version": "track_b_v3.evidence.v1",
+    "calibration_assessment": {
+      "baseline_brier": 0.09030873123537216,
+      "method": "brier_vs_prevalence_baseline",
+      "model_brier": 0.22715163413648767,
+      "n_events": 52,
+      "n_total": 518,
+      "prevalence": 0.10038610038610038,
+      "ratio_model_over_baseline": 2.515278766838846,
+      "schema_version": "resistance_prophet.research.evidence.v1",
+      "status": "FAILED"
+    },
+    "deployable_parameters": {
+      "coefficients": null,
+      "intercept": null,
+      "normalization": null
+    },
+    "feature_order": [
+      "MFAP4",
+      "KRAS",
+      "CCNE1",
+      "NF1",
+      "PTEN"
+    ],
+    "feature_selection_audit": "PENDING_SOURCE_COHORTS",
+    "feature_selection_concern": "The 5 v3 features were selected from the 14 v2 features on the SAME 518 samples / 52 events. AUROC 0.597->0.6438 with permutation p 0.055->0.004975 is consistent with selection-induced optimism. The receipt contains no select-within-fold check. Note the 5 are not simply the v2 top-5 coefficients (KRAS ranks 8th at 0.0866), so the selection rule itself must be traced.",
+    "intended_use": "RESEARCH_STRATIFICATION",
+    "known_limitations": [
+      "No deployable coefficients/intercept/normalization in the frozen receipt.",
+      "Calibration FAILED against the prevalence-only baseline.",
+      "Feature-selection optimism unaudited (source cohorts unavailable).",
+      "No overlap cohort with S3, so no combined-performance claim is supportable.",
+      "Never a clinical or default scorer; does not influence routing."
+    ],
+    "model_id": "track_b_v3",
+    "provenance": {
+      "comparator_receipt": "model_53_v2_comparator.json",
+      "comparator_receipt_sha256": "b55410f73290c9114c6f197f123ec82f0eeb178873458a95378f6d568e1495b7",
+      "generator": "api.services.resistance_prophet.research.build_artifacts",
+      "source_receipt": "model_53_v3.json",
+      "source_receipt_sha256": "ae91166438800ce59e8d22931d48bad14243a44e533e2d42a5103a228320dcfc"
+    },
+    "published_evidence": {
+      "brier": 0.22715163413648767,
+      "brier_prevalence_only": 0.09030873123537216,
+      "brier_ratio_model_over_baseline": 2.515278766838846,
+      "ci_excludes_null": true,
+      "corrected_evidence_grade": "DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED",
+      "correction_rationale": "The CALIBRATED_RUO verdict was derived from discrimination evidence only (bootstrap CI excludes 0.5; permutation p=0.004975). Reported Brier 0.22715 is 2.5153x WORSE than the prevalence-only Brier 0.090309 at 52/518. No calibration test is present in the receipt.",
+      "locked_threshold": 0.5,
+      "n_cohorts": 5,
+      "n_events": 52,
+      "n_total_inferred": 518,
+      "n_total_provenance": "INFERRED from model_53_v2_comparator.json (n=518, events=52, n_cohorts=5), which matches the v3 events/cohort counts. NOT a v3 receipt field.",
+      "oof_auc": 0.6438038705480565,
+      "oof_auc_ci95": [
+        0.5577603325504418,
+        0.7206930708061199
+      ],
+      "permutation_p": 0.004975124378109453,
+      "prevalence": 0.10038610038610038,
+      "raw_epv": 10.4,
+      "superseded_verdict": "CALIBRATED_RUO"
+    }
+  },
+  "payload_sha256": "0f5b878e1eb55e0157df4fa14d79d0318334cf48a1b51e97fdf73f2e95b14226"
+}

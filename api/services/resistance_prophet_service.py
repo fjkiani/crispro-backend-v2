@@ -18,6 +18,9 @@ from api.services.resistance_prophet.signals import ovarian
 from api.services.resistance_prophet.signals import mm
 from api.services.resistance_prophet.spine import ResistanceDataSpine
 from api.services.resistance_prophet.timing_engine import TimingChemosensitivityEngine
+# Research-only shadow scorers (Track B v3, S3). Additive telemetry, gated by
+# ZETA_S3_RESEARCH_ENABLED (disabled by default). Never influences the clinical path.
+from api.services.resistance_prophet.research import shadow as research_shadow
 
 logger = logging.getLogger(__name__)
 
@@ -305,7 +308,12 @@ class ResistanceProphetService:
         is_post_treatment: bool = False,
         mode: str = "heuristic", # Options: 'heuristic' (default), 'ruo'
         timing_context: Optional[Dict[str, Any]] = None, # Input Contract
-        spine: Optional[ResistanceDataSpine] = None # NEW: V1 Spine
+        spine: Optional[ResistanceDataSpine] = None, # NEW: V1 Spine
+        # RESEARCH SHADOW ONLY (ZETA_S3_RESEARCH_ENABLED, default off).
+        # These inputs feed research telemetry exclusively. They are NOT read by the
+        # heuristic engine, signal aggregation, stratification or routing.
+        expression_features: Optional[Dict[str, Any]] = None,
+        precomputed_s3: Optional[Dict[str, Any]] = None,
     ) -> Union[Dict[str, Any], ResistancePrediction]:
         
         # 0. Shim: Convert Spine -> Timing Context (if provided)
@@ -387,7 +395,38 @@ class ResistanceProphetService:
             "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not "
             "wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006)."
         )
-        
+        # MRD/ctDNA remains prognostic-only with EXACTLY zero contribution to the
+        # resistance probability. Asserted by the research invariant tests.
+        data["provenance"]["mrd_contribution_to_probability"] = 0.0
+
+        # LEGACY COMPATIBILITY BLOCK (clearly labeled, read-only mirror).
+        # The clinical/legacy score stays exactly where consumers already read it.
+        # This block only *names* it so a reader can never mistake a research
+        # shadow score for the operative one. Added unconditionally, so it is
+        # identical with the research flag on and off.
+        data["legacy_compatibility"] = {
+            "label": "LEGACY_CLINICAL_SCORE__AUTHORITATIVE_FOR_THIS_ENDPOINT",
+            "engine": "ClinicalHeuristicEngine",
+            "probability": data.get("probability"),
+            "risk_level": data.get("risk_level"),
+            "confidence": data.get("confidence"),
+            "source_fields": ["probability", "risk_level", "confidence"],
+            "note": (
+                "Research shadow scorers are reported separately under "
+                "'research_shadow' and contribute nothing to these values."
+            ),
+        }
+
+        # RESEARCH SHADOW ATTACHMENT (last, additive only).
+        # attach() snapshots the protected clinical keys, adds the "research_shadow"
+        # block, then asserts those keys are unchanged. With ZETA_S3_RESEARCH_ENABLED
+        # unset it performs no model computation at all.
+        data = research_shadow.attach(
+            data,
+            expression=expression_features,
+            precomputed_s3=precomputed_s3,
+        )
+
         return data
 
 def get_resistance_prophet_service() -> ResistanceProphetService:

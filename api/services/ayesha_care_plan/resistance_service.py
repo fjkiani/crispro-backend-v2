@@ -98,7 +98,11 @@ class AyeshaResistanceService:
         ca125_history: Optional[Any] = None,
         treatment_history: Optional[list] = None,
         current_drug_class: str = "platinum_chemotherapy",
-        tumor_context: Optional[Dict[str, Any]] = None
+        tumor_context: Optional[Dict[str, Any]] = None,
+        # RESEARCH SHADOW ONLY (ZETA_S3_RESEARCH_ENABLED, default off). Pure
+        # pass-through to research telemetry; never merged into clinical inputs.
+        expression_features: Optional[Dict[str, Any]] = None,
+        precomputed_s3: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
         """
         Get Resistance Prophet prediction.
@@ -159,7 +163,12 @@ class AyeshaResistanceService:
                 mutations=mutations,
                 return_object=False, # Default strictly legacy dict
                 mode="heuristic",
-                spine=spine # Pass hydrated spine for PFI calculation
+                spine=spine, # Pass hydrated spine for PFI calculation
+                # Research shadow inputs (RUO). The serialized path attaches the
+                # "research_shadow" block; with the flag unset it reports
+                # DISABLED_BY_DEFAULT and computes nothing.
+                expression_features=expression_features,
+                precomputed_s3=precomputed_s3,
             )
             
             # New modular API returns dict directly (via serialize_to_legacy)
@@ -259,9 +268,17 @@ class AyeshaResistanceService:
             
             # 4. Serialize
             from api.services.resistance_prophet.shim import serialize_to_legacy
-            
+            from api.services.resistance_prophet.research import shadow as research_shadow
+
+            # This path uses return_object=True, so the service-level attachment does
+            # not run. Attach the research shadow block to the demo/simulation
+            # serialization here. attach() asserts the protected clinical fields are
+            # unchanged and fails open. No research input is supplied by the
+            # simulation entry point, so both scorers report a not-evaluable status.
+            serialized = research_shadow.attach(serialize_to_legacy(prediction_obj))
+
             return {
-                "prediction": serialize_to_legacy(prediction_obj),
+                "prediction": serialized,
                 "recommended_tests": [asdict(t) for t in tests],
                 "logic_steps": [asdict(s) for s in logic_steps],
                 "simulation_meta": {
