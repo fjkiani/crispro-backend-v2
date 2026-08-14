@@ -255,6 +255,41 @@ deviation (ddof = 0).
   method validation, not a novel biomarker, and it is a CN-exposure → outcome
   association, not a synthetic-lethal dependency.
 
+#### 2.5.1 The three research strata are asymmetric (measured, not retuned)
+
+The ±0.5 z cuts are **not** balanced on the labelled cohort, because the frozen
+`mu` = 0.1767425892802721 sits essentially on top of the platinum-sensitive
+median (0.1765128612447275, z = −0.001664; `mu` is +0.001664 z from it). A
+typical sensitive patient therefore lands in `S3_INTERMEDIATE`, and the
+sensitive-leaning stratum can only be reached by patients well above the
+sensitive median. Measured on the same n=67 / 9-event labelled subset used to fit
+the frozen parameters (`s3_diag` and `resistant` both non-null):
+
+| Research stratum | n | resistant | sensitive | resistant rate |
+|---|---|---|---|---|
+| `S3_LOW__PLATINUM_RESISTANT_LEANING` | 28 | 9 | 19 | 0.321 |
+| `S3_INTERMEDIATE` | 16 | 0 | 16 | 0.000 |
+| `S3_HIGH_HRD_LIKE__PLATINUM_SENSITIVE_LEANING` | 23 | 0 | 23 | 0.000 |
+
+Consequences that must be stated whenever a stratum is reported:
+
+- **Sensitivity is high, specificity is low at the resistant-leaning cut.** All
+  9/9 resistant cases (100.0%) fall in `S3_LOW__…`, but so do 19 sensitive
+  cases, so that stratum is 32.1% resistant — it is an *enrichment* stratum, not
+  a resistant call. Resistant median s3 = 0.0243531972097147 (z = −1.103945).
+- **`S3_INTERMEDIATE` and `S3_HIGH_…` contained zero resistant cases here.** With
+  9 events total this is a small-sample observation, not a demonstrated
+  zero-risk region, and it must never be reported as "no resistance risk".
+- **The sensitive-leaning stratum captures only 23/58 sensitive cases (39.7%).**
+  Absence from it carries little information.
+- These counts are in-sample on the fitting cohort, so the resistant rates are
+  optimistic; they are descriptive of stratum composition only.
+
+**The cuts were deliberately not retuned.** Re-centring or re-spacing them on the
+same 67 samples that produced `mu`, `sd`, `beta0`, `beta1` would be circular and
+would fabricate an apparent improvement. Rebalancing requires the independent
+cohort tracked by gate `S3_EXTERNAL_VALIDATION_PENDING`.
+
 ---
 
 ## 3. Research outcome contract — `PRIMARY_PLATINUM_RESISTANT_RESEARCH`
