@@ -627,8 +627,20 @@ async def ayesha_analysis_bundle(
          if comp_obj:
              patient_context["completeness_score"] = comp_obj.get("completeness_score")
 
+    # ZETA-CORE v4 (ADDITIVE): attach the universal tumor-marker kinetics contract.
+    # `contract_version` is deliberately left at "v2.0" — the bundle envelope is
+    # unchanged. The kinetics block carries its own independent version.
+    from api.services.tumor_marker_kinetics.models import (
+        TUMOR_MARKER_KINETICS_CONTRACT_VERSION as _TMK_VERSION,
+    )
+    from api.services.tumor_marker_kinetics.serializer import (
+        serialize_axis_contract as _tmk_serialize_axis_contract,
+    )
+
     return {
         "contract_version": "v2.0",
+        "tumor_marker_kinetics": _tmk_serialize_axis_contract(),
+        "tumor_marker_kinetics_contract_version": _TMK_VERSION,
         "patient_id": "AK",
         "requested_levels": [k.upper() for k in levels],
         "generated_at": datetime.now().isoformat(),
@@ -939,6 +951,232 @@ async def get_completeness():
     from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
     from api.services.ayesha_fit.builder import calculate_completeness_level
     return calculate_completeness_level(AYESHA_BASE_PROFILE)
+
+
+# =============================================================================
+# ZETA-CORE v4: Universal tumor-marker kinetics (ADDITIVE)
+#
+# These endpoints extend the existing Therapy-Fit router in place. They share
+# the same `/api/ayesha/therapy-fit` prefix, the same tags, and the same RUO
+# discipline. No parallel API is created and no existing route, field or
+# `contract_version` value is changed.
+#
+# Fail-closed guarantee: every response is produced by
+# api.services.tumor_marker_kinetics.serializer, which forces `score` and every
+# probability key to null for any axis whose status is not in the (currently
+# empty) CALIBRATED_AXIS_STATUSES set. Raw `k_day` is released alongside its
+# model family, observation count, early window, canonical unit, eligibility,
+# QC counters, evidence-receipt checksums and RUO scope.
+# =============================================================================
+
+class MarkerObservationIn(BaseModel):
+    """One raw marker measurement. No patient identifier is accepted or echoed."""
+
+    time: float = Field(..., description="Elapsed time in the declared time_kind unit")
+    value: float = Field(..., description="Raw marker value in the declared unit")
+    unit: str = Field(..., description="Raw unit label, e.g. 'ug/L' or 'ng/mL'")
+    analyte: Optional[str] = Field(
+        None, description="Raw analyte label; validated by exact alias match"
+    )
+
+
+class MarkerKineticsFitRequest(BaseModel):
+    """Fit one de-identified marker series with the universal first-order model."""
+
+    axis_id: str = Field(..., description="Registered Therapy-Fit kinetics axis id")
+    marker_id: str = Field(..., description="Canonical marker id, e.g. CEA or PSA")
+    canonical_unit: str = Field(..., description="Target canonical unit")
+    unit_factors_to_canonical: Dict[str, float] = Field(
+        ..., description="Explicit unit -> canonical multiplicative factors"
+    )
+    early_window_end_day: float = Field(..., description="Inclusive early-window end, days")
+    observations: List[MarkerObservationIn] = Field(default_factory=list)
+    time_kind: str = Field("day", description="'day' or 'week'")
+    early_window_start_day: float = Field(0.0)
+    positive_floor: float = Field(0.0, description="Values at or below this are rejected")
+    analyte_column_present: bool = Field(
+        True, description="Set False when the payload carries no analyte label"
+    )
+    # ZETA-CORE v4 (ADDITIVE): explicit week-15 survival attestation. Required for
+    # the prostate PSA relative prognostic index, ignored by every other axis.
+    # Both fields must be supplied and agree. Missing, False or inconsistent ->
+    # OUTSIDE_VALIDATED_LANDMARK_SCOPE. Silence is never treated as eligibility.
+    landmark_confirmed: Optional[bool] = Field(
+        None,
+        description=(
+            "Explicit attestation that this series comes from a patient who "
+            "survived beyond the validated week-15 landmark. Never inferred."
+        ),
+    )
+    survived_through_landmark_day: Optional[float] = Field(
+        None,
+        description=(
+            "Day through which survival is attested. Must be strictly greater "
+            "than 105.0 (week 15) to be inside the validated population."
+        ),
+    )
+    # ZETA-CORE v4 (ADDITIVE): preferred landmark provenance. When both dates are
+    # supplied the service computes the interval itself and reports
+    # landmark_scope_source='DERIVED_FROM_DATES' with landmark_scope_verified=True.
+    # The computed interval governs and overrides a contradicting caller boolean.
+    # Without both dates the response is explicitly CALLER_ATTESTED and
+    # landmark_scope_verified=False. Dates are calendar dates only; no patient
+    # identifier is accepted or emitted.
+    treatment_start_date: Optional[str] = Field(
+        None,
+        description=(
+            "ISO-8601 date of treatment start (time zero for the landmark). "
+            "Supplied with last_known_alive_or_event_date so the service can "
+            "verify week-15 scope instead of trusting a boolean."
+        ),
+    )
+    last_known_alive_or_event_date: Optional[str] = Field(
+        None,
+        description=(
+            "ISO-8601 date of last known alive or of the death event. With "
+            "treatment_start_date this yields a service-computed landmark "
+            "interval."
+        ),
+    )
+
+
+@router.get("/marker-kinetics/contract")
+async def tumor_marker_kinetics_contract() -> Dict[str, Any]:
+    """Return the four-axis universal tumor-marker kinetics contract (fail-closed)."""
+    from api.services.tumor_marker_kinetics.serializer import serialize_axis_contract
+
+    return serialize_axis_contract()
+
+
+@router.post("/marker-kinetics/fit")
+async def tumor_marker_kinetics_fit(
+    payload: MarkerKineticsFitRequest = Body(...),
+) -> Dict[str, Any]:
+    """Normalize and fit one marker series; emit k_day + QC with a null score."""
+    from api.services.tumor_marker_kinetics.fit_precision import (
+        bootstrap_fit_precision as _tmk_bootstrap_fit_precision,
+    )
+    from api.services.tumor_marker_kinetics.prognostic_index import (
+        PROSTATE_AXIS_ID as _PROSTATE_AXIS_ID,
+        compute_relative_prognostic_index as _tmk_compute_prognostic_index,
+        landmark_attestation as _tmk_landmark_attestation,
+    )
+    from api.services.tumor_marker_kinetics.registry import AXIS_CONTRACTS
+    from api.services.tumor_marker_kinetics.serializer import (
+        assert_no_forbidden_prognostic_labels as _tmk_assert_no_forbidden_prognostic_labels,
+        assert_no_identifier_keys as _tmk_assert_no_identifier_keys,
+        assert_no_prohibited_claims as _tmk_assert_no_prohibited_claims,
+        serialize_fit,
+    )
+    from api.services.tumor_marker_kinetics.universal_decay_fitter import (
+        fit_first_order_decay,
+    )
+    from api.services.tumor_marker_kinetics.universal_kinetics_parser import (
+        CohortParserSpec,
+        normalize_marker_frame,
+    )
+
+    if payload.axis_id not in AXIS_CONTRACTS:
+        raise HTTPException(
+            status_code=404,
+            detail=f"unknown tumor-marker kinetics axis: {payload.axis_id}",
+        )
+
+    _SERIES = "series"
+    rows = [
+        {
+            _SERIES: "s",
+            "time": obs.time,
+            "value": obs.value,
+            "unit": obs.unit,
+            "analyte": obs.analyte,
+        }
+        for obs in payload.observations
+    ]
+
+    try:
+        spec = CohortParserSpec(
+            marker_id=payload.marker_id,
+            patient_column=_SERIES,
+            value_column="value",
+            unit_column="unit",
+            time_column="time",
+            time_kind=payload.time_kind,
+            canonical_unit=payload.canonical_unit,
+            unit_factors_to_canonical=payload.unit_factors_to_canonical,
+            positive_floor=payload.positive_floor,
+            analyte_column="analyte" if payload.analyte_column_present else None,
+        )
+        series = normalize_marker_frame(rows, spec)
+        fit = fit_first_order_decay(
+            [o.elapsed_day for o in series.observations],
+            [o.marker_value for o in series.observations],
+            early_window_start_day=payload.early_window_start_day,
+            early_window_end_day=payload.early_window_end_day,
+            positive_floor=payload.positive_floor,
+        )
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    # ZETA-CORE v4 (ADDITIVE): the prostate PSA axis, and only that axis, also
+    # carries the externally OS-associated RELATIVE prognostic index. Every other
+    # axis takes the unchanged code path below, so CRC, breast and lung responses
+    # keep exactly the values they had before this block existed.
+    if payload.axis_id != _PROSTATE_AXIS_ID:
+        return serialize_fit(
+            fit, axis_id=payload.axis_id, qc_receipt=series.qc_receipt()
+        )
+
+    attestation = _tmk_landmark_attestation(
+        landmark_confirmed=payload.landmark_confirmed,
+        survived_through_landmark_day=payload.survived_through_landmark_day,
+        treatment_start_date=payload.treatment_start_date,
+        last_known_alive_or_event_date=payload.last_known_alive_or_event_date,
+    )
+    fit_dict = fit.to_dict()
+    # ZETA-CORE v4 (ADDITIVE): individual-rate resampling for this series. This is
+    # uncertainty component C, which the shipped coefficient interval never
+    # covered. It is computed from the same normalized series the point fit used,
+    # in the same locked early window, so the two cannot disagree about inputs.
+    precision = _tmk_bootstrap_fit_precision(
+        time_days=[o.elapsed_day for o in series.observations],
+        marker_values=[o.marker_value for o in series.observations],
+        k_day=fit_dict["k_day"],
+        early_window_start_day=payload.early_window_start_day,
+        early_window_end_day=payload.early_window_end_day,
+        positive_floor=payload.positive_floor,
+    )
+    prognostic = _tmk_compute_prognostic_index(
+        k_day=fit_dict["k_day"],
+        axis_id=payload.axis_id,
+        marker_id=payload.marker_id,
+        rate_unit=fit_dict["k_day_unit"],
+        fit_status=fit_dict["status"],
+        landmark_confirmed=attestation["attested"],
+        fit_precision=precision,
+        landmark_scope_source=attestation["landmark_scope_source"],
+        landmark_scope_verified=attestation["landmark_scope_verified"],
+    )
+    # The attestation and the resampling receipt are handed to the serializer
+    # rather than attached afterwards. Attaching them here put them outside the
+    # fail-closed pass, and a refused index then still shipped the percentile,
+    # z_rank and multiplier bootstrap intervals whose midpoints reproduce the
+    # refused point values.
+    response = serialize_fit(
+        fit,
+        axis_id=payload.axis_id,
+        qc_receipt=series.qc_receipt(),
+        prognostic=prognostic,
+        fit_precision=precision,
+        landmark_attestation=attestation,
+    )
+    # Belt and braces: the serializer already ran these three scans over the
+    # assembled body, including the two blocks above. Re-running them here costs
+    # microseconds and keeps the router honest if the call above ever changes.
+    _tmk_assert_no_identifier_keys(response)
+    _tmk_assert_no_prohibited_claims(response)
+    _tmk_assert_no_forbidden_prognostic_labels(response)
+    return response
 
 
 # =============================================================================

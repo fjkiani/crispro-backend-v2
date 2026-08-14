@@ -15,6 +15,12 @@ data/
 # for adjuvant_strata.load_adjuvant_reference_strata() — NOT raw data, must be tracked.
 !api/services/efficacy_orchestrator/data/
 !api/services/efficacy_orchestrator/data/**
+# Frozen VENICE PSA k_day reference CDF (25 KB): 446 sorted derived decline rates with
+# no identifiers, dates, covariates or outcomes. A hard code dependency of
+# reference_cdf.load_reference_cdf() — without it the prostate prognostic index fails
+# closed with REFERENCE_ARTIFACT_MISSING in every clean checkout. Must be tracked.
+!api/services/tumor_marker_kinetics/data/
+!api/services/tumor_marker_kinetics/data/**
 !data/calibration_cache/
 !data/calibration_cache/**
 # Production SQLite DBs tracked via Git LFS (clinical data + cache)
