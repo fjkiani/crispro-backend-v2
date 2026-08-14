@@ -1,0 +1,249 @@
+{
+  "endpoint_rule_id": "track_b_public_recurrence_window.v1",
+  "resistant_window_days": 183.0,
+  "reference_timepoint_caveat": "days_to_tumor_recurrence is measured from diagnosis/surgery, not from the last platinum dose, so this window is stricter than a true platinum-free interval and enriches for refractory/early-recurrent disease. Raw day counts are exported for re-cutting.",
+  "structurally_unpopulatable": {
+    "PRIMARY_REFRACTORY": "primary_therapy_outcome_success is empty for all 5 cohorts in curatedOvarianData 1.44.0, so on-treatment progression cannot be identified. Not inferred."
+  },
+  "cohorts": {
+    "GSE17260": {
+      "geo_platform_id": [
+        "GPL6480"
+      ],
+      "n_deposited_in_geo": 110,
+      "n_in_package": 110,
+      "geo_vs_package_sample_id_check": "PASS",
+      "n_with_any_clinical_annotation": 110,
+      "n_with_no_clinical_annotation": 0,
+      "public_sample_ids_with_no_clinical_annotation": [],
+      "denominator_reconciliation": "110 deposited in GEO = 110 shipped in curatedOvarianData (PASS on sample-id set equality); 110 - 0 with no clinical annotation = 110 clinically annotated; 110 - 0 failing the inclusion cascade = 110 in the analysis set.",
+      "n_recurrence_status_recorded": 110,
+      "n_days_to_tumor_recurrence_recorded": 110,
+      "endpoint_detail_counts": {
+        "PLATINUM_SENSITIVE": 93,
+        "PRIMARY_RESISTANT": 17
+      },
+      "n_analysis_set": 110,
+      "n_events_resistant": 17,
+      "n_sensitive": 93,
+      "prevalence_in_analysis_set": 0.1545454545,
+      "exclusions": {},
+      "platinum_documented_counts": {
+        "y": 110,
+        "n": 0,
+        "unrecorded": 0
+      },
+      "n_strict_platinum_set": 110,
+      "n_events_strict_platinum_set": 17
+    },
+    "GSE26193": {
+      "geo_platform_id": [
+        "GPL570"
+      ],
+      "n_deposited_in_geo": 107,
+      "n_in_package": 107,
+      "geo_vs_package_sample_id_check": "PASS",
+      "n_with_any_clinical_annotation": 107,
+      "n_with_no_clinical_annotation": 0,
+      "public_sample_ids_with_no_clinical_annotation": [],
+      "denominator_reconciliation": "107 deposited in GEO = 107 shipped in curatedOvarianData (PASS on sample-id set equality); 107 - 0 with no clinical annotation = 107 clinically annotated; 107 - 0 failing the inclusion cascade = 107 in the analysis set.",
+      "n_recurrence_status_recorded": 107,
+      "n_days_to_tumor_recurrence_recorded": 107,
+      "endpoint_detail_counts": {
+        "PLATINUM_SENSITIVE": 98,
+        "PRIMARY_RESISTANT": 9
+      },
+      "n_analysis_set": 107,
+      "n_events_resistant": 9,
+      "n_sensitive": 98,
+      "prevalence_in_analysis_set": 0.0841121495,
+      "exclusions": {},
+      "platinum_documented_counts": {
+        "y": 0,
+        "n": 0,
+        "unrecorded": 107
+      },
+      "n_strict_platinum_set": 0,
+      "n_events_strict_platinum_set": 0
+    },
+    "GSE30161": {
+      "geo_platform_id": [
+        "GPL570"
+      ],
+      "n_deposited_in_geo": 58,
+      "n_in_package": 58,
+      "geo_vs_package_sample_id_check": "PASS",
+      "n_with_any_clinical_annotation": 58,
+      "n_with_no_clinical_annotation": 0,
+      "public_sample_ids_with_no_clinical_annotation": [],
+      "denominator_reconciliation": "58 deposited in GEO = 58 shipped in curatedOvarianData (PASS on sample-id set equality); 58 - 0 with no clinical annotation = 58 clinically annotated; 58 - 5 failing the inclusion cascade = 53 in the analysis set.",
+      "n_recurrence_status_recorded": 54,
+      "n_days_to_tumor_recurrence_recorded": 58,
+      "endpoint_detail_counts": {
+        "PLATINUM_SENSITIVE": 44,
+        "PRIMARY_RESISTANT": 9,
+        "INDETERMINATE": 4,
+        "CENSORED_BEFORE_ASSESSMENT": 1
+      },
+      "n_analysis_set": 53,
+      "n_events_resistant": 9,
+      "n_sensitive": 44,
+      "prevalence_in_analysis_set": 0.1698113208,
+      "exclusions": {
+        "EXCLUDED_ENDPOINT_INDETERMINATE": 5
+      },
+      "platinum_documented_counts": {
+        "y": 58,
+        "n": 0,
+        "unrecorded": 0
+      },
+      "n_strict_platinum_set": 53,
+      "n_events_strict_platinum_set": 9
+    },
+    "GSE49997": {
+      "geo_platform_id": [
+        "GPL2986"
+      ],
+      "n_deposited_in_geo": 204,
+      "n_in_package": 204,
+      "geo_vs_package_sample_id_check": "PASS",
+      "n_with_any_clinical_annotation": 194,
+      "n_with_no_clinical_annotation": 10,
+      "public_sample_ids_with_no_clinical_annotation": [
+        "GSM1211542",
+        "GSM1211545",
+        "GSM1211562",
+        "GSM1211568",
+        "GSM1211629",
+        "GSM1211636",
+        "GSM1211642",
+        "GSM1211682",
+        "GSM1211731",
+        "GSM1211738"
+      ],
+      "denominator_reconciliation": "204 deposited in GEO = 204 shipped in curatedOvarianData (PASS on sample-id set equality); 204 - 10 with no clinical annotation = 194 clinically annotated; 194 - 1 failing the inclusion cascade = 193 in the analysis set.",
+      "n_recurrence_status_recorded": 194,
+      "n_days_to_tumor_recurrence_recorded": 194,
+      "endpoint_detail_counts": {
+        "PLATINUM_SENSITIVE": 180,
+        "INDETERMINATE": 10,
+        "PRIMARY_RESISTANT": 13,
+        "CENSORED_BEFORE_ASSESSMENT": 1
+      },
+      "n_analysis_set": 193,
+      "n_events_resistant": 13,
+      "n_sensitive": 180,
+      "prevalence_in_analysis_set": 0.067357513,
+      "exclusions": {
+        "EXCLUDED_ENDPOINT_INDETERMINATE": 11
+      },
+      "platinum_documented_counts": {
+        "y": 0,
+        "n": 0,
+        "unrecorded": 204
+      },
+      "n_strict_platinum_set": 0,
+      "n_events_strict_platinum_set": 0
+    },
+    "GSE9891": {
+      "geo_platform_id": [
+        "GPL570"
+      ],
+      "n_deposited_in_geo": 285,
+      "n_in_package": 285,
+      "geo_vs_package_sample_id_check": "PASS",
+      "n_with_any_clinical_annotation": 285,
+      "n_with_no_clinical_annotation": 0,
+      "public_sample_ids_with_no_clinical_annotation": [],
+      "denominator_reconciliation": "285 deposited in GEO = 285 shipped in curatedOvarianData (PASS on sample-id set equality); 285 - 0 with no clinical annotation = 285 clinically annotated; 285 - 54 failing the inclusion cascade = 231 in the analysis set.",
+      "n_recurrence_status_recorded": 282,
+      "n_days_to_tumor_recurrence_recorded": 275,
+      "endpoint_detail_counts": {
+        "PLATINUM_SENSITIVE": 245,
+        "CENSORED_BEFORE_ASSESSMENT": 11,
+        "PRIMARY_RESISTANT": 19,
+        "INDETERMINATE": 10
+      },
+      "n_analysis_set": 231,
+      "n_events_resistant": 15,
+      "n_sensitive": 216,
+      "prevalence_in_analysis_set": 0.0649350649,
+      "exclusions": {
+        "EXCLUDED_SPECIMEN_NOT_INVASIVE_TUMOR": 18,
+        "EXCLUDED_ENDPOINT_INDETERMINATE": 18,
+        "EXCLUDED_NEOADJUVANT_TREATED_SPECIMEN": 18
+      },
+      "platinum_documented_counts": {
+        "y": 243,
+        "n": 39,
+        "unrecorded": 3
+      },
+      "n_strict_platinum_set": 219,
+      "n_events_strict_platinum_set": 14
+    }
+  },
+  "pooled": {
+    "n_deposited_in_geo": 764,
+    "n_in_package": 764,
+    "n_analysis_set": 694,
+    "n_events_resistant": 63,
+    "prevalence_in_analysis_set": 0.090778098,
+    "n_strict_platinum_set": 382,
+    "n_events_strict_platinum_set": 40,
+    "prevalence_strict_platinum_set": 0.1047120419,
+    "pooling_note": "Counts are pooled for bookkeeping only. Expression is NOT pooled or normalised across cohorts; platforms and scales differ."
+  },
+  "documented_track_b_v3_totals_reconciliation": {
+    "documented_source": "api/services/resistance_prophet/research/manifests/track_b_cohorts.json",
+    "documented_n_cohorts": 5,
+    "documented_n_events": 52,
+    "documented_n_total": 518,
+    "documented_n_total_provenance_in_repo": "INFERRED - the manifest states 518 is not present in the Track B v3 receipt and was taken from model_53_v2_comparator.json.",
+    "n_cohorts_acquired": 5,
+    "candidate_denominators": {
+      "all_package_rows": {
+        "n_total": 764,
+        "n_events": 67
+      },
+      "analysis_set_permissive": {
+        "n_total": 694,
+        "n_events": 63
+      },
+      "strict_platinum_set": {
+        "n_total": 382,
+        "n_events": 40
+      },
+      "endpoint_definite_class": {
+        "n_total": 727,
+        "n_events": 67
+      },
+      "tumor_only": {
+        "n_total": 746,
+        "n_events": 67
+      },
+      "tumor_and_not_neoadjuvant": {
+        "n_total": 728,
+        "n_events": 63
+      },
+      "analysis_set_serous_only": {
+        "n_total": 616,
+        "n_events": 53
+      },
+      "analysis_set_late_stage_only": {
+        "n_total": 626,
+        "n_events": 61
+      },
+      "analysis_set_serous_late_stage": {
+        "n_total": 574,
+        "n_events": 52
+      }
+    },
+    "candidates_matching_both_518_and_52": [],
+    "candidates_matching_n_events_52_only": [
+      "analysis_set_serous_late_stage"
+    ],
+    "status": "NOT_RECONCILED",
+    "finding": "No pre-declared denominator reproduces both n_total=518 and n_events=52. The closest is analysis_set_serous_late_stage at n_total=574 / n_events=52: the documented event count is reproducible, the documented sample count is not (574 vs 518, a 56-sample gap). Matching an event count is weak evidence of matching a sample set, and this is one of 9 pre-declared candidates, so the agreement is reported as an observation and not as identification of the original cohort. Because the repo itself flags 518 as INFERRED, the unexplained quantity is the denominator, not the events.",
+    "consequence": "Source-cohort availability is no longer the blocker, but this acquisition does NOT reproduce the documented pooled Track B v3 sample set. The gate TRACK_B_REPRODUCTION_BLOCKED_SOURCE_COHORTS_UNAVAILABLE is NOT modified by this dataset commit, and no gate, grade, artifact or status value is changed."
+  }
+}

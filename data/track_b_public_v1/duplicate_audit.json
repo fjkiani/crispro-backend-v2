@@ -1,0 +1,16 @@
+{
+  "fingerprint_gene_set": {
+    "n_genes": 14704,
+    "definition": "intersection of HGNC symbols across all five cohorts",
+    "sha256_of_gene_list": "a5440a1e22617f5ca6bec995a0038d67b5524447cf38000de707937e2c55c45f"
+  },
+  "public_sample_id_collisions": 0,
+  "unique_patient_ID_repeats_within_cohort": {},
+  "unique_patient_ID_collisions_across_cohorts": {},
+  "alt_sample_name_collisions_across_cohorts": {},
+  "exact_expression_fingerprint_groups": {},
+  "n_exact_fingerprint_collisions": 0,
+  "near_duplicate_pairs_across_cohorts_r_gt_0.99": [],
+  "near_duplicate_pairs_within_cohort_r_gt_0.99": [],
+  "interpretation": "Cohorts sit on different platforms and scales, so a cross-cohort fingerprint or r>0.99 match is the signal for a re-deposited sample. Nothing is dropped automatically; matches are reported for review."
+}

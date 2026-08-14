@@ -1,0 +1,67 @@
+{
+  "dataset_id": "track_b_public_v1",
+  "intended_use": "RESEARCH USE ONLY. Inputs for a fold-contained Track B feature-selection audit.",
+  "not_for": "Clinical decision use. No model is fitted by this pipeline.",
+  "endpoint_rule": {
+    "rule_id": "track_b_public_recurrence_window.v1",
+    "window_days": 183.0,
+    "inputs": [
+      "recurrence_status",
+      "days_to_tumor_recurrence"
+    ],
+    "classes": [
+      "RESISTANT",
+      "SENSITIVE",
+      "INDETERMINATE"
+    ],
+    "detail_vocabulary": [
+      "PRIMARY_RESISTANT",
+      "PLATINUM_SENSITIVE",
+      "CENSORED_BEFORE_ASSESSMENT",
+      "INDETERMINATE"
+    ],
+    "units": "days since diagnosis/surgery (NOT since last platinum dose)",
+    "forbidden_inputs": [
+      "any model score",
+      "any signature exposure",
+      "any prophet output"
+    ],
+    "reference_timepoint_caveat": "days_to_tumor_recurrence is measured from diagnosis/surgery, not from the last platinum dose, so this window is stricter than a true platinum-free interval and enriches for refractory/early-recurrent disease. Raw day counts are exported for re-cutting."
+  },
+  "files": {
+    "cohort_sample_manifest.parquet": "one row per sample: provenance, platform, histology, endpoint class, inclusion decision",
+    "track_b_14gene_expression.parquet": "one row per sample, one column per panel gene, package values unchanged",
+    "track_b_phenotypes.parquet": "curated clinical fields carried verbatim plus endpoint columns",
+    "denominator_by_cohort.json": "GEO-deposited -> package -> annotated -> analysis-set reconciliation per cohort",
+    "duplicate_audit.json": "ID and expression-fingerprint overlap audit",
+    "object_inventory.json": "accession -> package object mapping, versions, GEO provenance",
+    "SOURCE_CHECKSUMS.sha256": "sha256 of every committed data file plus the upstream tarball"
+  },
+  "panel_14_genes": [
+    "MFAP4",
+    "KRAS",
+    "CCNE1",
+    "NF1",
+    "PTEN",
+    "PALB2",
+    "BRCA1",
+    "BRCA2",
+    "TP53",
+    "CDK12",
+    "SLC31A1",
+    "KEAP1",
+    "BRAF",
+    "NRAS"
+  ],
+  "frozen_five_genes": [
+    "MFAP4",
+    "KRAS",
+    "CCNE1",
+    "NF1",
+    "PTEN"
+  ],
+  "gene_column_order_is_contractual": true,
+  "normalisation": "NONE across cohorts. Native package scales preserved.",
+  "probe_collapse": "Upstream in curatedOvarianData (one row per HGNC symbol). Not repeated here.",
+  "restricted_identifiers": "None. Only public GEO GSM ids and package-internal ids."
+}

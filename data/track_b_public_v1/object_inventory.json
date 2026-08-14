@@ -1,0 +1,559 @@
+{
+  "environment": {
+    "r_version": "R version 4.4.3 (2025-02-28)",
+    "r_platform": "x86_64-conda-linux-gnu",
+    "bioconductor_version": "3.20",
+    "package_versions": {
+      "curatedOvarianData": "1.44.0",
+      "Biobase": "2.66.0",
+      "BiocGenerics": "0.52.0",
+      "jsonlite": "1.8.9"
+    },
+    "extracted_at_utc": "2026-08-14T18:58:47Z",
+    "panel_14": [
+      "MFAP4",
+      "KRAS",
+      "CCNE1",
+      "NF1",
+      "PTEN",
+      "PALB2",
+      "BRCA1",
+      "BRCA2",
+      "TP53",
+      "CDK12",
+      "SLC31A1",
+      "KEAP1",
+      "BRAF",
+      "NRAS"
+    ],
+    "frozen_five": [
+      "MFAP4",
+      "KRAS",
+      "CCNE1",
+      "NF1",
+      "PTEN"
+    ],
+    "common_gene_symbols_n": 14704,
+    "normalisation_applied": "NONE. Package values exported verbatim (%.17g round-trip).",
+    "probe_collapse": "Performed upstream by curatedOvarianData (one row per HGNC symbol). Not repeated, not re-collapsed here."
+  },
+  "accession_to_object": {
+    "GSE17260": "GSE17260_eset",
+    "GSE26193": "GSE26193_eset",
+    "GSE30161": "GSE30161_eset",
+    "GSE49997": "GSE49997_eset",
+    "GSE9891": "GSE9891_eset"
+  },
+  "objects": {
+    "GSE17260": {
+      "accession": "GSE17260",
+      "package_object": "GSE17260_eset",
+      "n_features": 20106,
+      "n_samples": 110,
+      "annotation_platform": "hgug4112a",
+      "pubmed_id": "20300634",
+      "experiment_title": "Gene expression profile for predicting survival in advanced-stage serous ovarian cancer across two independent datasets.",
+      "experiment_lab": "Yoshihara, Tanaka 2010",
+      "phenotype_columns": [
+        "alt_sample_name",
+        "unique_patient_ID",
+        "sample_type",
+        "histological_type",
+        "primarysite",
+        "arrayedsite",
+        "summarygrade",
+        "summarystage",
+        "tumorstage",
+        "substage",
+        "grade",
+        "age_at_initial_pathologic_diagnosis",
+        "pltx",
+        "tax",
+        "neo",
+        "days_to_tumor_recurrence",
+        "recurrence_status",
+        "days_to_death",
+        "vital_status",
+        "os_binary",
+        "relapse_binary",
+        "site_of_tumor_first_recurrence",
+        "primary_therapy_outcome_success",
+        "debulking",
+        "percent_normal_cells",
+        "percent_stromal_cells",
+        "percent_tumor_cells",
+        "batch",
+        "flag",
+        "flag_notes",
+        "uncurated_author_metadata"
+      ],
+      "n_phenotype_columns": 31,
+      "panel_genes_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN",
+        "PALB2",
+        "BRCA1",
+        "BRCA2",
+        "TP53",
+        "CDK12",
+        "SLC31A1",
+        "KEAP1",
+        "BRAF",
+        "NRAS"
+      ],
+      "panel_genes_missing": [],
+      "frozen_five_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN"
+      ],
+      "frozen_five_missing": [],
+      "expression_value_range": [
+        -9.131375,
+        14.074791
+      ],
+      "duplicated_feature_names": 0,
+      "sample_ids_head": [
+        "GSM432220",
+        "GSM432221",
+        "GSM432222"
+      ]
+    },
+    "GSE26193": {
+      "accession": "GSE26193",
+      "package_object": "GSE26193_eset",
+      "n_features": 19816,
+      "n_samples": 107,
+      "annotation_platform": "hgu133plus2",
+      "pubmed_id": "22101765",
+      "experiment_title": "miR-141 and miR-200a act on ovarian tumorigenesis by controlling oxidative stress response.",
+      "experiment_lab": "Mateescu, Mechta-Grigoriou 2011",
+      "phenotype_columns": [
+        "alt_sample_name",
+        "unique_patient_ID",
+        "sample_type",
+        "histological_type",
+        "primarysite",
+        "arrayedsite",
+        "summarygrade",
+        "summarystage",
+        "tumorstage",
+        "substage",
+        "grade",
+        "age_at_initial_pathologic_diagnosis",
+        "pltx",
+        "tax",
+        "neo",
+        "days_to_tumor_recurrence",
+        "recurrence_status",
+        "days_to_death",
+        "vital_status",
+        "os_binary",
+        "relapse_binary",
+        "site_of_tumor_first_recurrence",
+        "primary_therapy_outcome_success",
+        "debulking",
+        "percent_normal_cells",
+        "percent_stromal_cells",
+        "percent_tumor_cells",
+        "batch",
+        "flag",
+        "flag_notes",
+        "uncurated_author_metadata"
+      ],
+      "n_phenotype_columns": 31,
+      "panel_genes_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN",
+        "PALB2",
+        "BRCA1",
+        "BRCA2",
+        "TP53",
+        "CDK12",
+        "SLC31A1",
+        "KEAP1",
+        "BRAF",
+        "NRAS"
+      ],
+      "panel_genes_missing": [],
+      "frozen_five_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN"
+      ],
+      "frozen_five_missing": [],
+      "expression_value_range": [
+        2.62782193463115,
+        14.5653293553088
+      ],
+      "duplicated_feature_names": 0,
+      "sample_ids_head": [
+        "GSM642933",
+        "GSM642934",
+        "GSM642935"
+      ]
+    },
+    "GSE30161": {
+      "accession": "GSE30161",
+      "package_object": "GSE30161_eset",
+      "n_features": 19816,
+      "n_samples": 58,
+      "annotation_platform": "hgu133plus2",
+      "pubmed_id": "22348014",
+      "experiment_title": "Multi-gene expression predictors of single drug responses to adjuvant chemotherapy in ovarian carcinoma: predicting platinum resistance.",
+      "experiment_lab": "Ferriss, Lee 2012",
+      "phenotype_columns": [
+        "alt_sample_name",
+        "unique_patient_ID",
+        "sample_type",
+        "histological_type",
+        "primarysite",
+        "arrayedsite",
+        "summarygrade",
+        "summarystage",
+        "tumorstage",
+        "substage",
+        "grade",
+        "age_at_initial_pathologic_diagnosis",
+        "pltx",
+        "tax",
+        "neo",
+        "days_to_tumor_recurrence",
+        "recurrence_status",
+        "days_to_death",
+        "vital_status",
+        "os_binary",
+        "relapse_binary",
+        "site_of_tumor_first_recurrence",
+        "primary_therapy_outcome_success",
+        "debulking",
+        "percent_normal_cells",
+        "percent_stromal_cells",
+        "percent_tumor_cells",
+        "batch",
+        "flag",
+        "flag_notes",
+        "uncurated_author_metadata"
+      ],
+      "n_phenotype_columns": 31,
+      "panel_genes_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN",
+        "PALB2",
+        "BRCA1",
+        "BRCA2",
+        "TP53",
+        "CDK12",
+        "SLC31A1",
+        "KEAP1",
+        "BRAF",
+        "NRAS"
+      ],
+      "panel_genes_missing": [],
+      "frozen_five_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN"
+      ],
+      "frozen_five_missing": [],
+      "expression_value_range": [
+        2.68530823665545,
+        14.2092291936996
+      ],
+      "duplicated_feature_names": 0,
+      "sample_ids_head": [
+        "GSM746861",
+        "GSM746862",
+        "GSM746863"
+      ]
+    },
+    "GSE49997": {
+      "accession": "GSE49997",
+      "package_object": "GSE49997_eset",
+      "n_features": 16048,
+      "n_samples": 204,
+      "annotation_platform": "",
+      "pubmed_id": "22497737",
+      "experiment_title": "Validating the impact of a molecular subtype in ovarian cancer on outcomes: a study of the OVCAD Consortium.",
+      "experiment_lab": "Pils, Zeilinger 2012",
+      "phenotype_columns": [
+        "alt_sample_name",
+        "unique_patient_ID",
+        "sample_type",
+        "histological_type",
+        "primarysite",
+        "arrayedsite",
+        "summarygrade",
+        "summarystage",
+        "tumorstage",
+        "substage",
+        "grade",
+        "age_at_initial_pathologic_diagnosis",
+        "pltx",
+        "tax",
+        "neo",
+        "days_to_tumor_recurrence",
+        "recurrence_status",
+        "days_to_death",
+        "vital_status",
+        "os_binary",
+        "relapse_binary",
+        "site_of_tumor_first_recurrence",
+        "primary_therapy_outcome_success",
+        "debulking",
+        "percent_normal_cells",
+        "percent_stromal_cells",
+        "percent_tumor_cells",
+        "batch",
+        "flag",
+        "flag_notes",
+        "uncurated_author_metadata"
+      ],
+      "n_phenotype_columns": 31,
+      "panel_genes_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN",
+        "PALB2",
+        "BRCA1",
+        "BRCA2",
+        "TP53",
+        "CDK12",
+        "SLC31A1",
+        "KEAP1",
+        "BRAF",
+        "NRAS"
+      ],
+      "panel_genes_missing": [],
+      "frozen_five_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN"
+      ],
+      "frozen_five_missing": [],
+      "expression_value_range": [
+        -7.6317797,
+        13.464623
+      ],
+      "duplicated_feature_names": 0,
+      "sample_ids_head": [
+        "GSM1211536",
+        "GSM1211537",
+        "GSM1211538"
+      ]
+    },
+    "GSE9891": {
+      "accession": "GSE9891",
+      "package_object": "GSE9891_eset",
+      "n_features": 19816,
+      "n_samples": 285,
+      "annotation_platform": "hgu133plus2",
+      "pubmed_id": "18698038",
+      "experiment_title": "Novel molecular subtypes of serous and endometrioid ovarian cancer linked to clinical outcome.",
+      "experiment_lab": "Tothill, Bowtell 2008",
+      "phenotype_columns": [
+        "alt_sample_name",
+        "unique_patient_ID",
+        "sample_type",
+        "histological_type",
+        "primarysite",
+        "arrayedsite",
+        "summarygrade",
+        "summarystage",
+        "tumorstage",
+        "substage",
+        "grade",
+        "age_at_initial_pathologic_diagnosis",
+        "pltx",
+        "tax",
+        "neo",
+        "days_to_tumor_recurrence",
+        "recurrence_status",
+        "days_to_death",
+        "vital_status",
+        "os_binary",
+        "relapse_binary",
+        "site_of_tumor_first_recurrence",
+        "primary_therapy_outcome_success",
+        "debulking",
+        "percent_normal_cells",
+        "percent_stromal_cells",
+        "percent_tumor_cells",
+        "batch",
+        "flag",
+        "flag_notes",
+        "uncurated_author_metadata"
+      ],
+      "n_phenotype_columns": 31,
+      "panel_genes_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN",
+        "PALB2",
+        "BRCA1",
+        "BRCA2",
+        "TP53",
+        "CDK12",
+        "SLC31A1",
+        "KEAP1",
+        "BRAF",
+        "NRAS"
+      ],
+      "panel_genes_missing": [],
+      "frozen_five_present": [
+        "MFAP4",
+        "KRAS",
+        "CCNE1",
+        "NF1",
+        "PTEN"
+      ],
+      "frozen_five_missing": [],
+      "expression_value_range": [
+        2.60232678015808,
+        14.5660794016164
+      ],
+      "duplicated_feature_names": 0,
+      "sample_ids_head": [
+        "GSM249714",
+        "GSM249715",
+        "GSM249716"
+      ]
+    }
+  },
+  "geo_crosscheck": {
+    "GSE17260": {
+      "geo_source": {
+        "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE17260&targ=self&form=text&view=brief",
+        "http_status": 200,
+        "bytes": 7680,
+        "sha256": "710306b9c7b07ae86224b333e6d3b03170989fdbb90321e272449d25df26798e",
+        "fetched_at_utc": "2026-08-14T18:59:39Z",
+        "local_copy": "GSE17260_series_brief.soft"
+      },
+      "geo_series_title": "Prediction of progression-free survival in patients with advanced-stage serous ovarian cancer",
+      "geo_platform_ids": [
+        "GPL6480"
+      ],
+      "geo_submission_date": "Jul 22 2009",
+      "geo_last_update_date": "Jan 23 2019",
+      "geo_pubmed_id": [
+        "20300634"
+      ],
+      "n_samples_deposited_in_geo": 110,
+      "n_samples_in_package": 110,
+      "sample_id_check": "PASS"
+    },
+    "GSE26193": {
+      "geo_source": {
+        "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE26193&targ=self&form=text&view=brief",
+        "http_status": 200,
+        "bytes": 5558,
+        "sha256": "dea26428df13b6ecaff255c60f9f663536755d026517c1f4677a88ca23ae3c0e",
+        "fetched_at_utc": "2026-08-14T18:59:40Z",
+        "local_copy": "GSE26193_series_brief.soft"
+      },
+      "geo_series_title": "Control of oxidative stress by miRNA and impact on ovarian tumorigenesis",
+      "geo_platform_ids": [
+        "GPL570"
+      ],
+      "geo_submission_date": "Dec 20 2010",
+      "geo_last_update_date": "Mar 02 2021",
+      "geo_pubmed_id": [
+        "30244973",
+        "22101765",
+        "32256521",
+        "33603134"
+      ],
+      "n_samples_deposited_in_geo": 107,
+      "n_samples_in_package": 107,
+      "sample_id_check": "PASS"
+    },
+    "GSE30161": {
+      "geo_source": {
+        "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE30161&targ=self&form=text&view=brief",
+        "http_status": 200,
+        "bytes": 5419,
+        "sha256": "f7b2f61e186b47e04f0eeeb27e7306cf35b811b1ccfa4b5ed9baba337178cb5c",
+        "fetched_at_utc": "2026-08-14T18:59:41Z",
+        "local_copy": "GSE30161_series_brief.soft"
+      },
+      "geo_series_title": "Genomic Multivariate Predictors of Response to Adjuvant Chemotherapy in Ovarian Carcinoma: Predicting Platinum Resistance",
+      "geo_platform_ids": [
+        "GPL570"
+      ],
+      "geo_submission_date": "Jun 22 2011",
+      "geo_last_update_date": "Mar 25 2019",
+      "geo_pubmed_id": [
+        "22348014"
+      ],
+      "n_samples_deposited_in_geo": 58,
+      "n_samples_in_package": 58,
+      "sample_id_check": "PASS"
+    },
+    "GSE49997": {
+      "geo_source": {
+        "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE49997&targ=self&form=text&view=brief",
+        "http_status": 200,
+        "bytes": 12471,
+        "sha256": "3c6aa2877085ff476e829b8b53e542ce36728bad09baf64801946b81ced0b3c7",
+        "fetched_at_utc": "2026-08-14T18:59:42Z",
+        "local_copy": "GSE49997_series_brief.soft"
+      },
+      "geo_series_title": "Validating the Impact of a Molecular Subtype in Epithelial Ovarian Cancer (EOC) on Progression Free and Overall Survival",
+      "geo_platform_ids": [
+        "GPL2986"
+      ],
+      "geo_submission_date": "Aug 19 2013",
+      "geo_last_update_date": "Jan 27 2016",
+      "geo_pubmed_id": [
+        "22497737"
+      ],
+      "n_samples_deposited_in_geo": 204,
+      "n_samples_in_package": 204,
+      "sample_id_check": "PASS"
+    },
+    "GSE9891": {
+      "geo_source": {
+        "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE9891&targ=self&form=text&view=brief",
+        "http_status": 200,
+        "bytes": 11312,
+        "sha256": "388555205acff2118633b4e4dd625fe2da92344a272c79cee1d111fb891dbef7",
+        "fetched_at_utc": "2026-08-14T18:59:43Z",
+        "local_copy": "GSE9891_series_brief.soft"
+      },
+      "geo_series_title": "Expression profile of 285 ovarian tumour samples",
+      "geo_platform_ids": [
+        "GPL570"
+      ],
+      "geo_submission_date": "Dec 14 2007",
+      "geo_last_update_date": "Mar 25 2019",
+      "geo_pubmed_id": [
+        "18698038"
+      ],
+      "n_samples_deposited_in_geo": 285,
+      "n_samples_in_package": 285,
+      "sample_id_check": "PASS"
+    }
+  }
+}
