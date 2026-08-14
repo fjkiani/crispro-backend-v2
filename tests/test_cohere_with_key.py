@@ -1,95 +1,64 @@
 #!/usr/bin/env python3
+"""Opt-in Cohere integration harness.
+
+Import and pytest collection are deliberately side-effect free: no network call,
+no process exit, no key printing. A live call requires both a syntactically
+plausible key and COHERE_LIVE_TEST=1.
 """
-Test Cohere integration with API key verification
-"""
+from __future__ import annotations
 
 import asyncio
-import sys
 import os
-from pathlib import Path
-from dotenv import load_dotenv
+import re
+from dataclasses import dataclass
+from typing import Callable, Optional
 
-# Add parent directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+import pytest
 
-# Load .env
-load_dotenv()
+KEY_PATTERN = re.compile(r"^[A-Za-z0-9_-]{20,200}$")
+PLACEHOLDER_FRAGMENTS = ("your-key", "changeme", "placeholder", "example")
 
-print("=" * 80)
-print("COHERE API KEY VERIFICATION")
-print("=" * 80)
 
-cohere_key = os.getenv("COHERE_API_KEY")
-if not cohere_key:
-    print("❌ COHERE_API_KEY not found in .env file")
-    print("\n📝 To add it:")
-    print("   1. Open: oncology-coPilot/oncology-backend-minimal/.env")
-    print("   2. Find the line: COHERE_API_KEY=")
-    print("   3. Add your key: COHERE_API_KEY=your-key-here")
-    print("   4. Save the file")
-    sys.exit(1)
+def classify_cohere_key(raw: Optional[str]) -> str:
+    if raw is None:
+        return "ABSENT"
+    value = raw.strip()
+    if not value:
+        return "EMPTY"
+    if not KEY_PATTERN.fullmatch(value) or any(x in value.lower() for x in PLACEHOLDER_FRAGMENTS):
+        return "MALFORMED"
+    return "VALID_SHAPE"
 
-print(f"✅ COHERE_API_KEY found ({len(cohere_key)} characters)")
-print(f"   First 10 chars: {cohere_key[:10]}...")
 
-print("\n" + "=" * 80)
-print("TESTING COHERE PROVIDER")
-print("=" * 80)
+@dataclass(frozen=True)
+class ProbeResult:
+    provider_available: bool
+    response_has_text: bool
 
-async def test_cohere():
-    try:
-        from api.services.llm_provider.llm_abstract import get_llm_provider, LLMProvider
-        
-        # Get Cohere provider
+
+async def run_cohere_probe(key: str, provider_factory: Optional[Callable] = None) -> ProbeResult:
+    """Run one minimal probe; injectable factory keeps unit tests offline."""
+    assert classify_cohere_key(key) == "VALID_SHAPE", "COHERE_KEY_MALFORMED"
+    if provider_factory is None:
+        from api.services.llm_provider.llm_abstract import LLMProvider, get_llm_provider
         provider = get_llm_provider(provider=LLMProvider.COHERE)
-        
-        if not provider:
-            print("❌ Failed to get Cohere provider")
-            return
-        
-        if not provider.is_available():
-            print("❌ Cohere provider not available")
-            print("   - Check COHERE_API_KEY is correct")
-            print("   - Check 'cohere' library is installed: pip install cohere")
-            return
-        
-        print(f"✅ Cohere provider initialized")
-        print(f"   - Provider: Cohere")
-        print(f"   - Model: {provider.get_default_model()}")
-        
-        print("\n⏳ Testing Cohere API call...")
-        
-        response = await provider.chat(
-            message="Say 'Hello from Cohere' if you can read this. Then explain what you are in one sentence.",
-            max_tokens=100,
-            temperature=0.0
-        )
-        
-        print(f"\n✅ Cohere API call successful!")
-        print(f"   - Response: {response.text}")
-        print(f"   - Provider: {response.provider}")
-        print(f"   - Model: {response.model}")
-        print(f"   - Tokens used: {response.tokens_used}")
-        
-        return True
-        
-    except Exception as e:
-        print(f"\n❌ Cohere test failed: {e}")
-        import traceback
-        traceback.print_exc()
-        return False
+    else:
+        provider = provider_factory()
+    available = bool(provider and provider.is_available())
+    if not available:
+        return ProbeResult(False, False)
+    response = await provider.chat(message="Reply with OK.", max_tokens=8, temperature=0.0)
+    return ProbeResult(True, bool(getattr(response, "text", "").strip()))
 
-# Run test
-success = asyncio.run(test_cohere())
 
-if success:
-    print("\n" + "=" * 80)
-    print("✅ ALL TESTS PASSED - Cohere is working!")
-    print("=" * 80)
-    print("\nNext: Test Research Intelligence endpoint:")
-    print("  python3 tests/test_research_intelligence_e2e.py")
-else:
-    print("\n" + "=" * 80)
-    print("❌ TESTS FAILED")
-    print("=" * 80)
-
+def test_cohere_live_integration():
+    raw = os.getenv("COHERE_API_KEY")
+    state = classify_cohere_key(raw)
+    if state in ("ABSENT", "EMPTY"):
+        pytest.skip(f"COHERE_KEY_{state}: optional live integration credential not configured")
+    assert state == "VALID_SHAPE", "COHERE_KEY_MALFORMED"
+    if os.getenv("COHERE_LIVE_TEST") != "1":
+        pytest.skip("COHERE_LIVE_OPT_IN_REQUIRED")
+    result = asyncio.run(run_cohere_probe(raw.strip()))
+    assert result.provider_available, "COHERE_PROVIDER_UNAVAILABLE"
+    assert result.response_has_text, "COHERE_EMPTY_RESPONSE"
