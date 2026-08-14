@@ -110,8 +110,14 @@ jobs:
       - name: Fail on unexpected skips, errors or a shrunken suite
         if: steps.scope.outputs.psa_in_scope == 'true'
         run: |
+          # test_fixture_still_matches_a_live_brenus_checkout is declared skipif on
+          # the absence of a /workspace/Brenus evidence checkout, which a hermetic
+          # runner deliberately does not have. It is named explicitly here, so it
+          # is the only skip this job tolerates and any other skip still fails.
+          # The executed floor moves 570 -> 569 to match.
           python scripts/ci/assert_no_unexpected_skips.py \
-            junit-runtime-contract.xml --min-tests 570
+            junit-runtime-contract.xml --min-tests 569 \
+            --allow-skip tests/unit/test_tumor_marker_kinetics_equivalence.py::test_fixture_still_matches_a_live_brenus_checkout
       - name: Record that the PSA subsystem is not on this ref
         if: steps.scope.outputs.psa_in_scope != 'true'
         run: |
@@ -230,19 +236,38 @@ jobs:
           python -m pip install -r ci/requirements.ci.txt
       - name: Full suite on the pull-request head
         run: |
+          # tests/test_cohere_with_key.py calls sys.exit(1) at import on main, which
+          # aborts the entire pytest session (INTERNALERROR SystemExit: 1, zero tests
+          # collected). It is excluded identically on both sides of this diff, exactly
+          # as in the authoritative comparison, so the two sides stay comparable; the
+          # module's per-branch collection behaviour is gated by the cohere-harness
+          # collection probes instead.
+          set -o pipefail
           python -m pytest tests -q -p no:cacheprovider \
+            --ignore=tests/test_cohere_with_key.py \
             --continue-on-collection-errors -rfE \
-            -o junit_family=xunit1 --junitxml=junit-head.xml || true
+            -o junit_family=xunit1 --junitxml=junit-head.xml 2>&1 | tee head-suite.log || true
+          if grep -q "INTERNALERROR" head-suite.log; then
+            echo "REGRESSION_DIFF_FAIL: the head suite aborted with INTERNALERROR"
+            exit 1
+          fi
       - name: Full suite on the merge base
         run: |
           base_sha="$(git merge-base HEAD "origin/${{ github.base_ref || 'main' }}")"
           echo "merge_base=$base_sha"
           git worktree add ../base_tree "$base_sha"
           cd ../base_tree
+          set -o pipefail
           python -m pytest tests -q -p no:cacheprovider \
+            --ignore=tests/test_cohere_with_key.py \
             --continue-on-collection-errors -rfE \
             -o junit_family=xunit1 \
-            --junitxml="$GITHUB_WORKSPACE/junit-base.xml" || true
+            --junitxml="$GITHUB_WORKSPACE/junit-base.xml" 2>&1 \
+            | tee "$GITHUB_WORKSPACE/base-suite.log" || true
+          if grep -q "INTERNALERROR" "$GITHUB_WORKSPACE/base-suite.log"; then
+            echo "REGRESSION_DIFF_FAIL: the merge-base suite aborted with INTERNALERROR"
+            exit 1
+          fi
       - name: Node-level diff must show no new failures, errors or removals
         run: |
           python scripts/ci/node_diff_receipt.py \
@@ -253,6 +278,13 @@ jobs:
           receipt = json.load(open("node_diff_receipt.json"))
           if not receipt["reconciled"]:
               sys.exit("REGRESSION_DIFF_FAIL: set arithmetic did not reconcile")
+          for label in ("base", "head"):
+              collected = receipt["runs"][label]["counts"]["junit_testcase_elements"]
+              if collected < 900:
+                  sys.exit(
+                      f"REGRESSION_DIFF_FAIL: the {label} suite collected only "
+                      f"{collected} testcases; a degenerate run cannot certify a diff"
+                  )
           head = receipt["comparisons"]["head"]
           problems = {
               key: head[key]

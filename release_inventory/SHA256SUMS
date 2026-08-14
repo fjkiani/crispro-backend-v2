@@ -2,8 +2,8 @@
 # This file cannot contain its own digest, and the inventory it lists cannot
 # contain the digest of this file. Every other path added by the CI and
 # inventory commits is covered.
-# Generated (UTC): 2026-08-14T04:42:54+00:00
-fbbc0b0f6a754c43580884fa3297610359540db316b19f32c6babf44c093ba62  .github/workflows/zeta_core_v4_release.yml
+# Generated (UTC): 2026-08-14T06:06:53+00:00
+85289d5d73cbdad02e33cab3ab53230da62317e308bac28ccb12bc4178e70130  .github/workflows/zeta_core_v4_release.yml
 c09d1415ba4cddc6cb0da41a1abff55c55aebcde76d31f811f75d1803dfe01ce  ci/requirements.ci.txt
 d28da1602206aa9979a2919b6c21a81173d95e726ddec668b4f023093849c3f0  ci/environment_lock.comparison_env.txt
 f693384567842b6dcc8a703a7277db8392a7316bdb4472018902138a9e873f54  ci/environment_drift_report.json
