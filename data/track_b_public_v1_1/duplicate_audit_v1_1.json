@@ -1,0 +1,70 @@
+{
+  "scope": "SELECTED_FIVE_COHORTS_ONLY",
+  "scope_statement": "Zero duplicate fingerprints within the selected five cohorts; the package-wide canonical blacklist is flagged separately and is NOT covered by this audit.",
+  "scope_is_package_wide": false,
+  "method_within_scope": {
+    "fingerprint": "sha256 over each sample's %.17g vector across the 14704 common HGNC symbols",
+    "near_duplicate": "Pearson r > 0.99 on mean-centred unit-norm common-gene vectors",
+    "comparisons_made": "within and across the five selected cohorts only"
+  },
+  "v1_0_results_within_scope": {
+    "fingerprint_gene_set": {
+      "n_genes": 14704,
+      "definition": "intersection of HGNC symbols across all five cohorts",
+      "sha256_of_gene_list": "a5440a1e22617f5ca6bec995a0038d67b5524447cf38000de707937e2c55c45f"
+    },
+    "public_sample_id_collisions": 0,
+    "unique_patient_ID_repeats_within_cohort": {},
+    "unique_patient_ID_collisions_across_cohorts": {},
+    "alt_sample_name_collisions_across_cohorts": {},
+    "exact_expression_fingerprint_groups": {},
+    "n_exact_fingerprint_collisions": 0,
+    "near_duplicate_pairs_across_cohorts_r_gt_0.99": [],
+    "near_duplicate_pairs_within_cohort_r_gt_0.99": [],
+    "interpretation": "Cohorts sit on different platforms and scales, so a cross-cohort fingerprint or r>0.99 match is the signal for a re-deposited sample. Nothing is dropped automatically; matches are reported for review."
+  },
+  "package_wide_blacklist": {
+    "source": "curatedOvarianData/extdata/patientselection.config",
+    "sha256": "20a93c1ecde6a1bb5f9819853a2cb090acf5f53433ad8997a57a4080b84c9b75",
+    "n_ids_total": 292,
+    "n_ids_intersecting_selected_cohorts": 26,
+    "ids_intersecting_selected_cohorts": {
+      "GSE17260": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "GSE26193": [],
+      "GSE30161": [],
+      "GSE49997": [],
+      "GSE9891": []
+    },
+    "why_undetectable_within_scope": "The v1.0 audit compared expression fingerprints and Pearson r within the five selected cohorts only. These samples duplicate material in studies outside the five, so no within-five comparison could surface them. The zero-duplicate result was correct in its scope and misleading as a general claim.",
+    "counterpart_study_identifiable": false
+  },
+  "superseded_claim": "duplicate audit: zero duplicates",
+  "replacement_claim": "zero duplicate fingerprints within the selected five cohorts; package-wide canonical blacklist separately flagged (26 samples, all GSE17260)"
+}

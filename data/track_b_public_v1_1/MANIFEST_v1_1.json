@@ -1,0 +1,147 @@
+{
+  "dataset_id": "track_b_public_v1_1",
+  "supersedes": "track_b_public_v1",
+  "pre_correction_parent_commit": "88a019555300f9eaa1d2bd06f363c239da0c1a89",
+  "canonical_config": {
+    "path_within_package": "curatedOvarianData/extdata/patientselection.config",
+    "sha256": "20a93c1ecde6a1bb5f9819853a2cb090acf5f53433ad8997a57a4080b84c9b75",
+    "bytes": 11389
+  },
+  "frozen_v1_0_inputs": {
+    "README.md": {
+      "bytes": 15340,
+      "sha256": "5f8e4a9dfe393c79cee5743e506136e5e166eec66fb8a732088394148cfd8350"
+    },
+    "SOURCE_CHECKSUMS.sha256": {
+      "bytes": 833,
+      "sha256": "4934758736248e13cb5412b7ad9b4bc5f42a64a123d54f4aec28355f5ee126f5"
+    },
+    "cohort_sample_manifest.parquet": {
+      "bytes": 22373,
+      "sha256": "805ec7a30f32c4fa6fd9c45fe2b8c4dc8519299817853139d087d5be317da779"
+    },
+    "denominator_by_cohort.json": {
+      "bytes": 9818,
+      "sha256": "88673c4c93e4ba5fcee273abe0c81b5916d3175f94b9f9a8ef86c48c3b3fd4eb"
+    },
+    "duplicate_audit.json": {
+      "bytes": 832,
+      "sha256": "7d0e99a42dbfad59d8b65fa88f0c7e37c5fbe51ce40554418355fcb31e87c86c"
+    },
+    "object_inventory.json": {
+      "bytes": 15229,
+      "sha256": "aa9dcd054ae1f270803aa110d5d6d2c53148a4cb953ca2794cfa514a4075d7e0"
+    },
+    "schema.json": {
+      "bytes": 2463,
+      "sha256": "aebf2978f5bd58b926bf940798fc0a3d6ca4b18256b8a2431c3264adb2e9efbc"
+    },
+    "track_b_14gene_expression.parquet": {
+      "bytes": 92440,
+      "sha256": "18a4ff856bd2abff0b54b737e1ce5d78714efdcf1879a6284f79dda11e613b1c"
+    },
+    "track_b_phenotypes.parquet": {
+      "bytes": 45825,
+      "sha256": "61e6afd081666869d2f6c2a27846fd2348bac642c6deec9206cac9b8a083e05c"
+    }
+  },
+  "committed_files": {
+    "CORRECTION_NOTICE.json": {
+      "bytes": 9266,
+      "sha256": "3c926a09d362ce411bbe046e3b22ae129498e8c67fd0d71e7b1a8db8dc27abb5"
+    },
+    "README.md": {
+      "bytes": 17391,
+      "sha256": "9c6d1e6b652fd9c7ed1074fe396bdd1afcfb17ab8d10050f9ecf9ffc62ba2d73"
+    },
+    "SOURCE_CHECKSUMS_v1_1.sha256": {
+      "bytes": 2536,
+      "sha256": "c90859d414cefe83268fa0cfe8848fc2be7c61876c3a552734be188d98b815b4"
+    },
+    "canonical_patient_selection.json": {
+      "bytes": 17477,
+      "sha256": "e9120360d1de56f71b7c8afbd7385b037c6b5d928aa5e9a905a67da88f06bc27"
+    },
+    "cohort_platform_confounding.json": {
+      "bytes": 3718,
+      "sha256": "2490bf46fab0c0ef5e5f9253f122d15d7bdd2730d02a800e1253a1217885a872"
+    },
+    "cohort_sample_manifest_v1_1.parquet": {
+      "bytes": 43171,
+      "sha256": "682f4c1c20a89621d462bdcd21f2f63f01432d45a12a6d19d75a0eb3737716ad"
+    },
+    "denominator_variants.json": {
+      "bytes": 22518,
+      "sha256": "7413e6cb83ba50ee6eccdeb45fd953b170f7982ab89e876b801505f65677a029"
+    },
+    "duplicate_audit_v1_1.json": {
+      "bytes": 3017,
+      "sha256": "15d70db7ea8aacc88ea45237b683e37076fdbae0951f9c5e5fb0e6bc3d559e0b"
+    },
+    "endpoint_variants.json": {
+      "bytes": 13630,
+      "sha256": "9d5c9243ed5b458eb5f20d8eac896789ca905232eab47ec799c0bb8e0a54cfec"
+    },
+    "feature_mapping.parquet": {
+      "bytes": 3001,
+      "sha256": "076cb7f46f89eae76ec216ccdb425814108d929b18efb320265786d4c8a67858"
+    },
+    "population_definitions.json": {
+      "bytes": 3513,
+      "sha256": "0bc0c8514fa18912720d0c613557b1ea8cc08714c3ccd9232d3ad3e3ef865021"
+    },
+    "schema_v1_1.json": {
+      "bytes": 3966,
+      "sha256": "a296422b5a21a6920a26fb33daefc26463a48e5bacbf8bb55331f1a7c8b71870"
+    },
+    "track_b_14gene_expression_canonical_rescaled.parquet": {
+      "bytes": 92440,
+      "sha256": "27f359856ac3307877a877c8663fe26b438972660a3f8e29b442bca3e8172828"
+    },
+    "track_b_phenotypes_v1_1.parquet": {
+      "bytes": 70823,
+      "sha256": "156d8f574e801ad578251481b0d3fd56ccc41b32a02619e639a2db008351abc5"
+    },
+    "upstream_processing.json": {
+      "bytes": 5836,
+      "sha256": "769267b367eb0dfe7f5cc98071bf21d4c507096272cc3c72b9a57e05ba8bd6cd"
+    },
+    "validation_scope.json": {
+      "bytes": 2053,
+      "sha256": "d37c0309edfc9ff8450131f15f172361ff26c9f89440ba352eaf20c5e8731452"
+    }
+  },
+  "banner_in_frozen_layer": {
+    "path": "data/track_b_public_v1/SUPERSEDED_BY_V1_1.md",
+    "bytes": 4133,
+    "sha256": "48bb709d914988736af096215327be7d3c8e44fe38897d9986cf64405911f704"
+  },
+  "pipeline_scripts": {
+    "01_acquire_package.sh": {
+      "bytes": 2294,
+      "sha256": "fb1ea8560c9b9aca84936a50079ad255f280bd79d7c7ee6b848f9dee75c7b273"
+    },
+    "02_extract_cohorts.R": {
+      "bytes": 5938,
+      "sha256": "0f25746415d80a0e7ffe09740d5546e4a1cda5b220c889d31d136fc050d78d6a"
+    },
+    "03_geo_crosscheck.py": {
+      "bytes": 4349,
+      "sha256": "ab5e03bd58aacb0f90476e110c8b9282d5795c5edc469c17cd8485c0bb1cbbbb"
+    },
+    "04_build_derived.py": {
+      "bytes": 31055,
+      "sha256": "7a471f70e2a29584829e758cf655d2f9b995de81384d7295fd3c8723082fafd9"
+    },
+    "05_validate.py": {
+      "bytes": 15900,
+      "sha256": "8fa256d169f75ae221312aeebfd85f45cf322d84811e6f882d543a59de17282a"
+    },
+    "06_build_corrections.py": {
+      "bytes": 76635,
+      "sha256": "36d02eeda555677412e6f146e3bbaebe7d9922b01d7fd87867b5f9721bd0a648"
+    }
+  },
+  "regeneration": "python3 scripts/track_b_data/06_build_corrections.py && python3 scripts/track_b_data/07_validate_corrections.py",
+  "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING."
+}

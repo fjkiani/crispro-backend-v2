@@ -1,0 +1,26 @@
+{
+  "v1_0_validator": "scripts/track_b_data/05_validate.py",
+  "v1_0_result": "67 checks, 0 failures",
+  "v1_0_result_count_correction": "The commit message for 88a019555300f9eaa1d2bd06f363c239da0c1a89 states 68 checks. That figure is an off-by-one: a loose PASS line count also matched the terminal 'ALL CHECKS PASSED' summary line. The validator emits 67 '[PASS]' result lines and 0 failures. See correction C9.",
+  "v1_0_check_count_verified_by": "07_validate_corrections.py re-runs 05_validate.py and asserts exit 0 with exactly 67 '[PASS]' lines and 0 '[FAIL]' lines.",
+  "v1_0_established": [
+    "expression and phenotype tables are row-aligned on an identical ordered sample index",
+    "all 14 panel genes present in all five cohorts; frozen five non-null in all 764 rows",
+    "endpoint vocabulary conforms and re-derives from recurrence_status plus days_to_tumor_recurrence with 0 mismatches",
+    "endpoint is independent of any model score",
+    "internal denominator arithmetic is self-consistent",
+    "committed-file checksums match and MANIFEST sizes agree",
+    "all 8 generated files regenerate byte-identically",
+    "no restricted identifiers or credential patterns present"
+  ],
+  "v1_0_did_not_establish": [
+    "package-wide duplicate freedom (audit scope was the five selected cohorts only)",
+    "endpoint robustness to the choice of recurrence-window threshold",
+    "cross-cohort or cross-platform comparability of expression values",
+    "equivalence between this endpoint and a platinum-free interval",
+    "readiness of raw values for pooled modeling",
+    "reconciliation with the documented Track B v3 pooled set"
+  ],
+  "v1_1_validator": "scripts/track_b_data/07_validate_corrections.py",
+  "scoped_statement": "67 v1.0 checks establish internal consistency, provenance integrity and deterministic regeneration of the v1.0 layer. They do not establish package-wide duplicate freedom, endpoint robustness, cross-cohort comparability, or model readiness. The v1_1 layer adds explicit contracts for each of those gaps."
+}

@@ -1,0 +1,488 @@
+{
+  "endpoint_rule_id": "track_b_public_recurrence_window.v1_1",
+  "primary_cut_days": 183.0,
+  "primary_is_unchanged_from_v1_0": true,
+  "inputs": [
+    "recurrence_status",
+    "days_to_tumor_recurrence"
+  ],
+  "forbidden_inputs": [
+    "any model score",
+    "any signature exposure",
+    "any prophet output"
+  ],
+  "reference_timepoint": "days since diagnosis/surgery (NOT since last platinum dose)",
+  "not_equivalent_to_platinum_free_interval": "This endpoint is NOT a platinum-free interval and MUST NOT be labelled or compared as PFI-6. Recurrence time is measured from diagnosis/surgery, so a 183-day window is STRICTER than a true PFI-6 and enriches for refractory or early-recurrent disease.",
+  "thresholds_days": [
+    91.25,
+    152.5,
+    183.0,
+    213.5,
+    365.25
+  ],
+  "counts_all_rows": {
+    "d91_25": {
+      "RESISTANT": 27,
+      "SENSITIVE": 706,
+      "INDETERMINATE": 31
+    },
+    "d152_5": {
+      "RESISTANT": 48,
+      "SENSITIVE": 680,
+      "INDETERMINATE": 36
+    },
+    "d183": {
+      "RESISTANT": 67,
+      "SENSITIVE": 660,
+      "INDETERMINATE": 37
+    },
+    "d213_5": {
+      "RESISTANT": 83,
+      "SENSITIVE": 642,
+      "INDETERMINATE": 39
+    },
+    "d365_25": {
+      "RESISTANT": 229,
+      "SENSITIVE": 482,
+      "INDETERMINATE": 53
+    }
+  },
+  "counts_five_cohort_internal": {
+    "d91_25": {
+      "RESISTANT": 26,
+      "SENSITIVE": 668,
+      "INDETERMINATE": 0
+    },
+    "d152_5": {
+      "RESISTANT": 45,
+      "SENSITIVE": 649,
+      "INDETERMINATE": 0
+    },
+    "d183": {
+      "RESISTANT": 63,
+      "SENSITIVE": 631,
+      "INDETERMINATE": 0
+    },
+    "d213_5": {
+      "RESISTANT": 78,
+      "SENSITIVE": 614,
+      "INDETERMINATE": 2
+    },
+    "d365_25": {
+      "RESISTANT": 219,
+      "SENSITIVE": 461,
+      "INDETERMINATE": 14
+    }
+  },
+  "counts_by_cohort_all_rows": {
+    "GSE17260": {
+      "d91_25": {
+        "RESISTANT": 11,
+        "SENSITIVE": 99,
+        "INDETERMINATE": 0
+      },
+      "d152_5": {
+        "RESISTANT": 15,
+        "SENSITIVE": 95,
+        "INDETERMINATE": 0
+      },
+      "d183": {
+        "RESISTANT": 17,
+        "SENSITIVE": 93,
+        "INDETERMINATE": 0
+      },
+      "d213_5": {
+        "RESISTANT": 19,
+        "SENSITIVE": 91,
+        "INDETERMINATE": 0
+      },
+      "d365_25": {
+        "RESISTANT": 35,
+        "SENSITIVE": 75,
+        "INDETERMINATE": 0
+      }
+    },
+    "GSE26193": {
+      "d91_25": {
+        "RESISTANT": 4,
+        "SENSITIVE": 103,
+        "INDETERMINATE": 0
+      },
+      "d152_5": {
+        "RESISTANT": 7,
+        "SENSITIVE": 100,
+        "INDETERMINATE": 0
+      },
+      "d183": {
+        "RESISTANT": 9,
+        "SENSITIVE": 98,
+        "INDETERMINATE": 0
+      },
+      "d213_5": {
+        "RESISTANT": 10,
+        "SENSITIVE": 96,
+        "INDETERMINATE": 1
+      },
+      "d365_25": {
+        "RESISTANT": 25,
+        "SENSITIVE": 79,
+        "INDETERMINATE": 3
+      }
+    },
+    "GSE30161": {
+      "d91_25": {
+        "RESISTANT": 5,
+        "SENSITIVE": 49,
+        "INDETERMINATE": 4
+      },
+      "d152_5": {
+        "RESISTANT": 6,
+        "SENSITIVE": 47,
+        "INDETERMINATE": 5
+      },
+      "d183": {
+        "RESISTANT": 9,
+        "SENSITIVE": 44,
+        "INDETERMINATE": 5
+      },
+      "d213_5": {
+        "RESISTANT": 9,
+        "SENSITIVE": 44,
+        "INDETERMINATE": 5
+      },
+      "d365_25": {
+        "RESISTANT": 22,
+        "SENSITIVE": 31,
+        "INDETERMINATE": 5
+      }
+    },
+    "GSE49997": {
+      "d91_25": {
+        "RESISTANT": 3,
+        "SENSITIVE": 191,
+        "INDETERMINATE": 10
+      },
+      "d152_5": {
+        "RESISTANT": 7,
+        "SENSITIVE": 186,
+        "INDETERMINATE": 11
+      },
+      "d183": {
+        "RESISTANT": 13,
+        "SENSITIVE": 180,
+        "INDETERMINATE": 11
+      },
+      "d213_5": {
+        "RESISTANT": 16,
+        "SENSITIVE": 176,
+        "INDETERMINATE": 12
+      },
+      "d365_25": {
+        "RESISTANT": 61,
+        "SENSITIVE": 129,
+        "INDETERMINATE": 14
+      }
+    },
+    "GSE9891": {
+      "d91_25": {
+        "RESISTANT": 4,
+        "SENSITIVE": 264,
+        "INDETERMINATE": 17
+      },
+      "d152_5": {
+        "RESISTANT": 13,
+        "SENSITIVE": 252,
+        "INDETERMINATE": 20
+      },
+      "d183": {
+        "RESISTANT": 19,
+        "SENSITIVE": 245,
+        "INDETERMINATE": 21
+      },
+      "d213_5": {
+        "RESISTANT": 29,
+        "SENSITIVE": 235,
+        "INDETERMINATE": 21
+      },
+      "d365_25": {
+        "RESISTANT": 86,
+        "SENSITIVE": 168,
+        "INDETERMINATE": 31
+      }
+    }
+  },
+  "transition_matrices_from_primary": {
+    "scope_all_rows": {
+      "d183_to_d91_25": {
+        "INDETERMINATE->INDETERMINATE": 31,
+        "INDETERMINATE->SENSITIVE": 6,
+        "RESISTANT->RESISTANT": 27,
+        "RESISTANT->SENSITIVE": 40,
+        "SENSITIVE->SENSITIVE": 660
+      },
+      "d183_to_d152_5": {
+        "INDETERMINATE->INDETERMINATE": 36,
+        "INDETERMINATE->SENSITIVE": 1,
+        "RESISTANT->RESISTANT": 48,
+        "RESISTANT->SENSITIVE": 19,
+        "SENSITIVE->SENSITIVE": 660
+      },
+      "d183_to_d213_5": {
+        "INDETERMINATE->INDETERMINATE": 37,
+        "RESISTANT->RESISTANT": 67,
+        "SENSITIVE->INDETERMINATE": 2,
+        "SENSITIVE->RESISTANT": 16,
+        "SENSITIVE->SENSITIVE": 642
+      },
+      "d183_to_d365_25": {
+        "INDETERMINATE->INDETERMINATE": 37,
+        "RESISTANT->RESISTANT": 67,
+        "SENSITIVE->INDETERMINATE": 16,
+        "SENSITIVE->RESISTANT": 162,
+        "SENSITIVE->SENSITIVE": 482
+      }
+    },
+    "scope_five_cohort_internal": {
+      "d183_to_d91_25": {
+        "RESISTANT->RESISTANT": 26,
+        "RESISTANT->SENSITIVE": 37,
+        "SENSITIVE->SENSITIVE": 631
+      },
+      "d183_to_d152_5": {
+        "RESISTANT->RESISTANT": 45,
+        "RESISTANT->SENSITIVE": 18,
+        "SENSITIVE->SENSITIVE": 631
+      },
+      "d183_to_d213_5": {
+        "RESISTANT->RESISTANT": 63,
+        "SENSITIVE->INDETERMINATE": 2,
+        "SENSITIVE->RESISTANT": 15,
+        "SENSITIVE->SENSITIVE": 614
+      },
+      "d183_to_d365_25": {
+        "RESISTANT->RESISTANT": 63,
+        "SENSITIVE->INDETERMINATE": 14,
+        "SENSITIVE->RESISTANT": 156,
+        "SENSITIVE->SENSITIVE": 461
+      }
+    },
+    "scope_by_cohort_all_rows": {
+      "GSE17260": {
+        "d183_to_d91_25": {
+          "RESISTANT->RESISTANT": 11,
+          "RESISTANT->SENSITIVE": 6,
+          "SENSITIVE->SENSITIVE": 93
+        },
+        "d183_to_d152_5": {
+          "RESISTANT->RESISTANT": 15,
+          "RESISTANT->SENSITIVE": 2,
+          "SENSITIVE->SENSITIVE": 93
+        },
+        "d183_to_d213_5": {
+          "RESISTANT->RESISTANT": 17,
+          "SENSITIVE->RESISTANT": 2,
+          "SENSITIVE->SENSITIVE": 91
+        },
+        "d183_to_d365_25": {
+          "RESISTANT->RESISTANT": 17,
+          "SENSITIVE->RESISTANT": 18,
+          "SENSITIVE->SENSITIVE": 75
+        }
+      },
+      "GSE26193": {
+        "d183_to_d91_25": {
+          "RESISTANT->RESISTANT": 4,
+          "RESISTANT->SENSITIVE": 5,
+          "SENSITIVE->SENSITIVE": 98
+        },
+        "d183_to_d152_5": {
+          "RESISTANT->RESISTANT": 7,
+          "RESISTANT->SENSITIVE": 2,
+          "SENSITIVE->SENSITIVE": 98
+        },
+        "d183_to_d213_5": {
+          "RESISTANT->RESISTANT": 9,
+          "SENSITIVE->INDETERMINATE": 1,
+          "SENSITIVE->RESISTANT": 1,
+          "SENSITIVE->SENSITIVE": 96
+        },
+        "d183_to_d365_25": {
+          "RESISTANT->RESISTANT": 9,
+          "SENSITIVE->INDETERMINATE": 3,
+          "SENSITIVE->RESISTANT": 16,
+          "SENSITIVE->SENSITIVE": 79
+        }
+      },
+      "GSE30161": {
+        "d183_to_d91_25": {
+          "INDETERMINATE->INDETERMINATE": 4,
+          "INDETERMINATE->SENSITIVE": 1,
+          "RESISTANT->RESISTANT": 5,
+          "RESISTANT->SENSITIVE": 4,
+          "SENSITIVE->SENSITIVE": 44
+        },
+        "d183_to_d152_5": {
+          "INDETERMINATE->INDETERMINATE": 5,
+          "RESISTANT->RESISTANT": 6,
+          "RESISTANT->SENSITIVE": 3,
+          "SENSITIVE->SENSITIVE": 44
+        },
+        "d183_to_d213_5": {
+          "INDETERMINATE->INDETERMINATE": 5,
+          "RESISTANT->RESISTANT": 9,
+          "SENSITIVE->SENSITIVE": 44
+        },
+        "d183_to_d365_25": {
+          "INDETERMINATE->INDETERMINATE": 5,
+          "RESISTANT->RESISTANT": 9,
+          "SENSITIVE->RESISTANT": 13,
+          "SENSITIVE->SENSITIVE": 31
+        }
+      },
+      "GSE49997": {
+        "d183_to_d91_25": {
+          "INDETERMINATE->INDETERMINATE": 10,
+          "INDETERMINATE->SENSITIVE": 1,
+          "RESISTANT->RESISTANT": 3,
+          "RESISTANT->SENSITIVE": 10,
+          "SENSITIVE->SENSITIVE": 180
+        },
+        "d183_to_d152_5": {
+          "INDETERMINATE->INDETERMINATE": 11,
+          "RESISTANT->RESISTANT": 7,
+          "RESISTANT->SENSITIVE": 6,
+          "SENSITIVE->SENSITIVE": 180
+        },
+        "d183_to_d213_5": {
+          "INDETERMINATE->INDETERMINATE": 11,
+          "RESISTANT->RESISTANT": 13,
+          "SENSITIVE->INDETERMINATE": 1,
+          "SENSITIVE->RESISTANT": 3,
+          "SENSITIVE->SENSITIVE": 176
+        },
+        "d183_to_d365_25": {
+          "INDETERMINATE->INDETERMINATE": 11,
+          "RESISTANT->RESISTANT": 13,
+          "SENSITIVE->INDETERMINATE": 3,
+          "SENSITIVE->RESISTANT": 48,
+          "SENSITIVE->SENSITIVE": 129
+        }
+      },
+      "GSE9891": {
+        "d183_to_d91_25": {
+          "INDETERMINATE->INDETERMINATE": 17,
+          "INDETERMINATE->SENSITIVE": 4,
+          "RESISTANT->RESISTANT": 4,
+          "RESISTANT->SENSITIVE": 15,
+          "SENSITIVE->SENSITIVE": 245
+        },
+        "d183_to_d152_5": {
+          "INDETERMINATE->INDETERMINATE": 20,
+          "INDETERMINATE->SENSITIVE": 1,
+          "RESISTANT->RESISTANT": 13,
+          "RESISTANT->SENSITIVE": 6,
+          "SENSITIVE->SENSITIVE": 245
+        },
+        "d183_to_d213_5": {
+          "INDETERMINATE->INDETERMINATE": 21,
+          "RESISTANT->RESISTANT": 19,
+          "SENSITIVE->RESISTANT": 10,
+          "SENSITIVE->SENSITIVE": 235
+        },
+        "d183_to_d365_25": {
+          "INDETERMINATE->INDETERMINATE": 21,
+          "RESISTANT->RESISTANT": 19,
+          "SENSITIVE->INDETERMINATE": 10,
+          "SENSITIVE->RESISTANT": 67,
+          "SENSITIVE->SENSITIVE": 168
+        }
+      }
+    }
+  },
+  "pinned_sensitivity": {
+    "basis": "all 764 package rows, before inclusion gates",
+    "resistant_at_152_5d": 48,
+    "resistant_at_183_0d": 67,
+    "resistant_at_213_5d": 83,
+    "delta_minus_one_month": -19,
+    "delta_plus_one_month": 16,
+    "statement": "A one-month shift of the cut changes the resistant-event count by approximately -19 or +16 against a pooled analysis-set total of 63 events. The endpoint is therefore MATERIALLY threshold-sensitive and every downstream result must be reported across these variants."
+  },
+  "flags": {
+    "flag_recurrence_within_30d": {
+      "n": 11,
+      "by_cohort": {
+        "GSE17260": 5,
+        "GSE26193": 2,
+        "GSE30161": 2,
+        "GSE49997": 1,
+        "GSE9891": 1
+      },
+      "meaning": "recurrence recorded at or before 30 days; implausible as post-platinum relapse"
+    },
+    "possible_refractory_or_persistent_disease": {
+      "n": 11,
+      "detail_value": "POSSIBLE_REFRACTORY_OR_PERSISTENT_DISEASE",
+      "kept_separate_from": "PRIMARY_RESISTANT",
+      "note": "surfaced in endpoint_detail_v1_1; endpoint_resistance_class is unchanged so v1.0 denominators still reproduce"
+    },
+    "flag_within_30d_of_183": {
+      "n": 35,
+      "rule": "recurrence_status == 'recurrence' and |days_to_tumor_recurrence - 183| <= 30",
+      "fragility_channel": "RESISTANT <-> SENSITIVE"
+    },
+    "flag_within_60d_of_183": {
+      "n": 60,
+      "rule": "recurrence_status == 'recurrence' and |days_to_tumor_recurrence - 183| <= 60",
+      "fragility_channel": "RESISTANT <-> SENSITIVE"
+    },
+    "flag_censoring_within_30d_of_183": {
+      "n": 5,
+      "rule": "recurrence_status != 'recurrence' and |days_to_tumor_recurrence - 183| <= 30",
+      "fragility_channel": "SENSITIVE <-> INDETERMINATE",
+      "sample_ids": [
+        "GSM1211561",
+        "GSM249777",
+        "GSM643010",
+        "GSM746875",
+        "GSM746917"
+      ],
+      "note": "Published separately because a censoring time near the cut is a different failure mode from a recurrence near the cut and must not be pooled with it."
+    },
+    "flag_censoring_within_60d_of_183": {
+      "n": 11,
+      "rule": "recurrence_status != 'recurrence' and |days_to_tumor_recurrence - 183| <= 60",
+      "fragility_channel": "SENSITIVE <-> INDETERMINATE"
+    },
+    "flag_observation_within_30d_of_183": {
+      "n": 40,
+      "rule": "|days_to_tumor_recurrence - 183| <= 30 regardless of recurrence_status",
+      "note": "union of the recurrence and censoring channels; reported so the total is not ambiguous"
+    },
+    "flag_observation_within_60d_of_183": {
+      "n": 71,
+      "rule": "|days_to_tumor_recurrence - 183| <= 60 regardless of recurrence_status"
+    },
+    "flag_death_before_183_no_recurrence": {
+      "n": 2,
+      "sample_ids": [
+        "GSM249740",
+        "GSM249996"
+      ],
+      "handling": "already INDETERMINATE and excluded; competing risk is declared, not imputed"
+    },
+    "flag_platinum_unknown": {
+      "n": 314,
+      "by_cohort": {
+        "GSE17260": 0,
+        "GSE26193": 107,
+        "GSE30161": 0,
+        "GSE49997": 204,
+        "GSE9891": 3
+      }
+    }
+  },
+  "structurally_unpopulatable": {
+    "PRIMARY_REFRACTORY": "primary_therapy_outcome_success is empty in all five cohorts; never inferred"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "dataset_id": "track_b_public_v1_1",
+  "supersedes": "track_b_public_v1",
+  "pre_correction_parent_commit": "88a019555300f9eaa1d2bd06f363c239da0c1a89",
+  "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING.",
+  "raw_expression_file": {
+    "path": "../track_b_public_v1/track_b_14gene_expression.parquet",
+    "canonical_per_study_rescaling_applied": false,
+    "model_ready": false,
+    "note": "package values verbatim; cross-platform scales differ and two cohorts are log-ratio with negative values"
+  },
+  "rescaled_expression_file": {
+    "path": "track_b_14gene_expression_canonical_rescaled.parquet",
+    "canonical_per_study_rescaling_applied": true,
+    "rule": "exprs(eset) <- t(scale(t(exprs(eset))))",
+    "scope": "per gene within each cohort, over all samples shipped for that cohort",
+    "model_ready": false,
+    "note": "provided for canonical comparability only; not a substitute for fold-contained normalization"
+  },
+  "populations": [
+    "FIVE_COHORT_INTERNAL",
+    "CURATED_OVARIAN_CANONICAL_COMPATIBLE"
+  ],
+  "duplicate_audit_scope": "SELECTED_FIVE_COHORTS_ONLY",
+  "duplicate_audit_scope_is_package_wide": false,
+  "endpoint_thresholds_days": [
+    91.25,
+    152.5,
+    183.0,
+    213.5,
+    365.25
+  ],
+  "primary_endpoint_cut_days": 183.0,
+  "endpoint_reference_timepoint": "days since diagnosis/surgery (NOT since last platinum dose)",
+  "endpoint_is_platinum_free_interval": false,
+  "new_sample_level_fields": {
+    "canonical_blacklist_member": "bool; sample appears in the package removal vector",
+    "canonical_blacklist_source": "string; config path and vector name, empty when not a member",
+    "canonical_blacklist_applied": "bool; always false in the manifest, application is encoded by population membership",
+    "duplicate_audit_scope": "string constant SELECTED_FIVE_COHORTS_ONLY",
+    "in_population_five_cohort_internal": "bool",
+    "in_population_curated_ovarian_canonical_compatible": "bool",
+    "canonical_population_reason": "RETAINED | REMOVED_CANONICAL_DUPLICATE_BLACKLIST | empty",
+    "endpoint_class_d*": "resistance class at each prespecified threshold",
+    "endpoint_detail_d*": "detail label at each prespecified threshold",
+    "endpoint_detail_v1_1": "detail with POSSIBLE_REFRACTORY_OR_PERSISTENT_DISEASE separated out",
+    "possible_refractory_or_persistent_disease": "bool; recurrence at or before 30 days",
+    "flag_recurrence_within_30d": "bool",
+    "flag_within_30d_of_183": "bool; recurrence timed within 30d of the 183d cut",
+    "flag_within_60d_of_183": "bool; recurrence timed within 60d of the 183d cut",
+    "flag_censoring_within_30d_of_183": "bool; censoring timed within 30d of the cut (SENSITIVE/INDETERMINATE fragility)",
+    "flag_censoring_within_60d_of_183": "bool; censoring timed within 60d of the cut",
+    "flag_observation_within_30d_of_183": "bool; union of the recurrence and censoring channels at 30d",
+    "flag_observation_within_60d_of_183": "bool; union of the recurrence and censoring channels at 60d",
+    "flag_death_before_183_no_recurrence": "bool; competing risk, declared not imputed",
+    "flag_platinum_unknown": "bool; platinum receipt unrecorded",
+    "days_to_tumor_recurrence_exact_repr": "string; %.17g of the stored double",
+    "days_to_tumor_recurrence_integer_days": "int64 or null; recovered integer days, always populated when a value exists",
+    "days_to_tumor_recurrence_integer_deviation_days": "double or null; |stored - recovered integer|"
+  },
+  "validation_strategy": {
+    "prohibited": [
+      "random_pooled_cv",
+      "stratified_random_pooled_cv",
+      "any_fold_assignment_ignoring_cohort"
+    ],
+    "mandatory": "leave_one_cohort_out",
+    "required_baselines": [
+      "cohort_identity_only",
+      "platform_identity_only",
+      "prevalence_only"
+    ],
+    "status_token": "RANDOM_POOLED_CV_PROHIBITED_COHORT_OUTCOME_CONFOUNDING"
+  },
+  "denominator_status": "TRACK_B_DENOMINATOR_NOT_RECONCILED"
+}
