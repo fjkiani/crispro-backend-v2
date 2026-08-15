@@ -1,0 +1,120 @@
+{
+  "status": "TWO_PRESPECIFIED_POPULATIONS_PUBLISHED_NEITHER_PRIVILEGED",
+  "primary_endpoint_cut_days": 183.0,
+  "FIVE_COHORT_INTERNAL": {
+    "definition": "v1.0 permissive analysis set. Canonical duplicate blacklist members are FLAGGED but NOT removed, because no retained counterpart exists inside the five selected cohorts, so removing them would discard real samples without preventing any double-counting within this set.",
+    "canonical_blacklist_applied": false,
+    "filter_chain": [
+      "sample_type == 'tumor'",
+      "neo != 'y'",
+      "endpoint class != INDETERMINATE at the 183-day cut"
+    ],
+    "n": 694,
+    "events": 63,
+    "prevalence": 0.09077809798270893,
+    "cohort_distribution": {
+      "GSE17260": {
+        "n": 110,
+        "events": 17,
+        "prevalence": 0.15454545454545454
+      },
+      "GSE26193": {
+        "n": 107,
+        "events": 9,
+        "prevalence": 0.08411214953271028
+      },
+      "GSE30161": {
+        "n": 53,
+        "events": 9,
+        "prevalence": 0.16981132075471697
+      },
+      "GSE49997": {
+        "n": 193,
+        "events": 13,
+        "prevalence": 0.06735751295336788
+      },
+      "GSE9891": {
+        "n": 231,
+        "events": 15,
+        "prevalence": 0.06493506493506493
+      }
+    },
+    "removed_sample_ids": [],
+    "removal_reason": null
+  },
+  "CURATED_OVARIAN_CANONICAL_COMPATIBLE": {
+    "definition": "Same analysis set with the package's canonical duplicate blacklist applied, for compatibility with broader curatedOvarianData pooled analyses that include the studies holding the retained counterparts.",
+    "canonical_blacklist_applied": true,
+    "filter_chain": [
+      "sample_type == 'tumor'",
+      "neo != 'y'",
+      "endpoint class != INDETERMINATE at the 183-day cut",
+      "NOT in curatedOvarianData/extdata/patientselection.config::remove.samples"
+    ],
+    "n": 668,
+    "events": 62,
+    "prevalence": 0.09281437125748503,
+    "cohort_distribution": {
+      "GSE17260": {
+        "n": 84,
+        "events": 16,
+        "prevalence": 0.19047619047619047
+      },
+      "GSE26193": {
+        "n": 107,
+        "events": 9,
+        "prevalence": 0.08411214953271028
+      },
+      "GSE30161": {
+        "n": 53,
+        "events": 9,
+        "prevalence": 0.16981132075471697
+      },
+      "GSE49997": {
+        "n": 193,
+        "events": 13,
+        "prevalence": 0.06735751295336788
+      },
+      "GSE9891": {
+        "n": 231,
+        "events": 15,
+        "prevalence": 0.06493506493506493
+      }
+    },
+    "removed_sample_ids": [
+      "GSM432225",
+      "GSM432234",
+      "GSM432235",
+      "GSM432259",
+      "GSM432265",
+      "GSM432274",
+      "GSM432277",
+      "GSM432284",
+      "GSM432287",
+      "GSM432290",
+      "GSM432291",
+      "GSM432293",
+      "GSM432296",
+      "GSM432298",
+      "GSM432301",
+      "GSM432303",
+      "GSM432305",
+      "GSM432308",
+      "GSM432311",
+      "GSM432313",
+      "GSM432314",
+      "GSM432315",
+      "GSM432318",
+      "GSM432319",
+      "GSM432322",
+      "GSM432328"
+    ],
+    "removal_reason": "REMOVED_CANONICAL_DUPLICATE_BLACKLIST"
+  },
+  "delta": {
+    "n": 26,
+    "events": 1,
+    "all_removed_from_cohort": "GSE17260"
+  },
+  "prior_claim_corrected": "v1.0 stated a zero-duplicate result without qualification. Correct statement: zero duplicate fingerprints and zero r>0.99 pairs WITHIN the selected five cohorts; the package-wide canonical blacklist flags 26 further samples that a within-five audit structurally cannot detect."
+}

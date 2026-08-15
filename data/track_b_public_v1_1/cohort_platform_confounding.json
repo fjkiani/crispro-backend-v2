@@ -1,0 +1,102 @@
+{
+  "status": "RANDOM_POOLED_CV_PROHIBITED_COHORT_OUTCOME_CONFOUNDING",
+  "population_used": "FIVE_COHORT_INTERNAL",
+  "cohort_prevalence": {
+    "GSE17260": 0.15454545454545454,
+    "GSE26193": 0.08411214953271028,
+    "GSE30161": 0.16981132075471697,
+    "GSE49997": 0.06735751295336788,
+    "GSE9891": 0.06493506493506493
+  },
+  "prevalence_ratio_max_over_min": 2.6150943396226416,
+  "highest_prevalence_cohort": "GSE30161",
+  "lowest_prevalence_cohort": "GSE9891",
+  "heterogeneity_test": {
+    "test": "Pearson chi-square on the 5x2 cohort-by-outcome table",
+    "chi2": 12.63956688882366,
+    "dof": 4,
+    "p_value": 0.013178050149205514,
+    "significant_at_0_05": true
+  },
+  "per_cohort": {
+    "GSE17260": {
+      "n": 110,
+      "geo_platform_id": "GPL6480",
+      "source_expression_scale": "log_ratio_two_color",
+      "panel_min": -6.0625925,
+      "panel_max": 4.416202,
+      "has_negative_values": true,
+      "n_batch_annotated": 0,
+      "batch_annotation_complete": false,
+      "analysis_set_n": 110,
+      "analysis_set_events": 17,
+      "analysis_set_prevalence": 0.15454545454545454
+    },
+    "GSE26193": {
+      "n": 107,
+      "geo_platform_id": "GPL570",
+      "source_expression_scale": "log2_single_channel",
+      "panel_min": 3.28417405945215,
+      "panel_max": 12.3626283241074,
+      "has_negative_values": false,
+      "n_batch_annotated": 107,
+      "batch_annotation_complete": true,
+      "analysis_set_n": 107,
+      "analysis_set_events": 9,
+      "analysis_set_prevalence": 0.08411214953271028
+    },
+    "GSE30161": {
+      "n": 58,
+      "geo_platform_id": "GPL570",
+      "source_expression_scale": "log2_single_channel",
+      "panel_min": 3.46334948099363,
+      "panel_max": 10.2693563479817,
+      "has_negative_values": false,
+      "n_batch_annotated": 58,
+      "batch_annotation_complete": true,
+      "analysis_set_n": 53,
+      "analysis_set_events": 9,
+      "analysis_set_prevalence": 0.16981132075471697
+    },
+    "GSE49997": {
+      "n": 204,
+      "geo_platform_id": "GPL2986",
+      "source_expression_scale": "log_ratio_two_color",
+      "panel_min": -3.6137145,
+      "panel_max": 4.318681,
+      "has_negative_values": true,
+      "n_batch_annotated": 0,
+      "batch_annotation_complete": false,
+      "analysis_set_n": 193,
+      "analysis_set_events": 13,
+      "analysis_set_prevalence": 0.06735751295336788
+    },
+    "GSE9891": {
+      "n": 285,
+      "geo_platform_id": "GPL570",
+      "source_expression_scale": "log2_single_channel",
+      "panel_min": 3.19287593479522,
+      "panel_max": 12.9748531493407,
+      "has_negative_values": false,
+      "n_batch_annotated": 285,
+      "batch_annotation_complete": true,
+      "analysis_set_n": 231,
+      "analysis_set_events": 15,
+      "analysis_set_prevalence": 0.06493506493506493
+    }
+  },
+  "batch_annotation_total": 450,
+  "prohibited_validation_strategies": [
+    "random_pooled_cv",
+    "stratified_random_pooled_cv",
+    "any_fold_assignment_ignoring_cohort"
+  ],
+  "mandatory_validation_strategy": "leave_one_cohort_out",
+  "mandatory_baselines_in_every_comparison": [
+    "cohort_identity_only",
+    "platform_identity_only",
+    "prevalence_only"
+  ],
+  "normalization_requirement": "Cross-platform raw values are NOT model-ready. Any normalization must be fitted inside the training folds only (fold-contained), never across the pooled set.",
+  "rationale": "Analysis-set prevalence spans a 2.62x range across cohorts and the 5x2 cohort-by-outcome table is significantly heterogeneous. Cohort membership is therefore informative about the label, and cohort is perfectly confounded with platform and expression scale, so random pooled folds leak cohort identity as a predictor."
+}

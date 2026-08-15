@@ -1,0 +1,183 @@
+{
+  "notice_id": "TRACK_B_CORRECTION_NOTICE_V1_1",
+  "generated_from": "data/track_b_public_v1 at commit 88a019555300f9eaa1d2bd06f363c239da0c1a89",
+  "pre_correction_parent_commit": "88a019555300f9eaa1d2bd06f363c239da0c1a89",
+  "pre_correction_layer_policy": "data/track_b_public_v1/ is FROZEN and byte-identical to the pre-correction parent so the superseded state stays auditable. No file in it was rewritten. Its MANIFEST.json is therefore also frozen and does not list the SUPERSEDED_BY_V1_1.md banner added alongside it; that banner's hash is recorded in this v1_1 layer instead.",
+  "pre_correction_file_hashes": {
+    "README.md": {
+      "bytes": 15340,
+      "sha256": "5f8e4a9dfe393c79cee5743e506136e5e166eec66fb8a732088394148cfd8350"
+    },
+    "SOURCE_CHECKSUMS.sha256": {
+      "bytes": 833,
+      "sha256": "4934758736248e13cb5412b7ad9b4bc5f42a64a123d54f4aec28355f5ee126f5"
+    },
+    "cohort_sample_manifest.parquet": {
+      "bytes": 22373,
+      "sha256": "805ec7a30f32c4fa6fd9c45fe2b8c4dc8519299817853139d087d5be317da779"
+    },
+    "denominator_by_cohort.json": {
+      "bytes": 9818,
+      "sha256": "88673c4c93e4ba5fcee273abe0c81b5916d3175f94b9f9a8ef86c48c3b3fd4eb"
+    },
+    "duplicate_audit.json": {
+      "bytes": 832,
+      "sha256": "7d0e99a42dbfad59d8b65fa88f0c7e37c5fbe51ce40554418355fcb31e87c86c"
+    },
+    "object_inventory.json": {
+      "bytes": 15229,
+      "sha256": "aa9dcd054ae1f270803aa110d5d6d2c53148a4cb953ca2794cfa514a4075d7e0"
+    },
+    "schema.json": {
+      "bytes": 2463,
+      "sha256": "aebf2978f5bd58b926bf940798fc0a3d6ca4b18256b8a2431c3264adb2e9efbc"
+    },
+    "track_b_14gene_expression.parquet": {
+      "bytes": 92440,
+      "sha256": "18a4ff856bd2abff0b54b737e1ce5d78714efdcf1879a6284f79dda11e613b1c"
+    },
+    "track_b_phenotypes.parquet": {
+      "bytes": 45825,
+      "sha256": "61e6afd081666869d2f6c2a27846fd2348bac642c6deec9206cac9b8a083e05c"
+    }
+  },
+  "n_corrections": 9,
+  "n_material": 7,
+  "corrections": [
+    {
+      "id": "C1",
+      "topic": "duplicate audit scope",
+      "superseded_statement": "Duplicate audit: zero duplicates.",
+      "replacement_statement": "Zero duplicate fingerprints within the selected five cohorts; package-wide canonical blacklist separately flagged (26 GSE17260 samples).",
+      "superseded_in": [
+        "data/track_b_public_v1/README.md",
+        "data/track_b_public_v1/duplicate_audit.json"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/duplicate_audit_v1_1.json",
+        "data/track_b_public_v1_1/canonical_patient_selection.json"
+      ],
+      "severity": "MATERIAL"
+    },
+    {
+      "id": "C2",
+      "topic": "dataset readiness",
+      "superseded_statement": "Track B analysis inputs.",
+      "replacement_statement": "Provenance-complete candidate inputs. Modeling requires an explicit endpoint choice, an explicit canonical-population choice, and fold-contained normalization.",
+      "superseded_in": [
+        "commit b81b5e52 subject line",
+        "data/track_b_public_v1/README.md"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/README.md",
+        "data/track_b_public_v1_1/population_definitions.json"
+      ],
+      "severity": "MATERIAL"
+    },
+    {
+      "id": "C3",
+      "topic": "validation scope",
+      "superseded_statement": "68 checks, 0 failures.",
+      "replacement_statement": "67 checks passed, establishing expression/phenotype alignment, required-gene presence, endpoint-unit and vocabulary conformance, endpoint independence from model scores, internal denominator arithmetic, checksum integrity, byte-identical regeneration, and absence of restricted identifiers or credentials. They did NOT establish package-wide duplicate freedom, endpoint threshold robustness, cross-cohort comparability, platinum-free-interval equivalence, or model readiness.",
+      "superseded_in": [
+        "data/track_b_public_v1/README.md",
+        "commit 88a01955 subject line"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/README.md",
+        "data/track_b_public_v1_1/validation_scope.json"
+      ],
+      "severity": "MATERIAL"
+    },
+    {
+      "id": "C4",
+      "topic": "documented v3 pooled set",
+      "superseded_statement": "Closest candidate analysis_set_serous_late_stage reproduces the event count (574/52 versus the documented 518/52).",
+      "replacement_statement": "2 of 18 prespecified variants land on 52 events, so the event agreement is coincidental and carries no evidentiary weight. No variant reaches 518 samples. Status remains TRACK_B_DENOMINATOR_NOT_RECONCILED.",
+      "superseded_in": [
+        "data/track_b_public_v1/denominator_by_cohort.json",
+        "data/track_b_public_v1/README.md section 4.2"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/denominator_variants.json"
+      ],
+      "severity": "MATERIAL"
+    },
+    {
+      "id": "C5",
+      "topic": "endpoint threshold robustness",
+      "superseded_statement": "The 183-day window is documented with a reference-timepoint caveat only.",
+      "replacement_statement": "The window is materially threshold-sensitive: a one-month shift changes resistant events by about -19 or +16. Five prespecified cuts, boundary flags, refractory flags and full transition matrices are now published.",
+      "superseded_in": [
+        "data/track_b_public_v1/schema.json"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/endpoint_variants.json"
+      ],
+      "severity": "MATERIAL"
+    },
+    {
+      "id": "C6",
+      "topic": "cohort and platform confounding",
+      "superseded_statement": "Cohorts differ in platform and expression scale; no cross-cohort normalization was applied.",
+      "replacement_statement": "Analysis-set prevalence differs significantly across cohorts (chi2=12.6396, dof=4, p=0.013178, 2.62x range), so cohort is informative about the label. RANDOM_POOLED_CV_PROHIBITED_COHORT_OUTCOME_CONFOUNDING: leave-one-cohort-out validation is mandatory and cohort-only and platform-only baselines are required in every comparison.",
+      "superseded_in": [
+        "data/track_b_public_v1/README.md"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/cohort_platform_confounding.json"
+      ],
+      "severity": "MATERIAL"
+    },
+    {
+      "id": "C7",
+      "topic": "upstream probe handling",
+      "superseded_statement": "No silent probe collapsing was performed.",
+      "replacement_statement": "No probe collapsing was performed BY THIS PIPELINE. curatedOvarianData already mapped probesets to HGNC symbols via Biomart upstream and encodes multi-mapping probes as composites such as PTEN///PTENP1, which are excluded from the exported unique-symbol matrix.",
+      "superseded_in": [
+        "data/track_b_public_v1/README.md"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/upstream_processing.json",
+        "data/track_b_public_v1_1/feature_mapping.parquet"
+      ],
+      "severity": "CLARIFYING"
+    },
+    {
+      "id": "C8",
+      "topic": "GSE26193 day precision",
+      "superseded_statement": "Recurrence days are reported as exported.",
+      "replacement_statement": "GSE26193 values are non-integer from a lossy upstream unit conversion (107 of 107 values differ from their nearest integer at all and 106 of 107 differ by more than 1e-6 days; max deviation 0.01245 days). The count is tolerance dependent and both figures are published. Exact values are retained, the recovered integer days and their deviation are exported separately, and nothing is rounded in place.",
+      "superseded_in": [
+        "data/track_b_public_v1/schema.json"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/upstream_processing.json"
+      ],
+      "severity": "CLARIFYING"
+    },
+    {
+      "id": "C9",
+      "topic": "v1.0 validator check count",
+      "superseded_statement": "Standalone validator scripts/track_b_data/05_validate.py: 68 checks pass.",
+      "replacement_statement": "The standalone v1.0 validator emits 67 checks, not 68. The committed figure is an off-by-one produced by counting lines matching PASS loosely, which also matched the terminal 'ALL CHECKS PASSED' summary line. Counting only '[PASS]' result lines gives 67 passing checks and 0 failures against the unmodified committed data and the unmodified committed validator, whose own hash still matches MANIFEST.json. No check was removed, no check changed outcome, and no denominator, event count, hash or gate value is affected. 07_validate_corrections.py now re-runs the v1.0 validator and asserts the count is exactly 67 so the miscount cannot recur.",
+      "superseded_in": [
+        "commit 88a019555300f9eaa1d2bd06f363c239da0c1a89 message body"
+      ],
+      "replaced_in": [
+        "data/track_b_public_v1_1/validation_scope.json",
+        "data/track_b_public_v1_1/README.md",
+        "data/track_b_public_v1/SUPERSEDED_BY_V1_1.md"
+      ],
+      "severity": "MATERIAL"
+    }
+  ],
+  "status_tokens_established": [
+    "TRACK_B_DENOMINATOR_NOT_RECONCILED",
+    "RANDOM_POOLED_CV_PROHIBITED_COHORT_OUTCOME_CONFOUNDING"
+  ],
+  "status_tokens_unchanged": [
+    "TRACK_B_REPRODUCTION_BLOCKED_SOURCE_COHORTS_UNAVAILABLE"
+  ],
+  "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING."
+}

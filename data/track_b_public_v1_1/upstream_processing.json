@@ -1,0 +1,123 @@
+{
+  "package": "curatedOvarianData 1.44.0 (Bioconductor 3.20)",
+  "probe_to_symbol_mapping": {
+    "performed_by": "curatedOvarianData upstream pipeline, via the Biomart database",
+    "performed_by_this_pipeline": false,
+    "multi_symbol_convention": "probesets mapping to several HGNC symbols are named \"A///B\"",
+    "canonical_handling": "probes.not.mapped.uniquely=\"drop\" -- composites are dropped",
+    "our_handling": "only uniquely mapped symbol rows were exported, which is equivalent to the canonical drop",
+    "composites_carrying_panel_genes": {
+      "GSE17260": [
+        "BRAF///BRAFP1",
+        "PTEN///PTENP1",
+        "SLC31A1P1///SLC31A1"
+      ],
+      "GSE26193": [
+        "PTEN///PTENP1"
+      ],
+      "GSE30161": [
+        "PTEN///PTENP1"
+      ],
+      "GSE49997": [],
+      "GSE9891": [
+        "PTEN///PTENP1"
+      ]
+    },
+    "consequence": "Signal from pseudogene-cross-mapping probes such as PTEN///PTENP1 is EXCLUDED from the exported matrix. This was not documented in v1.0."
+  },
+  "per_study_rescaling": {
+    "canonical_setting": "rescale = TRUE",
+    "exact_r_expression": "exprs(eset) <- t(scale(t(exprs(eset))))",
+    "semantics": "per-gene z-score within each study; R scale() centres on the mean and divides by the n-1 standard deviation",
+    "ordering_in_canonical_pipeline": "applied BEFORE any sample removal, so z-scores use all samples shipped for that study",
+    "reproduced_here": true,
+    "reproduced_in_file": "track_b_14gene_expression_canonical_rescaled.parquet",
+    "row_independence_note": "z-scoring is row-independent, so computing it on the 14-gene subset over all samples of a cohort is identical to computing it on the full matrix and subsetting.",
+    "zero_variance_gene_cohort_pairs": [],
+    "raw_file_untouched": "track_b_14gene_expression.parquet (v1.0, byte-identical)",
+    "warning": "Raw cross-platform values are NOT model-ready and must never be described as such. The rescaled view is provided for canonical comparability; it is NOT a substitute for fold-contained normalization inside a model fit."
+  },
+  "expression_scale_by_cohort": {
+    "GSE17260": {
+      "geo_platform_id": "GPL6480",
+      "panel_min": -6.0625925,
+      "panel_max": 4.416202,
+      "has_negative_values": true,
+      "source_expression_scale": "log_ratio_two_color",
+      "n_samples": 110,
+      "n_batch_annotated": 0
+    },
+    "GSE26193": {
+      "geo_platform_id": "GPL570",
+      "panel_min": 3.28417405945215,
+      "panel_max": 12.3626283241074,
+      "has_negative_values": false,
+      "source_expression_scale": "log2_single_channel",
+      "n_samples": 107,
+      "n_batch_annotated": 107
+    },
+    "GSE30161": {
+      "geo_platform_id": "GPL570",
+      "panel_min": 3.46334948099363,
+      "panel_max": 10.2693563479817,
+      "has_negative_values": false,
+      "source_expression_scale": "log2_single_channel",
+      "n_samples": 58,
+      "n_batch_annotated": 58
+    },
+    "GSE49997": {
+      "geo_platform_id": "GPL2986",
+      "panel_min": -3.6137145,
+      "panel_max": 4.318681,
+      "has_negative_values": true,
+      "source_expression_scale": "log_ratio_two_color",
+      "n_samples": 204,
+      "n_batch_annotated": 0
+    },
+    "GSE9891": {
+      "geo_platform_id": "GPL570",
+      "panel_min": 3.19287593479522,
+      "panel_max": 12.9748531493407,
+      "has_negative_values": false,
+      "source_expression_scale": "log2_single_channel",
+      "n_samples": 285,
+      "n_batch_annotated": 285
+    }
+  },
+  "recurrence_day_precision": {
+    "finding": "GSE26193 recurrence-day values are non-integer, indicating a lossy upstream unit conversion. The other four cohorts are integer-valued.",
+    "non_integer_counts_by_cohort_tolerance_1e_6": {
+      "GSE17260": 0,
+      "GSE26193": 106,
+      "GSE30161": 0,
+      "GSE49997": 0,
+      "GSE9891": 0
+    },
+    "non_integer_counts_by_cohort_exact": {
+      "GSE17260": 0,
+      "GSE26193": 107,
+      "GSE30161": 0,
+      "GSE49997": 0,
+      "GSE9891": 0
+    },
+    "non_integer_count_is_tolerance_dependent": "The GSE26193 count depends on the tolerance used and both are reported: 107 of 107 differ from their nearest integer at all, and 106 of 107 differ by more than 1e-6 days. No GSE26193 value is exactly integral. Any single headline count without a stated tolerance is ambiguous and must not be quoted alone.",
+    "max_deviation_from_integer_days_by_cohort": {
+      "GSE17260": 0.0,
+      "GSE26193": 0.012450000000171713,
+      "GSE30161": 0.0,
+      "GSE49997": 0.0,
+      "GSE9891": 0.0
+    },
+    "source_units_conclusion": "Every GSE26193 value lies within 0.01245 days of an integer, so the underlying source values are integer DAYS that passed through a lossy conversion. The intermediate unit is not stated by the package and is NOT asserted here.",
+    "integer_recovery": {
+      "rule": "round-half-to-even of the stored double, applied to every non-null value",
+      "deviation_column": "days_to_tumor_recurrence_integer_deviation_days",
+      "documented_tolerance_days": 0.001,
+      "n_values_with_deviation_above_tolerance": 33,
+      "max_deviation_days": 0.012450000000171713,
+      "note": "Recovery is never suppressed. Values whose deviation exceeds the documented tolerance are still published with their deviation so the conversion error is visible rather than represented as a missing value."
+    },
+    "retention_policy": "The exact stored double is preserved unchanged, its %.17g representation is exported as days_to_tumor_recurrence_exact_repr, and the recovered integer is exported separately as days_to_tumor_recurrence_integer_days together with days_to_tumor_recurrence_integer_deviation_days. Nothing is rounded in place.",
+    "impact_on_endpoint": "Sub-day noise cannot move a sample across the 183-day cut; no GSE26193 label depends on it."
+  }
+}
