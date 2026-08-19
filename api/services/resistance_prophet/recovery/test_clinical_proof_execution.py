@@ -21,3 +21,9 @@ def test_remaining_external_gates_are_operation_specific():
  assert s['executed']['NFE3_selection_bias_sensitivity']['status']=='COMPLETE'
  assert s['unblocked_sources']['segmented_cn_member']['sha256_verified_download']=='eb750082781495f4b548d907525be18dd368a2e43cc772574100e36254f0159f'
  assert s['claim_boundary']=={'ranking_only':True,'absolute_probability':False,'threshold_locked':False,'clinical_validation':False}
+
+def test_candidate_cutpoint_is_enrichment_not_clinical_lock():
+    c=json.loads((ROOT/'S3_CANDIDATE_CUTPOINT_CONTRACT.json').read_text())
+    assert c['value']==0.075 and c['locked'] is False
+    assert c['operating_point']=={'fn':6,'fp':19,'npv':0.9076923076923077,'ppv':0.42424242424242425,'sensitivity':0.7,'specificity':0.7564102564102564,'tn':59,'tp':14}
+    assert c['clinical_triage_authorized'] is False

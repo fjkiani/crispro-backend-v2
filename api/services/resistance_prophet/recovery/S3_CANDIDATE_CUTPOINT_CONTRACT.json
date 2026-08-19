@@ -1,0 +1,26 @@
+{
+  "clinical_triage_authorized": false,
+  "derivation_set": {
+    "endpoint": "registration platinum status",
+    "events": 20,
+    "n": 98,
+    "source": "Nature Communications 2023 MOESM10"
+  },
+  "direction": "s3 <= cutpoint is resistance-enriched",
+  "falsification": "External framework-matched validation lower AUROC CI <= 0.55 retires candidate.",
+  "intended_use": "RESEARCH_ENRICHMENT_AND_NON_CLINICAL_REVIEW_QUEUE",
+  "locked": false,
+  "operating_point": {
+    "fn": 6,
+    "fp": 19,
+    "npv": 0.9076923076923077,
+    "ppv": 0.42424242424242425,
+    "sensitivity": 0.7,
+    "specificity": 0.7564102564102564,
+    "tn": 59,
+    "tp": 14
+  },
+  "therapy_override_authorized": false,
+  "value": 0.075,
+  "version": "s3_candidate_cutpoint.n98.v1"
+}
