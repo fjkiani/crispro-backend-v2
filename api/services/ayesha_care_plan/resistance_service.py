@@ -13,7 +13,7 @@ from datetime import datetime
 from dataclasses import asdict
 
 from api.services.resistance_prophet_service import get_resistance_prophet_service
-from api.services.resistance_prophet.test_router import TestRouter
+from api.services.resistance_prophet.clinical_test_router import TestRouter
 from api.services.resistance_prophet.schemas import ResistancePrediction
 from api.services.resistance_prophet.spine import ResistanceDataSpine, SpineRegimenEntry, SpineProvenance
 
