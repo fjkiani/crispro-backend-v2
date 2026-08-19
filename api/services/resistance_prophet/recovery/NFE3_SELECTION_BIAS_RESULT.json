@@ -1,0 +1,86 @@
+{
+  "complete_case_set": {
+    "events": 9,
+    "models": {
+      "clinical": {
+        "auc": 0.4482758620689655,
+        "auprc": 0.13726712483128808,
+        "brier": 0.23778992098317286,
+        "brier_skill": -1.0449022132058676,
+        "prevalence_brier": 0.11628425038984185
+      },
+      "clinical_plus_s3": {
+        "auc": 0.8467432950191571,
+        "auprc": 0.3823218176159353,
+        "brier": 0.14085681767188346,
+        "brier_skill": -0.21131466384882147,
+        "prevalence_brier": 0.11628425038984185
+      },
+      "s3": {
+        "auc": 0.871647509578544,
+        "auprc": 0.3905707491491805,
+        "brier": 0.15300408067062823,
+        "brier_skill": -0.31577647151427213,
+        "prevalence_brier": 0.11628425038984185
+      }
+    },
+    "n": 67
+  },
+  "delta_auc_clinical_to_plus_s3_imputed": {
+    "bootstrap_95ci": [
+      0.07835378201310314,
+      0.31181228741496586
+    ],
+    "estimate": 0.1974358974358973
+  },
+  "experiment": "NFE-3_SELECTION_BIAS_SENSITIVITY",
+  "folds": "5-fold x 20 repeats; identical indices",
+  "imputation": "median + missing indicators fitted inside each repeated-CV training fold",
+  "primary_set": {
+    "events": 20,
+    "models": {
+      "clinical": {
+        "auc": 0.5467948717948719,
+        "auprc": 0.2222910503574964,
+        "brier": 0.23267836126488448,
+        "brier_skill": -0.4324634497358655,
+        "prevalence_brier": 0.1624323198667222
+      },
+      "clinical_plus_s3": {
+        "auc": 0.7442307692307691,
+        "auprc": 0.34527446416355634,
+        "brier": 0.20537997912976627,
+        "brier_skill": -0.26440340997581746,
+        "prevalence_brier": 0.1624323198667222
+      },
+      "s3": {
+        "auc": 0.7134615384615386,
+        "auprc": 0.33234772703261223,
+        "brier": 0.21676775160255266,
+        "brier_skill": -0.3345112092249458,
+        "prevalence_brier": 0.1624323198667222
+      }
+    },
+    "n": 98,
+    "raw_s3_protective_auc": 0.728525641025641
+  },
+  "probability_claim_authorized": false,
+  "selection_test": {
+    "fisher_odds_ratio": 0.28213166144200624,
+    "p": 0.016239252724494706,
+    "table": [
+      [
+        9,
+        58
+      ],
+      [
+        11,
+        20
+      ]
+    ]
+  },
+  "source_archive": {
+    "bytes": 10603503,
+    "sha256": "2f7f15417e3a5076633dd75abbad75a26285d94ec1e26f8f22ebf10d337a0a3f"
+  }
+}
