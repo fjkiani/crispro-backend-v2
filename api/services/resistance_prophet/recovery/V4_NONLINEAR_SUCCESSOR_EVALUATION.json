@@ -1,0 +1,109 @@
+{
+  "cms1_mss_bridge": {
+    "status": "NOT_EVALUABLE_WRONG_DISEASE_AND_MISSING_MSI_CMS_TRANSCRIPTOME"
+  },
+  "endpoint": "DIAGNOSIS_TO_RECURRENCE_OR_DEATH_183D_SENSITIVITY",
+  "endpoint_warning": "All-cause early death is not proof of platinum resistance; sensitivity analysis only.",
+  "genes": [
+    "MFAP4",
+    "KRAS",
+    "CCNE1",
+    "NF1",
+    "PTEN",
+    "PALB2",
+    "BRCA1",
+    "BRCA2",
+    "TP53",
+    "CDK12",
+    "SLC31A1",
+    "KEAP1",
+    "BRAF",
+    "NRAS"
+  ],
+  "immunoscore_proxy": {
+    "available": false,
+    "missing": [
+      "CD3E",
+      "CD8A",
+      "CXCL9",
+      "GZMB",
+      "PRF1"
+    ],
+    "required_genes": [
+      "CD8A",
+      "CD3E",
+      "GZMB",
+      "PRF1",
+      "CXCL9"
+    ],
+    "status": "NOT_EVALUABLE_MISSING_IMMUNOSCORE_GENES"
+  },
+  "loco_metrics": {
+    "auc": 0.5619651347068146,
+    "auprc": 0.12786976972459732,
+    "balanced_accuracy_at_0_5": 0.51221504327685,
+    "brier": 0.14753678125512323,
+    "brier_skill": -0.7425131641712002,
+    "events": 65,
+    "fixed_single_patient_contract_available": false,
+    "folds": [
+      {
+        "auc": 0.5439595192915876,
+        "brier": 0.17943568575104213,
+        "events": 17,
+        "held_out": "GSE17260",
+        "n": 110,
+        "platform_supported": false
+      },
+      {
+        "auc": 0.7573696145124715,
+        "brier": 0.13001916457564422,
+        "events": 9,
+        "held_out": "GSE26193",
+        "n": 107,
+        "platform_supported": true
+      },
+      {
+        "auc": 0.5404040404040404,
+        "brier": 0.1567925372377181,
+        "events": 9,
+        "held_out": "GSE30161",
+        "n": 53,
+        "platform_supported": true
+      },
+      {
+        "auc": 0.7666666666666668,
+        "brier": 0.20418366084786133,
+        "events": 13,
+        "held_out": "GSE49997",
+        "n": 193,
+        "platform_supported": false
+      },
+      {
+        "auc": 0.6233660130718954,
+        "brier": 0.09149430340824424,
+        "events": 17,
+        "held_out": "GSE9891",
+        "n": 233,
+        "platform_supported": true
+      }
+    ],
+    "n": 696,
+    "prevalence": 0.09339080459770115,
+    "prevalence_brier": 0.08466896221429515
+  },
+  "model": "resistance_prophet_v4_candidate.rf_eb.v1",
+  "new_early_death_events": 2,
+  "platform_audit": {
+    "binary_scale_after_coral_transductive": 0.6506971070708361,
+    "binary_scale_after_transductive": 0.9097693691105186,
+    "binary_scale_before": 1.0,
+    "binary_scale_chance": 0.5,
+    "note": "Transductive diagnostic only; correction fit on all samples is not used for held-out outcome evaluation.",
+    "three_class_after_coral_transductive": 0.4402959539535156,
+    "three_class_after_transductive": 0.7852079965337794,
+    "three_class_before": 0.9668220668220668,
+    "three_class_chance": 0.3333333333333333
+  },
+  "promotion": "NOT_EARNED"
+}
