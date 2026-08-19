@@ -1,0 +1,605 @@
+{
+ "analysis_id": "track_b_forensics_workstream_h_specificity_grade",
+ "consumes_commit": "1e3fbafd78edcfdbe74953cf6f3f1832295c39a2",
+ "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING.",
+ "estimator": "LogisticRegression L2 C=1.0 max_iter=5000 lbfgs seed=20260815 (v1.1 primitives imported)",
+ "H1_clinical_baseline_comparison_d183": {
+  "FIVE_COHORT_INTERNAL": {
+   "n": 694,
+   "events": 63,
+   "arms": {
+    "clinical_core_stage_grade": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 110,
+       "events_test": 17,
+       "auc": 0.41808981657179
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.6422902494331065
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.46338383838383834
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.4143162393162393
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.6370370370370371
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.507940640297454,
+     "pooled_across_folds": 0.4370865091942746
+    },
+    "clinical_extended": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 110,
+       "events_test": 17,
+       "auc": 0.6777356103731815
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.6422902494331065
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.5517676767676768
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.667948717948718
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.7322530864197532
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6656374022504884,
+     "pooled_across_folds": 0.6701381027846955
+    },
+    "clinical_extended_no_indicators": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 110,
+       "events_test": 17,
+       "auc": 0.6777356103731815
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.6422902494331065
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.5795454545454546
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.6666666666666667
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.7353395061728395
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.670075967800165,
+     "pooled_across_folds": 0.6509948934671597
+    },
+    "panel_only": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 110,
+       "events_test": 17,
+       "auc": 0.530044275774826
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.746031746031746
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.6767676767676768
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.7008547008547009
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.608641975308642
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6358204481604378,
+     "pooled_across_folds": 0.5740195708499988
+    },
+    "panel_plus_clinical_core": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 110,
+       "events_test": 17,
+       "auc": 0.5060088551549653
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.7743764172335601
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.6136363636363636
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.6854700854700855
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.6395061728395062
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6285391947486892,
+     "pooled_across_folds": 0.5864463059391744
+    }
+   }
+  },
+  "CURATED_OVARIAN_CANONICAL_COMPATIBLE": {
+   "n": 668,
+   "events": 62,
+   "arms": {
+    "clinical_core_stage_grade": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 84,
+       "events_test": 16,
+       "auc": 0.46875
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.6422902494331065
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.46338383838383834
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.4143162393162393
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.6370370370370371
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.522463442855148,
+     "pooled_across_folds": 0.45082774406472903
+    },
+    "clinical_extended": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 84,
+       "events_test": 16,
+       "auc": 0.661764705882353
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.6422902494331065
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.5568181818181819
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.6602564102564102
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.7353395061728396
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6611876951823416,
+     "pooled_across_folds": 0.6686229106781646
+    },
+    "clinical_extended_no_indicators": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 84,
+       "events_test": 16,
+       "auc": 0.661764705882353
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.6422902494331065
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.582070707070707
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.6653846153846155
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.7421296296296296
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6675714249531679,
+     "pooled_across_folds": 0.6499387842010006
+    },
+    "panel_only": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 84,
+       "events_test": 16,
+       "auc": 0.5477941176470589
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.7165532879818595
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.6691919191919192
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.7025641025641025
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.6302469135802469
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6423137061928063,
+     "pooled_across_folds": 0.5673639944639626
+    },
+    "panel_plus_clinical_core": {
+     "per_cohort": {
+      "GSE17260": {
+       "n_test": 84,
+       "events_test": 16,
+       "auc": 0.5294117647058825
+      },
+      "GSE26193": {
+       "n_test": 107,
+       "events_test": 9,
+       "auc": 0.7630385487528345
+      },
+      "GSE30161": {
+       "n_test": 53,
+       "events_test": 9,
+       "auc": 0.6136363636363635
+      },
+      "GSE49997": {
+       "n_test": 193,
+       "events_test": 13,
+       "auc": 0.6816239316239316
+      },
+      "GSE9891": {
+       "n_test": 231,
+       "events_test": 15,
+       "auc": 0.6651234567901234
+      }
+     },
+     "within_cohort_auc_event_weighted_mean": 0.6403004098348365,
+     "pooled_across_folds": 0.5837591823698499
+    }
+   }
+  }
+ },
+ "H2_endpoint_specificity_fci": {
+  "os_deceased": {
+   "n": 694,
+   "events": 316,
+   "within_cohort_auc_event_weighted_mean": 0.5835146311377488,
+   "pooled_across_folds": 0.5308167570825799,
+   "per_cohort_auc": {
+    "GSE17260": 0.5163043478260869,
+    "GSE26193": 0.629032258064516,
+    "GSE30161": 0.6563467492260061,
+    "GSE49997": 0.4970330237358101,
+    "GSE9891": 0.6037621359223301
+   }
+  },
+  "late_stage": {
+   "n": 694,
+   "events": 626,
+   "within_cohort_auc_event_weighted_mean": 0.6723980053945915,
+   "pooled_across_folds": 0.6496429242623568,
+   "per_cohort_auc": {
+    "GSE17260": null,
+    "GSE26193": 0.732597623089983,
+    "GSE30161": null,
+    "GSE49997": 0.5978260869565217,
+    "GSE9891": 0.7174524982406756
+   }
+  },
+  "high_grade": {
+   "n": 687,
+   "events": 419,
+   "within_cohort_auc_event_weighted_mean": 0.5950227935119367,
+   "pooled_across_folds": 0.4553218394899014,
+   "per_cohort_auc": {
+    "GSE17260": 0.5706351961124609,
+    "GSE26193": 0.6761194029850746,
+    "GSE30161": 0.6836734693877551,
+    "GSE49997": 0.5510204081632653,
+    "GSE9891": 0.5908584169453734
+   }
+  },
+  "resistance_d183_reference": {
+   "n": 694,
+   "events": 63,
+   "within_cohort_auc_event_weighted_mean": 0.6358204481604378,
+   "pooled_across_folds": 0.5740195708499988,
+   "per_cohort_auc": {
+    "GSE17260": 0.530044275774826,
+    "GSE26193": 0.746031746031746,
+    "GSE30161": 0.6767676767676768,
+    "GSE49997": 0.7008547008547009,
+    "GSE9891": 0.608641975308642
+   }
+  }
+ },
+ "H3_per_gene_direction_consistency_fci_d183": {
+  "MFAP4": {
+   "per_cohort_coef": {
+    "GSE17260": 0.12075054652309893,
+    "GSE26193": -0.4199274918167024,
+    "GSE30161": 0.016843076735586566,
+    "GSE49997": 0.06543912399904166,
+    "GSE9891": 0.7144460135750006
+   },
+   "n_cohorts_positive": 4,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "KRAS": {
+   "per_cohort_coef": {
+    "GSE17260": -0.1997957827977337,
+    "GSE26193": 0.5757729305036823,
+    "GSE30161": 0.11388232410627816,
+    "GSE49997": -0.007484382984490302,
+    "GSE9891": 0.14300354799276507
+   },
+   "n_cohorts_positive": 3,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "CCNE1": {
+   "per_cohort_coef": {
+    "GSE17260": -0.023310001396426742,
+    "GSE26193": 0.26809231556176094,
+    "GSE30161": -0.39089460593545067,
+    "GSE49997": 0.5891548509164949,
+    "GSE9891": 0.10990869348367241
+   },
+   "n_cohorts_positive": 3,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "NF1": {
+   "per_cohort_coef": {
+    "GSE17260": 0.14894893939146567,
+    "GSE26193": 1.5969322028730757,
+    "GSE30161": 0.4192046843421463,
+    "GSE49997": 0.549575080952687,
+    "GSE9891": 0.3352958928391218
+   },
+   "n_cohorts_positive": 5,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": true
+  },
+  "PTEN": {
+   "per_cohort_coef": {
+    "GSE17260": -0.0159630360288171,
+    "GSE26193": -0.0010631453888699982,
+    "GSE30161": 0.05665898220422661,
+    "GSE49997": 0.36836888725901834,
+    "GSE9891": 0.4809658874839491
+   },
+   "n_cohorts_positive": 3,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "PALB2": {
+   "per_cohort_coef": {
+    "GSE17260": 0.3072131558099572,
+    "GSE26193": -0.07629749079072473,
+    "GSE30161": 0.0570307022400815,
+    "GSE49997": 0.24083866940477675,
+    "GSE9891": -0.024432837560555035
+   },
+   "n_cohorts_positive": 3,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "BRCA1": {
+   "per_cohort_coef": {
+    "GSE17260": 0.1887844863135098,
+    "GSE26193": 0.47397316183149407,
+    "GSE30161": -0.1838306810051083,
+    "GSE49997": 0.4979328384146522,
+    "GSE9891": 0.12161421366369815
+   },
+   "n_cohorts_positive": 4,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "BRCA2": {
+   "per_cohort_coef": {
+    "GSE17260": 0.40482356838788236,
+    "GSE26193": 0.36887313507604885,
+    "GSE30161": -0.3976751507026512,
+    "GSE49997": 0.19690534948606314,
+    "GSE9891": -0.09420737149125198
+   },
+   "n_cohorts_positive": 3,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "TP53": {
+   "per_cohort_coef": {
+    "GSE17260": 0.29679093746505175,
+    "GSE26193": -0.2585601029863364,
+    "GSE30161": -0.7032981050263843,
+    "GSE49997": -0.45807187458823523,
+    "GSE9891": -0.12307432157910528
+   },
+   "n_cohorts_positive": 1,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "CDK12": {
+   "per_cohort_coef": {
+    "GSE17260": 0.30903299129499945,
+    "GSE26193": 0.42647172336295464,
+    "GSE30161": -0.200577355767339,
+    "GSE49997": -0.0377790570531004,
+    "GSE9891": 0.1833945751524186
+   },
+   "n_cohorts_positive": 3,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "SLC31A1": {
+   "per_cohort_coef": {
+    "GSE17260": 0.15851808361714514,
+    "GSE26193": 0.030920088558375136,
+    "GSE30161": -0.4057560295446856,
+    "GSE49997": -0.32294482346136716,
+    "GSE9891": -0.2888925486544301
+   },
+   "n_cohorts_positive": 2,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "KEAP1": {
+   "per_cohort_coef": {
+    "GSE17260": -0.028132203152101094,
+    "GSE26193": -1.0314261488531073,
+    "GSE30161": -0.010130538362007524,
+    "GSE49997": -0.45615226488514793,
+    "GSE9891": -0.5999917578750668
+   },
+   "n_cohorts_positive": 0,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": true
+  },
+  "BRAF": {
+   "per_cohort_coef": {
+    "GSE17260": -0.2401290497795865,
+    "GSE26193": -0.3615108911396992,
+    "GSE30161": -0.3907508790272029,
+    "GSE49997": 0.14195848562404684,
+    "GSE9891": 0.014000208931980696
+   },
+   "n_cohorts_positive": 2,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  },
+  "NRAS": {
+   "per_cohort_coef": {
+    "GSE17260": -0.16841898617287163,
+    "GSE26193": -0.2856558905329768,
+    "GSE30161": -0.25225605466879036,
+    "GSE49997": -0.4904323398981048,
+    "GSE9891": 0.21303022541429537
+   },
+   "n_cohorts_positive": 1,
+   "n_cohorts_evaluable": 5,
+   "sign_concordant": false
+  }
+ },
+ "H4_evidence_grade": {
+  "rubric": {
+   "L1": "signal not separable from confounded/leaked evaluation, or not reproducible from shipped artifacts",
+   "L2": "honest cohort-isolated discrimination: LOCO CI excludes 0.5 in both populations AND permutation p<0.05 AND transport (within-cohort AUC>0.5) in >=4/5 cohorts",
+   "L3": "L2 + calibration: Brier skill score > 0 vs fold-train-prevalence baseline AND calibration slope in [0.8, 1.25]",
+   "L4": "L3 + adds discriminative value over clinical baseline AND net benefit on decision-curve analysis",
+   "L5": "L4 + external or prospective validation on data not used in development",
+   "L6": "clinical-grade deployment evidence"
+  },
+  "original_claim_518_52": {
+   "gates": {
+    "reproducible_from_shipped_artifacts": false,
+    "denominator_derivable": false,
+    "honest_loco_ci_excludes_0_5": null,
+    "note": "claim evaluated on a 518/52 set that no derivable pipeline reproduces; shipped 5-gene set under honest LOCO on derivable data: FCI 0.5359 CI [0.49046739021676355, 0.5801971687565757], CAN 0.5464 CI [0.4888982529038551, 0.6065760807246876] \u2014 both CIs include 0.5"
+   },
+   "grade": "L1",
+   "justification": "The claimed 0.6438 is reachable only by the prohibited pooled scheme; the shipped feature set under honest LOCO is not distinguishable from chance; the model is not reproducible from shipped artifacts (Workstream G); the denominator is not derivable (Workstream B); the endpoint is mislabeled (Workstream D)."
+  },
+  "strongest_supportable_claim": {
+   "candidate": "14-gene expression panel, LOCO discrimination at the d183 recurrence-window endpoint, RUO",
+   "gates": {
+    "L2_ci_excludes_0_5_both_pops": true,
+    "L2_permutation_p_both_pops": [
+     0.003996003996003996,
+     0.001998001998001998
+    ],
+    "L2_transport_ge_4_of_5": {
+     "FCI": 5,
+     "CAN": 5
+    },
+    "L3_bss_positive": null,
+    "L3_slope_in_range": null,
+    "L3_FIVE_COHORT_INTERNAL": {
+     "brier_skill": -0.024718617012881694,
+     "calibration_slope": 0.2904188653631035,
+     "calibration_intercept": -1.6320021138878447,
+     "L3_pass": false
+    },
+    "L3_CURATED_OVARIAN_CANONICAL_COMPATIBLE": {
+     "brier_skill": -0.05671329137627468,
+     "calibration_slope": 0.27348473575605975,
+     "calibration_intercept": -1.6699853737817207,
+     "L3_pass": false
+    },
+    "L4_adds_over_clinical_core": true
+   },
+   "grade": "L2",
+   "justification": "L2 gates: CI excludes 0.5 both pops = True; permutation p = [0.003996003996003996, 0.001998001998001998]; transport = {'FCI': 5, 'CAN': 5}. L3 gates FAIL: BSS and calibration slope from Workstream F are far outside range (FCI BSS -0.0247 slope 0.290; CAN BSS -0.0567 slope 0.273). Panel adds over clinical-core baseline = True. Grade capped at L2: discrimination-only, research-use-only; calibration failure blocks any probability-facing use."
+  }
+ }
+}

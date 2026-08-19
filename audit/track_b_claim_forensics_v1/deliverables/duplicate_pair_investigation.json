@@ -1,0 +1,1204 @@
+{
+ "analysis_id": "track_b_forensics_workstream_e_duplicate_pairs",
+ "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING.",
+ "consumes_commit": "1e3fbafd78edcfdbe74953cf6f3f1832295c39a2",
+ "scope": "PACKAGE-WIDE counterpart search: 26 blacklisted GSE17260 samples vs all 30 curatedOvarianData esets (4,411 samples). The earlier five-cohort audit was within-scope only and is NOT described as package-wide anywhere in this deliverable.",
+ "blacklist_source": {
+  "file": "curatedOvarianData/extdata/patientselection.config",
+  "n_ids_total": 292,
+  "n_studies": 11,
+  "n_gse17260": 26,
+  "format_note": "the config names samples to REMOVE but never names the retained counterpart; the package provides no pairing information"
+ },
+ "channels": {
+  "1_id_aliasing": {
+   "hits": 0,
+   "result": "no GSM / alt_sample_name / unique_patient_ID cross-eset hits"
+  },
+  "2_metadata_matching": {
+   "rule": ">=6 fields available, >=90% agreement (categorical exact; age +/-2y; survival days +/-30d)"
+  },
+  "3_expression_fingerprint": {
+   "method": "Spearman over common HGNC symbols per study pair (complete-case genes)",
+   "same_sample_expectation": ">0.8 cross-platform, >0.95 same-platform"
+  },
+  "4_null": {
+   "method": "max-correlation distribution of the 84 non-blacklisted GSE17260 samples vs the same target eset; empirical p per query"
+  },
+  "5_pmid_overlap": {
+   "GSE17260_pmid": "20300634",
+   "other_esets_same_pmid": "NONE"
+  }
+ },
+ "per_sample_verdicts": [
+  {
+   "query": "GSM432225",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32063",
+    "sample": "GSM795126",
+    "spearman": 0.3403,
+    "empirical_p": 0.0588
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE9891",
+   "second_best_r": 0.2083,
+   "gap_best_minus_second": 0.132,
+   "n_high_agreement_metadata_candidates": 25,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211555",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211681",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368666",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368680",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368693",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432234",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM794868",
+    "spearman": 0.2934,
+    "empirical_p": 0.2
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "TCGA.RNASeqV2",
+   "second_best_r": 0.2001,
+   "gap_best_minus_second": 0.0933,
+   "n_high_agreement_metadata_candidates": 47,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249853",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368708",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657624",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139449",
+     "agree": 7,
+     "avail": 7
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139474",
+     "agree": 7,
+     "avail": 7
+    }
+   ]
+  },
+  {
+   "query": "GSM432235",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238250",
+    "spearman": 0.2117,
+    "empirical_p": 0.6235
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.1123,
+   "gap_best_minus_second": 0.0993,
+   "n_high_agreement_metadata_candidates": 75,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249824",
+     "agree": 12,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249826",
+     "agree": 12,
+     "avail": 12
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211582",
+     "agree": 11,
+     "avail": 11
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368666",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368674",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432259",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238249",
+    "spearman": 0.3273,
+    "empirical_p": 0.2
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.2289,
+   "gap_best_minus_second": 0.0984,
+   "n_high_agreement_metadata_candidates": 65,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249799",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249959",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "TCGA.mirna.8x15kv2",
+     "sample": "TCGA.13.1495",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "TCGA",
+     "sample": "TCGA.13.1495",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "TCGA",
+     "sample": "TCGA.20.0996",
+     "agree": 10,
+     "avail": 11
+    }
+   ]
+  },
+  {
+   "query": "GSM432265",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238191",
+    "spearman": 0.3738,
+    "empirical_p": 0.1529
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.2439,
+   "gap_best_minus_second": 0.1298,
+   "n_high_agreement_metadata_candidates": 22,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657533",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2433",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2581",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_M503",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432274",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238172",
+    "spearman": 0.2783,
+    "empirical_p": 0.3059
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.1625,
+   "gap_best_minus_second": 0.1158,
+   "n_high_agreement_metadata_candidates": 23,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368706",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2433",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2581",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_M2729",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432277",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM794900",
+    "spearman": 0.2511,
+    "empirical_p": 0.2941
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE51088",
+   "second_best_r": 0.2171,
+   "gap_best_minus_second": 0.034,
+   "n_high_agreement_metadata_candidates": 68,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368666",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368680",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368693",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368697",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368701",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432284",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238238",
+    "spearman": 0.1991,
+    "empirical_p": 0.6588
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE49997",
+   "second_best_r": 0.1776,
+   "gap_best_minus_second": 0.0215,
+   "n_high_agreement_metadata_candidates": 19,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368708",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657633",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657689",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID15897565",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 8,
+     "avail": 8
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139449",
+     "agree": 7,
+     "avail": 7
+    }
+   ]
+  },
+  {
+   "query": "GSM432287",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE12470",
+    "sample": "GSM312147",
+    "spearman": 0.2874,
+    "empirical_p": 0.0588
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.2714,
+   "gap_best_minus_second": 0.016,
+   "n_high_agreement_metadata_candidates": 1,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE20565",
+     "sample": "GSM516700",
+     "agree": 7,
+     "avail": 7
+    }
+   ]
+  },
+  {
+   "query": "GSM432290",
+   "verdict": "CANDIDATE",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM794959",
+    "spearman": 0.463,
+    "empirical_p": 0.0118
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "TCGA.RNASeqV2",
+   "second_best_r": 0.3672,
+   "gap_best_minus_second": 0.0958,
+   "n_high_agreement_metadata_candidates": 104,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249804",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE30161",
+     "sample": "GSM746876",
+     "agree": 11,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249940",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368696",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368705",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432291",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238241",
+    "spearman": 0.1849,
+    "empirical_p": 0.7647
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.1846,
+   "gap_best_minus_second": 0.0002,
+   "n_high_agreement_metadata_candidates": 21,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368706",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2557",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2581",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_M503",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432293",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE12470",
+    "sample": "GSM312150",
+    "spearman": 0.2392,
+    "empirical_p": 0.1176
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.2301,
+   "gap_best_minus_second": 0.0091,
+   "n_high_agreement_metadata_candidates": 107,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249846",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249984",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE30161",
+     "sample": "GSM746911",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249742",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "TCGA.RNASeqV2",
+     "sample": "TCGA.29.1688",
+     "agree": 10,
+     "avail": 11
+    }
+   ]
+  },
+  {
+   "query": "GSM432296",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238214",
+    "spearman": 0.2625,
+    "empirical_p": 0.3765
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.1178,
+   "gap_best_minus_second": 0.1446,
+   "n_high_agreement_metadata_candidates": 103,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249934",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211622",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249803",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "TCGA.RNASeqV2",
+     "sample": "TCGA.29.2425",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "TCGA.mirna.8x15kv2",
+     "sample": "TCGA.29.1777",
+     "agree": 10,
+     "avail": 11
+    }
+   ]
+  },
+  {
+   "query": "GSM432298",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238182",
+    "spearman": 0.1385,
+    "empirical_p": 0.9529
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.1031,
+   "gap_best_minus_second": 0.0354,
+   "n_high_agreement_metadata_candidates": 102,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249780",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211720",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249762",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249763",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249803",
+     "agree": 10,
+     "avail": 11
+    }
+   ]
+  },
+  {
+   "query": "GSM432301",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238211",
+    "spearman": 0.1466,
+    "empirical_p": 0.9529
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE49997",
+   "second_best_r": 0.104,
+   "gap_best_minus_second": 0.0426,
+   "n_high_agreement_metadata_candidates": 26,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249717",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249918",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211574",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211577",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368706",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432303",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238309",
+    "spearman": 0.2469,
+    "empirical_p": 0.4118
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE49997",
+   "second_best_r": 0.1877,
+   "gap_best_minus_second": 0.0592,
+   "n_high_agreement_metadata_candidates": 46,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211720",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249881",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139449",
+     "agree": 7,
+     "avail": 7
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139474",
+     "agree": 7,
+     "avail": 7
+    },
+    {
+     "eset": "GSE12418",
+     "sample": "GSM311938",
+     "agree": 6,
+     "avail": 6
+    }
+   ]
+  },
+  {
+   "query": "GSM432305",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM795050",
+    "spearman": 0.3042,
+    "empirical_p": 0.2
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12470",
+   "second_best_r": 0.2807,
+   "gap_best_minus_second": 0.0236,
+   "n_high_agreement_metadata_candidates": 23,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368740",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2581",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_M503",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID19318476",
+     "sample": "M503",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432308",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238220",
+    "spearman": 0.3534,
+    "empirical_p": 0.1529
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.306,
+   "gap_best_minus_second": 0.0474,
+   "n_high_agreement_metadata_candidates": 47,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368706",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_2032_h133a_2673",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0193_0000_h133a_D2700",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139449",
+     "agree": 7,
+     "avail": 7
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139474",
+     "agree": 7,
+     "avail": 7
+    }
+   ]
+  },
+  {
+   "query": "GSM432311",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238268",
+    "spearman": 0.1943,
+    "empirical_p": 0.7059
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.1594,
+   "gap_best_minus_second": 0.0349,
+   "n_high_agreement_metadata_candidates": 24,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249716",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249784",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249826",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368706",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432313",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238164",
+    "spearman": 0.3739,
+    "empirical_p": 0.1529
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12418",
+   "second_best_r": 0.1811,
+   "gap_best_minus_second": 0.1928,
+   "n_high_agreement_metadata_candidates": 29,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249910",
+     "agree": 12,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249912",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249980",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211637",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "TCGA.mirna.8x15kv2",
+     "sample": "TCGA.42.2591",
+     "agree": 10,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432314",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM795109",
+    "spearman": 0.3113,
+    "empirical_p": 0.1882
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE9891",
+   "second_best_r": 0.2511,
+   "gap_best_minus_second": 0.0602,
+   "n_high_agreement_metadata_candidates": 25,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249784",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249912",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE49997",
+     "sample": "GSM1211637",
+     "agree": 10,
+     "avail": 11
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368706",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID17290060",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432315",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM795110",
+    "spearman": 0.2429,
+    "empirical_p": 0.3176
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE12470",
+   "second_best_r": 0.2087,
+   "gap_best_minus_second": 0.0343,
+   "n_high_agreement_metadata_candidates": 21,
+   "top_metadata_matches": [
+    {
+     "eset": "TCGA.mirna.8x15kv2",
+     "sample": "TCGA.10.0925",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "TCGA",
+     "sample": "TCGA.10.0925",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368705",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368708",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657617",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432318",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238282",
+    "spearman": 0.2323,
+    "empirical_p": 0.4824
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.2197,
+   "gap_best_minus_second": 0.0125,
+   "n_high_agreement_metadata_candidates": 19,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368708",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657542",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26712",
+     "sample": "GSM657565",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "PMID15897565",
+     "sample": "X0074_1902_h133a_1623",
+     "agree": 8,
+     "avail": 8
+    },
+    {
+     "eset": "GSE6008",
+     "sample": "GSM139449",
+     "agree": 7,
+     "avail": 7
+    }
+   ]
+  },
+  {
+   "query": "GSM432319",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE51088",
+    "sample": "GSM1238179",
+    "spearman": 0.3524,
+    "empirical_p": 0.1529
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE32062.GPL6480",
+   "second_best_r": 0.309,
+   "gap_best_minus_second": 0.0434,
+   "n_high_agreement_metadata_candidates": 99,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE9891",
+     "sample": "GSM249817",
+     "agree": 11,
+     "avail": 12
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368705",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE14764",
+     "sample": "GSM368730",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26193",
+     "sample": "GSM642939",
+     "agree": 9,
+     "avail": 10
+    },
+    {
+     "eset": "GSE26193",
+     "sample": "GSM643030",
+     "agree": 9,
+     "avail": 10
+    }
+   ]
+  },
+  {
+   "query": "GSM432322",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM795117",
+    "spearman": 0.2311,
+    "empirical_p": 0.3412
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "GSE51088",
+   "second_best_r": 0.1526,
+   "gap_best_minus_second": 0.0785,
+   "n_high_agreement_metadata_candidates": 2,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE20565",
+     "sample": "GSM516700",
+     "agree": 7,
+     "avail": 7
+    },
+    {
+     "eset": "GSE13876",
+     "sample": "X45",
+     "agree": 6,
+     "avail": 6
+    }
+   ]
+  },
+  {
+   "query": "GSM432328",
+   "verdict": "NO_COUNTERPART_FOUND",
+   "expression_candidate": {
+    "eset": "GSE32062.GPL6480",
+    "sample": "GSM795122",
+    "spearman": 0.2851,
+    "empirical_p": 0.2353
+   },
+   "expression_candidate_metadata_supported": false,
+   "second_best_eset": "TCGA",
+   "second_best_r": 0.2531,
+   "gap_best_minus_second": 0.032,
+   "n_high_agreement_metadata_candidates": 1,
+   "top_metadata_matches": [
+    {
+     "eset": "GSE20565",
+     "sample": "GSM516700",
+     "agree": 7,
+     "avail": 7
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "n_queries": 26,
+  "n_confirmed": 0,
+  "n_candidate": 1,
+  "n_no_counterpart": 25,
+  "max_observed_cross_study_spearman": 0.463014467731008,
+  "null_max_median_range": [
+   0.0388402894755018,
+   0.226693523900397
+  ]
+ },
+ "token": "CANONICAL_BLACKLIST_ACCEPTED_ON_PACKAGE_AUTHORITY_NOT_INDEPENDENTLY_VERIFIED",
+ "token_rationale": "No blacklisted sample shows a cross-study expression fingerprint anywhere near the same-sample regime (max observed 0.463 vs same-platform null max median 0.178; same-sample re-deposition would exceed ~0.8). No ID aliasing hits. No shared-PMID eset. The package's canonical blacklist therefore CANNOT be independently verified from shipped data: the config asserts duplication without naming counterparts, and the package ships no channel that would identify them. Both populations (FCI n=694, CAN n=668) are retained and reported side by side, exactly as v1.1 prescribes."
+}

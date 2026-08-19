@@ -1,0 +1,768 @@
+{
+ "analysis_id": "track_b_forensics_workstream_d_endpoint_semantics",
+ "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING.",
+ "consumes_commit": "1e3fbafd78edcfdbe74953cf6f3f1832295c39a2",
+ "field_to_source_trace": {
+  "per_cohort": {
+   "GSE17260": {
+    "n_rows": 110,
+    "n_columns": 32,
+    "fields": {
+     "days_to_tumor_recurrence": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "1050",
+       "1110",
+       "120",
+       "1290",
+       "1380",
+       "1410",
+       "1440",
+       "150"
+      ]
+     },
+     "recurrence_status": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "norecurrence",
+       "recurrence"
+      ]
+     },
+     "days_to_death": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "1020",
+       "1110",
+       "1170",
+       "1230",
+       "1260",
+       "1320",
+       "1380",
+       "1410"
+      ]
+     },
+     "vital_status": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "deceased",
+       "living"
+      ]
+     },
+     "site_of_tumor_first_recurrence": {
+      "status": "present",
+      "non_null": 0,
+      "n": 110,
+      "example_values": []
+     },
+     "primary_therapy_outcome_success": {
+      "status": "present",
+      "non_null": 0,
+      "n": 110,
+      "example_values": []
+     },
+     "debulking": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "optimal",
+       "suboptimal"
+      ]
+     },
+     "summarystage": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "late"
+      ]
+     },
+     "neo": {
+      "status": "present",
+      "non_null": 0,
+      "n": 110,
+      "example_values": []
+     },
+     "sample_type": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "tumor"
+      ]
+     },
+     "histological_type": {
+      "status": "present",
+      "non_null": 110,
+      "n": 110,
+      "example_values": [
+       "ser"
+      ]
+     }
+    }
+   },
+   "GSE26193": {
+    "n_rows": 107,
+    "n_columns": 32,
+    "fields": {
+     "days_to_tumor_recurrence": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "1025.9982075",
+       "1039.9982399999999",
+       "1049.998785",
+       "1071.0006599999999",
+       "1127.0007900000001",
+       "121.00002000000001",
+       "126.99998175",
+       "1429.0004475000001"
+      ]
+     },
+     "recurrence_status": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "norecurrence",
+       "recurrence"
+      ]
+     },
+     "days_to_death": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "1025.0010749999999",
+       "1035.00162",
+       "1081.001205",
+       "1087.999395",
+       "1095.99837",
+       "1113.0007575",
+       "1136.00055",
+       "1234.0007774999999"
+      ]
+     },
+     "vital_status": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "deceased",
+       "living"
+      ]
+     },
+     "site_of_tumor_first_recurrence": {
+      "status": "present",
+      "non_null": 0,
+      "n": 107,
+      "example_values": []
+     },
+     "primary_therapy_outcome_success": {
+      "status": "present",
+      "non_null": 0,
+      "n": 107,
+      "example_values": []
+     },
+     "debulking": {
+      "status": "present",
+      "non_null": 0,
+      "n": 107,
+      "example_values": []
+     },
+     "summarystage": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "early",
+       "late"
+      ]
+     },
+     "neo": {
+      "status": "present",
+      "non_null": 0,
+      "n": 107,
+      "example_values": []
+     },
+     "sample_type": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "tumor"
+      ]
+     },
+     "histological_type": {
+      "status": "present",
+      "non_null": 107,
+      "n": 107,
+      "example_values": [
+       "clearcell",
+       "endo",
+       "mucinous",
+       "other",
+       "ser"
+      ]
+     }
+    }
+   },
+   "GSE30161": {
+    "n_rows": 58,
+    "n_columns": 32,
+    "fields": {
+     "days_to_tumor_recurrence": {
+      "status": "present",
+      "non_null": 58,
+      "n": 58,
+      "example_values": [
+       "1003",
+       "114",
+       "12",
+       "125",
+       "162",
+       "165",
+       "175",
+       "195"
+      ]
+     },
+     "recurrence_status": {
+      "status": "present",
+      "non_null": 54,
+      "n": 58,
+      "example_values": [
+       "norecurrence",
+       "recurrence"
+      ]
+     },
+     "days_to_death": {
+      "status": "present",
+      "non_null": 58,
+      "n": 58,
+      "example_values": [
+       "1031",
+       "1043",
+       "1152",
+       "1212",
+       "1236",
+       "125",
+       "137",
+       "1501"
+      ]
+     },
+     "vital_status": {
+      "status": "present",
+      "non_null": 58,
+      "n": 58,
+      "example_values": [
+       "deceased",
+       "living"
+      ]
+     },
+     "site_of_tumor_first_recurrence": {
+      "status": "present",
+      "non_null": 0,
+      "n": 58,
+      "example_values": []
+     },
+     "primary_therapy_outcome_success": {
+      "status": "present",
+      "non_null": 0,
+      "n": 58,
+      "example_values": []
+     },
+     "debulking": {
+      "status": "present",
+      "non_null": 56,
+      "n": 58,
+      "example_values": [
+       "optimal",
+       "suboptimal"
+      ]
+     },
+     "summarystage": {
+      "status": "present",
+      "non_null": 58,
+      "n": 58,
+      "example_values": [
+       "late"
+      ]
+     },
+     "neo": {
+      "status": "present",
+      "non_null": 58,
+      "n": 58,
+      "example_values": [
+       "n"
+      ]
+     },
+     "sample_type": {
+      "status": "present",
+      "non_null": 58,
+      "n": 58,
+      "example_values": [
+       "tumor"
+      ]
+     },
+     "histological_type": {
+      "status": "present",
+      "non_null": 56,
+      "n": 58,
+      "example_values": [
+       "clearcell",
+       "endo",
+       "mucinous",
+       "other",
+       "ser",
+       "undifferentiated"
+      ]
+     }
+    }
+   },
+   "GSE49997": {
+    "n_rows": 204,
+    "n_columns": 32,
+    "fields": {
+     "days_to_tumor_recurrence": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "1004",
+       "1035",
+       "1096",
+       "1126",
+       "1157",
+       "1218",
+       "122",
+       "1248"
+      ]
+     },
+     "recurrence_status": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "norecurrence",
+       "recurrence"
+      ]
+     },
+     "days_to_death": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "1004",
+       "1035",
+       "1065",
+       "1096",
+       "1126",
+       "1157",
+       "1187",
+       "1218"
+      ]
+     },
+     "vital_status": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "deceased",
+       "living"
+      ]
+     },
+     "site_of_tumor_first_recurrence": {
+      "status": "present",
+      "non_null": 0,
+      "n": 204,
+      "example_values": []
+     },
+     "primary_therapy_outcome_success": {
+      "status": "present",
+      "non_null": 0,
+      "n": 204,
+      "example_values": []
+     },
+     "debulking": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "optimal",
+       "suboptimal"
+      ]
+     },
+     "summarystage": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "early",
+       "late"
+      ]
+     },
+     "neo": {
+      "status": "present",
+      "non_null": 0,
+      "n": 204,
+      "example_values": []
+     },
+     "sample_type": {
+      "status": "present",
+      "non_null": 204,
+      "n": 204,
+      "example_values": [
+       "tumor"
+      ]
+     },
+     "histological_type": {
+      "status": "present",
+      "non_null": 194,
+      "n": 204,
+      "example_values": [
+       "other",
+       "ser"
+      ]
+     }
+    }
+   },
+   "GSE9891": {
+    "n_rows": 285,
+    "n_columns": 32,
+    "fields": {
+     "days_to_tumor_recurrence": {
+      "status": "present",
+      "non_null": 275,
+      "n": 285,
+      "example_values": [
+       "0",
+       "1020",
+       "1050",
+       "1080",
+       "1110",
+       "1170",
+       "120",
+       "1200"
+      ]
+     },
+     "recurrence_status": {
+      "status": "present",
+      "non_null": 282,
+      "n": 285,
+      "example_values": [
+       "norecurrence",
+       "recurrence"
+      ]
+     },
+     "days_to_death": {
+      "status": "present",
+      "non_null": 278,
+      "n": 285,
+      "example_values": [
+       "0",
+       "1020",
+       "1050",
+       "1080",
+       "1110",
+       "1140",
+       "1170",
+       "120"
+      ]
+     },
+     "vital_status": {
+      "status": "present",
+      "non_null": 282,
+      "n": 285,
+      "example_values": [
+       "deceased",
+       "living"
+      ]
+     },
+     "site_of_tumor_first_recurrence": {
+      "status": "present",
+      "non_null": 0,
+      "n": 285,
+      "example_values": []
+     },
+     "primary_therapy_outcome_success": {
+      "status": "present",
+      "non_null": 0,
+      "n": 285,
+      "example_values": []
+     },
+     "debulking": {
+      "status": "present",
+      "non_null": 248,
+      "n": 285,
+      "example_values": [
+       "optimal",
+       "suboptimal"
+      ]
+     },
+     "summarystage": {
+      "status": "present",
+      "non_null": 282,
+      "n": 285,
+      "example_values": [
+       "early",
+       "late"
+      ]
+     },
+     "neo": {
+      "status": "present",
+      "non_null": 282,
+      "n": 285,
+      "example_values": [
+       "n",
+       "y"
+      ]
+     },
+     "sample_type": {
+      "status": "present",
+      "non_null": 285,
+      "n": 285,
+      "example_values": [
+       "borderline",
+       "tumor"
+      ]
+     },
+     "histological_type": {
+      "status": "present",
+      "non_null": 285,
+      "n": 285,
+      "example_values": [
+       "endo",
+       "other",
+       "ser"
+      ]
+     }
+    }
+   }
+  },
+  "package_wide_platinum_or_treatment_date_fields": "NONE in any of 30 esets",
+  "anchor_of_days_to_tumor_recurrence": "days since diagnosis/surgery per curatedOvarianData documentation; NOT since last platinum dose (no treatment-date field exists anywhere in the package)"
+ },
+ "independent_endpoint_recomputation": {
+  "input_fidelity_vs_raw_tsv": {
+   "n_samples": 764,
+   "n_id_match": 764,
+   "n_recurrence_status_match": 764,
+   "n_days_match": 764,
+   "mismatches": [],
+   "all_inputs_match_raw": true
+  },
+  "rule_replica": "endpoint_at() replicated verbatim from scripts/track_b_data/06_build_corrections.py",
+  "result": {
+   "per_cut": {
+    "d91_25": {
+     "n_class_match": 764,
+     "n_detail_match": 764,
+     "n": 764,
+     "mismatches": []
+    },
+    "d152_5": {
+     "n_class_match": 764,
+     "n_detail_match": 764,
+     "n": 764,
+     "mismatches": []
+    },
+    "d183": {
+     "n_class_match": 764,
+     "n_detail_match": 764,
+     "n": 764,
+     "mismatches": []
+    },
+    "d213_5": {
+     "n_class_match": 764,
+     "n_detail_match": 764,
+     "n": 764,
+     "mismatches": []
+    },
+    "d365_25": {
+     "n_class_match": 764,
+     "n_detail_match": 764,
+     "n": 764,
+     "mismatches": []
+    }
+   },
+   "all_exact": true
+  }
+ },
+ "separation_table": {
+  "definitions": [
+   {
+    "definition": "RECIST primary refractory (progression on first-line therapy)",
+    "required_fields": [
+     "on-treatment response assessment"
+    ],
+    "populatable": false,
+    "evidence": "primary_therapy_outcome_success is 0/N in 5/5 cohorts; no response-assessment field exists"
+   },
+   {
+    "definition": "Persistent disease at end of first-line therapy",
+    "required_fields": [
+     "end-of-treatment disease status"
+    ],
+    "populatable": false,
+    "evidence": "no end-of-treatment field exists in any eset"
+   },
+   {
+    "definition": "PFI-6 (relapse < 6 months after last platinum dose)",
+    "required_fields": [
+     "last platinum dose date",
+     "relapse date"
+    ],
+    "populatable": false,
+    "evidence": "ZERO platinum/treatment-date fields in any of the 30 curatedOvarianData esets (package-wide sweep); flag_platinum_unknown set on 314/764 samples"
+   },
+   {
+    "definition": "PFI-12 (relapse < 12 months after last platinum)",
+    "required_fields": [
+     "last platinum dose date",
+     "relapse date"
+    ],
+    "populatable": false,
+    "evidence": "same structural absence as PFI-6"
+   },
+   {
+    "definition": "Diagnosis-anchored recurrence window (e.g. 183 d from diagnosis/surgery)",
+    "required_fields": [
+     "recurrence_status",
+     "days_to_tumor_recurrence"
+    ],
+    "populatable": true,
+    "evidence": "fields present in all 5 cohorts (completeness 110/110, 107/107, 58/58, 194/204, 275/285); this is the v1.1 rule track_b_public_recurrence_window.v1_1"
+   },
+   {
+    "definition": "Overall survival at landmark",
+    "required_fields": [
+     "vital_status",
+     "days_to_death"
+    ],
+    "populatable": true,
+    "evidence": "fields present in all 5 cohorts"
+   }
+  ],
+  "conclusion": "Only diagnosis-anchored recurrence-window and OS endpoints are structurally populatable from curatedOvarianData. Every platinum-anchored definition (PFI-6, PFI-12, RECIST refractory, persistent disease) is STRUCTURALLY UNSUPPORTABLE from this package. Any Track B framing as 'PFS' or platinum-resistance-in-PFI terms is a mislabel, not a reparameterization."
+ },
+ "term_usage_audit": {
+  "pickaxe_by_term": {
+   "PFI-6": [
+    {
+     "commit": "1e3fbafd",
+     "date": "2026-08-15T06:22:39+00:00",
+     "subject": "fix(data): correct Track B population endpoint and platform contracts"
+    },
+    {
+     "commit": "b81b5e52",
+     "date": "2026-08-14T19:17:15+00:00",
+     "subject": "data: add harmonized Track B analysis inputs"
+    }
+   ],
+   "platinum-free": [
+    {
+     "commit": "1e3fbafd",
+     "date": "2026-08-15T06:22:39+00:00",
+     "subject": "fix(data): correct Track B population endpoint and platform contracts"
+    },
+    {
+     "commit": "b81b5e52",
+     "date": "2026-08-14T19:17:15+00:00",
+     "subject": "data: add harmonized Track B analysis inputs"
+    },
+    {
+     "commit": "2fb5db0d",
+     "date": "2026-08-14T19:16:51+00:00",
+     "subject": "data: add reproducible official-source acquisition pipeline"
+    },
+    {
+     "commit": "512ed1ca",
+     "date": "2026-08-14T09:06:19+00:00",
+     "subject": "Correct Track B v3 calibration claim; add research-only shadow scorers"
+    }
+   ],
+   "platinum free": [],
+   "PFS": [
+    {
+     "commit": "512ed1ca",
+     "date": "2026-08-14T09:06:19+00:00",
+     "subject": "Correct Track B v3 calibration claim; add research-only shadow scorers"
+    },
+    {
+     "commit": "d3b20d10",
+     "date": "2026-07-30T23:31:28+00:00",
+     "subject": "Merge feature/mbd4-lof-sl-targeting-v1.0 into main: MBD4-LOF SL earned-tier + armor-targeting + resistance framework production fixes (ctDNA wiring, CCNE1 CNA, KELIM hermetic)"
+    },
+    {
+     "commit": "361c4765",
+     "date": "2026-07-20T12:12:01+00:00",
+     "subject": "feat(resistance): v2 external replication + pooled re-test + AK-demo evidence coherence (RUO)"
+    },
+    {
+     "commit": "098a8a63",
+     "date": "2026-07-20T09:45:11+00:00",
+     "subject": "feat(resistance): real-outcome earned-tier validation + provenance registry (RUO)"
+    },
+    {
+     "commit": "0f28202b",
+     "date": "2026-07-16T04:07:35+00:00",
+     "subject": "baseline tree @ c0d254a (strike-team frozen snapshot)"
+    },
+    {
+     "commit": "4cfd0282",
+     "date": "2026-07-10T05:37:37+00:00",
+     "subject": "self-contained snapshot for re-audit workers"
+    },
+    {
+     "commit": "bfc0add3",
+     "date": "2026-01-28T20:47:20-05:00",
+     "subject": "feat: Resistance Prophet V2 - Deterministic Engine & Split Output"
+    },
+    {
+     "commit": "a1c1c546",
+     "date": "2026-01-28T20:47:20-05:00",
+     "subject": "feat: Resistance Prophet V2 - Deterministic Engine & Split Output"
+    }
+   ],
+   "progression-free": [
+    {
+     "commit": "b81b5e52",
+     "date": "2026-08-14T19:17:15+00:00",
+     "subject": "data: add harmonized Track B analysis inputs"
+    }
+   ],
+   "PFS cohorts (exact phrase, all paths)": [
+    {
+     "commit": "361c4765",
+     "date": "2026-07-20T12:12:01+00:00",
+     "subject": "feat(resistance): v2 external replication + pooled re-test + AK-demo evidence coherence (RUO)"
+    }
+   ]
+  },
+  "note": "'PFI-6' appears ONLY in correction-layer commits that prohibit the label (b81b5e52 v1.0 harmonization 2026-08-14; 1e3fbafd v1.1 2026-08-15); the original repo never used it. The original Track B framing used 'PFS cohorts' \u2014 the exact phrase enters at 361c4765 (2026-07-20, v2 registry) and persists at 0169ca4b in docs/resistance_biomarker/PRODUCTION_READINESS_REPORT.md line 386 ('518 / 52 (5 independent PFS cohorts; TCGA excluded)'). Other 'PFS' hits under api/services/resistance_prophet are unrelated literature context (ctDNA kinetics, 1q rationale). The v3 evidence artifact carries NO endpoint-definition key at any depth \u2014 the endpoint is never machine-defined in the receipt layer.",
+  "v3_receipt_endpoint_keys": "NONE \u2014 no endpoint/outcome/PFS/PFI/recurrence key exists in the v3 evidence artifact",
+  "pfs_cohorts_framing_sites": [
+   {
+    "commit": "361c4765",
+    "date": "2026-07-20",
+    "site": "v2 registry block (phrase enters)"
+   },
+   {
+    "commit": "0169ca4b",
+    "date": "2026-07-20",
+    "site": "docs/resistance_biomarker/PRODUCTION_READINESS_REPORT.md:386",
+    "quote": "518 / 52 (5 independent PFS cohorts; TCGA excluded)"
+   }
+  ],
+  "classification": "MISLABELED_ENDPOINT (claim C10): diagnosis-anchored recurrence window framed as PFS; platinum-anchored labels structurally unsupportable"
+ }
+}
