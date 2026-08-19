@@ -1,0 +1,18 @@
+{
+  "archive_sha256": "2f7f15417e3a5076633dd75abbad75a26285d94ec1e26f8f22ebf10d337a0a3f",
+  "members": {
+    "source_data/figure_1B_layer_1.tsv": {
+      "bytes": 17016,
+      "sha256": "3c65ef5921b6d9a2a311fab4070f2f2af99c90b5e14a8e0629eae2b62f3b9b1d"
+    },
+    "source_data/figure_2.tsv": {
+      "bytes": 105335,
+      "sha256": "9e653d2b10b25c668bc508da9b1a667d94a7f99bd0500ba53aaeb53d51a9a3eb"
+    },
+    "source_data/figure_4A.tsv": {
+      "bytes": 81518,
+      "sha256": "0441d719edea4377c2ad1cc4f9e922a44edbc7481729194dce3bfbb2069a0187"
+    }
+  },
+  "source": "Nature Communications 2023 MOESM10"
+}

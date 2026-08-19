@@ -23,7 +23,7 @@ jobs:
       - name: Install focused dependencies
         run: python -m pip install pytest numpy pandas pyarrow scipy scikit-learn statsmodels fastapi pydantic python-dotenv
       - name: Verify artifact contracts and retirement gates
-        run: python -m pytest api/services/resistance_prophet/recovery/test_recovery_contracts.py api/services/resistance_prophet/recovery/test_native_successor_and_s3.py api/services/resistance_prophet/recovery/test_s3_ruo_api.py -q
+        run: python -m pytest api/services/resistance_prophet/recovery/test_recovery_contracts.py api/services/resistance_prophet/recovery/test_native_successor_and_s3.py api/services/resistance_prophet/recovery/test_s3_ruo_api.py api/services/resistance_prophet/recovery/test_clinical_proof_execution.py -q
       - name: Reproduce comprehensive validation audit
         run: python scripts/resistance_prophet/track_b_comprehensive_audit.py
           python scripts/resistance_prophet/train_v3_successor.py

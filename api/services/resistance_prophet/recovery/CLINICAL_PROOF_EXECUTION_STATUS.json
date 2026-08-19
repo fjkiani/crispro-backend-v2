@@ -1,0 +1,66 @@
+{
+  "artifact": "CLINICAL_PROOF_EXECUTION_STATUS",
+  "candidate": "RESISTANCE_PROPHET_S3_CANDIDATE",
+  "claim_boundary": {
+    "absolute_probability": false,
+    "clinical_validation": false,
+    "ranking_only": true,
+    "threshold_locked": false
+  },
+  "executed": {
+    "A1_source_reacquisition": {
+      "bytes": 10603503,
+      "sha256": "2f7f15417e3a5076633dd75abbad75a26285d94ec1e26f8f22ebf10d337a0a3f",
+      "status": "PASS",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39867-7/MediaObjects/41467_2023_39867_MOESM10_ESM.zip"
+    },
+    "NFE3_selection_bias_sensitivity": {
+      "clinical_auc": 0.5467948717948719,
+      "clinical_plus_s3_auc": 0.7442307692307691,
+      "clinical_plus_s3_brier_skill": -0.26440340997581746,
+      "delta_auc": 0.1974358974358973,
+      "delta_auc_bootstrap_95ci": [
+        0.07835378201310314,
+        0.31181228741496586
+      ],
+      "disposition": "INCREMENTAL_RANKING_RETAINED__PROBABILITY_REJECTED",
+      "events": 20,
+      "primary_n": 98,
+      "protective_raw_s3_auc": 0.728525641025641,
+      "selection_fisher_p": 0.016239252724494706,
+      "selection_odds_ratio": 0.28213166144200624,
+      "status": "COMPLETE"
+    }
+  },
+  "remaining_gates": {
+    "C_external_validation": "BLOCKED_NO_INDEPENDENT_FRAMEWORK_MATCHED_50_EVENT_COHORT",
+    "D_prospective_silent": "BLOCKED_NO_REGISTERED_PROTOCOL_OR_CONSECUTIVE_ACCRUAL",
+    "E_clinical_utility": "BLOCKED_NO_APPROVED_CARE_DECISION",
+    "NFE1_framework_crosswalk": "SOURCE_IDENTIFIED__REQUIRES_STREAMING_EXTRACTION_AND_CX_NATIVE_ENGINE",
+    "NFE2_purity_ploidy": "SOURCE_IDENTIFIED__PER_SAMPLE_FIELDS_NOT_YET_MATERIALIZED"
+  },
+  "unblocked_sources": {
+    "absolute_cn_member": {
+      "compressed_bytes": 355307219,
+      "path": "zenodo/abcel_absoluteCN_30kbps_refitted.rds",
+      "raw_bytes": 357474067
+    },
+    "segmented_cn_member": {
+      "compressed_bytes": 386001981,
+      "path": "zenodo/britroc_smoothed_copyNumbersSegmented.rds",
+      "raw_bytes": 388320912,
+      "sha256_verified_download": "eb750082781495f4b548d907525be18dd368a2e43cc772574100e36254f0159f"
+    },
+    "signature_components_member": {
+      "compressed_bytes": 88720993,
+      "path": "zenodo/component_parameters.rds",
+      "raw_bytes": 92919500
+    },
+    "zenodo_preprocessed_cn_archive": {
+      "bytes_approx": 1400000000,
+      "md5": "759eb51b88f78984b6989e55ff7c5f8f",
+      "url": "https://zenodo.org/records/8304868/files/britroc_1_additional_data.zip?download=1"
+    }
+  },
+  "version": "1.1.0"
+}
