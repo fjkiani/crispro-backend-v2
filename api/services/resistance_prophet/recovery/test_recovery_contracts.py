@@ -56,3 +56,15 @@ def test_production_router_module_is_not_pytest_named():
     assert (ROOT / "api/services/resistance_prophet/clinical_test_router.py").exists()
     source = (ROOT / "api/services/ayesha_care_plan/resistance_service.py").read_text()
     assert "resistance_prophet.clinical_test_router import TestRouter" in source
+
+
+def test_comprehensive_audit_rejects_frozen_five_reproduction_and_deployment():
+    payload = load("COMPREHENSIVE_VALIDATION_AUDIT.json")
+    conclusions = payload["five_direct_conclusions"]
+    assert conclusions["denominator_518_52"] == "NOT_REPRODUCED"
+    assert conclusions["reported_auc_0_6438"].startswith("NOT_REPRODUCED_BY_FROZEN_FIVE")
+    assert conclusions["single_patient_input_contract"] == "NOT_AVAILABLE_ACROSS_PLATFORMS"
+    primary = [r for r in payload["primary_results"] if r["population"] == "FIVE_COHORT_INTERNAL" and r["model"] == "frozen_five" and r["normalization"] == "train_zscore"]
+    assert len(primary) == 1
+    assert primary[0]["auc_ci95_cluster_bootstrap"][0] < 0.5
+    assert primary[0]["brier_skill"] < 0
