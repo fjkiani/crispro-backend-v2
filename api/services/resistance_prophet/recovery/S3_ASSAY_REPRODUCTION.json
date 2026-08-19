@@ -1,0 +1,25 @@
+{
+  "current_supported_path": "provenance-verified precomputed s3_diag only",
+  "forbidden": "approximation from Track B genes",
+  "found": [
+    "precomputed s3_diag contract",
+    "frozen downstream transform",
+    "validation summary"
+  ],
+  "not_found": [
+    "reference signature matrix",
+    "CN feature extraction implementation",
+    "signature fitting code",
+    "paired CN inputs and expected s3_diag outputs"
+  ],
+  "schema_version": "resistance_prophet.s3_assay_reproduction.v1",
+  "search_scope": [
+    "crispro-backend-v2",
+    "crispro-backend-v3",
+    "crispro",
+    "crispro-frontend-v2",
+    "oncology-coPilot",
+    "all fetched branches"
+  ],
+  "status": "S3_END_TO_END_ASSAY_REPRODUCTION_NOT_ESTABLISHED"
+}

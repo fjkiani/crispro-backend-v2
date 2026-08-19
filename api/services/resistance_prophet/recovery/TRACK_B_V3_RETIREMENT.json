@@ -1,0 +1,54 @@
+{
+  "calibration_finding": {
+    "reason": "reported Brier 0.2271516 is worse than the inferred 52/518 prevalence baseline 0.0903087",
+    "status": "TRACK_B_V3_REJECTED_CALIBRATION"
+  },
+  "denominator_finding": {
+    "prespecified_variants_tested": 18,
+    "reported_518_origin": "INFERRED_ONLY_FROM_V2_COMPARATOR",
+    "status": "TRACK_B_DENOMINATOR_NOT_RECONCILED",
+    "variants_matching_518_and_52": 0
+  },
+  "missing_from_receipt_and_all_accessible_history": [
+    "exact_sample_ids",
+    "exact_event_ids",
+    "n_total",
+    "outer_fold_assignments",
+    "inner_fold_assignments",
+    "random_seeds",
+    "preprocessing_parameters",
+    "feature_selection_code",
+    "coefficients",
+    "intercept",
+    "oof_predictions",
+    "calibration_procedure"
+  ],
+  "prohibited_claims": [
+    "exact reproduction",
+    "calibrated individual risk",
+    "clinical validation"
+  ],
+  "reported": {
+    "brier": 0.22715163413648767,
+    "feature_order": [
+      "MFAP4",
+      "KRAS",
+      "CCNE1",
+      "NF1",
+      "PTEN"
+    ],
+    "n_cohorts": 5,
+    "n_events": 52,
+    "oof_auc": 0.6438038705480565,
+    "oof_auc_ci": [
+      0.5577603325504418,
+      0.7206930708061199
+    ],
+    "permutation_p": 0.004975124378109453,
+    "threshold": 0.5
+  },
+  "schema_version": "resistance_prophet.track_b_v3_retirement.v1",
+  "source_receipt": "fjkiani/crispro:publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/receipts/model_53_v3.json",
+  "source_receipt_sha256": "ae91166438800ce59e8d22931d48bad14243a44e533e2d42a5103a228320dcfc",
+  "status": "TRACK_B_V3_RETIRED_IRREPRODUCIBLE"
+}

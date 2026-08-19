@@ -1,0 +1,100 @@
+{
+  "candidate_results": [
+    {
+      "baseline_brier": 0.08330528659523916,
+      "brier": 0.08434348621734553,
+      "brier_skill": -0.012462589885210207,
+      "event_weighted_auc": 0.5411820844543397,
+      "event_weighted_auprc": 0.13510470557543416,
+      "events": 63,
+      "fold_count": 5,
+      "folds_positive_brier_skill": 2,
+      "model": "frozen_five",
+      "n": 694,
+      "population": "FIVE_COHORT_INTERNAL",
+      "selected_c": "{\"GSE17260\": 1.0, \"GSE26193\": 10.0, \"GSE30161\": 1.0, \"GSE49997\": 10.0, \"GSE9891\": 1.0}"
+    },
+    {
+      "baseline_brier": 0.08330528659523916,
+      "brier": 0.10138466265065292,
+      "brier_skill": -0.21702555497176568,
+      "event_weighted_auc": 0.6368488237407849,
+      "event_weighted_auprc": 0.18736670993832924,
+      "events": 63,
+      "fold_count": 5,
+      "folds_positive_brier_skill": 3,
+      "model": "full_14",
+      "n": 694,
+      "population": "FIVE_COHORT_INTERNAL",
+      "selected_c": "{\"GSE17260\": 0.01, \"GSE26193\": 1.0, \"GSE30161\": 1.0, \"GSE49997\": 0.01, \"GSE9891\": 1.0}"
+    },
+    {
+      "baseline_brier": 0.08520166304191286,
+      "brier": 0.0875055418776527,
+      "brier_skill": -0.027040303598375948,
+      "event_weighted_auc": 0.5463259285467201,
+      "event_weighted_auprc": 0.14309677661331932,
+      "events": 62,
+      "fold_count": 5,
+      "folds_positive_brier_skill": 2,
+      "model": "frozen_five",
+      "n": 668,
+      "population": "CANONICAL_COMPATIBLE",
+      "selected_c": "{\"GSE17260\": 1.0, \"GSE26193\": 1.0, \"GSE30161\": 1.0, \"GSE49997\": 1.0, \"GSE9891\": 1.0}"
+    },
+    {
+      "baseline_brier": 0.08520166304191286,
+      "brier": 0.10748223633947718,
+      "brier_skill": -0.2615039718955243,
+      "event_weighted_auc": 0.6399734804315992,
+      "event_weighted_auprc": 0.18753279521229746,
+      "events": 62,
+      "fold_count": 5,
+      "folds_positive_brier_skill": 4,
+      "model": "full_14",
+      "n": 668,
+      "population": "CANONICAL_COMPATIBLE",
+      "selected_c": "{\"GSE17260\": 0.01, \"GSE26193\": 1.0, \"GSE30161\": 1.0, \"GSE49997\": 0.01, \"GSE9891\": 1.0}"
+    },
+    {
+      "baseline_brier": 0.07872304888833209,
+      "brier": 0.08262196850743708,
+      "brier_skill": -0.04952704035428779,
+      "event_weighted_auc": 0.5088696176358514,
+      "event_weighted_auprc": 0.12143284596952635,
+      "events": 33,
+      "fold_count": 3,
+      "folds_positive_brier_skill": 0,
+      "model": "frozen_five",
+      "n": 391,
+      "population": "GPL570_ONLY",
+      "selected_c": "{\"GSE26193\": 10.0, \"GSE30161\": 1.0, \"GSE9891\": 10.0}"
+    },
+    {
+      "baseline_brier": 0.07872304888833209,
+      "brier": 0.0792634409151097,
+      "brier_skill": -0.006864470246117582,
+      "event_weighted_auc": 0.6528615884676491,
+      "event_weighted_auprc": 0.19106490593285302,
+      "events": 33,
+      "fold_count": 3,
+      "folds_positive_brier_skill": 1,
+      "model": "full_14",
+      "n": 391,
+      "population": "GPL570_ONLY",
+      "selected_c": "{\"GSE26193\": 10.0, \"GSE30161\": 1.0, \"GSE9891\": 1.0}"
+    }
+  ],
+  "decision": "No candidate has positive aggregate Brier skill; no locked successor model is emitted.",
+  "endpoint": "DIAGNOSIS_TO_RECURRENCE_183D_RESEARCH",
+  "promotion_requirements": {
+    "external_validation": true,
+    "fixed_single_patient_input_contract": true,
+    "positive_brier_skill": true,
+    "positive_brier_skill_in_each_held_out_cohort": true
+  },
+  "schema_version": "resistance_prophet.v4_candidate_evaluation.v1",
+  "status": "SUCCESSOR_MODEL_NOT_EARNED",
+  "terminal_state": "NOT_EVALUABLE_UNSUPPORTED_ASSAY_OR_NORMALIZATION",
+  "validation": "nested leave-one-cohort-out; scaling and C selection inside training folds"
+}

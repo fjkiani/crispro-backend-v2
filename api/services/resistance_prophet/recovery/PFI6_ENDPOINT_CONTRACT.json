@@ -1,0 +1,59 @@
+{
+  "available_public_cohort_proxy": "days_to_tumor_recurrence from diagnosis/surgery",
+  "categories": [
+    "PRIMARY_REFRACTORY",
+    "PLATINUM_RESISTANT_WITHIN_6_MONTHS",
+    "PLATINUM_PARTIALLY_SENSITIVE_6_TO_12_MONTHS",
+    "PLATINUM_SENSITIVE_OVER_12_MONTHS",
+    "CENSORED_BEFORE_ASSESSMENT",
+    "INDETERMINATE"
+  ],
+  "field_availability": {
+    "censoring_date": {
+      "non_null": 0,
+      "total": 764
+    },
+    "death_date": {
+      "non_null": 0,
+      "total": 764
+    },
+    "last_platinum_administration_date": {
+      "non_null": 0,
+      "total": 764
+    },
+    "platinum_regimen_confirmed": {
+      "non_null": 0,
+      "total": 764
+    },
+    "progression_or_recurrence_date": {
+      "non_null": 0,
+      "total": 764
+    },
+    "response_assessment": {
+      "non_null": 0,
+      "total": 764
+    },
+    "treatment_line": {
+      "non_null": 0,
+      "total": 764
+    }
+  },
+  "proxy_label": "DIAGNOSIS_TO_RECURRENCE_183D_RESEARCH",
+  "proxy_must_not_be_called": [
+    "PFI",
+    "PFI-6",
+    "platinum-free interval"
+  ],
+  "required_fields": [
+    "last_platinum_administration_date",
+    "progression_or_recurrence_date",
+    "response_assessment",
+    "death_date",
+    "censoring_date",
+    "treatment_line",
+    "platinum_regimen_confirmed"
+  ],
+  "schema_version": "resistance_prophet.pfi6_endpoint.v1",
+  "status": "PFI6_VALIDATION_BLOCKED_TREATMENT_TIMING_UNAVAILABLE",
+  "valid_time_origin": "last_platinum_administration_date"
+}
