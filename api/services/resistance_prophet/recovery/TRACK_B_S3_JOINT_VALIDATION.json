@@ -1,0 +1,20 @@
+{
+  "required_modalities": [
+    "diagnostic s3 or source CN",
+    "Track B expression",
+    "valid resistance endpoint",
+    "treatment timing"
+  ],
+  "s3_cohort": "BriTROC-1",
+  "schema_version": "resistance_prophet.track_b_s3_joint_validation.v1",
+  "shared_samples": 0,
+  "status": "JOINT_VALIDATION_BLOCKED_NO_SHARED_OUTCOME_COHORT",
+  "summary_statistics_combination_prohibited": true,
+  "track_b_cohorts": [
+    "GSE17260",
+    "GSE26193",
+    "GSE30161",
+    "GSE49997",
+    "GSE9891"
+  ]
+}

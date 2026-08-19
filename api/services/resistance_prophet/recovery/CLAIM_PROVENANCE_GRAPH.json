@@ -1,0 +1,29 @@
+{
+  "claims": [
+    {
+      "claim": "Track B v3 AUROC 0.6438038705",
+      "lineage": "receipt only",
+      "reproducible": false,
+      "source": "/tmp/crispro/publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/receipts/model_53_v3.json"
+    },
+    {
+      "claim": "Track B v3 n=518",
+      "lineage": "inferred; absent from v3 receipt",
+      "reproducible": false,
+      "source": "model_53_v2_comparator.json"
+    },
+    {
+      "claim": "Track B v3 calibrated",
+      "lineage": "contradicted by Brier baseline",
+      "reproducible": false,
+      "source": "/tmp/crispro/publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/receipts/model_53_v3.json"
+    },
+    {
+      "claim": "Corrected 14-gene LOCO discrimination",
+      "lineage": "reproducible",
+      "reproducible": true,
+      "source": "data/track_b_public_v1_1 + findings"
+    }
+  ],
+  "schema_version": "resistance_prophet.claim_provenance.v1"
+}
