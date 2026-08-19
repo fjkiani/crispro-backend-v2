@@ -1,0 +1,15 @@
+{
+  "active_scoring": false,
+  "batch_correction_runtime_usage": "none in active API; retained only in recovery analysis code",
+  "historical_artifacts_retained": true,
+  "historical_retention_reason": "auditability; removal would erase evidence rather than decommission execution",
+  "nonlinear_successor": "FAILED_VALIDATION_NOT_DEPLOYED",
+  "original_v3": "TRACK_B_V3_RETIRED_IRREPRODUCIBLE",
+  "reasons": [
+    "original coefficients, preprocessing, IDs and OOF predictions unrecoverable",
+    "frozen-five LOCO near chance",
+    "nonlinear fusion Brier skill -0.7425",
+    "no fixed normalization contract for unseen platforms"
+  ],
+  "track_b_v3": "DEPRECATED_FAILED_VALIDATION"
+}

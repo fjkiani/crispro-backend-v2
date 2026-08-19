@@ -20,6 +20,7 @@ from api.contracts.resistance_contract import ResistanceContract
 from api.contracts.resistance_builders import contract_from_playbook_result
 
 from api.services.resistance_prophet_service import get_resistance_prophet_service
+from api.services.resistance_prophet.research import shadow as research_shadow
 from api.services.resistance_playbook_service import get_resistance_playbook_service
 
 logger = logging.getLogger(__name__)
@@ -73,9 +74,7 @@ class ResistancePredictRequest(BaseModel):
     expression_features: Optional[Dict[str, Any]] = Field(
         None,
         description=(
-            "RESEARCH ONLY. Track B v3 expression inputs, keys MFAP4, KRAS, CCNE1, "
-            "NF1, PTEN. Shadow telemetry only; never affects the returned "
-            "probability or recommendations."
+            "DEPRECATED_FAILED_VALIDATION. Track B inputs are retained only for backward-compatible audit telemetry and never affect scoring or routing."
         ),
     )
     precomputed_s3: Optional[Dict[str, Any]] = Field(
@@ -222,12 +221,25 @@ async def predict_resistance(request: ResistancePredictRequest):
             )
         elif normalized_disease == "ovarian_cancer_hgs":
             if request.sae_features:
+                treatment_history = [
+                    {
+                        "drug_class": request.current_drug_class,
+                        "regimen": request.current_regimen,
+                        "treatment_line": request.treatment_line,
+                        "prior_therapies": request.prior_therapies or [],
+                    }
+                ]
                 prediction = await prophet_service.predict_resistance(
+                    patient_id=request.patient_id or "anonymous",
+                    disease_type=normalized_disease,
                     current_sae_features=request.sae_features,
                     baseline_sae_features=request.baseline_sae_features,
-                    current_drug_class=request.current_drug_class,
-                    # Research shadow inputs only. Pass-through, never merged into
-                    # the clinical inputs above.
+                    treatment_history=treatment_history,
+                    current_drug_class=request.current_drug_class or "platinum",
+                    mutations=mutations_list,
+                    return_object=True,
+                    # Research shadow inputs are evaluated separately below and
+                    # never merged into clinical heuristic inputs.
                     expression_features=request.expression_features,
                     precomputed_s3=request.precomputed_s3,
                 )
@@ -334,6 +346,18 @@ async def predict_resistance(request: ResistancePredictRequest):
             recommended_actions=prediction.recommended_actions,
             provenance={**prediction.provenance, **playbook_result.provenance},
             warnings=prediction.warnings,
+            research_shadow=research_shadow.build_research_shadow(
+                expression=request.expression_features,
+                precomputed_s3=request.precomputed_s3,
+            ),
+            legacy_compatibility={
+                "label": "LEGACY_CLINICAL_SCORE__AUTHORITATIVE_FOR_THIS_ENDPOINT",
+                "engine": "ClinicalHeuristicEngine",
+                "probability": prediction.probability,
+                "risk_level": prediction.risk_level.value,
+                "confidence": prediction.confidence,
+                "influences_routing": True,
+            },
         )
 
         # Canonical contract (non-breaking additive field)

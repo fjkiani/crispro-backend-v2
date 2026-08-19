@@ -1,0 +1,18 @@
+{
+  "basis": "Macintyre2018_OV_Signatures_normalised; 7 signatures x 36 components",
+  "canonical_source": "markowetzlab/CINSignatureQuantification",
+  "canonical_source_commit": "c7dd1b3a5d013b9327ff6d9382ce35096485532c",
+  "engine": "api/services/models/s3_nmf_extractor.py",
+  "integration": "native s3 exposure feeds existing research-only resistance-oriented scoring; no absolute risk or clinical routing",
+  "official_fixture": {
+    "acceptance_tolerance": 0.01,
+    "max_abs_any_signature_error": 0.02600744196352989,
+    "max_abs_s3_error": 0.008137540652172648,
+    "pass": true,
+    "samples": 10
+  },
+  "projection": "sklearn.decomposition.non_negative_factorization with canonical H fixed (update_H=False)",
+  "remaining_gate": "No paired BriTROC QDNAseq segment-to-s3_diag fixture is available; official TCGA parity does not establish BriTROC assay concordance.",
+  "runtime": "Python only; no R process, package, or subprocess",
+  "status": "S3_NATIVE_PYTHON_EXTRACTION_IMPLEMENTED__BRITROC_ASSAY_VALIDATION_PENDING"
+}

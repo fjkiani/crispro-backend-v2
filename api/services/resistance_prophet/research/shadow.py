@@ -87,7 +87,9 @@ def build_research_shadow(
         return block
 
     block["status"] = "EVALUATED_SHADOW_RUO"
-    models: Dict[str, Any] = {"track_b_v3": track_b_v3.evaluate(expression)}
+    track_b = track_b_v3.evaluate(expression)
+    track_b.update({"lifecycle": "DEPRECATED_FAILED_VALIDATION", "active_scoring": False})
+    models: Dict[str, Any] = {"track_b_v3": track_b}
     if precomputed_s3 is not None:
         models["s3_resistance_oriented"] = s3_precomputed.evaluate(precomputed_s3)
     else:

@@ -49,6 +49,7 @@ from .routers import trials_simulator as trials_simulator_router  # NEW: Autonom
 from .routers import trials_match_patient as trials_match_patient_router  # NEW: /api/v1/trials/match_patient (PATH-A + SL cross-ref)
 from .routers import resistance as resistance_router
 from .routers import resistance_predict as resistance_predict_router
+from .routers import s3_resistance_ruo as s3_resistance_ruo_router
 from .routers import resistance_metadata as resistance_metadata_router  # Sprint 3: Kill Chain metadata endpoint
 from .routers.resistance import ayesha_router as resistance_ayesha_router  # /api/ayesha/resistance/simulate
 from .routers import nccn as nccn_router
@@ -219,6 +220,7 @@ app.include_router(trials_simulator_router.router)  # NEW: /api/trials/simulator
 app.include_router(trials_match_patient_router.router)  # NEW: /api/v1/trials/match_patient (PATH-A fit + DDR-centric SL cross-ref)
 app.include_router(resistance_router.router)
 app.include_router(resistance_predict_router.router)  # NEW: /api/resistance/predict (disease-agnostic)
+app.include_router(s3_resistance_ruo_router.router)  # /v1/resistance/predict — native S3 internal RUO
 app.include_router(resistance_metadata_router.router)  # Sprint 3: /api/resistance/metadata (static Kill Chain constants)
 app.include_router(resistance_ayesha_router)  # /api/ayesha/resistance/simulate — Evo2+Gates wired
 app.include_router(nccn_router.router)
