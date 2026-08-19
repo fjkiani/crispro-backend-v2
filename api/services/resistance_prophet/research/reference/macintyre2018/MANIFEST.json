@@ -1,0 +1,32 @@
+{
+  "gap_hg19.csv": {
+    "bytes": 23249,
+    "sha256": "690ef033487002c4e57a7da94bba66ff7cdfeaaf77f1b6e2599ac3c10a5b7b95",
+    "source_commit": "markowetzlab/CINSignatureQuantification@c7dd1b3a5d013b9327ff6d9382ce35096485532c"
+  },
+  "hg19_chrom_sizes.csv": {
+    "bytes": 371,
+    "sha256": "8831b70ef5435b3fd06c2fbd2d18e2886520e38cf1cc3dda8fd718a90ad41c3e",
+    "source_commit": "markowetzlab/CINSignatureQuantification@c7dd1b3a5d013b9327ff6d9382ce35096485532c"
+  },
+  "mixture_models.json": {
+    "bytes": 3885,
+    "sha256": "c9ca572234826cc228fbca0a4380928da9e9771cb4dd842f21e7470c07770fb9",
+    "source_commit": "markowetzlab/CINSignatureQuantification@c7dd1b3a5d013b9327ff6d9382ce35096485532c"
+  },
+  "official_parity_exposures.csv": {
+    "bytes": 1176,
+    "sha256": "26b25fa283d5d39a5e0628b88b973b8c2d3454a345aaca2c436aab2718916e1b",
+    "source_commit": "markowetzlab/CINSignatureQuantification@c7dd1b3a5d013b9327ff6d9382ce35096485532c"
+  },
+  "official_parity_segments.csv": {
+    "bytes": 64935,
+    "sha256": "1f6f72dc04644eab0b87811a2a501f4455a97dcc288161da667859b384fabe5d",
+    "source_commit": "markowetzlab/CINSignatureQuantification@c7dd1b3a5d013b9327ff6d9382ce35096485532c"
+  },
+  "signatures_normalised.csv": {
+    "bytes": 5852,
+    "sha256": "703ba94c6543d4a1b5b21c16459760167f447cadc4213ed08ea99ab5154493df",
+    "source_commit": "markowetzlab/CINSignatureQuantification@c7dd1b3a5d013b9327ff6d9382ce35096485532c"
+  }
+}

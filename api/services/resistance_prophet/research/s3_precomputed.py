@@ -57,7 +57,7 @@ ALLOWED_UNITS = ("exposure_fraction",)
 
 #: Registry of accepted calculation methods. An unrecognised identifier is rejected
 #: rather than assumed compatible.
-ALLOWED_CALCULATION_METHODS = ("macintyre_2018_cn_signature_exposure.v1",)
+ALLOWED_CALCULATION_METHODS = ("macintyre_2018_cn_signature_exposure.v1", "macintyre_2018_cn_signature_exposure.python_native.v1")
 
 #: Accepted input schema + checksum contract versions.
 SUPPORTED_INPUT_SCHEMA_VERSIONS = ("s3_precomputed_input.v1",)
