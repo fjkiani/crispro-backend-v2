@@ -1,0 +1,1158 @@
+{
+  "artifact": "sample_attrition_ledger",
+  "version": "track_b_claim_forensics.v1",
+  "generated_by": "b1_attrition_ledger.py",
+  "source_data": "data/track_b_public_v1_1/cohort_sample_manifest_v1_1.parquet @ 1e3fbaf (764 rows x 45 cols)",
+  "attrition_chain": [
+    {
+      "step": "all_package_rows",
+      "n_remaining": 764,
+      "events_remaining": 67,
+      "n_removed_this_step": 0,
+      "events_removed_this_step": 0,
+      "removed_sample_ids": [],
+      "per_cohort_remaining": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13
+        },
+        "GSE9891": {
+          "n": 285,
+          "events": 19
+        }
+      }
+    },
+    {
+      "step": "sample_type == 'tumor'",
+      "n_remaining": 746,
+      "events_remaining": 67,
+      "n_removed_this_step": 18,
+      "events_removed_this_step": 0,
+      "removed_sample_ids": [
+        "GSM249714",
+        "GSM249715",
+        "GSM249716",
+        "GSM249717",
+        "GSM249718",
+        "GSM249719",
+        "GSM249720",
+        "GSM249721",
+        "GSM249722",
+        "GSM249723",
+        "GSM249724",
+        "GSM249725",
+        "GSM249726",
+        "GSM249727",
+        "GSM249728",
+        "GSM249729",
+        "GSM249730",
+        "GSM249731"
+      ],
+      "per_cohort_remaining": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13
+        },
+        "GSE9891": {
+          "n": 267,
+          "events": 19
+        }
+      }
+    },
+    {
+      "step": "AND neo != 'y'",
+      "n_remaining": 728,
+      "events_remaining": 63,
+      "n_removed_this_step": 18,
+      "events_removed_this_step": 4,
+      "removed_sample_ids": [
+        "GSM249761",
+        "GSM249763",
+        "GSM249768",
+        "GSM249789",
+        "GSM249827",
+        "GSM249837",
+        "GSM249858",
+        "GSM249873",
+        "GSM249926",
+        "GSM249933",
+        "GSM249944",
+        "GSM249945",
+        "GSM249946",
+        "GSM249951",
+        "GSM249962",
+        "GSM249964",
+        "GSM249971",
+        "GSM249994"
+      ],
+      "per_cohort_remaining": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13
+        },
+        "GSE9891": {
+          "n": 249,
+          "events": 15
+        }
+      }
+    },
+    {
+      "step": "AND endpoint class != INDETERMINATE at 183d (= FIVE_COHORT_INTERNAL)",
+      "n_remaining": 694,
+      "events_remaining": 63,
+      "n_removed_this_step": 34,
+      "events_removed_this_step": 0,
+      "removed_sample_ids": [
+        "GSM1211542",
+        "GSM1211545",
+        "GSM1211562",
+        "GSM1211568",
+        "GSM1211629",
+        "GSM1211636",
+        "GSM1211642",
+        "GSM1211652",
+        "GSM1211682",
+        "GSM1211731",
+        "GSM1211738",
+        "GSM249734",
+        "GSM249740",
+        "GSM249755",
+        "GSM249777",
+        "GSM249790",
+        "GSM249794",
+        "GSM249803",
+        "GSM249851",
+        "GSM249883",
+        "GSM249908",
+        "GSM249909",
+        "GSM249923",
+        "GSM249924",
+        "GSM249947",
+        "GSM249977",
+        "GSM249978",
+        "GSM249996",
+        "GSM249998",
+        "GSM746875",
+        "GSM746878",
+        "GSM746882",
+        "GSM746901",
+        "GSM746917"
+      ],
+      "per_cohort_remaining": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9
+        },
+        "GSE49997": {
+          "n": 193,
+          "events": 13
+        },
+        "GSE9891": {
+          "n": 231,
+          "events": 15
+        }
+      }
+    },
+    {
+      "step": "AND NOT canonical_blacklist_member (= CURATED_OVARIAN_CANONICAL_COMPATIBLE)",
+      "n_remaining": 668,
+      "events_remaining": 62,
+      "n_removed_this_step": 26,
+      "events_removed_this_step": 1,
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "per_cohort_remaining": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9
+        },
+        "GSE49997": {
+          "n": 193,
+          "events": 13
+        },
+        "GSE9891": {
+          "n": 231,
+          "events": 15
+        }
+      }
+    }
+  ],
+  "denominator_variants_recomputed": {
+    "all_package_rows": {
+      "n": 764,
+      "events": 67,
+      "prevalence": 0.08769633507853403,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9,
+          "prevalence": 0.15517241379310345
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13,
+          "prevalence": 0.06372549019607843
+        },
+        "GSE9891": {
+          "n": 285,
+          "events": 19,
+          "prevalence": 0.06666666666666667
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "all_package_rows__canonical_blacklist_applied": {
+      "n": 738,
+      "events": 66,
+      "prevalence": 0.08943089430894309,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9,
+          "prevalence": 0.15517241379310345
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13,
+          "prevalence": 0.06372549019607843
+        },
+        "GSE9891": {
+          "n": 285,
+          "events": 19,
+          "prevalence": 0.06666666666666667
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "analysis_set_permissive": {
+      "n": 694,
+      "events": 63,
+      "prevalence": 0.09077809798270893,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE49997": {
+          "n": 193,
+          "events": 13,
+          "prevalence": 0.06735751295336788
+        },
+        "GSE9891": {
+          "n": 231,
+          "events": 15,
+          "prevalence": 0.06493506493506493
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "analysis_set_permissive__canonical_blacklist_applied": {
+      "n": 668,
+      "events": 62,
+      "prevalence": 0.09281437125748503,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE49997": {
+          "n": 193,
+          "events": 13,
+          "prevalence": 0.06735751295336788
+        },
+        "GSE9891": {
+          "n": 231,
+          "events": 15,
+          "prevalence": 0.06493506493506493
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "strict_platinum_set": {
+      "n": 382,
+      "events": 40,
+      "prevalence": 0.10471204188481675,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE9891": {
+          "n": 219,
+          "events": 14,
+          "prevalence": 0.0639269406392694
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "strict_platinum_set__canonical_blacklist_applied": {
+      "n": 356,
+      "events": 39,
+      "prevalence": 0.10955056179775281,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE9891": {
+          "n": 219,
+          "events": 14,
+          "prevalence": 0.0639269406392694
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "endpoint_definite_class": {
+      "n": 727,
+      "events": 67,
+      "prevalence": 0.0921595598349381,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE49997": {
+          "n": 193,
+          "events": 13,
+          "prevalence": 0.06735751295336788
+        },
+        "GSE9891": {
+          "n": 264,
+          "events": 19,
+          "prevalence": 0.07196969696969698
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "endpoint_definite_class__canonical_blacklist_applied": {
+      "n": 701,
+      "events": 66,
+      "prevalence": 0.09415121255349501,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE49997": {
+          "n": 193,
+          "events": 13,
+          "prevalence": 0.06735751295336788
+        },
+        "GSE9891": {
+          "n": 264,
+          "events": 19,
+          "prevalence": 0.07196969696969698
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "tumor_only": {
+      "n": 746,
+      "events": 67,
+      "prevalence": 0.08981233243967829,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9,
+          "prevalence": 0.15517241379310345
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13,
+          "prevalence": 0.06372549019607843
+        },
+        "GSE9891": {
+          "n": 267,
+          "events": 19,
+          "prevalence": 0.07116104868913857
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "tumor_only__canonical_blacklist_applied": {
+      "n": 720,
+      "events": 66,
+      "prevalence": 0.09166666666666666,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9,
+          "prevalence": 0.15517241379310345
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13,
+          "prevalence": 0.06372549019607843
+        },
+        "GSE9891": {
+          "n": 267,
+          "events": 19,
+          "prevalence": 0.07116104868913857
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "tumor_and_not_neoadjuvant": {
+      "n": 728,
+      "events": 63,
+      "prevalence": 0.08653846153846154,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9,
+          "prevalence": 0.15517241379310345
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13,
+          "prevalence": 0.06372549019607843
+        },
+        "GSE9891": {
+          "n": 249,
+          "events": 15,
+          "prevalence": 0.060240963855421686
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "tumor_and_not_neoadjuvant__canonical_blacklist_applied": {
+      "n": 702,
+      "events": 62,
+      "prevalence": 0.08831908831908832,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 107,
+          "events": 9,
+          "prevalence": 0.08411214953271028
+        },
+        "GSE30161": {
+          "n": 58,
+          "events": 9,
+          "prevalence": 0.15517241379310345
+        },
+        "GSE49997": {
+          "n": 204,
+          "events": 13,
+          "prevalence": 0.06372549019607843
+        },
+        "GSE9891": {
+          "n": 249,
+          "events": 15,
+          "prevalence": 0.060240963855421686
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "analysis_set_serous_only": {
+      "n": 616,
+      "events": 53,
+      "prevalence": 0.08603896103896104,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 79,
+          "events": 4,
+          "prevalence": 0.05063291139240506
+        },
+        "GSE30161": {
+          "n": 44,
+          "events": 7,
+          "prevalence": 0.1590909090909091
+        },
+        "GSE49997": {
+          "n": 170,
+          "events": 10,
+          "prevalence": 0.058823529411764705
+        },
+        "GSE9891": {
+          "n": 213,
+          "events": 15,
+          "prevalence": 0.07042253521126761
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "analysis_set_serous_only__canonical_blacklist_applied": {
+      "n": 590,
+      "events": 52,
+      "prevalence": 0.08813559322033898,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 79,
+          "events": 4,
+          "prevalence": 0.05063291139240506
+        },
+        "GSE30161": {
+          "n": 44,
+          "events": 7,
+          "prevalence": 0.1590909090909091
+        },
+        "GSE49997": {
+          "n": 170,
+          "events": 10,
+          "prevalence": 0.058823529411764705
+        },
+        "GSE9891": {
+          "n": 213,
+          "events": 15,
+          "prevalence": 0.07042253521126761
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "analysis_set_late_stage_only": {
+      "n": 626,
+      "events": 61,
+      "prevalence": 0.09744408945686901,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 76,
+          "events": 8,
+          "prevalence": 0.10526315789473684
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE49997": {
+          "n": 184,
+          "events": 12,
+          "prevalence": 0.06521739130434782
+        },
+        "GSE9891": {
+          "n": 203,
+          "events": 15,
+          "prevalence": 0.07389162561576355
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "analysis_set_late_stage_only__canonical_blacklist_applied": {
+      "n": 600,
+      "events": 60,
+      "prevalence": 0.1,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 76,
+          "events": 8,
+          "prevalence": 0.10526315789473684
+        },
+        "GSE30161": {
+          "n": 53,
+          "events": 9,
+          "prevalence": 0.16981132075471697
+        },
+        "GSE49997": {
+          "n": 184,
+          "events": 12,
+          "prevalence": 0.06521739130434782
+        },
+        "GSE9891": {
+          "n": 203,
+          "events": 15,
+          "prevalence": 0.07389162561576355
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    },
+    "analysis_set_serous_late_stage": {
+      "n": 574,
+      "events": 52,
+      "prevalence": 0.09059233449477352,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 110,
+          "events": 17,
+          "prevalence": 0.15454545454545454
+        },
+        "GSE26193": {
+          "n": 62,
+          "events": 4,
+          "prevalence": 0.06451612903225806
+        },
+        "GSE30161": {
+          "n": 44,
+          "events": 7,
+          "prevalence": 0.1590909090909091
+        },
+        "GSE49997": {
+          "n": 165,
+          "events": 9,
+          "prevalence": 0.05454545454545454
+        },
+        "GSE9891": {
+          "n": 193,
+          "events": 15,
+          "prevalence": 0.07772020725388601
+        }
+      },
+      "removed_sample_ids": [],
+      "canonical_blacklist_applied": false
+    },
+    "analysis_set_serous_late_stage__canonical_blacklist_applied": {
+      "n": 548,
+      "events": 51,
+      "prevalence": 0.09306569343065693,
+      "cohort_distribution": {
+        "GSE17260": {
+          "n": 84,
+          "events": 16,
+          "prevalence": 0.19047619047619047
+        },
+        "GSE26193": {
+          "n": 62,
+          "events": 4,
+          "prevalence": 0.06451612903225806
+        },
+        "GSE30161": {
+          "n": 44,
+          "events": 7,
+          "prevalence": 0.1590909090909091
+        },
+        "GSE49997": {
+          "n": 165,
+          "events": 9,
+          "prevalence": 0.05454545454545454
+        },
+        "GSE9891": {
+          "n": 193,
+          "events": 15,
+          "prevalence": 0.07772020725388601
+        }
+      },
+      "removed_sample_ids": [
+        "GSM432225",
+        "GSM432234",
+        "GSM432235",
+        "GSM432259",
+        "GSM432265",
+        "GSM432274",
+        "GSM432277",
+        "GSM432284",
+        "GSM432287",
+        "GSM432290",
+        "GSM432291",
+        "GSM432293",
+        "GSM432296",
+        "GSM432298",
+        "GSM432301",
+        "GSM432303",
+        "GSM432305",
+        "GSM432308",
+        "GSM432311",
+        "GSM432313",
+        "GSM432314",
+        "GSM432315",
+        "GSM432318",
+        "GSM432319",
+        "GSM432322",
+        "GSM432328"
+      ],
+      "canonical_blacklist_applied": true
+    }
+  },
+  "reconciliation_with_committed_artifact": {
+    "all_18_variants_equal": true,
+    "mismatches": []
+  },
+  "documented_target": {
+    "source_manifest": "api/services/resistance_prophet/research/manifests/track_b_cohorts.json",
+    "n_cohorts": 5,
+    "n_total": 518,
+    "n_events": 52,
+    "n_total_provenance": "INFERRED upstream from model_53_v2_comparator.json; not present in the v3 receipt"
+  },
+  "origin_evidence": {
+    "earliest_artifact_with_518": {
+      "file": "receipts/model_53_v2_comparator.json",
+      "sha256": "b55410f73290c9114c6f197f123ec82f0eeb178873458a95378f6d568e1495b7",
+      "generated_at": "2026-07-20T11:51:53.746916+00:00",
+      "committed_to_backend_at": "361c4765 (2026-07-20T12:12:01Z, 20 min later)"
+    },
+    "sample_id_list_recovered": false,
+    "sample_id_list_evidence": "No tracked file in any swept ref (backend 39 refs + tag, crispro_ms 22, crispro_inspect 5, Brenus x2, 9 bundles) contains >=400 GSM tokens other than three excluded non-Track-B files.",
+    "repo_admission": "MODEL_CARD.md section 1.5 + track_b_v3_evidence.json n_total_provenance: 'INFERRED from model_53_v2_comparator.json ... NOT a v3 receipt field.'",
+    "pickaxe_history": {
+      "commits_adding_or_removing_n518": [
+        "361c476556fbf7b18e483d3f0a692c08f8e13c48 2026-07-20T12:12:01+00:00 feat(resistance): v2 external replication + pooled re-test + AK-demo evidence coherence (RUO)"
+      ],
+      "interpretation": "518 entered once (361c4765) and was never edited; no outcome-aware revision of the number itself."
+    },
+    "reconciliation_attempt": {
+      "variants_evaluated": 18,
+      "variants_hitting_n_518": [],
+      "variants_hitting_52_events": [
+        "analysis_set_serous_late_stage",
+        "analysis_set_serous_only__canonical_blacklist_applied"
+      ],
+      "variants_hitting_both": [],
+      "closest_n": [
+        [
+          30,
+          "analysis_set_serous_late_stage__canonical_blacklist_applied",
+          548,
+          51
+        ],
+        [
+          56,
+          "analysis_set_serous_late_stage",
+          574,
+          52
+        ],
+        [
+          72,
+          "analysis_set_serous_only__canonical_blacklist_applied",
+          590,
+          52
+        ]
+      ]
+    },
+    "generator_code": "NEVER_COMMITTED (Workstream A corpus sweep; signature = cohort names + model-fit call + permutation + brier)"
+  },
+  "TRACK_B_518_SAMPLE_ORIGIN": "INFERRED_ONLY",
+  "token_justification": "The value 518 as propagated in every current artifact is, by the repository's own admission (MODEL_CARD.md section 1.5; track_b_v3_evidence.json n_total_provenance), INFERRED from the v2 comparator receipt on a linkage assumption, not a recorded field of the v3 receipt. The original receipt's sample set is unrecoverable: no 518-sample ID list exists in any swept artifact (MISSING limb), and 0 of 18 prespecified filter paths from the pinned package reproduce 518 (closest: 548). The number was introduced in a single commit and never edited, so there is no evidence of post-outcome tuning of the NUMBER itself (POST_HOC not assigned); the post-hoc element in this claim line is the 5-gene feature selection on the evaluation data, classified separately as C08 LEAKAGE_AFFECTED. REPRODUCED is impossible: the set membership is unverifiable.",
+  "checks": {
+    "manifest_rows_764": true
+  }
+}

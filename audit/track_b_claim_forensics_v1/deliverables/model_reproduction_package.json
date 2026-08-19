@@ -1,0 +1,431 @@
+{
+ "analysis_id": "track_b_forensics_workstream_g_model_reproduction",
+ "research_use_only": "RESEARCH USE ONLY. NOT FOR CLINICAL DECISION-MAKING.",
+ "consumes_commit": "1e3fbafd78edcfdbe74953cf6f3f1832295c39a2",
+ "receipts_read_from": "crispro_ms@6e6476b0:publications/14-hgsoc-biomarker-subsystem/03-resistance-biomarker-framework/receipts/",
+ "G1_v3_reproduction_test": {
+  "model_under_test": "track_B_parsimonious_resistance_classifier (model_53_v3.json, generated 2026-07-20T16:17:16Z)",
+  "claimed_metrics": {
+   "oof_auc": 0.6438038705480565,
+   "oof_auc_ci": [
+    0.5577603325504418,
+    0.7206930708061199
+   ],
+   "brier": 0.22715163413648767,
+   "permutation_p": 0.004975124378109453,
+   "n_events": 52,
+   "raw_epv": 10.4,
+   "locked_threshold": 0.5,
+   "verdict": "CALIBRATED_RUO"
+  },
+  "required_elements": {
+   "coefficients (5)": "absent \u2014 track_B block carries feature_set only",
+   "intercept": "absent",
+   "normalization parameters (per-feature mean/sd or 'z-scored per cohort' recipe)": "absent \u2014 no normalization key anywhere in the receipt",
+   "CV fold assignment / scheme definition": "absent \u2014 no folds, no seed, no scheme string",
+   "sample ID list (n=518)": "absent \u2014 no IDs in any swept ref (Workstream A)",
+   "endpoint labels / rule": "absent \u2014 no endpoint key in the receipt; prose says 'PFS cohorts'",
+   "OOF predictions": "absent \u2014 no oof_pred artifact in any swept ref (Workstream A)",
+   "generator code": "absent \u2014 no committed script fits this model (Workstream A sweep)",
+   "locked_threshold": "present (0.5) \u2014 but unusable without scores",
+   "metrics (oof_auc, ci, brier, permutation_p, n_events, raw_epv)": "present \u2014 numbers only"
+  },
+  "n_elements_present": 2,
+  "n_elements_absent": 8,
+  "contrast": "The SAME receipt's Track A block ships locked coefficients and tertile cutoffs \u2014 the receipt format can carry deployable parameters; Track B carries none.",
+  "token": "ORIGINAL_TRACK_B_MODEL_NOT_REPRODUCIBLE_FROM_SHIPPED_ARTIFACTS"
+ },
+ "G2_v2_transportability_test": {
+  "model_under_test": "model_53_v2_expression_logit \u2014 14 shipped coefficients + intercept applied frozen to v1.1 canonical z-scored matrix",
+  "design_string_in_receipt": "Pooled leave-one-cohort-out nested CV; EXPRESSION features (z-scored per cohort); L2 logistic, class-balanced.",
+  "classification": "TRANSPORTABILITY test, NOT reproduction: the receipt's n=518 sample list does not exist anywhere (Workstream B token INFERRED_ONLY), so the model is applied to the v1.1 populations (n=694/668) that are derivable.",
+  "receipt_claims": {
+   "oof_auc": 0.597,
+   "ci": [
+    0.508,
+    0.684
+   ],
+   "brier": 0.2253,
+   "permutation_p": 0.055,
+   "per_cohort_auc": {
+    "GSE17260_eset": 0.525,
+    "GSE26193_eset": 0.879,
+    "GSE30161_eset": 0.549,
+    "GSE49997_eset": 0.756,
+    "GSE9891_eset": 0.611
+   }
+  },
+  "transported_results": {
+   "FIVE_COHORT_INTERNAL": {
+    "d91_25": {
+     "n": 694,
+     "events": 26,
+     "auc_pooled": 0.6002994011976048,
+     "brier": 0.22944295182721844,
+     "brier_prevalence_baseline": 0.03606042737669111,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 110,
+       "events": 11,
+       "auc": 0.5353535353535354
+      },
+      "GSE26193": {
+       "n": 107,
+       "events": 4,
+       "auc": 0.8446601941747572
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 5,
+       "auc": 0.3916666666666667
+      },
+      "GSE49997": {
+       "n": 193,
+       "events": 3,
+       "auc": 0.6508771929824562
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 3,
+       "auc": 0.8596491228070176
+      }
+     }
+    },
+    "d152_5": {
+     "n": 694,
+     "events": 45,
+     "auc_pooled": 0.6503338469440165,
+     "brier": 0.224530234258099,
+     "brier_prevalence_baseline": 0.06063707862369092,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 110,
+       "events": 15,
+       "auc": 0.5747368421052632
+      },
+      "GSE26193": {
+       "n": 107,
+       "events": 7,
+       "auc": 0.7071428571428571
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 6,
+       "auc": 0.4113475177304965
+      },
+      "GSE49997": {
+       "n": 193,
+       "events": 7,
+       "auc": 0.8110599078341013
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 10,
+       "auc": 0.7588235294117647
+      }
+     }
+    },
+    "d183": {
+     "n": 694,
+     "events": 63,
+     "auc_pooled": 0.6783387417301838,
+     "brier": 0.2207700865073058,
+     "brier_prevalence_baseline": 0.08253743490935064,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 110,
+       "events": 17,
+       "auc": 0.624920936116382
+      },
+      "GSE26193": {
+       "n": 107,
+       "events": 9,
+       "auc": 0.7346938775510204
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 9,
+       "auc": 0.5505050505050505
+      },
+      "GSE49997": {
+       "n": 193,
+       "events": 13,
+       "auc": 0.7307692307692308
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 15,
+       "auc": 0.7305555555555555
+      }
+     }
+    },
+    "d213_5": {
+     "n": 692,
+     "events": 78,
+     "auc_pooled": 0.6945418859099641,
+     "brier": 0.2171758051499851,
+     "brier_prevalence_baseline": 0.10001169434327907,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 110,
+       "events": 19,
+       "auc": 0.6327356853672643
+      },
+      "GSE26193": {
+       "n": 106,
+       "events": 10,
+       "auc": 0.6854166666666667
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 9,
+       "auc": 0.5505050505050505
+      },
+      "GSE49997": {
+       "n": 192,
+       "events": 16,
+       "auc": 0.7414772727272726
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 24,
+       "auc": 0.7652979066022544
+      }
+     }
+    },
+    "d365_25": {
+     "n": 680,
+     "events": 219,
+     "auc_pooled": 0.634158420745055,
+     "brier": 0.22947212308967382,
+     "brier_prevalence_baseline": 0.21833693771626303,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 110,
+       "events": 35,
+       "auc": 0.6072380952380952
+      },
+      "GSE26193": {
+       "n": 104,
+       "events": 25,
+       "auc": 0.6668354430379747
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 22,
+       "auc": 0.5454545454545454
+      },
+      "GSE49997": {
+       "n": 190,
+       "events": 61,
+       "auc": 0.5836828059473884
+      },
+      "GSE9891": {
+       "n": 223,
+       "events": 76,
+       "auc": 0.6833154314357321
+      }
+     }
+    }
+   },
+   "CURATED_OVARIAN_CANONICAL_COMPATIBLE": {
+    "d91_25": {
+     "n": 668,
+     "events": 25,
+     "auc_pooled": 0.6206531881804044,
+     "brier": 0.2294152482049556,
+     "brier_prevalence_baseline": 0.03602450787048657,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 84,
+       "events": 10,
+       "auc": 0.5797297297297297
+      },
+      "GSE26193": {
+       "n": 107,
+       "events": 4,
+       "auc": 0.8446601941747572
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 5,
+       "auc": 0.3916666666666667
+      },
+      "GSE49997": {
+       "n": 193,
+       "events": 3,
+       "auc": 0.6508771929824562
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 3,
+       "auc": 0.8596491228070176
+      }
+     }
+    },
+    "d152_5": {
+     "n": 668,
+     "events": 44,
+     "auc_pooled": 0.6628059440559441,
+     "brier": 0.2243113170777567,
+     "brier_prevalence_baseline": 0.06152963534009824,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 84,
+       "events": 14,
+       "auc": 0.610204081632653
+      },
+      "GSE26193": {
+       "n": 107,
+       "events": 7,
+       "auc": 0.7071428571428571
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 6,
+       "auc": 0.4113475177304965
+      },
+      "GSE49997": {
+       "n": 193,
+       "events": 7,
+       "auc": 0.8110599078341013
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 10,
+       "auc": 0.7588235294117647
+      }
+     }
+    },
+    "d183": {
+     "n": 668,
+     "events": 62,
+     "auc_pooled": 0.6876929628446715,
+     "brier": 0.22040481627079486,
+     "brier_prevalence_baseline": 0.08419986374556276,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 84,
+       "events": 16,
+       "auc": 0.6636029411764706
+      },
+      "GSE26193": {
+       "n": 107,
+       "events": 9,
+       "auc": 0.7346938775510204
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 9,
+       "auc": 0.5505050505050505
+      },
+      "GSE49997": {
+       "n": 193,
+       "events": 13,
+       "auc": 0.7307692307692308
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 15,
+       "auc": 0.7305555555555555
+      }
+     }
+    },
+    "d213_5": {
+     "n": 666,
+     "events": 76,
+     "auc_pooled": 0.6984165923282784,
+     "brier": 0.2173099829982423,
+     "brier_prevalence_baseline": 0.10109208307406506,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 84,
+       "events": 17,
+       "auc": 0.6435469710272169
+      },
+      "GSE26193": {
+       "n": 106,
+       "events": 10,
+       "auc": 0.6854166666666667
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 9,
+       "auc": 0.5505050505050505
+      },
+      "GSE49997": {
+       "n": 192,
+       "events": 16,
+       "auc": 0.7414772727272726
+      },
+      "GSE9891": {
+       "n": 231,
+       "events": 24,
+       "auc": 0.7652979066022544
+      }
+     }
+    },
+    "d365_25": {
+     "n": 654,
+     "events": 216,
+     "auc_pooled": 0.6359610180957213,
+     "brier": 0.22974115025229458,
+     "brier_prevalence_baseline": 0.22119350223045198,
+     "per_cohort": {
+      "GSE17260": {
+       "n": 84,
+       "events": 32,
+       "auc": 0.6171875
+      },
+      "GSE26193": {
+       "n": 104,
+       "events": 25,
+       "auc": 0.6668354430379747
+      },
+      "GSE30161": {
+       "n": 53,
+       "events": 22,
+       "auc": 0.5454545454545454
+      },
+      "GSE49997": {
+       "n": 190,
+       "events": 61,
+       "auc": 0.5836828059473884
+      },
+      "GSE9891": {
+       "n": 223,
+       "events": 76,
+       "auc": 0.6833154314357321
+      }
+     }
+    }
+   }
+  },
+  "primary_reading_d183": {
+   "FIVE_COHORT_INTERNAL": {
+    "auc_pooled": 0.6783387417301838,
+    "brier": 0.2207700865073058,
+    "brier_prevalence_baseline": 0.08253743490935064,
+    "per_cohort_auc": {
+     "GSE17260": 0.624920936116382,
+     "GSE26193": 0.7346938775510204,
+     "GSE30161": 0.5505050505050505,
+     "GSE49997": 0.7307692307692308,
+     "GSE9891": 0.7305555555555555
+    }
+   },
+   "CURATED_OVARIAN_CANONICAL_COMPATIBLE": {
+    "auc_pooled": 0.6876929628446715,
+    "brier": 0.22040481627079486,
+    "brier_prevalence_baseline": 0.08419986374556276,
+    "per_cohort_auc": {
+     "GSE17260": 0.6636029411764706,
+     "GSE26193": 0.7346938775510204,
+     "GSE30161": 0.5505050505050505,
+     "GSE49997": 0.7307692307692308,
+     "GSE9891": 0.7305555555555555
+    }
+   }
+  }
+ }
+}
