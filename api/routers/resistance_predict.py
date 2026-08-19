@@ -74,9 +74,7 @@ class ResistancePredictRequest(BaseModel):
     expression_features: Optional[Dict[str, Any]] = Field(
         None,
         description=(
-            "RESEARCH ONLY. Track B v3 expression inputs, keys MFAP4, KRAS, CCNE1, "
-            "NF1, PTEN. Shadow telemetry only; never affects the returned "
-            "probability or recommendations."
+            "DEPRECATED_FAILED_VALIDATION. Track B inputs are retained only for backward-compatible audit telemetry and never affect scoring or routing."
         ),
     )
     precomputed_s3: Optional[Dict[str, Any]] = Field(
