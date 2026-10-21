@@ -14,11 +14,31 @@ Pathway Interpretation thresholds validated on GSE160626+GSE214302
 PATHWAY_THRESHOLD_HIGH     = 0.70
 PATHWAY_THRESHOLD_MODERATE = 0.40
 
-# ── HRR gene list (C3) ─────────────────────────────────────────────────────────
+# ── HRR gene lists (C3) — AOCS Strike 1: kill max-across-30 passenger bias ─────
+# Canonical high-penetrance HRD drivers. Primary disruption score is restricted
+# to this core so peripheral Fanconi / ATM / CHEK2 VUSs cannot hijack patient max.
+CORE_HRD_GENES = frozenset({
+    "BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D",
+})
+# Peripheral HRR / Fanconi — still observed, but discounted (cannot dominate).
+NON_CORE_HRR_WEIGHT = 0.5
+PERIPHERAL_HRR_GENES = frozenset({
+    "ATM", "CHEK2", "BRIP1", "BARD1", "FANCA", "FANCC", "FANCD2",
+    "FANCE", "FANCF", "FANCG", "FANCI", "FANCL", "FANCM", "NBN",
+    "RAD50", "MRE11", "ATR", "CDK12", "WRN", "BLM", "RECQL4",
+    "XRCC2", "XRCC3", "RAD51B", "RAD54L",
+})
+# Full panel for membership checks (core ∪ peripheral). Order preserved for provenance.
 HRR_GENES = [
-    "BRCA1", "BRCA2", "PALB2", "RAD51C",
-    "RAD51D", "BRIP1", "BARD1", "ATM",
+    "BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D",
+    "BRIP1", "BARD1", "ATM", "CHEK2",
+    "FANCA", "FANCC", "FANCD2", "FANCE", "FANCF", "FANCG",
+    "FANCI", "FANCL", "FANCM", "NBN", "RAD50", "MRE11",
+    "ATR", "CDK12", "WRN", "BLM", "RECQL4", "XRCC2", "XRCC3",
+    "RAD51B", "RAD54L",
 ]
+# Feature key for the pruned S recipe (research candidate — not auto-promoted).
+S_FEATURE_CORE_HRD_WEIGHTED = "core_hrd_weighted_max"
 ESSENTIALITY_CONTRIBUTION_WEIGHT = 0.15  # Modest lift (C3)
 
 # ── Exon disruption threshold (C4) ─────────────────────────────────────────────

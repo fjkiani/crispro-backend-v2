@@ -3,7 +3,10 @@
 **Status:** EXTERNALLY_TESTED_NOT_PROMOTED
 **Date:** 2026-07-20
 **Scope:** Efficacy / Therapy-Fit sequence (S) axis, platinum / ovarian (HGSOC) context
-**Consequence in product:** S candidate weight = 0 (masked from ablation) in the platinum/ovarian context.
+**Consequence in product:** the failed AOCS S *feature* is NOT promoted as a platinum
+predictor. Hard-mask (S weight = 0) applies **only** to that recipe (conditional_ll /
+patient max-HRR / explicit `s_feature` opt-in), **not** as a blanket kill of the Sequence
+channel for all ovarian SPE. Therapy Fit efficacy continues on P+E (+ optional research S).
 
 This is a Research-Use-Only (RUO) software integrity record. It is **not** a clinical or
 regulatory validation, and it makes **no** predictive-biomarker claim.
@@ -63,19 +66,27 @@ conditional-LL primitive above is the defensible headline (a true reproduction o
 
 ## Product consequence (this repo)
 
-- `api/services/efficacy_orchestrator/helpers/drug_scoring_loop.py`: `AOCS_S_QUARANTINE_ACTIVE`
-  (default on) forces `use_S=False` for the platinum/ovarian context, so `sequence_disruption`
-  contributes 0 to drug scoring. No heuristic fake S is substituted. Per-drug `s_quarantine`
-  provenance is emitted.
+- `api/services/efficacy_orchestrator/helpers/drug_scoring_loop.py`:
+  - `AOCS_S_QUARANTINE_ACTIVE` (default on) **stamps** `EXTERNALLY_TESTED_NOT_PROMOTED` in
+    platinum/ovarian context.
+  - Hard `use_S=False` is **feature-scoped** (`_aocs_failed_feature_hard_mask`): failed
+    conditional_ll / max-HRR recipe, or `options.s_feature` in the AOCS key set, or
+    `AOCS_S_BLANKET_MASK=true` (legacy blunt switch, default off).
+  - Default multi-window / Fusion research S may still contribute to SPE ranking; stamped
+    as `research_unpromoted` (not an externally promoted platinum claim).
+  - No heuristic fake S is substituted. Per-drug `s_quarantine` provenance includes
+    `hard_masked`, `efficacy_mode`, and AOCS null metrics.
 - `api/services/efficacy_orchestrator/ruo_honesty.py` + `helpers/response_assembler.py`: a top-level
   `ruo_status` provenance block carries the RUO disclaimer, honest sequence status, and AOCS null
   summary; a structure-agnostic guard bans overclaim language (`clinically validated`,
   `predictive biomarker`, `Evo2 validated for platinum`, patient-level predicted-OS mapping).
 - P (pathway), E (evidence), SL, treatment ranking, and confidence caps (L0 0.4 / L1 0.6 / L2 uncapped)
-  are unchanged.
-- Tests: `tests/efficacy/test_aocs_s_quarantine.py` (11 cases).
+  remain the efficacy backbone.
+- Tests: `tests/efficacy/test_aocs_s_quarantine.py` (research-S preserved; failed-recipe hard-mask;
+  DDR pathway contrast moves Olaparib under PE).
 - Reversibility: set `AOCS_S_QUARANTINE_ACTIVE=false` (or promote a future S candidate that clears the
-  frozen bar on a new independent treatment-context cohort).
+  frozen bar on a new independent treatment-context cohort). Legacy blanket mask:
+  `AOCS_S_BLANKET_MASK=true`.
 
 ## Deliverable provenance (SHA256)
 
@@ -96,3 +107,19 @@ Deliverables live in the SPE production evidence wall under `.../AOCS_INDEPENDEN
 - No promotion of `conditional_ll` on "historical faithfulness" grounds.
 - No relabeling of Artistry7 / IMMUNE_ACCESS / PLATINUM_WINDOW KM as S validation.
 - The `spe_engine` CCNE1/MBD4/metformin composite is untouched (it does not consume Evo2 S).
+
+## Strike 1 follow-up (2026-10-21) — Core-HRD aggregation (NOT promoted)
+
+Engineering fix for passenger VUS hijack (Fanconi/ATM/CHEK2 dominating blunt `max()`):
+
+- **Recipe:** `options.s_feature = core_hrd_weighted_max`
+- **Core genes (weight 1.0):** BRCA1, BRCA2, PALB2, RAD51C, RAD51D
+- **Peripheral HRR (weight 0.5):** ATM, CHEK2, Fanconi panel, …
+- **Code:** `api/services/efficacy_orchestrator/s_feature_core_hrd.py`
+- **Receipt:** `docs/audits/aocs_core_hrd_strike1_receipt.json`
+- **Prior pure-core max AUROC (same cohort):** 0.5831 — still fails 0.70 gate
+- **New weighted cohort AUROC:** NOT COMPUTABLE until per-variant JSONL receipts
+  (`AOCS_evo2_scores_A.jsonl`) are restored to this working tree
+- **Scorer B:** Modal Evo endpoints 404; no `evo2` / `score-variant` app in current
+  `modal app list` (MedGemma/LUNA only). Ensemble blocked.
+- **Promotion:** HOLD — do not replace this quarantine.

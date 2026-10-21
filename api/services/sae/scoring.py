@@ -24,9 +24,11 @@ from typing import Any, Dict, List, Optional
 
 from .constants import (
     BURDEN_TO_ZSCORE_SCALE,
+    CORE_HRD_GENES,
     DNA_REPAIR_CAPACITY_WEIGHTS,
     EXON_DISRUPTION_THRESHOLD,
     HRR_GENES,
+    NON_CORE_HRR_WEIGHT,
     PATHWAY_THRESHOLD_MODERATE,
     RESISTANCE_DNA_REPAIR_DROP_THRESHOLD,
     RESISTANCE_HRD_DROP_THRESHOLD,
@@ -44,20 +46,27 @@ def compute_essentiality_hrr(
 ) -> float:
     """C3: Average essentiality across HRR genes present in the patient's profile.
 
+    AOCS Strike 1: prefer CORE_HRD_GENES (BRCA1/2, PALB2, RAD51C/D). Peripheral
+    HRR genes (ATM, Fanconi, …) contribute at NON_CORE_HRR_WEIGHT so passenger
+    VUSs cannot dominate the essentiality term.
+
     Manager Policy weight: 0.15 (modest lift).
     Returns 0.0 when no HRR gene is found.
     """
-    hrr_genes_in_profile = [g for g in genes if g in HRR_GENES]
-    if not hrr_genes_in_profile:
+    genes_u = [str(g or "").strip().upper() for g in genes if g]
+    core = [g for g in genes_u if g in CORE_HRD_GENES]
+    peripheral = [g for g in genes_u if g in HRR_GENES and g not in CORE_HRD_GENES]
+    if not core and not peripheral:
         return 0.0
 
-    ess_value = insights_bundle.get("essentiality", 0.0)
-    scores = [ess_value] * len(hrr_genes_in_profile)
-
-    result = sum(scores) / len(scores)
+    ess_value = float(insights_bundle.get("essentiality", 0.0) or 0.0)
+    weighted_sum = ess_value * len(core) + ess_value * NON_CORE_HRR_WEIGHT * len(peripheral)
+    weight_total = float(len(core) + NON_CORE_HRR_WEIGHT * len(peripheral))
+    result = weighted_sum / weight_total if weight_total > 0 else 0.0
     logger.info(
         f"[SAE:C3] essentiality_hrr={result:.3f} "
-        f"(genes={hrr_genes_in_profile}, raw={ess_value:.3f})"
+        f"(core={core}, peripheral={peripheral}, raw={ess_value:.3f}, "
+        f"non_core_w={NON_CORE_HRR_WEIGHT})"
     )
     return result
 

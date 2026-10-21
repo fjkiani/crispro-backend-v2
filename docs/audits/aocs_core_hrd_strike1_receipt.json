@@ -1,0 +1,168 @@
+{
+  "feature": "core_hrd_weighted_max",
+  "core_genes": [
+    "BRCA1",
+    "BRCA2",
+    "PALB2",
+    "RAD51C",
+    "RAD51D"
+  ],
+  "non_core_weight": 0.5,
+  "baseline_frozen": {
+    "sd_max_auroc": 0.595,
+    "sd_max_ci": [
+      0.46,
+      0.722
+    ],
+    "sd_max_core_auroc": 0.5831,
+    "hrd_axis_auroc": 0.353
+  },
+  "promotion_gate": {
+    "auroc_gt": 0.7,
+    "ci_low_gt": 0.5
+  },
+  "scorer_b_status": "unavailable",
+  "promoted": false,
+  "toy_passenger_hijack_killed": {
+    "blunt_would_pick": "FANCA@0.95",
+    "core_hrd_picks": "BRCA1@0.6",
+    "ok": true
+  },
+  "prior_subgroup": {
+    "artifact": "AOCS_high_score_subgroup_analysis",
+    "status": "HYPOTHESIS_CANDIDATE_SUBGROUP",
+    "generated": "2026-07-20",
+    "claim_ceiling": "Hypothesis-generating ONLY. Threshold selected on the SAME cohort that failed the global gate; reporting within-slice performance as validated would be circular/overfit. To be tested on a NEW independent platinum-treated HGSOC cohort.",
+    "cohort": {
+      "name": "AOCS",
+      "n": 77,
+      "resistant": 46,
+      "sensitive": 31,
+      "base_rate_resistant": 0.597
+    },
+    "reproduced_headline_auroc": {
+      "sd_max": 0.595,
+      "sd_sum": 0.5554,
+      "sd_max_core": 0.5831,
+      "matches_frozen": true
+    },
+    "top15_subgroup": {
+      "sd_max": {
+        "k": 12,
+        "precision_resistant": 0.583,
+        "lift": 0.98,
+        "wilson_ci95": [
+          0.32,
+          0.807
+        ],
+        "permutation_p": 0.6756,
+        "verdict": "NO enrichment (below base rate, p=0.68)"
+      },
+      "sd_max_core": {
+        "k": 12,
+        "precision_resistant": 0.75,
+        "lift": 1.26,
+        "wilson_ci95": [
+          0.468,
+          0.911
+        ],
+        "permutation_p": 0.1952,
+        "verdict": "NOT significant (p=0.20); CI lower bound 0.468 < base rate. Hypothesis only."
+      }
+    },
+    "n_to_confirm": {
+      "sd_max_core_subgroup_hypothesis": {
+        "slice_n": 58,
+        "new_cohort_n": 387,
+        "power": 0.8,
+        "alpha": 0.05,
+        "alternative": "one-sided"
+      },
+      "tighten_global_auroc_ci_halfwidth_0.10": {
+        "n_at_observed_0.595": 126,
+        "n_at_target_0.70": 104,
+        "current_n": 77,
+        "current_ci_halfwidth": 0.13
+      }
+    },
+    "top_slice_members": [
+      {
+        "patient_id": "AOCS-034",
+        "sd_max_core": 2.3316018879,
+        "y_resistant": 0,
+        "hrd_ccne1_wt": "HRD"
+      },
+      {
+        "patient_id": "AOCS-060",
+        "sd_max_core": 2.3316018879,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "CCNE1"
+      },
+      {
+        "patient_id": "AOCS-169",
+        "sd_max_core": 2.3316018879,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "WT"
+      },
+      {
+        "patient_id": "AOCS-161",
+        "sd_max_core": 2.3316018879,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "WT"
+      },
+      {
+        "patient_id": "AOCS-084",
+        "sd_max_core": 2.2003072202,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "WT"
+      },
+      {
+        "patient_id": "AOCS-004",
+        "sd_max_core": 2.2003072202,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "CCNE1"
+      },
+      {
+        "patient_id": "AOCS-092",
+        "sd_max_core": 2.2003072202,
+        "y_resistant": 0,
+        "hrd_ccne1_wt": "HRD"
+      },
+      {
+        "patient_id": "AOCS-107",
+        "sd_max_core": 2.1954033673,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "HRD"
+      },
+      {
+        "patient_id": "AOCS-153",
+        "sd_max_core": 2.1954033673,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "WT"
+      },
+      {
+        "patient_id": "AOCS-095",
+        "sd_max_core": 2.1954033673,
+        "y_resistant": 0,
+        "hrd_ccne1_wt": "HRD"
+      },
+      {
+        "patient_id": "AOCS-159",
+        "sd_max_core": 2.1773348749,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "WT"
+      },
+      {
+        "patient_id": "AOCS-055",
+        "sd_max_core": 2.1516587734,
+        "y_resistant": 1,
+        "hrd_ccne1_wt": "CCNE1"
+      }
+    ]
+  },
+  "status": "PARTIAL_NO_RECEIPTS",
+  "auroc_core_hrd": null,
+  "auroc_delta_vs_sd_max": null,
+  "note": "Per-variant AOCS JSONL + labels not supplied. Frozen blunt AUROC=0.595; prior pure-core max AUROC=0.5831 (already failed 0.70 gate). Core-HRD weighted recipe cannot be cohort-rescored without gene\u00d7disruption receipts. Scorer B Modal endpoints previously 404 / incomplete 53/818.",
+  "promotion_decision": "HOLD \u2014 no new AUROC; do not replace quarantine"
+}

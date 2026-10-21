@@ -39,17 +39,30 @@ except ImportError:
 # thresholds (AUROC 0.595, CI-low 0.460, calibration slope 0.731, ECE 0.109; HRD axis
 # inverted at 0.353). See docs/audits/aocs_ov_platinum_01_S_quarantine.md.
 #
-# Consequence (product): in the platinum / ovarian (HGSOC) context, this S candidate
-# MUST NOT contribute to Therapy Fit / efficacy scoring. We enforce this by dropping S
-# from the effective ablation for that context (S weight -> 0), reusing the existing
-# ablation masking path. We do NOT substitute a heuristic fake S, and we do NOT alter
-# P/E/SL. This is reversible via the single flag below if a future external cohort
-# promotes an S candidate that clears the frozen bar.
+# Consequence (product): the FAILED FEATURE cannot be promoted as an externally validated
+# platinum predictor. That is NOT the same as ablating the entire Sequence channel for
+# ovarian/HGSOC — Therapy Fit efficacy must still run on P+E (+ research S when present).
+#
+# Hard mask (weight 0) applies ONLY to the failed recipe (conditional_ll / AOCS max-HRR
+# feature), or when the caller explicitly opts into that feature. Default multi-window /
+# Fusion S may still contribute to research SPE rankings, but is stamped NOT promoted
+# for platinum outcome claims. P/E/SL remain the efficacy backbone.
 AOCS_S_QUARANTINE_ACTIVE = os.getenv("AOCS_S_QUARANTINE_ACTIVE", "true").lower() in ("true", "1", "yes")
+# Legacy blunt kill-switch (whole S channel off for ovarian). Default OFF — efficacy must live.
+AOCS_S_BLANKET_MASK = os.getenv("AOCS_S_BLANKET_MASK", "false").lower() in ("true", "1", "yes")
 
-# Disease strings that denote the quarantined platinum/ovarian context. Matches the
-# existing codebase convention ("ovarian" substring; "hgsoc" alias).
+# Disease strings that denote the platinum/ovarian stamp context.
 _AOCS_QUARANTINE_DISEASE_TOKENS = ("ovarian", "hgsoc", "hgs", "ov-platinum", "ov_platinum")
+
+# Explicit request options / scoring modes that identify the failed AOCS recipe.
+# NOTE: core_hrd_weighted_max is NOT in this set — it is the Strike-1 research
+# candidate (passenger-discounted). It still stamps NOT_PROMOTED until AOCS gates clear.
+_AOCS_FAILED_FEATURE_KEYS = (
+    "aocs_max_hrr",
+    "patient_max_hrr_sequence_disruption",
+    "aocs_ov_platinum_01",
+)
+_AOCS_FAILED_SCORING_TOKENS = ("conditional_ll", "conditional-ll", "evo2_1b_base")
 
 # Human-readable status stamped into provenance (NOT a validation claim).
 AOCS_S_QUARANTINE_STATUS = "EXTERNALLY_TESTED_NOT_PROMOTED"
@@ -57,11 +70,10 @@ AOCS_S_QUARANTINE_STATUS = "EXTERNALLY_TESTED_NOT_PROMOTED"
 
 def _aocs_s_quarantine_applies(request: "EfficacyRequest", panel_disease: str) -> bool:
     """
-    True when the failed AOCS OV-PLATINUM-01 S candidate must be forced to weight 0.
+    True when ovarian/platinum context requires AOCS honesty stamps.
 
-    Scope = platinum / ovarian (HGSOC) context only. Triggered by the request/panel
-    disease string (existing convention) or an explicit platinum flag in tumor_context.
-    Leaves the sequence (S) axis untouched for every other indication.
+    This does NOT by itself zero the Sequence channel. Hard masking is decided
+    separately by ``_aocs_failed_feature_hard_mask``.
     """
     if not AOCS_S_QUARANTINE_ACTIVE:
         return False
@@ -84,8 +96,45 @@ def _aocs_s_quarantine_applies(request: "EfficacyRequest", panel_disease: str) -
     return False
 
 
-def _aocs_s_quarantine_provenance(receipt_path: str = "docs/audits/aocs_ov_platinum_01_S_quarantine.md") -> Dict[str, Any]:
-    """Deterministic provenance block explaining the S=0 quarantine (RUO, no claims)."""
+def _aocs_failed_feature_hard_mask(request: "EfficacyRequest", seq_scores: Optional[List]) -> bool:
+    """
+    True only when the live Sequence input is the failed AOCS recipe (or explicitly opted in).
+
+    Feature-scoped — does not blanket-kill Fusion / multi-window research S for HGSOC.
+    """
+    if not AOCS_S_QUARANTINE_ACTIVE:
+        return False
+    if AOCS_S_BLANKET_MASK:
+        return True
+    try:
+        opts = getattr(request, "options", None) or {}
+        if isinstance(opts, dict):
+            feat = str(opts.get("s_feature") or opts.get("sequence_feature") or "").lower()
+            if feat in _AOCS_FAILED_FEATURE_KEYS:
+                return True
+            if opts.get("aocs_hard_mask_s") is True:
+                return True
+        for sc in (seq_scores or []):
+            mode = str(getattr(sc, "scoring_mode", "") or "").lower()
+            model = str(getattr(sc, "best_model", "") or "").lower()
+            strat = getattr(sc, "scoring_strategy", None) or {}
+            strat_blob = " ".join(str(v).lower() for v in (strat.values() if isinstance(strat, dict) else []))
+            blob = f"{mode} {model} {strat_blob}"
+            if any(tok in blob for tok in _AOCS_FAILED_SCORING_TOKENS):
+                return True
+            if "patient_max" in blob or "aocs_max" in blob:
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _aocs_s_quarantine_provenance(
+    *,
+    hard_masked: bool,
+    receipt_path: str = "docs/audits/aocs_ov_platinum_01_S_quarantine.md",
+) -> Dict[str, Any]:
+    """Provenance: failed AOCS feature not promoted; efficacy mode explicit."""
     return {
         "status": AOCS_S_QUARANTINE_STATUS,
         "candidate": "patient_max_hrr_sequence_disruption",
@@ -94,11 +143,18 @@ def _aocs_s_quarantine_provenance(receipt_path: str = "docs/audits/aocs_ov_plati
         "auroc": 0.595,
         "auroc_ci95": [0.460, 0.722],
         "thresholds_failed": ["AUROC>=0.70", "CI_lower>0.60", "cal_slope in [0.8,1.2]", "ECE<=0.10"],
-        "sequence_contribution": "unavailable",
-        "weight": 0.0,
+        # Hard mask only for the failed recipe; otherwise research S may still score.
+        "hard_masked": hard_masked,
+        "sequence_contribution": "unavailable" if hard_masked else "research_unpromoted",
+        "weight": 0.0 if hard_masked else None,
         "heuristic_substituted": False,
-        "note": "RUO. Sequence axis externally tested on an independent cohort and NOT promoted; "
-                "not a clinical or predictive claim. P/E/SL unaffected.",
+        "efficacy_mode": "PE_PLUS_OPTIONAL_RESEARCH_S" if not hard_masked else "PE_S_FEATURE_MASKED",
+        "note": (
+            "RUO. AOCS-failed S feature is NOT an externally promoted platinum predictor. "
+            "Therapy Fit efficacy continues on P (pathway) + E (evidence) (+ SL/sporadic gates). "
+            "Hard S mask applies only to the failed conditional_ll / max-HRR recipe "
+            "(or AOCS_S_BLANKET_MASK=true). Not a clinical claim."
+        ),
         "receipt": receipt_path,
     }
 
@@ -140,16 +196,41 @@ async def score_drugs_in_panel(
     """
     drugs_out = []
 
-    # AOCS OV-PLATINUM-01: decide ONCE per request whether the failed S candidate is
-    # quarantined (platinum/ovarian context). When active, S is forced out of the
-    # effective ablation for every drug (weight 0), and provenance is stamped.
-    _s_quarantined = _aocs_s_quarantine_applies(request, panel_disease)
-    _s_quarantine_block = _aocs_s_quarantine_provenance() if _s_quarantined else None
-    if _s_quarantined:
+    # AOCS Strike 1: when caller opts into core_hrd_weighted_max, discount peripheral
+    # Fanconi/ATM/CHEK2 so passenger VUSs cannot hijack patient-level disruption.
+    # Research candidate — NOT auto-promoted; failed max-HRR recipe stays hard-masked.
+    try:
+        from api.services.efficacy_orchestrator.s_feature_core_hrd import (
+            apply_core_hrd_weights_to_seq_scores,
+            is_core_hrd_s_feature,
+        )
+        from api.services.sae.constants import S_FEATURE_CORE_HRD_WEIGHTED
+
+        _opts = getattr(request, "options", None) or {}
+        _feat = str((_opts.get("s_feature") if isinstance(_opts, dict) else "") or "")
+        if is_core_hrd_s_feature(_feat) and seq_scores:
+            seq_scores = apply_core_hrd_weights_to_seq_scores(seq_scores)
+            logger.info(
+                "AOCS_CORE_HRD applied s_feature=%s n_variants=%s (research; not promoted)",
+                S_FEATURE_CORE_HRD_WEIGHTED,
+                len(seq_scores),
+            )
+    except Exception as _core_hrd_err:
+        logger.warning("AOCS_CORE_HRD weight apply skipped: %s", _core_hrd_err)
+
+    # AOCS OV-PLATINUM-01: stamp honesty in ovarian/platinum context; hard-mask S only
+    # for the failed feature recipe (not blanket channel ablation).
+    _s_stamp = _aocs_s_quarantine_applies(request, panel_disease)
+    _s_hard_mask = _s_stamp and _aocs_failed_feature_hard_mask(request, seq_scores)
+    _s_quarantine_block = (
+        _aocs_s_quarantine_provenance(hard_masked=_s_hard_mask) if _s_stamp else None
+    )
+    if _s_stamp:
         logger.info(
-            "AOCS_S_QUARANTINE active for disease=%r: forcing sequence (S) contribution to 0 "
-            "(EXTERNALLY_TESTED_NOT_PROMOTED); P/E/SL unaffected.",
+            "AOCS_S_QUARANTINE stamp for disease=%r hard_mask=%s "
+            "(EXTERNALLY_TESTED_NOT_PROMOTED); efficacy continues on P/E (+ research S if not masked).",
             getattr(request, "disease", None) or panel_disease,
+            _s_hard_mask,
         )
 
     for i, drug in enumerate(panel):
@@ -160,11 +241,9 @@ async def score_drugs_in_panel(
         use_P = "P" in ablation
         use_E = "E" in ablation
 
-        # AOCS OV-PLATINUM-01 S quarantine: hard-force S off in the platinum/ovarian
-        # context regardless of the requested ablation. This reuses the existing
-        # masking path (masked_seq_scores -> []), so drug_scorer reads s_seq = 0.0.
-        # No heuristic fake S is substituted.
-        if _s_quarantined:
+        # Feature-scoped hard mask only (failed AOCS recipe / explicit opt-in / blanket env).
+        # Default ovarian SPE keeps research S so Therapy Fit still ranks on SPE/PE.
+        if _s_hard_mask:
             use_S = False
 
         # Shallow copies/masks
