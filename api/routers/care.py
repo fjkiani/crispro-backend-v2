@@ -197,6 +197,79 @@ async def create_resistance_playbook(request: ResistancePlaybookRequest):
         raise HTTPException(status_code=500, detail=f"Resistance playbook generation failed: {str(e)}")
 
 
+@router.post("/monitoring_plan")
+async def create_monitoring_plan(request: Dict[str, Any]):
+    """
+    Generate longitudinal biomarker & MRD monitoring plan using CA-125 KELIM kinetics
+    and universal tumor-marker kinetics contract.
+    """
+    from api.services.ca125_intelligence import get_ca125_service
+    from api.services.tumor_marker_kinetics.serializer import serialize_axis_contract
+
+    ca125_svc = get_ca125_service()
+    ca125_value = request.get("ca125_value")
+    ca125_series = request.get("ca125_series") or request.get("ca125_history") or []
+    treatment_ongoing = bool(request.get("treatment_ongoing", True))
+
+    ca125_analysis = None
+    if ca125_value is not None or ca125_series:
+        val = float(ca125_value) if ca125_value is not None else float(ca125_series[-1].get("value", 0.0))
+        ca125_analysis = ca125_svc.analyze_ca125(
+            current_value=val,
+            baseline_value=request.get("baseline_value"),
+            cycle=request.get("cycle"),
+            treatment_ongoing=treatment_ongoing,
+            ca125_series=ca125_series if ca125_series else None,
+            chemo_dates=request.get("chemo_dates"),
+            histotype=request.get("histotype", "HGSOC"),
+        )
+
+    return {
+        "status": "operational",
+        "ca125_monitoring": ca125_analysis,
+        "tumor_marker_kinetics_contract": serialize_axis_contract(),
+        "mrd_cadence": {
+            "assay": "ctDNA / Guardant360 or Signatera (RUO)",
+            "frequency": "every_3_weeks_on_therapy",
+            "prognostic_only": True,
+        },
+        "provenance": {
+            "service": "CA125IntelligenceService + TumorMarkerKinetics",
+            "ruo": True,
+        },
+    }
+
+
+@router.post("/pharmacogene_detect")
+async def detect_pharmacogenes(request: Dict[str, Any]):
+    """
+    Detect actionable pharmacogene variants and screen candidate drugs via PGxScreeningService
+    and DosingGuidanceService.
+    """
+    from api.services.pgx_screening_service import get_pgx_screening_service
+
+    pgx_svc = get_pgx_screening_service()
+    germline_variants = request.get("germline_variants") or request.get("variants") or []
+    drugs = request.get("drugs") or ["5-fluorouracil", "capecitabine", "irinotecan", "carboplatin", "olaparib"]
+    screening = await pgx_svc.screen_drugs(
+        drugs=drugs,
+        germline_variants=germline_variants,
+        treatment_line=request.get("treatment_line"),
+        prior_therapies=request.get("prior_therapies"),
+        disease=request.get("disease"),
+    )
+    return {
+        "status": "operational",
+        "germline_variants_supplied": len(germline_variants),
+        "drugs_screened": list(screening.keys()),
+        "pgx_results": screening,
+        "provenance": {
+            "service": "PGxScreeningService + DosingGuidanceService (CPIC)",
+            "ruo": True,
+        },
+    }
+
+
 @router.get("/health")
 async def health_check():
     """Health check for care planning endpoints."""
@@ -205,10 +278,10 @@ async def health_check():
         "service": "care_planning",
         "endpoints": {
             "resistance_playbook": "operational",
-            "monitoring_plan": "not_implemented",
-            "pharmacogene_detect": "not_implemented"
+            "monitoring_plan": "operational",
+            "pharmacogene_detect": "operational"
         },
-        "version": "1.0"
+        "version": "1.1"
     }
 
 

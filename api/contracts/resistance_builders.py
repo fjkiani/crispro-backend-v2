@@ -232,7 +232,7 @@ def contract_for_missing_inputs(
 _NON_ACTIONABLE_SL_STATUSES = {"falsified", "null"}
 
 
-def _map_sl_evidence_tier_to_manager_tier(sl_evidence_tier: str | None) -> ManagerEvidenceTier:
+def _map_sl_evidence_tier_to_manager_tier(sl_evidence_tier: Optional[str]) -> ManagerEvidenceTier:
     """
     Map Synthetic Lethality module evidence tiers to ManagerTier.
 

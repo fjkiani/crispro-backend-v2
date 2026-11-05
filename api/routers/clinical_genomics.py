@@ -125,11 +125,46 @@ async def analyze_variant(request: AnalyzeVariantRequest):
         }
     }
     
-    # Optional includes (SLICE 2+)
+    # Optional includes (SLICE 2+ wired to live ACMG & PGx services)
     if "acmg" in request.include:
-        response["acmg"] = None  # TODO: call /api/acmg/classify_variant
+        from api.routers.acmg import ACMGClassificationRequest, classify_variant
+
+        acmg_results = []
+        for mut in request.mutations:
+            if mut.get("gene") and mut.get("chrom") and mut.get("pos") and mut.get("ref") and mut.get("alt"):
+                try:
+                    acmg_req = ACMGClassificationRequest(
+                        gene=str(mut["gene"]),
+                        chrom=str(mut["chrom"]),
+                        pos=int(mut["pos"]),
+                        ref=str(mut["ref"]),
+                        alt=str(mut["alt"]),
+                        hgvs_c=mut.get("hgvs_c"),
+                        hgvs_p=mut.get("hgvs_p"),
+                        consequence=mut.get("consequence"),
+                    )
+                    res = await classify_variant(acmg_req)
+                    acmg_results.append(res.model_dump() if hasattr(res, "model_dump") else res)
+                except Exception as exc:
+                    acmg_results.append({"gene": mut.get("gene"), "error": str(exc)})
+        response["acmg"] = acmg_results
+
     if "pgx" in request.include:
-        response["pharmgkb"] = None  # TODO: call /api/pharmgkb/metabolizer_status
+        from api.services.pgx_screening_service import get_pgx_screening_service
+
+        pgx_svc = get_pgx_screening_service()
+        germline_vars = request.germline_variants or request.mutations
+        top_drugs = [
+            d.get("name") or d.get("drug")
+            for d in (efficacy_data.get("drugs") or [])[:5]
+            if isinstance(d, dict) and (d.get("name") or d.get("drug"))
+        ] or ["carboplatin", "paclitaxel", "olaparib", "5-fluorouracil"]
+        response["pharmgkb"] = await pgx_svc.screen_drugs(
+            drugs=top_drugs,
+            germline_variants=germline_vars,
+            disease=request.disease,
+        )
+        response["provenance"]["methods"]["pgx"] = "PGxScreeningService + DosingGuidanceService (CPIC)"
     
     return response
 

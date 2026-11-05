@@ -8,7 +8,8 @@ import os
 
 from ..config import get_feature_flags
 
-SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", "https://your-modal-url-here.modal.run")
+DEFAULT_SAE_SERVICE_URL = "https://crispro--sae-service-saeservice-api.modal.run"
+SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 
 router = APIRouter(prefix="/api/sae", tags=["sae"])
 
@@ -21,7 +22,7 @@ async def extract_features(request: Dict[str, Any]):
     Input:
         - activations: Optional[List[List[List[float]]]] - Layer 26 activations [batch, seq_len, 4096]
         - OR (chrom, pos, ref, alt) for variant scoring
-        - model_id: str (default: "evo2_7b")
+        - model_id: str (default: "evo2_7b_base")
         - assembly: str (default: "GRCh38")
         - window: int (default: 8192)
     
@@ -71,16 +72,22 @@ async def extract_features(request: Dict[str, Any]):
                 detail="SAE service URL not configured. Set SAE_SERVICE_URL environment variable."
             )
         
+        # Default model_id to evo2_7b_base when omitted
+        payload = dict(request)
+        payload.setdefault("model_id", "evo2_7b_base")
+        
         # Call SAE service
         async with httpx.AsyncClient(timeout=120.0) as client:
             try:
                 r = await client.post(
                     f"{SAE_SERVICE_URL}/extract_features",
-                    json=request,
+                    json=payload,
                     headers={"Content-Type": "application/json"}
                 )
                 r.raise_for_status()
                 result = r.json()
+                from ..services.sae_model_service import normalize_sae_feature_payload
+                result = normalize_sae_feature_payload(result)
                 
                 # Add version to provenance
                 if "provenance" not in result:
@@ -153,35 +160,71 @@ async def get_biomarker_summary():
             detail="SAE biomarker endpoint disabled (feature flags unavailable)"
         )
     
-    biomarker_file = "/Users/fahadkiani/Desktop/development/crispr-assistant-main/data/validation/sae_cohort/sae_tcga_ov_platinum_biomarkers.json"
-    
     try:
         import json
         from pathlib import Path
-        
-        biomarker_path = Path(biomarker_file)
-        
-        if not biomarker_path.exists():
-            raise HTTPException(
-                status_code=404, 
-                detail="Biomarker analysis not yet computed. Run: python api/services/biomarker_correlation_service.py"
-            )
-        
-        with open(biomarker_path, 'r') as f:
-            summary = json.load(f)
-        
-        # Add RUO disclaimer
+
+        repo_root = Path(__file__).resolve().parents[2]
+        mapping_path = repo_root / "api" / "resources" / "sae_feature_mapping.true_sae_diamonds.v1.json"
+        legacy_path = repo_root / "data" / "validation" / "sae_cohort" / "sae_tcga_ov_platinum_biomarkers.json"
+
+        if legacy_path.exists():
+            with open(legacy_path, "r") as f:
+                summary = json.load(f)
+        elif mapping_path.exists():
+            with open(mapping_path, "r") as f:
+                mapping = json.load(f)
+            features_raw = mapping.get("features") or []
+            top_features = []
+            for rank_idx, feat in enumerate(features_raw, start=1):
+                top_features.append({
+                    "feature_index": int(feat.get("feature_index", 0)),
+                    "cohen_d": feat.get("effect_size_d"),
+                    "p_value_uncorrected": feat.get("p_value"),
+                    "hypothesis": feat.get("pathway_hypothesis"),
+                    "top_genes": feat.get("top_genes", []),
+                    "rank": rank_idx,
+                })
+            summary = {
+                "top_features": top_features,
+                "total_features_analyzed": 1571,
+                "significant_features_count": len(top_features),
+                "significant_fdr_005": 0,
+                "p_value_threshold": 0.05,
+                "cohort_size": 149,
+                "outcome_distribution": {"sensitive": 125, "resistant": 24},
+                "provenance": {
+                    "source_artifact": str(mapping_path.name),
+                    "version": mapping.get("version", "true_sae_diamonds.v1"),
+                    "nested_cv_auroc": 0.4776,
+                    "leakage_audit": "significant_leakage_in_unsplit_feature_selection",
+                    "status": "RUO_EXPLORATORY_ONLY",
+                },
+            }
+        else:
+            return {
+                "top_features": [],
+                "total_features_analyzed": 0,
+                "significant_features_count": 0,
+                "significant_fdr_005": 0,
+                "p_value_threshold": 0.05,
+                "cohort_size": 0,
+                "outcome_distribution": {},
+                "provenance": {"status": "ARTIFACT_NOT_PRESENT_RUO"},
+                "ruo_disclaimer": (
+                    "RESEARCH USE ONLY - Biomarker summary artifact not present on disk."
+                ),
+            }
+
         summary["ruo_disclaimer"] = (
             "⚠️ RESEARCH USE ONLY - This biomarker analysis is for validation and research purposes. "
-            "NOT approved for clinical decision-making. Manager approval required before integration."
+            "Nested CV AUROC is 0.4776 (0 features pass FDR <= 0.05). NOT approved for clinical decision-making."
         )
-        
+
         return summary
-    
+
     except HTTPException:
         raise
-    except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Biomarker analysis file not found.")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to load biomarker summary: {str(e)}")
 

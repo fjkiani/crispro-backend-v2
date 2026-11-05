@@ -139,18 +139,48 @@ async def check_coverage(
 
 @router.post("/score_variant")
 async def score_variant(request: Dict[str, Any]):
-    """Score variant using AlphaMissense Fusion Engine"""
+    """
+    Score variant or AOCS 2-of-N research backbone fusion.
+    - When local AOCS backbone features (`core_hrd_score`, `mfap4_score`, or `kelim_k`) are provided,
+      computes deterministic 2-of-N fusion via `aocs_backbone_fusion.fuse_core_hrd_mfap4_kelim`.
+    - For GRCh38 missense variant scoring, calls the configured external `FUSION_AM_URL`
+      and fails closed (HTTP 503 / 422) when unconfigured — never returns a hardcoded mock score.
+    """
+    # 1. Local AOCS 2-of-N research backbone fusion path (no external service required)
+    if any(k in request for k in ("core_hrd_score", "mfap4_score", "kelim_k")):
+        from ..services.efficacy_orchestrator.aocs_backbone_fusion import (
+            fuse_core_hrd_mfap4_kelim,
+        )
+
+        verdict = fuse_core_hrd_mfap4_kelim(
+            core_hrd_score=request.get("core_hrd_score"),
+            mfap4_score=request.get("mfap4_score"),
+            kelim_k=request.get("kelim_k"),
+        )
+        return {
+            "fusion_type": "aocs_2_of_n_backbone",
+            "verdict": verdict,
+            "provenance": {
+                "method": "aocs_backbone_fusion_v1",
+                "ruo": True,
+                "feature_flags": get_feature_flags(),
+            },
+        }
+
     _ensure_enabled()
-    
+
     try:
         chrom = str(request.get("chrom", ""))
         pos = int(request.get("pos", 0))
         ref = str(request.get("ref", ""))
         alt = str(request.get("alt", ""))
-        
+
         if not (chrom and pos and ref and alt):
-            raise HTTPException(status_code=400, detail="chrom, pos, ref, alt required")
-        
+            raise HTTPException(
+                status_code=422,
+                detail="Either AOCS backbone inputs (core_hrd_score, mfap4_score, kelim_k) or variant coords (chrom, pos, ref, alt) are required.",
+            )
+
         # Check GRCh38 missense eligibility
         if not _is_grch38_missense(chrom, pos, ref, alt):
             return {
@@ -164,44 +194,55 @@ async def score_variant(request: Dict[str, Any]):
                 "reason": "Not GRCh38 missense variant",
                 "provenance": {
                     "method": "grch38_missense_gate",
-                    "feature_flags": get_feature_flags()
-                }
+                    "feature_flags": get_feature_flags(),
+                },
             }
-        
+
         # Check cache first
         cache_key = _get_cache_key(chrom, pos, ref, alt)
         cached_result = await _get_cached_result(cache_key)
         if cached_result:
             cached_result["provenance"]["cache"] = "hit"
             return cached_result
-        
-        # For demo purposes, return a mock score
-        # In production, this would call the actual Fusion Engine API
-        mock_score = 0.75  # Mock fused score
-        am_score = 0.68    # Mock AlphaMissense score
-        
+
+        # Fail closed when external AlphaMissense service URL is not configured
+        if not FUSION_AM_URL or "fusion-api.example.com" in FUSION_AM_URL:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "External AlphaMissense Fusion Engine URL (FUSION_AM_URL) is not configured. "
+                    "Refusing to return hardcoded mock scores (fail-closed)."
+                ),
+            )
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                f"{FUSION_AM_URL.rstrip('/')}/score_variant",
+                json={"chrom": chrom, "pos": pos, "ref": ref, "alt": alt},
+            )
+            resp.raise_for_status()
+            upstream = resp.json()
+
         result = {
             "chrom": chrom,
             "pos": pos,
             "ref": ref,
             "alt": alt,
-            "fused_score": mock_score,
-            "alphamissense_score": am_score,
+            "fused_score": upstream.get("fused_score"),
+            "alphamissense_score": upstream.get("alphamissense_score") or upstream.get("am_score"),
             "coverage": True,
-            "reason": "GRCh38 missense variant scored",
+            "reason": "GRCh38 missense variant scored via upstream Fusion Engine",
             "provenance": {
-                "method": "fusion_engine_mock",
+                "method": "fusion_engine_upstream",
                 "cache": "miss",
-                "feature_flags": get_feature_flags()
-            }
+                "feature_flags": get_feature_flags(),
+            },
         }
-        
-        # Cache the result
+
         await _set_cached_result(cache_key, result)
-        
         return result
-        
+
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Variant scoring failed: {e}")
+        raise HTTPException(status_code=503, detail=f"Upstream Fusion Engine scoring failed: {e}")

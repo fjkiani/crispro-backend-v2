@@ -32,9 +32,9 @@ from .routers import dsr as dsr_router  # NEW: Data Subject Requests (GDPR compl
 from .routers import toxicity as toxicity_router
 from .routers import safety as safety_router
 from .routers import metastasis as metastasis_router
-# TEMPORARILY DISABLED - IndentationError in metastasis_interception.py line 75
-# from .routers import metastasis_interception as metastasis_interception_router
-from .routers.kb import router as kb_router
+from .routers import metastasis_interception as metastasis_interception_router
+from .routers.kb.router import router as kb_router
+from .routers import trials_match_patient as trials_match_patient_router
 from .routers import acmg as acmg_router
 from .routers import pharmgkb as pharmgkb_router
 from .routers import pgx_health as pgx_health_router
@@ -191,13 +191,14 @@ app.include_router(admin_router.router)  # NEW: Admin dashboard endpoints
 # app.include_router(toxicity_router.router)  # Temporarily disabled - pre-existing issue
 # Safety endpoints (toxicity risk + off-target preview) - P1 LIVE
 app.include_router(safety_router.router)
-# Metastasis cascade risk assessment
-# TEMPORARILY DISABLED - AttributeError: no attribute 'router'
-# app.include_router(metastasis_router.router)
+# Metastasis cascade risk assessment (8-step cascade v1.0.1)
+app.include_router(metastasis_router.router)
 # Metastasis interception (weapon design)
-# TEMPORARILY DISABLED - IndentationError
-# app.include_router(metastasis_interception_router.router)
-# app.include_router(kb_router.router)  # Temporarily disabled
+app.include_router(metastasis_interception_router.router)
+# Knowledge Base router
+app.include_router(kb_router)
+# Patient-Trial 8D + SL cross-reference matcher
+app.include_router(trials_match_patient_router.router)
 
 # Conditionally include new routers based on API flags
 _api_flags = get_api_flags()

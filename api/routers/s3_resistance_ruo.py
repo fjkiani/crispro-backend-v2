@@ -4,7 +4,7 @@ This endpoint is production-grade software, not clinically validated decision su
 It never emits an absolute platinum-resistance probability because the S3 logit failed
 calibration against prevalence and the available endpoint is not genuine PFI-6.
 """
-from typing import List, Literal
+from typing import List, Literal, Union
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -31,7 +31,7 @@ def _research_stratification(s3:float):
 
 class CNSegment(BaseModel):
     sample_id:str
-    chromosome:str|int
+    chromosome:Union[str, int]
     start:int=Field(ge=0)
     end:int=Field(gt=0)
     seg_value:float=Field(ge=0)

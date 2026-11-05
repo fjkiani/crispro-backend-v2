@@ -13,7 +13,7 @@ import secrets
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -31,38 +31,38 @@ DEFAULT_TIMEOUT_SECONDS = 45.0
 
 class BridgeMutation(BaseModel):
     gene: str = Field(..., min_length=1, max_length=32)
-    hgvs_p: str | None = Field(default=None, max_length=128)
-    hgvs_c: str | None = Field(default=None, max_length=128)
-    chrom: str | None = Field(default=None, max_length=16)
-    pos: int | None = Field(default=None, ge=1)
-    ref: str | None = Field(default=None, max_length=512)
-    alt: str | None = Field(default=None, max_length=512)
+    hgvs_p: Optional[str] = Field(default=None, max_length=128)
+    hgvs_c: Optional[str] = Field(default=None, max_length=128)
+    chrom: Optional[str] = Field(default=None, max_length=16)
+    pos: Optional[int] = Field(default=None, ge=1)
+    ref: Optional[str] = Field(default=None, max_length=512)
+    alt: Optional[str] = Field(default=None, max_length=512)
 
 
 class RankedDrugInput(BaseModel):
     name: str = Field(..., min_length=1, max_length=128)
-    moa: str | None = Field(default=None, max_length=256)
-    therapy_class: str | None = Field(default=None, max_length=128)
-    efficacy_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    moa: Optional[str] = Field(default=None, max_length=256)
+    therapy_class: Optional[str] = Field(default=None, max_length=128)
+    efficacy_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 class SLTherapyBridgeRequest(BaseModel):
     disease: str = Field(..., min_length=1, max_length=128)
     cancer_type: str = Field(..., min_length=1, max_length=64)
-    mutations: list[BridgeMutation] = Field(default_factory=list)
-    germline_mutations: list[BridgeMutation] = Field(default_factory=list)
-    ranked_drugs: list[RankedDrugInput] = Field(default_factory=list)
-    rs_features: dict[str, Any] | None = None
+    mutations: List[BridgeMutation] = Field(default_factory=list)
+    germline_mutations: List[BridgeMutation] = Field(default_factory=list)
+    ranked_drugs: List[RankedDrugInput] = Field(default_factory=list)
+    rs_features: Optional[Dict[str, Any]] = None
     include_explanations: bool = False
 
 
-def _dump(model: BaseModel) -> dict[str, Any]:
+def _dump(model: BaseModel) -> Dict[str, Any]:
     if hasattr(model, "model_dump"):
         return model.model_dump(exclude_none=True)
     return model.dict(exclude_none=True)
 
 
-def _authorize_bridge(x_oncology_bridge_key: str | None) -> None:
+def _authorize_bridge(x_oncology_bridge_key: Optional[str]) -> None:
     expected = os.getenv("ONCOLOGY_ARBITER_BRIDGE_KEY", "").strip()
     if not expected:
         raise HTTPException(status_code=503, detail="bridge_auth_not_configured")
@@ -101,8 +101,8 @@ def _as_dict(value: Any) -> dict[str, Any]:
 
 
 async def _run_sl_bundle(
-    profile: dict[str, Any], include_explanations: bool, rs_features: dict[str, Any] | None = None
-) -> dict[str, Any]:
+    profile: Dict[str, Any], include_explanations: bool, rs_features: Optional[Dict[str, Any]] = None
+) -> Dict[str, Any]:
     """Invoke the strict SL engine without importing the all-in-one Ayesha service."""
     from api.services.synthetic_lethality import (
         MutationInput,
@@ -131,7 +131,7 @@ async def _run_sl_bundle(
 @router.post("/sl-bridge")
 async def isolated_sl_therapy_bridge(
     request: SLTherapyBridgeRequest,
-    x_oncology_bridge_key: str | None = Header(default=None, alias="X-Oncology-Bridge-Key"),
+    x_oncology_bridge_key: Optional[str] = Header(default=None, alias="X-Oncology-Bridge-Key"),
 ):
     """Run the SL engine and v3.1 bridge without constructing the Ayesha bundle."""
     _authorize_bridge(x_oncology_bridge_key)
