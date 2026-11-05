@@ -609,7 +609,7 @@ def main() -> int:
 
     ap.add_argument("--out_dir", default=None, help="Directory for logs/estimates (defaults to out_cohort parent)")
 
-    ap.add_argument("--model_id", default="evo2_1b")
+    ap.add_argument("--model_id", default="evo2_7b_base")
     ap.add_argument("--assembly", default="GRCh38")
     ap.add_argument("--window", default=8192, type=int)
 

@@ -592,37 +592,19 @@ async def detect_diamond_features(
     """
     logger.info("Detecting DIAMOND_SAE_FEATURES...")
     
-    # We expect `current_sae` to potentially have a 'features' or 'activations' dict 
-    # where keys are string feature indices. 
-    # Or, if it is the raw sparse dict itself.
-    # We will look for a "features" key first, then fallback to the dict itself.
-    
-    features_map = current_sae.get("features", current_sae) # Try nested, then self
+    from api.services.sae_model_service import normalize_sae_feature_payload
+    normalized_sae = normalize_sae_feature_payload(current_sae) if current_sae else {}
+    features_map = normalized_sae.get("features") or normalized_sae.get("diamond_features") or {}
     
     if not features_map or not isinstance(features_map, dict):
-        # Fallback: maybe it's a list? If so, we need index.
-        # But SAE service usually returns sparse dict {index: value} or dense list.
-        # If dense list:
-        if isinstance(features_map, list):
-            # Convert to dict for O(1) lookup if possible, or just list access
-            pass # Handle below
-        else:
-             return ResistanceSignalData(
-                signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE, # Overloading this or creating new?
-                # Actually, let's stick to GENE_LEVEL or introduce a new SignalType? 
-                # Schema might strictly define SignalType. 
-                # Let's check Schema. Generic "known_resistance_marker"?
-                # For now, we will piggyback on GENURIC_RISK or GENE_LEVEL, 
-                # OR better: The "Diamond" features are conceptually "Mechanism Signals".
-                # Let's use GENE_LEVEL_RESISTANCE type but with "True SAE" mechanism label for now 
-                # to avoid schema breaking, or just check if we can add a type.
-                # Re-using GENE_LEVEL_RESISTANCE since it flows into Driver Alerts.
-                detected=False,
-                probability=0.0,
-                confidence=0.0,
-                rationale="SAE Features unavailable",
-                provenance={"status": "missing_data"}
-            )
+        return ResistanceSignalData(
+            signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE,
+            detected=False,
+            probability=0.0,
+            confidence=0.0,
+            rationale="SAE Features unavailable",
+            provenance={"status": "missing_data"}
+        )
 
     from api.services.resistance_prophet.constants import DIAMOND_SAE_FEATURES
     
@@ -638,9 +620,12 @@ async def detect_diamond_features(
              if idx < len(features_map):
                  val = features_map[idx]
         else:
-             val = features_map.get(feat_idx) or features_map.get(int(feat_idx)) or 0.0
+             val = features_map.get(str(feat_idx))
+             if val is None:
+                 val = features_map.get(int(feat_idx), 0.0)
              
-        if val and val > 0.1: # Threshold for activation
+        if val and float(val) > 0.1: # Threshold for activation
+             val = float(val)
              # Feature is Active
              # Probability derived from Effect Size (Cohen's d).
              # Heuristic: d=0.5 -> prob=0.6, d=1.0 -> prob=0.8
@@ -650,7 +635,7 @@ async def detect_diamond_features(
              max_prob = max(max_prob, prob)
              
              detected_diamonds.append({
-                 "index": feat_idx,
+                 "index": str(feat_idx),
                  "value": val,
                  "mechanism": meta["mechanism"],
                  "rationale": meta["rationale"]

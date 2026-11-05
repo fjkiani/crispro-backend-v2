@@ -147,17 +147,247 @@ class ClinicalHeuristicEngine:
         )
 
 
+def _extract_coordinate_variants(
+    mutations: Optional[List[Dict[str, Any]]] = None,
+    tumor_context: Optional[Dict[str, Any]] = None,
+    patient_profile: Optional[Dict[str, Any]] = None,
+    default_assembly: str = "GRCh38",
+) -> List[Dict[str, Any]]:
+    """
+    Extract and normalize coordinate-bearing variants (chrom, pos, ref, alt)
+    from mutations list, tumor_context, and/or patient_profile.
+    """
+    raw_candidates: List[Dict[str, Any]] = []
+    if isinstance(mutations, list):
+        raw_candidates.extend(m for m in mutations if isinstance(m, dict))
+    if isinstance(tumor_context, dict):
+        for key in ("somatic_mutations", "mutations", "variants", "germline_mutations"):
+            sub = tumor_context.get(key)
+            if isinstance(sub, list):
+                raw_candidates.extend(m for m in sub if isinstance(m, dict))
+    if isinstance(patient_profile, dict):
+        for key in ("somatic_mutations", "germline_mutations", "mutations", "variants"):
+            sub = patient_profile.get(key)
+            if isinstance(sub, list):
+                raw_candidates.extend(m for m in sub if isinstance(m, dict))
+        tc = patient_profile.get("tumor_context")
+        if isinstance(tc, dict):
+            for key in ("somatic_mutations", "mutations", "variants"):
+                sub = tc.get(key)
+                if isinstance(sub, list):
+                    raw_candidates.extend(m for m in sub if isinstance(m, dict))
+
+    context_asm = (
+        (tumor_context or {}).get("genome_build")
+        or (tumor_context or {}).get("assembly")
+        or (patient_profile or {}).get("assembly")
+        or default_assembly
+        or "GRCh38"
+    )
+
+    valid_alleles = set("ACGTN")
+    seen = set()
+    extracted: List[Dict[str, Any]] = []
+
+    for m in raw_candidates:
+        chrom_raw = m.get("chrom") if m.get("chrom") is not None else m.get("chromosome")
+        pos_raw = m.get("pos") if m.get("pos") is not None else m.get("position")
+        ref_raw = m.get("ref") or m.get("reference") or m.get("ref_allele")
+        alt_raw = m.get("alt") or m.get("alternate") or m.get("alt_allele")
+
+        if chrom_raw is None or pos_raw is None or not ref_raw or not alt_raw:
+            continue
+
+        chrom = str(chrom_raw).strip()
+        if chrom.lower().startswith("chr"):
+            chrom = chrom[3:]
+        if chrom == "23":
+            chrom = "X"
+        elif chrom == "24":
+            chrom = "Y"
+        elif chrom.upper() in ("M", "MT") or chrom == "25":
+            chrom = "MT"
+
+        try:
+            pos = int(pos_raw)
+        except (TypeError, ValueError):
+            continue
+
+        ref = str(ref_raw).strip().upper()
+        alt = str(alt_raw).strip().upper()
+        if not ref or not alt or ref == "-" or alt == "-":
+            continue
+        if not (set(ref) <= valid_alleles and set(alt) <= valid_alleles):
+            continue
+
+        asm = str(m.get("build") or m.get("assembly") or context_asm or "GRCh38")
+        dedup_key = (chrom, pos, ref, alt)
+        if dedup_key in seen:
+            continue
+        seen.add(dedup_key)
+
+        extracted.append({
+            "gene": m.get("gene"),
+            "hgvs_p": m.get("hgvs_p") or m.get("protein_change"),
+            "hgvs_c": m.get("hgvs_c"),
+            "chrom": chrom,
+            "pos": pos,
+            "ref": ref,
+            "alt": alt,
+            "assembly": asm,
+        })
+
+    return extracted
+
+
 class Evo2SAEExtractor_RUO:
     """
-    RESEARCH USE ONLY ENGINE (FORMERLY 'TRUE SAE').
-    Deep learning extraction path. 
-    Status: PLACEHOLDER / BLOCKED.
+    RESEARCH USE ONLY ENGINE (TRUE GOODFIRE 32K SAE).
+    Deep learning extraction path via SAEModelService (Goodfire/Evo-2-Layer-26-Mixed on Evo2 7B).
     """
-    async def run(self, *args, **kwargs):
+    async def run(
+        self,
+        mutations: Optional[List[Dict[str, Any]]] = None,
+        tumor_context: Optional[Dict[str, Any]] = None,
+        patient_profile: Optional[Dict[str, Any]] = None,
+        current_sae_features: Optional[Dict[str, Any]] = None,
+        model_id: str = "evo2_7b_base",
+        assembly: str = "GRCh38",
+        window: int = 8192,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        from api.services.sae_model_service import (
+            get_sae_service,
+            normalize_sae_feature_payload,
+        )
+
+        if patient_profile is None and isinstance(kwargs.get("profile"), dict):
+            patient_profile = kwargs["profile"]
+        extra_variants = kwargs.get("variants")
+        combined_mutations = list(mutations or [])
+        if isinstance(extra_variants, list):
+            combined_mutations.extend(v for v in extra_variants if isinstance(v, dict))
+
+        coord_variants = _extract_coordinate_variants(
+            mutations=combined_mutations,
+            tumor_context=tumor_context,
+            patient_profile=patient_profile,
+            default_assembly=assembly,
+        )
+
+        if not coord_variants:
+            fallback_norm = normalize_sae_feature_payload(current_sae_features or {})
+            diamond_sig = await ovarian.detect_diamond_features(fallback_norm)
+            return {
+                "status": "fallback",
+                "sae_mode": "heuristic_fallback_only",
+                "reason": "no_coordinate_variants",
+                "features": fallback_norm.get("features", {}),
+                "diamond_features": fallback_norm.get("diamond_features", {}),
+                "top_features": fallback_norm.get("top_features", []),
+                "diamond_signal": diamond_sig,
+                "provenance": {
+                    "sae_mode": "heuristic_fallback_only",
+                    "engine": "Evo2SAEExtractor_RUO",
+                    "model_id": model_id,
+                    "sae_repo": "Goodfire/Evo-2-Layer-26-Mixed",
+                    "sae_layer": "blocks.26",
+                    "variant_extractions": [],
+                    "variants_extracted_count": 0,
+                    "fallback_reason": "no_coordinate_variants",
+                },
+            }
+
+        sae_service = get_sae_service()
+        successful_payloads: List[Dict[str, Any]] = []
+        variant_extractions: List[Dict[str, Any]] = []
+        errors: List[str] = []
+
+        for var in coord_variants:
+            try:
+                raw_resp = await sae_service.extract_features_from_variant(
+                    chrom=var["chrom"],
+                    pos=var["pos"],
+                    ref=var["ref"],
+                    alt=var["alt"],
+                    model_id=model_id,
+                    assembly=var["assembly"],
+                    window=window,
+                )
+                norm_resp = normalize_sae_feature_payload(raw_resp)
+                successful_payloads.append(norm_resp)
+                variant_extractions.append({
+                    "gene": var.get("gene"),
+                    "chrom": var["chrom"],
+                    "pos": var["pos"],
+                    "ref": var["ref"],
+                    "alt": var["alt"],
+                    "assembly": var["assembly"],
+                    "model_id": model_id,
+                    "status": "ok",
+                    "top_features_count": len(norm_resp.get("top_features") or []),
+                    "diamond_features": norm_resp.get("diamond_features", {}),
+                    "provenance": norm_resp.get("provenance", {}),
+                })
+            except Exception as e:
+                err_str = str(e)
+                errors.append(f"{var['chrom']}:{var['pos']} {var['ref']}>{var['alt']}: {err_str}")
+                variant_extractions.append({
+                    "gene": var.get("gene"),
+                    "chrom": var["chrom"],
+                    "pos": var["pos"],
+                    "ref": var["ref"],
+                    "alt": var["alt"],
+                    "assembly": var["assembly"],
+                    "model_id": model_id,
+                    "status": "error",
+                    "error": err_str,
+                })
+
+        if not successful_payloads:
+            fallback_norm = normalize_sae_feature_payload(current_sae_features or {})
+            diamond_sig = await ovarian.detect_diamond_features(fallback_norm)
+            reason_str = f"modal_extraction_failed: {'; '.join(errors)}"
+            return {
+                "status": "fallback",
+                "sae_mode": "heuristic_fallback_only",
+                "reason": reason_str,
+                "features": fallback_norm.get("features", {}),
+                "diamond_features": fallback_norm.get("diamond_features", {}),
+                "top_features": fallback_norm.get("top_features", []),
+                "diamond_signal": diamond_sig,
+                "provenance": {
+                    "sae_mode": "heuristic_fallback_only",
+                    "engine": "Evo2SAEExtractor_RUO",
+                    "model_id": model_id,
+                    "sae_repo": "Goodfire/Evo-2-Layer-26-Mixed",
+                    "sae_layer": "blocks.26",
+                    "variant_extractions": variant_extractions,
+                    "variants_extracted_count": 0,
+                    "fallback_reason": reason_str,
+                },
+            }
+
+        aggregated = normalize_sae_feature_payload({"variants": successful_payloads})
+        diamond_sig = await ovarian.detect_diamond_features(aggregated)
+
         return {
-            "status": "not_implemented",
-            "reason": "Research Use Only - Pending Validation (Tier-3 Postmortem)",
-            "provenance": None
+            "status": "ok",
+            "sae_mode": "true_goodfire_32k_ruo",
+            "features": aggregated.get("features", {}),
+            "diamond_features": aggregated.get("diamond_features", {}),
+            "top_features": aggregated.get("top_features", []),
+            "diamond_signal": diamond_sig,
+            "provenance": {
+                "sae_mode": "true_goodfire_32k_ruo",
+                "engine": "Evo2SAEExtractor_RUO",
+                "model_id": model_id,
+                "sae_repo": "Goodfire/Evo-2-Layer-26-Mixed",
+                "sae_layer": "blocks.26",
+                "variant_extractions": variant_extractions,
+                "variants_extracted_count": len(successful_payloads),
+                "fallback_reason": None,
+            },
         }
 
 
@@ -314,6 +544,8 @@ class ResistanceProphetService:
         # heuristic engine, signal aggregation, stratification or routing.
         expression_features: Optional[Dict[str, Any]] = None,
         precomputed_s3: Optional[Dict[str, Any]] = None,
+        tumor_context: Optional[Dict[str, Any]] = None,
+        sae_mode: Optional[str] = None,
     ) -> Union[Dict[str, Any], ResistancePrediction]:
         
         # 0. Shim: Convert Spine -> Timing Context (if provided)
@@ -326,10 +558,43 @@ class ResistanceProphetService:
             except Exception as e:
                 logger.error(f"Prophet: Failed to hydrate from Spine: {e}")
         
-        if mode == "ruo":
-            # TRUTH CONTRACT: RUO path MUST return placeholder or explict failure
-            return await self.ruo_engine.run()
-            
+        coord_variants = _extract_coordinate_variants(
+            mutations=mutations,
+            tumor_context=tumor_context,
+            patient_profile=current_sae_features if isinstance(current_sae_features, dict) else None,
+        )
+        requested_mode = str(sae_mode or mode or "heuristic").strip().lower()
+        should_run_ruo = requested_mode in ("ruo", "true_goodfire_32k_ruo") or bool(coord_variants)
+
+        effective_sae_features = dict(current_sae_features) if isinstance(current_sae_features, dict) else current_sae_features
+        resolved_sae_mode = "heuristic"
+        resolved_engine = "ClinicalHeuristicEngine"
+        ruo_result: Optional[Dict[str, Any]] = None
+
+        if should_run_ruo:
+            ruo_result = await self.ruo_engine.run(
+                mutations=mutations,
+                tumor_context=tumor_context,
+                current_sae_features=effective_sae_features if isinstance(effective_sae_features, dict) else None,
+                model_id="evo2_7b_base",
+            )
+            if effective_sae_features is None:
+                effective_sae_features = {}
+            if ruo_result.get("status") == "ok":
+                merged_features = dict(effective_sae_features.get("features") or {})
+                for fk, fv in (ruo_result.get("features") or {}).items():
+                    prev_v = merged_features.get(fk)
+                    if prev_v is None or float(fv) > float(prev_v):
+                        merged_features[fk] = float(fv)
+                effective_sae_features["features"] = merged_features
+                effective_sae_features["diamond_features"] = dict(ruo_result.get("diamond_features") or {})
+                effective_sae_features["top_features"] = list(ruo_result.get("top_features") or [])
+                effective_sae_features["sae_mode"] = "true_goodfire_32k_ruo"
+                resolved_sae_mode = "true_goodfire_32k_ruo"
+                resolved_engine = "Evo2SAEExtractor_RUO"
+            else:
+                resolved_sae_mode = "heuristic_fallback_only"
+                resolved_engine = "ClinicalHeuristicEngine"
 
         # Validate Timing Context Contract (with Adaptation)
         validated_timing_context = None
@@ -356,25 +621,26 @@ class ResistanceProphetService:
         else:
              logger.warning("Timing Engine unavailable, falling back to heuristic PFI")
 
-        # Default: Production Heuristic
+        # Run Signal Detectors + Deterministic Engine
         prediction = await self.heuristic_engine.run(
-            patient_id, disease_type, current_sae_features, 
+            patient_id, disease_type, effective_sae_features, 
             baseline_sae_features, treatment_history, current_drug_class, 
             mutations, is_post_treatment,
             timing_context=validated_timing_context,
             ca125_series=_raw_ca125_series,
         )
         
-        # TRUTH CONTRACT: Add Provenance
-        # We need to inject 'provenance.sae_mode' = 'heuristic'
-        # Since prediction is a Pydantic model (ResistancePrediction), we might need to modify it or the serialized dict.
-        
+        if prediction.provenance is None:
+            prediction.provenance = {}
+        prediction.provenance["sae_mode"] = resolved_sae_mode
+        prediction.provenance["engine"] = resolved_engine
+        if ruo_result is not None:
+            prediction.provenance["ruo_extraction"] = ruo_result.get("provenance")
+            prediction.provenance["diamond_features"] = ruo_result.get("diamond_features", {})
+            if ruo_result.get("reason"):
+                prediction.provenance["fallback_reason"] = ruo_result.get("reason")
+
         if return_object:
-            # If the Pydantic model supports extra fields, good. If not, we might need to wrap it.
-            # Assuming standard Pydantic behavior or dict compatibility is handled downstream.
-            # Ideally, we add a field to the schema, but for now, we'll rely on the caller/serializer to handle the 'extra' info if it's a dict.
-            # If it's an object, we can't easily add attributes unless defined.
-            # Let's check schemas.py later. For now, we return as is, but we ensure the *Wrapper* (shim) handles it if serialized.
             return prediction 
             
         # Serialized path (Legacy/Frontend)
@@ -384,9 +650,14 @@ class ResistanceProphetService:
         if "provenance" not in data:
             data["provenance"] = {}
         
-        data["provenance"]["sae_mode"] = "heuristic"
-        data["provenance"]["engine"] = "ClinicalHeuristicEngine"
+        data["provenance"]["sae_mode"] = resolved_sae_mode
+        data["provenance"]["engine"] = resolved_engine
         data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
+        if ruo_result is not None:
+            data["provenance"]["ruo_extraction"] = ruo_result.get("provenance")
+            data["provenance"]["diamond_features"] = ruo_result.get("diamond_features", {})
+            if ruo_result.get("reason"):
+                data["provenance"]["fallback_reason"] = ruo_result.get("reason")
         # PATCH 6 — RES-OV-P0-006: Explicit ctDNA stub label
         # ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are NOT
         # wired into Prophet resistance probability. This is a known gap.

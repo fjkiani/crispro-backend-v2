@@ -7,8 +7,219 @@ import os
 from typing import Dict, Any, List, Optional
 from loguru import logger
 
-SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", "https://your-modal-url-here.modal.run")
+DEFAULT_SAE_SERVICE_URL = "https://crispro--sae-service-saeservice-api.modal.run"
+SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 SAE_TIMEOUT = 120.0
+
+DIAMOND_SAE_INDICES: List[int] = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
+
+
+def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
+    """
+    Normalize heterogeneous SAE payloads into a canonical dict containing:
+      - "features": {str(idx): float(val), ...}
+      - "diamond_features": {str(idx): float(val) for idx in DIAMOND_SAE_INDICES}
+      - "top_features": [{"index": int(idx), "value": float(val)}, ...]
+    while preserving any existing metadata/provenance keys.
+
+    Accepts:
+      a) Modal response dict with top_features: [{"index": 27607, "value": 0.85}, ...]
+      b) Modal response dict with diamond_features / diamond_features_pre_topk / diamond_features_post_topk
+      c) Dict with features: {"27607": 0.85} or [{"index": 27607, "value": 0.85}] or [{"id": "27607", "activation": 0.85}]
+      d) Direct flat mapping {"27607": 0.85, ...}
+      e) Multi-variant aggregated payloads {"variants": [...]} or list of variant payloads
+    """
+    if raw_sae is None:
+        return {"features": {}, "diamond_features": {}, "top_features": []}
+
+    features_map: Dict[str, float] = {}
+    has_sae_data = False
+
+    def _merge_feat(idx_key: Any, val: Any) -> None:
+        nonlocal has_sae_data
+        if idx_key is None or val is None:
+            return
+        s_key = str(idx_key).strip()
+        if s_key.lower().startswith("feature_"):
+            s_key = s_key.split("_", 1)[1]
+        elif s_key.lower().startswith("f") and s_key[1:].isdigit():
+            s_key = s_key[1:]
+        if not s_key.isdigit():
+            return
+        try:
+            f_val = float(val)
+        except (TypeError, ValueError):
+            return
+        has_sae_data = True
+        prev = features_map.get(s_key)
+        if prev is None or f_val > prev:
+            features_map[s_key] = f_val
+
+    def _consume_list(items: List[Any]) -> None:
+        nonlocal has_sae_data
+        if not items:
+            return
+        # Check if dense numeric vector
+        if all(isinstance(x, (int, float)) for x in items[: min(10, len(items))]):
+            has_sae_data = True
+            for d_idx in DIAMOND_SAE_INDICES:
+                if d_idx < len(items):
+                    _merge_feat(d_idx, items[d_idx])
+            for i, v in enumerate(items):
+                if v and float(v) != 0.0:
+                    _merge_feat(i, v)
+            return
+
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            if "index" in item or "feature_index" in item or "id" in item:
+                idx = (
+                    item.get("index")
+                    if item.get("index") is not None
+                    else (
+                        item.get("feature_index")
+                        if item.get("feature_index") is not None
+                        else item.get("id")
+                    )
+                )
+                val = (
+                    item.get("value")
+                    if item.get("value") is not None
+                    else (
+                        item.get("activation")
+                        if item.get("activation") is not None
+                        else item.get("score")
+                    )
+                )
+                _merge_feat(idx, val)
+            else:
+                # Could be a nested variant payload inside a list
+                sub = normalize_sae_feature_payload(item)
+                for k, v in (sub.get("features") or {}).items():
+                    _merge_feat(k, v)
+
+    def _consume_dict(d: Dict[str, Any]) -> None:
+        nonlocal has_sae_data
+        # 1) Multi-variant list
+        if isinstance(d.get("variants"), list):
+            for var_item in d["variants"]:
+                if isinstance(var_item, dict):
+                    sub = normalize_sae_feature_payload(var_item)
+                    for k, v in (sub.get("features") or {}).items():
+                        _merge_feat(k, v)
+
+        # 2) top_features list
+        if isinstance(d.get("top_features"), list):
+            if len(d["top_features"]) > 0:
+                has_sae_data = True
+            _consume_list(d["top_features"])
+
+        # 3) diamond_features_focal / ref_focal / delta / abs_delta / pre_topk / post_topk / diamond_features
+        for d_field in (
+            "diamond_features_focal",
+            "diamond_features_abs_delta",
+            "diamond_features_pre_topk",
+            "diamond_features_post_topk",
+            "diamond_features",
+        ):
+            sub_d = d.get(d_field)
+            if isinstance(sub_d, dict):
+                if len(sub_d) > 0:
+                    has_sae_data = True
+                for k, v in sub_d.items():
+                    _merge_feat(k, v)
+            elif isinstance(sub_d, list):
+                _consume_list(sub_d)
+
+        # 4) features / activations
+        for f_field in ("features", "activations"):
+            sub_f = d.get(f_field)
+            if isinstance(sub_f, dict):
+                if len(sub_f) > 0:
+                    has_sae_data = True
+                for k, v in sub_f.items():
+                    _merge_feat(k, v)
+            elif isinstance(sub_f, list):
+                _consume_list(sub_f)
+
+        # 5) Direct flat numeric keys on the dict itself
+        for k, v in d.items():
+            if k in (
+                "variants",
+                "top_features",
+                "diamond_features",
+                "diamond_features_focal",
+                "diamond_features_ref_focal",
+                "diamond_features_delta",
+                "diamond_features_abs_delta",
+                "diamond_features_pre_topk",
+                "diamond_features_post_topk",
+                "features",
+                "activations",
+            ):
+                continue
+            if str(k).strip().isdigit() and isinstance(v, (int, float)):
+                _merge_feat(k, v)
+
+    if isinstance(raw_sae, list):
+        _consume_list(raw_sae)
+        out: Dict[str, Any] = {}
+    elif isinstance(raw_sae, dict):
+        out = dict(raw_sae)
+        _consume_dict(raw_sae)
+    else:
+        return {"features": {}, "diamond_features": {}, "top_features": []}
+
+    if not has_sae_data:
+        out.setdefault("features", {})
+        out.setdefault("diamond_features", {})
+        return out
+
+    diamond_features: Dict[str, float] = {
+        str(idx): float(features_map.get(str(idx), 0.0))
+        for idx in DIAMOND_SAE_INDICES
+    }
+    for d_key, d_val in diamond_features.items():
+        if d_key not in features_map:
+            features_map[d_key] = d_val
+
+    out["features"] = features_map
+    out["diamond_features"] = diamond_features
+
+    # Normalize & preserve focal/delta/pre_topk/post_topk sub-dicts if present or synthesize defaults
+    for sub_key in (
+        "diamond_features_focal",
+        "diamond_features_ref_focal",
+        "diamond_features_delta",
+        "diamond_features_abs_delta",
+        "diamond_features_pre_topk",
+        "diamond_features_post_topk",
+    ):
+        existing_sub = out.get(sub_key)
+        if isinstance(existing_sub, dict):
+            out[sub_key] = {
+                str(idx): float(existing_sub.get(str(idx), existing_sub.get(idx, 0.0)) or 0.0)
+                for idx in DIAMOND_SAE_INDICES
+            }
+
+    if "weights_verified" not in out:
+        prov = out.get("provenance") if isinstance(out.get("provenance"), dict) else {}
+        model_label = str(prov.get("model") or "")
+        out["weights_verified"] = bool(
+            prov.get("weights_verified")
+            or ("Goodfire/Evo-2-Layer-26-Mixed" in model_label and "random" not in model_label.lower())
+        )
+
+    if not isinstance(out.get("top_features"), list) or len(out["top_features"]) == 0:
+        sorted_feats = sorted(features_map.items(), key=lambda kv: kv[1], reverse=True)[:64]
+        out["top_features"] = [
+            {"index": int(k), "value": float(v)}
+            for k, v in sorted_feats
+        ]
+
+    return out
+
 
 class SAEModelService:
     """Client for SAE feature extraction service."""
@@ -20,7 +231,7 @@ class SAEModelService:
         Args:
             service_url: Optional custom SAE service URL. Defaults to SAE_SERVICE_URL env var.
         """
-        self.service_url = service_url or SAE_SERVICE_URL
+        self.service_url = service_url if service_url is not None else os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
         if not self.service_url or self.service_url == "https://your-modal-url-here.modal.run":
             logger.warning("SAE service URL not configured. Set SAE_SERVICE_URL environment variable.")
             self.configured = False
@@ -69,7 +280,7 @@ class SAEModelService:
                         result["provenance"] = {}
                     result["provenance"].update(provenance)
                 
-                return result
+                return normalize_sae_feature_payload(result)
             
             except httpx.HTTPStatusError as e:
                 logger.error(f"SAE service HTTP error: {e.response.status_code} - {e.response.text}")
@@ -84,7 +295,7 @@ class SAEModelService:
         pos: int,
         ref: str,
         alt: str,
-        model_id: str = "evo2_1b",
+        model_id: str = "evo2_7b_base",
         assembly: str = "GRCh38",
         window: int = 8192
     ) -> Dict[str, Any]:
@@ -97,13 +308,14 @@ class SAEModelService:
             pos: Position (1-based)
             ref: Reference allele
             alt: Alternate allele
-            model_id: Evo2 model to use (default: "evo2_1b")
+            model_id: Evo2 model to use (default: "evo2_7b_base")
             assembly: Genome assembly (default: "GRCh38")
             window: Window size for sequence context (default: 8192)
         
         Returns:
             {
-                "features": List[...],  # 32K-dim feature vector
+                "features": Dict[str, float],  # Normalized feature map including Diamond-9
+                "diamond_features": Dict[str, float],  # Explicit Diamond-9 readout
                 "top_features": List[{"index": int, "value": float}],  # Top k=64
                 "layer": "blocks.26",
                 "stats": {...},
@@ -131,7 +343,7 @@ class SAEModelService:
                     headers={"Content-Type": "application/json"}
                 )
                 response.raise_for_status()
-                return response.json()
+                return normalize_sae_feature_payload(response.json())
             
             except httpx.HTTPStatusError as e:
                 logger.error(f"SAE service HTTP error: {e.response.status_code} - {e.response.text}")

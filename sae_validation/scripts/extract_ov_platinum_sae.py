@@ -169,7 +169,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out_cohort", required=True)
     ap.add_argument("--out_dir", default=None)
-    ap.add_argument("--model_id", default="evo2_1b")
+    ap.add_argument("--model_id", default="evo2_7b_base")
     ap.add_argument("--assembly", default="GRCh37")
     ap.add_argument("--window", default=8192, type=int)
     ap.add_argument("--max_patients", default=None)

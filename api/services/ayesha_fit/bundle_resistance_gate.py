@@ -78,10 +78,12 @@ def frame_boardroom_outcome(
 async def compute_resistance_gate(
     profile: Dict[str, Any],
     ca125_history: Optional[List[Dict[str, Any]]] = None,
+    sae_mode: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Compute resistance gating for the bundle."""
     sae_features = profile.get("sae_features")
-    if not sae_features:
+    requested_sae_mode = sae_mode or profile.get("sae_mode")
+    if not sae_features and requested_sae_mode != "ruo":
         return {
             "status": "NOT_EVALUATED",
             "reason": "No SAE features available in profile",
@@ -98,7 +100,10 @@ async def compute_resistance_gate(
         }
 
     try:
-        from api.services.resistance_prophet_service import get_resistance_prophet_service
+        from api.services.resistance_prophet_service import (
+            get_resistance_prophet_service,
+            _extract_coordinate_variants,
+        )
 
         service = get_resistance_prophet_service()
 
@@ -128,16 +133,27 @@ async def compute_resistance_gate(
             except Exception as _tc_e:
                 logger.warning("[ResistanceGate] failed to build timing_context: %s", _tc_e)
 
+        _coord_vars = _extract_coordinate_variants(
+            mutations=profile.get("somatic_mutations", []),
+            tumor_context=profile.get("tumor_context"),
+            patient_profile=profile,
+        )
+        _effective_mode = (
+            "ruo"
+            if (requested_sae_mode == "ruo" or bool(_coord_vars))
+            else (requested_sae_mode or "heuristic")
+        )
+
         prediction = await service.predict_resistance(
             patient_id=profile.get("patient_id", "AK"),
             disease_type=profile.get("disease", "ovarian_cancer"),
-            current_sae_features=sae_features,
+            current_sae_features=sae_features or {},
             baseline_sae_features={},
             treatment_history=[],
             current_drug_class=_drug_class,
             mutations=profile.get("somatic_mutations", []),
             return_object=True,
-            mode="heuristic",
+            mode=_effective_mode,
             timing_context=_timing_context,
         )
 
@@ -161,6 +177,10 @@ async def compute_resistance_gate(
         probability = data.get("probability", 0.0)
         signals_detected = data.get("signals_detected", [])
         active_signals = [s for s in signals_detected if s.get("detected")]
+        prov = data.get("provenance") or {}
+        resolved_sae_mode = prov.get("sae_mode") or (
+            "heuristic_fallback_only" if _effective_mode == "ruo" else "heuristic"
+        )
 
         return {
             "status": "EVALUATED",
@@ -172,6 +192,8 @@ async def compute_resistance_gate(
             "boardroom_outcome": frame_boardroom_outcome(risk_level, probability, signals_detected),
             "drug_class_used": _drug_class,
             "ca125_context_passed": _timing_context is not None,
+            "sae_mode": resolved_sae_mode,
+            "provenance": prov,
         }
 
     except Exception as e:
