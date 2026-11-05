@@ -15,9 +15,11 @@ import pytest
 
 
 def _load_translator():
+    from pathlib import Path
+    repo_root = str(Path(__file__).resolve().parents[2])
     spec = importlib.util.spec_from_file_location(
         "patient_vector_translator",
-        "/workspace/crispro-backend-v2/api/services/trials/patient_vector_translator.py",
+        repo_root + "/api/services/trials/patient_vector_translator.py",
     )
     m = importlib.util.module_from_spec(spec)
     sys.modules["patient_vector_translator"] = m

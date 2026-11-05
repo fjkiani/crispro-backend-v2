@@ -40,10 +40,15 @@ R2_REGISTRY_KEY = os.getenv(
     "R2_REGISTRY_KEY",
     "moa_vectors/llm_8d_v2_prod/20260708/trial_moa_full_records.json",
 )
-# Local cache fallback (path inside results volume)
+# Local cache fallback (path inside results volume or canonical repo api/resources)
+_DEFAULT_REPO_REGISTRY = str(
+    Path(__file__).resolve().parents[2] / "resources" / "trial_moa_vectors.REBUILT.json"
+)
 LOCAL_CACHE = os.getenv(
     "ELITE_REGISTRY_LOCAL",
-    "/mnt/results/moa_tagging/trial_moa_full_records.json",
+    "/mnt/results/moa_tagging/trial_moa_full_records.json"
+    if Path("/mnt/results/moa_tagging/trial_moa_full_records.json").exists()
+    else _DEFAULT_REPO_REGISTRY,
 )
 REGISTRY_VERSION = os.getenv("ELITE_REGISTRY_VERSION", "llm_8d_v2_prod/20260708")
 

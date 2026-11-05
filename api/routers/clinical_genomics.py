@@ -154,11 +154,12 @@ async def analyze_variant(request: AnalyzeVariantRequest):
 
         pgx_svc = get_pgx_screening_service()
         germline_vars = request.germline_variants or request.mutations
-        top_drugs = [
+        top_drugs_raw = [
             d.get("name") or d.get("drug")
             for d in (efficacy_data.get("drugs") or [])[:5]
             if isinstance(d, dict) and (d.get("name") or d.get("drug"))
         ] or ["carboplatin", "paclitaxel", "olaparib", "5-fluorouracil"]
+        top_drugs = [{"name": str(d)} for d in top_drugs_raw]
         response["pharmgkb"] = await pgx_svc.screen_drugs(
             drugs=top_drugs,
             germline_variants=germline_vars,

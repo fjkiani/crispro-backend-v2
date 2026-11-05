@@ -250,7 +250,8 @@ async def detect_pharmacogenes(request: Dict[str, Any]):
 
     pgx_svc = get_pgx_screening_service()
     germline_variants = request.get("germline_variants") or request.get("variants") or []
-    drugs = request.get("drugs") or ["5-fluorouracil", "capecitabine", "irinotecan", "carboplatin", "olaparib"]
+    raw_drugs = request.get("drugs") or ["5-fluorouracil", "capecitabine", "irinotecan", "carboplatin", "olaparib"]
+    drugs = [d if isinstance(d, dict) else {"name": str(d)} for d in raw_drugs]
     screening = await pgx_svc.screen_drugs(
         drugs=drugs,
         germline_variants=germline_variants,

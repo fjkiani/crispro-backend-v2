@@ -39,11 +39,12 @@ def _load(name, path):
     return m
 
 
-_BASE = "/workspace/crispro-backend-v2/api/services/trials/"
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+_BASE = _REPO_ROOT + "/api/services/trials/"
 TR = _load("pvt_bench", _BASE + "patient_vector_translator.py")
 MM = _load("mm_bench", _BASE + "mechanism_matcher.py")
 RL = _load("erl_bench", _BASE + "elite_registry_loader.py")
-RK = _load("mfr_bench", "/workspace/crispro-backend-v2/api/services/mechanism_fit_ranker.py")
+RK = _load("mfr_bench", _REPO_ROOT + "/api/services/mechanism_fit_ranker.py")
 
 
 # --------------------------------------------------------------------------- #

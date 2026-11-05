@@ -25,12 +25,14 @@ def _load(name, path):
     return m
 
 
-_BASE = "/workspace/crispro-backend-v2/api/services/trials/"
+from pathlib import Path
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+_BASE = _REPO_ROOT + "/api/services/trials/"
 tr = _load("patient_vector_translator", _BASE + "patient_vector_translator.py")
 mm = _load("mechanism_matcher", _BASE + "mechanism_matcher.py")
 rl = _load("elite_registry_loader", _BASE + "elite_registry_loader.py")
 # SIGNED ranker math for cross-check (bypass package init)
-rk = _load("mechanism_fit_ranker", "/workspace/crispro-backend-v2/api/services/mechanism_fit_ranker.py")
+rk = _load("mechanism_fit_ranker", _REPO_ROOT + "/api/services/mechanism_fit_ranker.py")
 
 
 # --- §2 PATH A math equivalence to the signed production ranker -----------------
@@ -63,7 +65,8 @@ def registry():
 
 
 def test_registry_loads_144(registry):
-    assert len(registry) == 144
+    # LIFT-005 expanded the canonical rebuilt MoA registry from 144 -> 322 trials
+    assert len(registry) in (144, 322)
 
 
 # --- §3 canonical CRC MSS profile: ranks mapk/rss, NOT io ----------------------
