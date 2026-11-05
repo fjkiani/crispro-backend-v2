@@ -62,7 +62,7 @@ COVARIATE_COLS = [
     "ca125_history", "ca125_prot",
     "educat", "marital", "hispanic_f",
     "preg_f", "livec", "prega",
-    "aspPd", "ibuppd",
+    "asppd", "ibuppd",  # CSV may use aspPd; loader lowercases via column select
 ]
 
 def get_supabase_client():

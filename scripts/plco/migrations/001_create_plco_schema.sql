@@ -165,6 +165,7 @@ CREATE TABLE IF NOT EXISTS plco_covariates (
 
     -- Hormone use
     bcontr_f           REAL,                   -- oral contraceptive use
+    bcontrt            REAL,                   -- duration of oral contraceptive use
     horm_f             REAL,                   -- HRT
     horm_stat          REAL,
     curhorm            REAL,

@@ -6,7 +6,14 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..models import DrugRecommendation
 
-from .constants import MATRIX_POSITIVE_TIERS, NEGATIVE_TIER, _MULTIMODAL_TIER_TO_V2
+from .constants import (
+    MATRIX_POSITIVE_TIERS,
+    MECHANISTIC_CANDIDATE_ONLY,
+    NEGATIVE_TIER,
+    STRONG_CANDIDATE_DEPENDENCY_AXIS,
+    VALIDATED_SL_THERAPEUTIC_LEVER,
+    _MULTIMODAL_TIER_TO_V2,
+)
 
 
 def normalize_axis_key(raw: Any) -> str:
@@ -301,6 +308,39 @@ def combinatorial_override(
 
 def tier_allows_drug_recommendation(tier: str) -> bool:
     return tier in MATRIX_POSITIVE_TIERS
+
+
+def tier_is_validated_sl_lever(tier: Optional[str]) -> bool:
+    return (tier or "").strip() == VALIDATED_SL_THERAPEUTIC_LEVER
+
+
+def evidence_matrix_has_validated_lever(evidence_matrix: Dict[str, Any]) -> bool:
+    for row in evidence_matrix.get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        if tier_is_validated_sl_lever(row.get("recommendation_tier")):
+            return True
+    return False
+
+
+def drug_matrix_tier(drug: DrugRecommendation, axis_tiers: Dict[str, str]) -> str:
+    ax = normalize_axis_key(drug.matrix_axis or "")
+    if not ax:
+        ax = infer_matrix_axis_from_drug(drug)
+    return axis_tiers.get(ax, "Unknown")
+
+
+def select_suggested_therapy_validated_only(
+    drugs: List[DrugRecommendation],
+    axis_tiers: Dict[str, str],
+) -> Optional[str]:
+    """First recommended drug whose matrix axis is Validated SL therapeutic lever."""
+    for drug in drugs or []:
+        if tier_is_validated_sl_lever(drug_matrix_tier(drug, axis_tiers)):
+            name = (drug.drug_name or "").strip()
+            if name:
+                return name
+    return None
 
 
 def format_matrix_verdict_lines(evidence_matrix: Dict[str, Any]) -> str:

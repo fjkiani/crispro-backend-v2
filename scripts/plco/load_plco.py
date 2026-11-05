@@ -145,11 +145,12 @@ def transform_tvu_series(df: pd.DataFrame) -> List[dict]:
 
 def transform_covariates(df: pd.DataFrame) -> List[dict]:
     """Extract covariate rows."""
-    cols = [c for c in COVARIATE_COLS if c in df.columns]
-    # Fix capitalization difference
-    sub = df[cols].copy()
-    if "aspPd" in sub.columns:
-        sub = sub.rename(columns={"aspPd": "asppd"})
+    work = df.copy()
+    # CSV uses aspPd; DB column is asppd
+    if "aspPd" in work.columns and "asppd" not in work.columns:
+        work = work.rename(columns={"aspPd": "asppd"})
+    cols = [c for c in COVARIATE_COLS if c in work.columns]
+    sub = work[cols].copy()
     return [_clean_row(r) for r in sub.to_dict(orient="records")]
 
 

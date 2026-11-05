@@ -15,8 +15,10 @@ from ..models import DrugRecommendation, SyntheticLethalityResult
 from .constants import BRIDGE_ENGINE_ID
 from .matrix import (
     all_evidence_matrix_rows_negative,
+    evidence_matrix_has_validated_lever,
     matrix_axis_tiers,
     matrix_negative_blocks_drug,
+    select_suggested_therapy_validated_only,
 )
 
 logger = logging.getLogger(__name__)
@@ -89,10 +91,15 @@ def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
 
     result.provenance = prov
 
-    if result.recommended_drugs:
-        result.synthetic_lethality_detected = True
-        top = result.recommended_drugs[0]
-        result.suggested_therapy = top.drug_name
-    else:
-        result.synthetic_lethality_detected = False
-        result.suggested_therapy = None
+    # Root boolean + headline therapy: validated matrix lever only (not mechanistic/strong rows).
+    has_validated = (
+        evidence_matrix_has_validated_lever(em_dict)
+        if em_dict.get("rows")
+        else False
+    )
+    result.synthetic_lethality_detected = has_validated
+    result.suggested_therapy = (
+        select_suggested_therapy_validated_only(result.recommended_drugs or [], axis_tiers)
+        if has_validated
+        else None
+    )

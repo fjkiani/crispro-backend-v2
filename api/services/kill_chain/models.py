@@ -64,6 +64,9 @@ SIGNAL_HRD_BASELINE  = "HRD_BASELINE"     # HRD_sum < 42 at intake → predicted
 SIGNAL_SLFN11_PRIOR  = "SLFN11_PRIOR"     # SLFN11 silencing detected or population prior applied
 SIGNAL_NRF2_ACTIVATION = "NRF2_ACTIVATION"   # Disruption of KEAP1/CUL3/RBX1 complex (PMID: 25114896)
 SIGNAL_SLC31A1_LOSS    = "SLC31A1_LOSS"      # Loss of CTR1 lead to plat resistance (PMID: 32816860)
+# Evo2+Gates genomic pathogenicity (from evo2_gates_service SCENARIO_C / SCENARIO_D)
+SIGNAL_EVO2_C_PHENOCOPY = "EVO2_C_PHENOCOPY"  # BRCA-WT + HRD-high → BRCAness phenocopy
+SIGNAL_EVO2_D_RESISTANT = "EVO2_D_RESISTANT"  # BRCA-WT + HRD-low → HR-proficient / PARPi-resistant
 
 # Detection thresholds
 HRD_SHIFT_THRESHOLD    = 10.0   # points drop in hrd_score
@@ -90,6 +93,8 @@ CONFIDENCE_INTAKE_RISK = "INTAKE_RISK"  # ≥2 BASELINE-only signals at intake
 BASELINE_SIGNALS = frozenset({
     SIGNAL_HRD_BASELINE,   # HRD_sum < 42 at intake → predicted PARPi-resistant
     SIGNAL_SLFN11_PRIOR,   # Population prior or single-timepoint methylation
+    SIGNAL_EVO2_C_PHENOCOPY,  # Genomic phenocopy at intake (Evo2 gates C)
+    SIGNAL_EVO2_D_RESISTANT,  # Genomic PARPi-resistant class at intake (Evo2 gates D)
 })
 
 ACTIVE_SIGNALS = frozenset({
@@ -113,6 +118,8 @@ SIGNAL_DIRECTION = {
     SIGNAL_REPAIR_SHIFT:     "improving",  # Repair capacity increasing = HR restoring = treatment response
     SIGNAL_HRD_BASELINE:     "static",
     SIGNAL_SLFN11_PRIOR:     "static",
+    SIGNAL_EVO2_C_PHENOCOPY: "static",
+    SIGNAL_EVO2_D_RESISTANT: "static",
 }
 
 

@@ -1,0 +1,357 @@
+"""Orchestrate POST /api/ayesha/therapy-fit/bundle (level loop + response assembly)."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from api.schemas.ayesha_therapy_fit_bundle import BundleRequest
+from api.services.ayesha_fit import bundle_runtime as br
+from api.services.ayesha_fit.builder import (
+    build_profile_for_level,
+    calculate_completeness_level,
+    build_mutations_for_api,
+    build_tumor_context_for_api,
+    determine_required_tests,
+)
+from api.services.ayesha_fit.bundle_adjustment import apply_therapy_fit_adjustment
+from api.services.ayesha_fit.bundle_io_harm import compute_io_harm_prevention
+from api.services.ayesha_fit.bundle_kill_chain import merge_kill_chain_into_resistance_gate
+from api.services.ayesha_fit.bundle_pathway import normalize_pathway_scores_with_meta
+from api.services.ayesha_fit.bundle_resistance_gate import compute_resistance_gate
+from api.services.ayesha_fit.service import _run_sl_bundle, run_therapy_fit_analysis
+from api.services.ayesha_fit.utils import _infer_effective_assembly
+
+logger = logging.getLogger(__name__)
+
+
+def _rss_fields(res: Any) -> tuple:
+    """Support RSS results as attrs object or plain dict."""
+    if res is None:
+        return (None, None, "NONE", [])
+    if isinstance(res, dict):
+        return (
+            res.get("rss"),
+            res.get("rs_high"),
+            res.get("confidence") or "NONE",
+            list(res.get("triggers") or []),
+        )
+    rss = getattr(res, "rss", None)
+    rs_high = getattr(res, "rs_high", None)
+    conf = getattr(res, "confidence", None)
+    trig = getattr(res, "triggers", None)
+    return (
+        rss,
+        rs_high,
+        (conf if conf not in (None, "") else "NONE"),
+        list(trig or []),
+    )
+
+
+async def build_therapy_fit_bundle_response(
+    *,
+    level: str,
+    scenario_id: Optional[str],
+    l3_scenario_id: Optional[str],
+    include_synthetic_lethality: bool,
+    ctdna_status_override: Optional[str],
+    efficacy_mode: str,
+    body: BundleRequest,
+) -> Dict[str, Any]:
+    """Build the full `/bundle` dict (levels + top-level legacy fields)."""
+
+    br.lazy_load_bundle_services()
+
+    lvl = (level or "all").lower()
+    mode = str(efficacy_mode or "fast").strip().lower()
+    efficacy_options_override: Dict[str, Any] = {}
+    if mode == "comprehensive":
+        efficacy_options_override = {
+            "fast": False,
+            "include_evidence": True,
+            "include_insights": True,
+        }
+
+    levels = ["l1", "l2", "l3"] if lvl == "all" else [lvl]
+    out: Dict[str, Any] = {}
+
+    try:
+        bundle_tf_timeout = float(os.getenv("AYESHA_BUNDLE_THERAPY_FIT_TIMEOUT_SECONDS", "22"))
+    except Exception:
+        bundle_tf_timeout = 22.0
+    try:
+        bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "12"))
+    except Exception:
+        bundle_sl_timeout = 12.0
+
+    for lk in levels:
+        try:
+            profile = build_profile_for_level(lk, scenario_id=scenario_id, l3_scenario_id=l3_scenario_id)
+
+            if ctdna_status_override and profile.get("tumor_context"):
+                profile["tumor_context"]["ctdna_status"] = ctdna_status_override
+
+            expression_contract = None
+            if body and body.expression_data:
+                units = (body.expression_units or "").upper().strip() or None
+                transform = (body.expression_transform or "raw").lower().strip()
+                spe_io_compatible = {"TPM", "LOG2_TPM_PLUS1"}
+                units_ok_for_spe_io = units in spe_io_compatible if units else False
+
+                profile["expression_data"] = body.expression_data
+                profile["expression_units"] = units
+                profile["expression_transform"] = transform
+                if profile.get("tumor_context") is not None:
+                    profile["tumor_context"]["expression"] = body.expression_data
+                    profile["tumor_context"]["expression_units"] = units
+
+                if units is None:
+                    expr_status = "PRESENT_UNITS_UNKNOWN"
+                elif units_ok_for_spe_io:
+                    expr_status = "OK"
+                else:
+                    expr_status = "PRESENT_UNUSABLE_UNITS"
+
+                expression_contract = {
+                    "status": expr_status,
+                    "units": units,
+                    "transform": transform,
+                    "gene_count": len(body.expression_data),
+                    "intended_consumers": ["kill_chain_slc31a1"],
+                    "spe_io_eligible": units_ok_for_spe_io,
+                    "note": (
+                        "SPE and IO profile card require TPM or LOG2_TPM_PLUS1. "
+                        "Kill-chain single-gene hooks (SLC31A1) accept LOG2FC. "
+                        "Provide expression_units to enable SPE/IO consumers."
+                    )
+                    if not units_ok_for_spe_io
+                    else "Expression wired into SPE and IO profile card consumers.",
+                }
+                logger.info(
+                    "[Bundle/Expression] status=%s units=%s transform=%s genes=%s",
+                    expr_status,
+                    units,
+                    transform,
+                    len(body.expression_data),
+                )
+
+            try:
+                efficacy = await asyncio.wait_for(
+                    run_therapy_fit_analysis(
+                        profile,
+                        lk.upper(),
+                        is_preview=(lk != "l1"),
+                        efficacy_options_override=efficacy_options_override,
+                    ),
+                    timeout=bundle_tf_timeout,
+                )
+            except asyncio.TimeoutError:
+                logger.warning(
+                    "[Bundle] therapy_fit timeout level=%s after %.1fs — returning degraded efficacy",
+                    lk,
+                    bundle_tf_timeout,
+                )
+                comp = calculate_completeness_level(profile)
+                efficacy = {
+                    "error": f"therapy_fit_timeout_after_{int(bundle_tf_timeout)}s",
+                    "level": lk.upper(),
+                    "drugs": [],
+                    "mutations_used": build_mutations_for_api(profile),
+                    "tumor_context_used": build_tumor_context_for_api(profile),
+                    "completeness": comp,
+                    "pathway_scores": {},
+                    "provenance": {
+                        "status": "degraded_timeout",
+                        "timeout_seconds": bundle_tf_timeout,
+                    },
+                    "analysis_date": datetime.now().isoformat(),
+                }
+
+            sl_payload = None
+            if include_synthetic_lethality:
+                try:
+                    sl_payload = await asyncio.wait_for(
+                        _run_sl_bundle(
+                            profile,
+                            include_explanations=False,
+                            rs_features=(getattr(body, "rs_features", None) if body else None),
+                        ),
+                        timeout=bundle_sl_timeout,
+                    )
+                except asyncio.TimeoutError:
+                    logger.warning(
+                        "[Bundle] SL timeout level=%s after %.1fs",
+                        lk,
+                        bundle_sl_timeout,
+                    )
+                    sl_payload = {
+                        "error": f"synthetic_lethality_timeout_after_{int(bundle_sl_timeout)}s",
+                        "provenance": {"status": "timeout"},
+                    }
+                except Exception as exc:
+                    sl_payload = {"error": str(exc), "provenance": {"status": "failed"}}
+
+            ca125_for_gate = (body.ca125_history or []) if body else []
+            resistance_gate = await compute_resistance_gate(
+                profile,
+                ca125_history=ca125_for_gate,
+            )
+            merge_kill_chain_into_resistance_gate(lk, body, resistance_gate)
+
+            rss_result = None
+            if body and body.rss_inputs:
+                rs = br.rss_service
+                try:
+                    rss_result = rs.compute_rss(**body.rss_inputs) if rs else None
+                    rss_val, rss_high, _rss_conf, rss_triggers = _rss_fields(rss_result)
+                    if rss_val is not None:
+                        mech_vec = profile.get("sae_mechanism_vector") or {}
+                        mech_vec["rss"] = rss_val
+                        profile["sae_mechanism_vector"] = mech_vec
+                        logger.info(
+                            "[Bundle/RSS] rss=%s rs_high=%s triggers=%s",
+                            rss_val,
+                            rss_high,
+                            rss_triggers,
+                        )
+                except TypeError as exc:
+                    logger.warning("[Bundle/RSS] compute_rss failed (bad inputs): %s", exc)
+
+            io_harm_data = None
+            if lk == "l1":
+                try:
+                    io_harm_data = compute_io_harm_prevention(profile, efficacy)
+                    if io_harm_data:
+                        logger.info(
+                            "[Bundle/IO] decision=%s",
+                            (io_harm_data.get("decision_result") or {}).get("decision", "N/A"),
+                        )
+                except Exception as exc:
+                    logger.warning("[Bundle/IO] io_harm_prevention failed: %s", exc)
+
+            raw_drugs = efficacy.get("drugs") or []
+            drugs_with_fit = apply_therapy_fit_adjustment(raw_drugs, resistance_gate)
+
+            sl_bridge_payload = None
+            if include_synthetic_lethality and isinstance(sl_payload, dict) and not sl_payload.get("error"):
+                try:
+                    from api.services.sl_therapy_bridge.bridge import SLTherapyBridge
+
+                    bridge = SLTherapyBridge()
+                    sl_bridge_payload = bridge.compute(
+                        sl_bundle=sl_payload,
+                        ranked_drugs=drugs_with_fit,
+                        profile=profile,
+                    )
+                except Exception as exc:
+                    sl_bridge_payload = {"error": str(exc), "bridge_version": "v3.0"}
+
+            treatment_ranking = None
+            try:
+                from api.services.ayesha_fit.treatment_ranking import build_treatment_ranking
+
+                treatment_ranking = build_treatment_ranking(
+                    efficacy_drugs=drugs_with_fit,
+                    sl_payload=sl_payload if isinstance(sl_payload, dict) else None,
+                    profile=profile,
+                    include_excluded_details=False,
+                )
+            except Exception as exc:
+                logger.warning("[Bundle] treatment_ranking projection failed: %s", exc)
+                treatment_ranking = {
+                    "contract_version": "treatment_ranking_v1",
+                    "error": str(exc),
+                    "recommended": [],
+                    "contextual": [],
+                    "manuscript_candidate_axes": [],
+                    "excluded_summary": {"total": 0, "counts_by_reason": {}},
+                    "provenance": {"raw_efficacy_unchanged": True, "status": "failed"},
+                }
+
+            mutations_used = efficacy.get("mutations_used") or []
+            tumor_context_used = efficacy.get("tumor_context_used") or {}
+            germline_status_used = str(profile.get("germline_status") or "unknown")
+
+            efficacy_wire: Dict[str, Any] = {
+                "drugs": drugs_with_fit,
+                **normalize_pathway_scores_with_meta(efficacy.get("pathway_scores", {})),
+                "provenance": efficacy.get("provenance", {}) or {},
+                "honesty": efficacy.get("honesty"),
+            }
+            if efficacy.get("error"):
+                efficacy_wire["error"] = efficacy.get("error")
+
+            level_out: Dict[str, Any] = {
+                "is_preview": bool(lk != "l1"),
+                "effective_assembly": _infer_effective_assembly(
+                    profile, mutations_used, tumor_context_used
+                ),
+                "inputs_used": {
+                    "mutations": mutations_used,
+                    "tumor_context": tumor_context_used,
+                    "germline_status": germline_status_used,
+                },
+                "efficacy": efficacy_wire,
+                "treatment_ranking": treatment_ranking,
+                "resistance_gate": resistance_gate,
+                "synthetic_lethality": sl_payload,
+                "sl_therapy_bridge": sl_bridge_payload,
+                "completeness": efficacy.get("completeness"),
+                "expression_contract": expression_contract,
+                "rss": (
+                    dict(
+                        zip(
+                            ("rss", "rs_high", "confidence", "triggers"),
+                            _rss_fields(rss_result),
+                        )
+                    )
+                    if lk == "l1"
+                    else None
+                ),
+            }
+            if io_harm_data is not None:
+                level_out["io_harm_prevention"] = io_harm_data
+            out[lk.upper()] = level_out
+        except Exception as exc:
+            logger.error("Bundle level %s failed: %s", lk, exc)
+            continue
+
+    l1_data = out.get("L1", {})
+    tc = l1_data.get("inputs_used", {}).get("tumor_context") or {}
+    patient_context: Dict[str, Any] = dict(tc) if isinstance(tc, dict) else {}
+    gs_l1 = l1_data.get("inputs_used", {}).get("germline_status")
+    if gs_l1:
+        patient_context["germline_status"] = gs_l1
+    if "completeness_score" not in patient_context:
+        comp_obj = l1_data.get("completeness")
+        if isinstance(comp_obj, dict):
+            patient_context["completeness_score"] = comp_obj.get("completeness_score")
+
+    from api.services.tumor_marker_kinetics.models import (
+        TUMOR_MARKER_KINETICS_CONTRACT_VERSION as _TMK_VERSION,
+    )
+    from api.services.tumor_marker_kinetics.serializer import (
+        serialize_axis_contract as _tmk_serialize_axis_contract,
+    )
+
+    return {
+        "contract_version": "v2.0",
+        "tumor_marker_kinetics": _tmk_serialize_axis_contract(),
+        "tumor_marker_kinetics_contract_version": _TMK_VERSION,
+        "patient_id": "AK",
+        "requested_levels": [k.upper() for k in levels],
+        "generated_at": datetime.now().isoformat(),
+        "levels": out,
+        "tests_needed": determine_required_tests(build_profile_for_level("l1")),
+        "patient_context": patient_context,
+        "synthetic_lethality": l1_data.get("synthetic_lethality"),
+        "sl_status": (
+            "deferred" if not include_synthetic_lethality
+            else "error" if isinstance(l1_data.get("synthetic_lethality"), dict) and l1_data["synthetic_lethality"].get("error")
+            else "computed" if l1_data.get("synthetic_lethality")
+            else "unavailable"
+        ),
+    }

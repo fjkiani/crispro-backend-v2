@@ -9,6 +9,11 @@ BRIDGE_ENGINE_ID = "sl_v3_five_layer_matrix_bridge:v4.3.1"
 
 NEGATIVE_TIER = "Not supported / negative"
 
+# Canonical tier for root boolean + suggested_therapy (manuscript: validated lever only).
+VALIDATED_SL_THERAPEUTIC_LEVER = "Validated SL therapeutic lever"
+STRONG_CANDIDATE_DEPENDENCY_AXIS = "Strong candidate dependency axis"
+MECHANISTIC_CANDIDATE_ONLY = "Mechanistic candidate only"
+
 # Matrix tiers that may surface as gated positive drug hypotheses (authority: modality_fuser).
 MATRIX_POSITIVE_TIERS = frozenset(
     {

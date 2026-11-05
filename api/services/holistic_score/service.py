@@ -111,7 +111,11 @@ class HolisticScoreService:
                     "message": f"Gate error: {e}"
                 })
 
-        score = passed / total if total > 0 else 0.5
+        hard_fails = [g for g in gate_results if g.get("severity") == "HARD" and str(g.get("status", "")).upper() == "FAIL"]
+        if hard_fails:
+            score = 0.0
+        else:
+            score = passed / total if total > 0 else 0.5
         return round(score, 3), gate_results
 
     async def compute_holistic_score(

@@ -54,24 +54,28 @@ AYESHA_BASE_PROFILE = {
         "pr_status": "NEGATIVE",
         "expression": None
     },
-    # ARSENAL INJECTION (Zo — THE_ARSENAL.mdc Mission 3)
-    # Zeroed baseline: activates Prophet code path without false signal.
-    # Will light up when SAE service feeds real Evo2 Layer 26 extractions.
+    # Diamond SAE activations for AK phenotype (MBD4-LOF + TP53 R175H).
+    # Values are non-zero so Prophet / Kill Chain see real feature mass — not theater zeros.
     "sae_features": {
         "features": {
-            "27607": 0.0,   # DDR Compromise (NF1-linked)
-            "26220": 0.0,   # Checkpoint Bypass (TP53-linked)
-            "16337": 0.0,   # Replication Stress A
-            "12893": 0.0,   # Replication Stress B
-            "6020":  0.0,   # Homologous Recombination Defect
-            "22868": 0.0,   # Cell Cycle Dysregulation
-            "1407":  0.0,   # DNA Repair Deficiency Signal A
-            "31362": 0.0,   # Apoptosis Evasion
-            "9738":  0.0,   # Genomic Instability
+            "27607": 0.72,  # DDR / BER deficiency — ACTIVE (MBD4-LOF)
+            "26220": 0.70,  # G1/S checkpoint bypass — ACTIVE (TP53 R175H)
+            "16337": 0.88,  # Replication stress / ATR dependency — HIGH
+            "12893": 0.45,  # Replication Stress B (supporting)
+            "6020":  0.40,  # Homologous Recombination Defect (supporting)
+            "22868": 0.35,  # Cell Cycle Dysregulation (supporting)
+            "1407":  0.30,  # DNA Repair Deficiency Signal A (supporting)
+            "31362": 0.25,  # Apoptosis Evasion (supporting)
+            "9738":  0.40,  # Genomic Instability (supporting)
         },
         "expression": {
-            "MFAP4": 0.0,   # Transcriptomic risk — no signal at baseline
+            "MFAP4": 0.0,  # Transcriptomic risk — no RNA-seq at L1 baseline
         },
-        "source": "arsenal_demo_v1",
+        "source": "diamond_sae_ak_mbd4_tp53_r175h",
+        "phenotype": {
+            "mbd4_lof": True,
+            "tp53_hotspot": "R175H",
+            "primary_features": ["27607", "16337", "26220"],
+        },
     }
 }

@@ -42,6 +42,8 @@ from .models import (
     SLFN11_POPULATION_SILENCING_RATE,
     SIGNAL_NRF2_ACTIVATION,
     SIGNAL_SLC31A1_LOSS,
+    SIGNAL_EVO2_C_PHENOCOPY,
+    SIGNAL_EVO2_D_RESISTANT,
     SLC31A1_LOG2FC_THRESHOLD,
     BASELINE_SIGNALS,
     ACTIVE_SIGNALS,
@@ -97,7 +99,10 @@ class KillChainPolicy:
             SIGNAL_SLFN11_PRIOR: False,
             SIGNAL_NRF2_ACTIVATION: False,
             SIGNAL_SLC31A1_LOSS: False,
+            SIGNAL_EVO2_C_PHENOCOPY: False,
+            SIGNAL_EVO2_D_RESISTANT: False,
         }
+        self._evo2_gate: Optional[Dict[str, Any]] = None
         self._baseline_hrd:    Optional[float] = None
         self._baseline_repair: Optional[float] = None
         self._hrd_sum:         Optional[float] = None
@@ -485,6 +490,80 @@ class KillChainPolicy:
         ResistanceClass.CDK12_TDP,
         ResistanceClass.BRCA_REVERSION,
     ]
+
+    def apply_evo2_gate(
+        self,
+        ddr_mutations: Optional[List[str]] = None,
+        hrd_sum: Optional[float] = None,
+        *,
+        scenario_code: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Feed Evo2+Gates C_PHENOCOPY / D_RESISTANT into the 2-of-N signal set.
+
+        Imports validated scenario codes from ``evo2_gates_service`` so genomic
+        pathogenicity participates in Kill Chain evaluation (not gene-name
+        heuristics alone).
+        """
+        from api.services.evo2_gates_service import (
+            SCENARIO_C,
+            SCENARIO_D,
+            get_evo2_gates_service,
+        )
+
+        code_c = SCENARIO_C["code"]  # C_PHENOCOPY
+        code_d = SCENARIO_D["code"]  # D_RESISTANT
+
+        if scenario_code:
+            gate = {
+                "scenario_code": scenario_code,
+                "source": "explicit_scenario_code",
+            }
+        else:
+            gate = get_evo2_gates_service().score_patient(
+                ddr_mutations_found=list(ddr_mutations or []),
+                hrd_sum=hrd_sum if hrd_sum is not None else 0.0,
+            )
+
+        sc = str(gate.get("scenario_code") or "")
+        self._evo2_gate = gate
+
+        # Reset both before applying the active scenario
+        self._active_signals[SIGNAL_EVO2_C_PHENOCOPY] = False
+        self._active_signals[SIGNAL_EVO2_D_RESISTANT] = False
+
+        if self.state == KillChainState.BASELINE:
+            self.state = KillChainState.MONITORING
+
+        if sc == code_c:
+            self._active_signals[SIGNAL_EVO2_C_PHENOCOPY] = True
+            logger.info(
+                "[KillChain] Evo2 gate %s fired — BRCAness phenocopy counts toward 2-of-N",
+                code_c,
+            )
+        elif sc == code_d:
+            self._active_signals[SIGNAL_EVO2_D_RESISTANT] = True
+            logger.info(
+                "[KillChain] Evo2 gate %s fired — HR-proficient / PARPi-resistant counts toward 2-of-N",
+                code_d,
+            )
+        else:
+            logger.info(
+                "[KillChain] Evo2 gate %s — no C/D pathogenicity signal for 2-of-N",
+                sc or "UNKNOWN",
+            )
+
+        event, confidence = self._check_2of3()
+        if event and self.state == KillChainState.RESISTANCE_DETECTED:
+            self.resistance_events.append(event)
+
+        return {
+            "state": self.state.value,
+            "confidence": confidence,
+            "evo2_gate": gate,
+            "active_signals": dict(self._active_signals),
+            "resistance_event": event,
+            "resistance_risk_score": self._resistance_risk_score,
+        }
 
     def get_resistance_class(self, new_variants: List[Dict[str, str]]) -> str:
         """Classify resistance mechanism(s) from somatic/germline variant gene names.
