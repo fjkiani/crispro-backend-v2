@@ -17,7 +17,10 @@ from api.services.resistance_prophet.constants import (
     DNA_REPAIR_THRESHOLD, PATHWAY_ESCAPE_THRESHOLD,
     WEIGHT_PATIENT_BASELINE, WEIGHT_POPULATION_BASELINE,
     PATHWAY_CONTRIBUTIONS, DRUG_PATHWAY_TARGETS,
-    OV_HIGH_RISK_GENES, PATHWAY_NAMES
+    OV_HIGH_RISK_GENES, PATHWAY_NAMES,
+    ACTIVE_PATHWAY_CONTRIBUTIONS, PATHWAY_CONTRIBUTIONS_STATUS,
+    FORMAL_BASELINE_FEATURE_SCHEMA, evaluate_acquired_relapse_vetoes,
+    prophet_ml_head_decision, DIAMOND_SAE_DRUG_ROUTING, SAE_PILLAR_S_ROLE,
 )
 
 
@@ -109,7 +112,7 @@ async def detect_restoration(
         ddr_pathway_change=current_sae.get("pathway_burden_ddr", 0) - baseline_sae.get("pathway_burden_ddr", 0),
         hrr_essentiality_change=current_sae.get("essentiality_hrr", 0) - baseline_sae.get("essentiality_hrr", 0),
         exon_disruption_change=current_sae.get("exon_disruption_score", 0) - baseline_sae.get("exon_disruption_score", 0),
-        pathway_contributions=PATHWAY_CONTRIBUTIONS
+        pathway_contributions=ACTIVE_PATHWAY_CONTRIBUTIONS
     )
     
     return ResistanceSignalData(
@@ -124,7 +127,10 @@ async def detect_restoration(
             "current_deficiency": current_deficiency,
             "threshold": DNA_REPAIR_THRESHOLD,
             "baseline_source": "population" if is_pop_baseline else "patient",
-            "note": "Positive delta = Deficiency Dropping = Restoration"
+            "note": "Positive delta = Deficiency Dropping = Restoration",
+            "pathway_contributions_status": PATHWAY_CONTRIBUTIONS_STATUS,
+            "retired_pathway_contributions": PATHWAY_CONTRIBUTIONS,
+            "prophet_ml_v1": prophet_ml_head_decision("Platinum"),
         },
         mechanism_breakdown=breakdown,
         baseline_reliability=reliability
@@ -398,9 +404,10 @@ async def detect_genomic_resistance(
     hidden_mapk = patient_genes & {"BRAF", "KRAS", "NRAS"}
     if hidden_mapk:
         hidden_logit_note = (
-            f"Hidden logit inputs detected: {sorted(hidden_mapk)}. "
-            f"These genes influence resistance probability via logit model (LOGIT_MODEL_ONLY tier) "
-            f"but have no entry in OV_HIGH_RISK_GENES. See HIDDEN_LOGIT_GENES registry (RES-OV-P0-008)."
+            f"Formal schema members detected: {sorted(hidden_mapk)}. "
+            f"BRAF/KRAS/NRAS are in FORMAL_BASELINE_FEATURE_SCHEMA. "
+            f"They add 0 to the learned logit unless a head status is LEARNED_PASS. "
+            f"KELIM MAPK coefficients stay heuristic_fallback_only."
         )
 
     provenance = {
@@ -408,6 +415,10 @@ async def detect_genomic_resistance(
         "sensitivity_genes": detected_sensitivity_genes,
         "validation_source": "OV_Knowledge_Base",
         "hidden_logit_genes_note": hidden_logit_note,
+        "formal_baseline_feature_schema": FORMAL_BASELINE_FEATURE_SCHEMA,
+        "acquired_relapse_vetoes": evaluate_acquired_relapse_vetoes(mutations),
+        "veto_gates_are_not_baseline_features": True,
+        "prophet_ml_v1": prophet_ml_head_decision("Platinum"),
     }
     
     return ResistanceSignalData(
@@ -726,6 +737,9 @@ async def detect_diamond_features(
             "active_features": detected_diamonds,
             "active_nature_2026_features": active_nature_2026_features,
             "delta_perturbation_gated": bool(has_any_delta_readouts),
+            "diamond_drug_routing": DIAMOND_SAE_DRUG_ROUTING,
+            "pillar_s_role": SAE_PILLAR_S_ROLE,
+            "pillar_s_is_not_a_drug_route": True,
         },
         baseline_reliability=1.0
     )
@@ -979,7 +993,10 @@ async def detect_kelim_genotype_convergence(
             "logit_score": logit,
             "model": "One-Hot Interaction Regression v2 (Post-Audit)",
             "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
-            "calibration_status": "PENDING_REAL_DATA"
+            "calibration_status": "PENDING_REAL_DATA",
+            "coefficient_status": "heuristic_fallback_only",
+            "mapk_genes_in_formal_schema": ["BRAF", "KRAS", "NRAS"],
+            "learned_mapk_coefficient": None,
         },
         baseline_reliability=1.0
     )

@@ -1,0 +1,1631 @@
+{
+  "schema": "prophet_learned_ml_weights_v1",
+  "s3_hrd_feature_status": "UNVERIFIED_RECEIPT",
+  "diamond_drug_routing": "EXPLORATORY_METADATA_ONLY",
+  "sae_pillar_s_indices": [
+    24278,
+    15680,
+    1050,
+    25666,
+    28339,
+    28741,
+    22326,
+    9449
+  ],
+  "active_pathway_contributions": {
+    "ddr": 0.0,
+    "hrr": 0.0,
+    "exon": 0.0
+  },
+  "heads": {
+    "Platinum": {
+      "status": "NULL_OR_UNDERPOWERED",
+      "reason": "bootstrap CI lower bound is not above 0.50, or events/features are underpowered",
+      "heuristic_fallback": true,
+      "label_kind": "clinical_outcome",
+      "n": 166,
+      "events": 21,
+      "n_features": 9,
+      "epv_events_per_feature": 2.3333333333333335,
+      "columns_used": [
+        "BRCA1",
+        "BRCA2",
+        "PALB2",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut"
+      ],
+      "missing_named_features": [
+        "RAD51C",
+        "RAD51D",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "KEAP1_CUL3_LOF",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ],
+      "oof": {
+        "auroc": 0.5362889983579638,
+        "auprc": 0.14245653813597034,
+        "brier": 0.11055867237500377,
+        "ece": 6.978124246867501e-05,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.3973121833835414,
+            0.6709280303030303
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.3973121833835414,
+          0.6709280303030303
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.480623973727422,
+          "auprc": 0.1302644034131049,
+          "brier": 0.11060801084512051,
+          "ece": 0.0021726207391941175,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.34467883623468726,
+              0.6182380898626758
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.5362889983579638,
+          "auprc": 0.14245653813597034,
+          "brier": 0.11055867237500377,
+          "ece": 6.978124246867501e-05,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.3973121833835414,
+              0.6709280303030303
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "hist_gradient_boosting",
+      "inner_choices": [
+        {
+          "C": 10.0,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 10.0,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 10.0,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 10.0,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        }
+      ],
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/tools/benchmarks/tcga_ov_platinum_response_with_genomics.json",
+      "positive_class": "resistant_binary=1",
+      "mbd4_lof_in_matrix": false,
+      "mbd4_any_called_mutation_count": 0,
+      "note": "Mutation presence is not LikelyLoF. MBD4_LOF, expression, CNA and S3_diag are MISSING_FEATURE."
+    },
+    "IO": {
+      "status": "NULL_OR_UNDERPOWERED",
+      "reason": "bootstrap CI lower bound is not above 0.50, or events/features are underpowered",
+      "heuristic_fallback": true,
+      "label_kind": "clinical_outcome",
+      "n": 32,
+      "events": 19,
+      "n_features": 9,
+      "epv_events_per_feature": 2.111111111111111,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.4898785425101214,
+        "auprc": 0.6079376701249233,
+        "brier": 0.23606478196118885,
+        "ece": 0.08795444054299642,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.26666666666666666,
+            0.7166405597326647
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.26666666666666666,
+          0.7166405597326647
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.41335037642172273,
+        "SLFN11_expr": 0.3063322511045107,
+        "SLC31A1_expr": 0.42350974622466575,
+        "ABCB1_expr": -0.2962019765858664,
+        "B2M_expr": -0.30929486171747683,
+        "MFAP4_expr": 0.2546075332343657,
+        "VDR_expr": -0.26595916196854685,
+        "EPHA2_expr": -0.28239413287971477,
+        "BCL2A1_expr": -0.2812174262681262
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.4898785425101214,
+          "auprc": 0.6079376701249233,
+          "brier": 0.23606478196118885,
+          "ece": 0.08795444054299642,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.26666666666666666,
+              0.7166405597326647
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.4311740890688259,
+          "auprc": 0.5605263157894738,
+          "brier": 0.24322523913314134,
+          "ece": 0.06779707539885771,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.2499729437229437,
+              0.6295546558704453
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "inner_choices": [
+        {
+          "C": 0.01,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 10.0,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        }
+      ],
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/publications/06-io-response-prediction/data/GSE227666/GSE227666_neopembrov_counts.txt.gz",
+      "crosswalk": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/publications/06-io-response-prediction/data/AIR_SUPPORT_UPLOAD/GSE227666_crosswalk_NACTP.csv",
+      "positive_class": "response_status=Pr on NACT+P crosswalk",
+      "prior_loo_auc_0_822_not_used": true
+    },
+    "PARP": {
+      "status": "NOT_TRAINED",
+      "reason": "no patient-level PARP response file. GDSC olaparib is a separate cell-line screen.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "Door1": {
+      "status": "NOT_TRAINED",
+      "reason": "no single ATR/WEE1/gemcitabine patient outcome. Per-drug GDSC screens are separate and are not pooled.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "Door2": {
+      "status": "NOT_TRAINED",
+      "reason": "hibernation tar has derived senolytic CV tables and door flags, not an independent patient Y. Prior AUROCs were not copied.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Downloads/MASTER_OVARIAN_HIBERNATION_V1_TO_V9_FINAL.tar.gz",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "MEK": {
+      "status": "NOT_TRAINED",
+      "reason": "no patient MEK-response file. GDSC trametinib MM is a cell-line screen.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "BRAF_class_I_vs_III": {
+      "status": "NOT_TRAINED",
+      "reason": "no class I vs class III labeled outcome file",
+      "heuristic_fallback": true,
+      "data_path": null,
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "Venetoclax": {
+      "status": "NOT_TRAINED",
+      "reason": "no patient venetoclax response file. GDSC venetoclax MM is a cell-line screen.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "PI": {
+      "status": "NOT_TRAINED",
+      "reason": "GSE9782 series matrix has no sample-level response column. CoMMpass progressed count is 0. GDSC bortezomib is a cell-line screen.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/data/external/GSE9782/GSE9782-GPL96_series_matrix.txt.gz",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "IMiD": {
+      "status": "NOT_TRAINED",
+      "reason": "CoMMpass has exposure and death, not an IMiD response label. GDSC lenalidomide is a cell-line screen.",
+      "heuristic_fallback": true,
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/data/validation/mm_cohort/mmrf_commpass_clinical.json",
+      "n": null,
+      "oof": null,
+      "bootstrap": null,
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ]
+    },
+    "PARP_GDSC_OLAPARIB_OV": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 28,
+      "events": 15,
+      "n_features": 22,
+      "epv_events_per_feature": 0.6818181818181818,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA1_any_mutation",
+        "BRCA2_any_mutation",
+        "RAD51D_any_mutation",
+        "MBD4_any_mutation",
+        "NF1_any_mutation",
+        "CDK12_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KEAP1_any_mutation",
+        "CUL3_any_mutation",
+        "KRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.676923076923077,
+        "auprc": 0.7534594706978608,
+        "brier": 0.2479017573388184,
+        "ece": 0.12957980274447065,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.4479166666666667,
+            0.8646354166666664
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.4479166666666667,
+          0.8646354166666664
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.8232083574517042,
+        "SLFN11_expr": 0.8108027171628889,
+        "SLC31A1_expr": 0.4072304124802802,
+        "ABCB1_expr": -0.2642706010322027,
+        "B2M_expr": -0.7316108275098283,
+        "MFAP4_expr": 0.023025596434829664,
+        "VDR_expr": 0.37875702722730276,
+        "EPHA2_expr": -0.4093423638836378,
+        "BCL2A1_expr": 0.2954237429217108,
+        "BRCA1_any_mutation": 1.361030676211803,
+        "BRCA2_any_mutation": -0.09438053048564964,
+        "RAD51D_any_mutation": 0.04697655641183005,
+        "MBD4_any_mutation": 0.23587912543018366,
+        "NF1_any_mutation": -0.17931282648234764,
+        "CDK12_any_mutation": -0.01272596579731399,
+        "RB1_any_mutation": 0.22917009176043468,
+        "PTEN_any_mutation": 0.576515184852753,
+        "KEAP1_any_mutation": 0.3923114393541584,
+        "CUL3_any_mutation": 0.08432505667577714,
+        "KRAS_any_mutation": 0.15923444912561743,
+        "BRAF_any_mutation": -0.25315427958742864,
+        "TP53_any_mutation": 0.19506885398380497
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.676923076923077,
+          "auprc": 0.7534594706978608,
+          "brier": 0.2479017573388184,
+          "ece": 0.12957980274447065,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.4479166666666667,
+              0.8646354166666664
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.5461538461538461,
+          "auprc": 0.5614285714285714,
+          "brier": 0.24861312342180336,
+          "ece": 0.02793200636304516,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.3624652777777778,
+              0.7143452380952379
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "Olaparib",
+      "lineage": "OV",
+      "n_joined_models": 28
+    },
+    "Door1_GDSC_AZD6738_OV": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 28,
+      "events": 14,
+      "n_features": 22,
+      "epv_events_per_feature": 0.6363636363636364,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA1_any_mutation",
+        "BRCA2_any_mutation",
+        "RAD51D_any_mutation",
+        "MBD4_any_mutation",
+        "NF1_any_mutation",
+        "CDK12_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KEAP1_any_mutation",
+        "CUL3_any_mutation",
+        "KRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.5816326530612245,
+        "auprc": 0.6463527822080454,
+        "brier": 0.24487867860712545,
+        "ece": 0.05464003339127181,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.35885416666666664,
+            0.7999999999999999
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.35885416666666664,
+          0.7999999999999999
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.09259900735452149,
+        "SLFN11_expr": -0.07229353525535237,
+        "SLC31A1_expr": 0.17081332365009835,
+        "ABCB1_expr": -0.12275133327632126,
+        "B2M_expr": -0.11333270231171844,
+        "MFAP4_expr": 0.2381823958044814,
+        "VDR_expr": 0.32766796665597187,
+        "EPHA2_expr": -0.1625654905457051,
+        "BCL2A1_expr": 0.09308291515387769,
+        "BRCA1_any_mutation": -0.14087064343881184,
+        "BRCA2_any_mutation": -0.0795640108534736,
+        "RAD51D_any_mutation": 0.036644731871012116,
+        "MBD4_any_mutation": 0.13403242039733815,
+        "NF1_any_mutation": 0.3963260457204026,
+        "CDK12_any_mutation": -0.22813512618157855,
+        "RB1_any_mutation": -0.2007412883687679,
+        "PTEN_any_mutation": -0.1617583691332291,
+        "KEAP1_any_mutation": -0.34945594211991543,
+        "CUL3_any_mutation": 0.46533590108091716,
+        "KRAS_any_mutation": 0.24526888138041297,
+        "BRAF_any_mutation": 0.1652714748867942,
+        "TP53_any_mutation": -0.39378584416953305
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.5816326530612245,
+          "auprc": 0.6463527822080454,
+          "brier": 0.24487867860712545,
+          "ece": 0.05464003339127181,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.35885416666666664,
+              0.7999999999999999
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.49999999999999994,
+          "auprc": 0.5,
+          "brier": 0.2501695787157421,
+          "ece": 0.00778227935124054,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.3205128205128205,
+              0.6785714285714285
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "AZD6738",
+      "lineage": "OV",
+      "n_joined_models": 28
+    },
+    "Door1_GDSC_MK1775_OV": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 28,
+      "events": 15,
+      "n_features": 22,
+      "epv_events_per_feature": 0.6818181818181818,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA1_any_mutation",
+        "BRCA2_any_mutation",
+        "RAD51D_any_mutation",
+        "MBD4_any_mutation",
+        "NF1_any_mutation",
+        "CDK12_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KEAP1_any_mutation",
+        "CUL3_any_mutation",
+        "KRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.48974358974358967,
+        "auprc": 0.5283549783549784,
+        "brier": 0.25016957839557025,
+        "ece": 0.02793200636304516,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.29846379341210166,
+            0.6974465240641712
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.29846379341210166,
+          0.6974465240641712
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.4564102564102564,
+          "auprc": 0.5609550332210178,
+          "brier": 0.24685755600978007,
+          "ece": 0.052531024236605925,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.23527911164465787,
+              0.6823396381578946
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.48974358974358967,
+          "auprc": 0.5283549783549784,
+          "brier": 0.25016957839557025,
+          "ece": 0.02793200636304516,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.29846379341210166,
+              0.6974465240641712
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "hist_gradient_boosting",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "MK-1775",
+      "lineage": "OV",
+      "n_joined_models": 28
+    },
+    "Door1_GDSC_GEMCITABINE_OV": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 28,
+      "events": 14,
+      "n_features": 22,
+      "epv_events_per_feature": 0.6363636363636364,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA1_any_mutation",
+        "BRCA2_any_mutation",
+        "RAD51D_any_mutation",
+        "MBD4_any_mutation",
+        "NF1_any_mutation",
+        "CDK12_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KEAP1_any_mutation",
+        "CUL3_any_mutation",
+        "KRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.6275510204081634,
+        "auprc": 0.6684155618938228,
+        "brier": 0.25809547043123915,
+        "ece": 0.09487221921763091,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.40625,
+            0.8277777777777777
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.40625,
+          0.8277777777777777
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": -0.22778508608148534,
+        "SLFN11_expr": 0.23679820148607506,
+        "SLC31A1_expr": 0.06341014089403166,
+        "ABCB1_expr": -0.1867251213906634,
+        "B2M_expr": -0.4416674671158833,
+        "MFAP4_expr": -0.09048419830936247,
+        "VDR_expr": -0.33350926182524787,
+        "EPHA2_expr": -0.35065286691028075,
+        "BCL2A1_expr": 0.19712170830439973,
+        "BRCA1_any_mutation": 0.42820502679226013,
+        "BRCA2_any_mutation": 0.09895544102561148,
+        "RAD51D_any_mutation": -0.26990093732500553,
+        "MBD4_any_mutation": -0.08307393767460296,
+        "NF1_any_mutation": 0.1601198963773332,
+        "CDK12_any_mutation": 0.2766197267934175,
+        "RB1_any_mutation": 0.2978092823891457,
+        "PTEN_any_mutation": 0.31190522094791695,
+        "KEAP1_any_mutation": -0.24047517976687055,
+        "CUL3_any_mutation": -0.09897960374568701,
+        "KRAS_any_mutation": 0.04516071964196383,
+        "BRAF_any_mutation": 0.13292701412362187,
+        "TP53_any_mutation": 0.412030466453641
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.6275510204081634,
+          "auprc": 0.6684155618938228,
+          "brier": 0.25809547043123915,
+          "ece": 0.09487221921763091,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.40625,
+              0.8277777777777777
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.49999999999999994,
+          "auprc": 0.5,
+          "brier": 0.25016957871574214,
+          "ece": 0.00778227935124054,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.3153125,
+              0.6786904761904756
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "Gemcitabine",
+      "lineage": "OV",
+      "n_joined_models": 28
+    },
+    "MEK_GDSC_TRAMETINIB_MM": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 15,
+      "events": 8,
+      "n_features": 18,
+      "epv_events_per_feature": 0.4444444444444444,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA2_any_mutation",
+        "CCNE1_any_mutation",
+        "NF1_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KRAS_any_mutation",
+        "NRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.41071428571428575,
+        "auprc": 0.5179029304029303,
+        "brier": 0.27586018289098996,
+        "ece": 0.16814270692984312,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.11111111111111112,
+            0.7407407407407407
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.11111111111111112,
+          0.7407407407407407
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.008013289455140743,
+        "SLFN11_expr": -0.16792246684412432,
+        "SLC31A1_expr": -0.15669577274702892,
+        "ABCB1_expr": 0.07955564768959097,
+        "B2M_expr": -0.00379289272724459,
+        "MFAP4_expr": 0.22477481815055364,
+        "VDR_expr": 0.0129037065087251,
+        "EPHA2_expr": 0.33255989227777805,
+        "BCL2A1_expr": 0.45423634577490823,
+        "BRCA2_any_mutation": 0.29385602508610276,
+        "CCNE1_any_mutation": 0.010675633805732887,
+        "NF1_any_mutation": 0.010675633805732887,
+        "RB1_any_mutation": 0.13704910237122897,
+        "PTEN_any_mutation": 0.13047452861815786,
+        "KRAS_any_mutation": 0.4971173041793303,
+        "NRAS_any_mutation": -0.19007000217478698,
+        "BRAF_any_mutation": 0.13704910237122897,
+        "TP53_any_mutation": -0.08298403092305298
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.41071428571428575,
+          "auprc": 0.5179029304029303,
+          "brier": 0.27586018289098996,
+          "ece": 0.16814270692984312,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.11111111111111112,
+              0.7407407407407407
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.3392857142857143,
+          "auprc": 0.48333333333333334,
+          "brier": 0.24999999667355838,
+          "ece": 0.03333328343667219,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.09999999999999998,
+              0.6
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "Trametinib",
+      "lineage": "MM",
+      "n_joined_models": 15
+    },
+    "Venetoclax_GDSC_MM": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 15,
+      "events": 8,
+      "n_features": 18,
+      "epv_events_per_feature": 0.4444444444444444,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA2_any_mutation",
+        "CCNE1_any_mutation",
+        "NF1_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KRAS_any_mutation",
+        "NRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.5892857142857143,
+        "auprc": 0.5654626623376623,
+        "brier": 0.24104955515959325,
+        "ece": 0.30692782022820575,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.19999999999999996,
+            1.0
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.19999999999999996,
+          1.0
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.7694702236741129,
+        "SLFN11_expr": -0.35129966702562165,
+        "SLC31A1_expr": -0.4409626333654636,
+        "ABCB1_expr": 0.26310135690534475,
+        "B2M_expr": -0.2863536469629013,
+        "MFAP4_expr": 0.029757536814528786,
+        "VDR_expr": 0.9485371290647304,
+        "EPHA2_expr": -0.18153200819512655,
+        "BCL2A1_expr": -0.0052506947895891495,
+        "BRCA2_any_mutation": 0.18512657374277366,
+        "CCNE1_any_mutation": -0.5685585971607334,
+        "NF1_any_mutation": -0.5685585971607334,
+        "RB1_any_mutation": -0.19189501774459233,
+        "PTEN_any_mutation": -0.47112796791085587,
+        "KRAS_any_mutation": -0.96429820260563,
+        "NRAS_any_mutation": 1.0082533182694848,
+        "BRAF_any_mutation": -0.19189501774459233,
+        "TP53_any_mutation": 0.6093065077824465
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.5892857142857143,
+          "auprc": 0.5654626623376623,
+          "brier": 0.24104955515959325,
+          "ece": 0.30692782022820575,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.19999999999999996,
+              1.0
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.4732142857142857,
+          "auprc": 0.5208333333333333,
+          "brier": 0.24999999667355838,
+          "ece": 0.03333328343667219,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.19642857142857145,
+              0.7222222222222222
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "Venetoclax",
+      "lineage": "MM",
+      "n_joined_models": 15
+    },
+    "PI_GDSC_BORTEZOMIB_MM": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 15,
+      "events": 8,
+      "n_features": 18,
+      "epv_events_per_feature": 0.4444444444444444,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA2_any_mutation",
+        "CCNE1_any_mutation",
+        "NF1_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KRAS_any_mutation",
+        "NRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.5535714285714287,
+        "auprc": 0.5666666666666667,
+        "brier": 0.24999999667355838,
+        "ece": 0.03333328343667219,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.33333333333333337,
+            0.75
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.33333333333333337,
+          0.75
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": null,
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.2678571428571429,
+          "auprc": 0.4343215811965812,
+          "brier": 0.2517498533061548,
+          "ece": 0.03408617553669441,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.01741071428571431,
+              0.5714285714285714
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.5535714285714287,
+          "auprc": 0.5666666666666667,
+          "brier": 0.24999999667355838,
+          "ece": 0.03333328343667219,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.33333333333333337,
+              0.75
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "hist_gradient_boosting",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "Bortezomib",
+      "lineage": "MM",
+      "n_joined_models": 15
+    },
+    "IMiD_GDSC_LENALIDOMIDE_MM": {
+      "status": "CELL_LINE_MEDIAN_IC50_NOT_CLINICAL",
+      "reason": "Y is a train-fold median of GDSC LN_IC50, not a patient response label",
+      "heuristic_fallback": true,
+      "label_kind": "cell_line_median_ic50",
+      "n": 15,
+      "events": 7,
+      "n_features": 18,
+      "epv_events_per_feature": 0.3888888888888889,
+      "columns_used": [
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr",
+        "BRCA2_any_mutation",
+        "CCNE1_any_mutation",
+        "NF1_any_mutation",
+        "RB1_any_mutation",
+        "PTEN_any_mutation",
+        "KRAS_any_mutation",
+        "NRAS_any_mutation",
+        "BRAF_any_mutation",
+        "TP53_any_mutation"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "S3_diag",
+        "AACR_A065",
+        "H_clean",
+        "S_sen"
+      ],
+      "oof": {
+        "auroc": 0.5714285714285714,
+        "auprc": 0.6309523809523809,
+        "brier": 0.24996474003992064,
+        "ece": 0.08850563086405155,
+        "bootstrap": {
+          "n_successful": 1999,
+          "ci95": [
+            0.24070370370370367,
+            0.8703703703703703
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 1999,
+        "ci95": [
+          0.24070370370370367,
+          0.8703703703703703
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.6292232423746835,
+        "SLFN11_expr": -0.12486319142589868,
+        "SLC31A1_expr": 0.5799158408304497,
+        "ABCB1_expr": -0.3257432761272169,
+        "B2M_expr": 0.29659845500203585,
+        "MFAP4_expr": 0.27764577306744054,
+        "VDR_expr": 0.4560604353105232,
+        "EPHA2_expr": -0.516973787838922,
+        "BCL2A1_expr": -0.052163720550533234,
+        "BRCA2_any_mutation": 0.21641302954799874,
+        "CCNE1_any_mutation": -0.36722639257297446,
+        "NF1_any_mutation": -0.36722639257297446,
+        "RB1_any_mutation": -0.14906756694019413,
+        "PTEN_any_mutation": -0.8108865972896927,
+        "KRAS_any_mutation": -0.45338554447397117,
+        "NRAS_any_mutation": 0.3659371706692676,
+        "BRAF_any_mutation": -0.14906756694019413,
+        "TP53_any_mutation": -0.5353723337871329
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.5714285714285714,
+          "auprc": 0.6309523809523809,
+          "brier": 0.24996474003992064,
+          "ece": 0.08850563086405155,
+          "bootstrap": {
+            "n_successful": 1999,
+            "ci95": [
+              0.24070370370370367,
+              0.8703703703703703
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.5,
+          "auprc": 0.4666666666666667,
+          "brier": 0.25000000332644656,
+          "ece": 0.03333338322999446,
+          "bootstrap": {
+            "n_successful": 1999,
+            "ci95": [
+              0.5,
+              0.5
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "l2_logistic",
+      "median_policy": "threshold = median LN_IC50 of the outer training fold only",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/.cache/gdsc/gdsc2.parquet",
+      "drug": "Lenalidomide",
+      "lineage": "MM",
+      "n_joined_models": 15
+    }
+  },
+  "sha256": "076a2ff61f2987206635838aac15a8bd8ad22c27b3f9746418a4b3237eef1f5e",
+  "sha256_covers": "canonical json of this object excluding the sha256 field"
+}

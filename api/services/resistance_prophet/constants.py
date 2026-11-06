@@ -27,6 +27,9 @@ class EvidenceLevel(str, Enum):
 DNA_REPAIR_THRESHOLD = 0.15      # Restoration detected if capacity increases >15%
 PATHWAY_ESCAPE_THRESHOLD = 0.15  # 15% drop in pathway burden (e.g. 0.85 -> 0.70)
 SIG7_RISK_THRESHOLD = 0.25 # BriTROC Midpoint (Res=0.333, Sens=0.166). Draft Heuristic.
+# Retired from the Prophet-ML v1 active drug-scoring path. prognosis.py still
+# imports the float. Do not treat 0.25 as a learned probability cutoff.
+SIG7_RISK_THRESHOLD_STATUS = "RETIRED_NOT_ON_ACTIVE_ML_PATH"
 PROGNOSIS_CONFIDENCE_CAP = "MEDIUM" # Safety cap for prognostic signals awaiting multi-cohort validation
 
 # -----------------------------------------------------------------------------
@@ -46,6 +49,10 @@ PATHWAY_CONTRIBUTIONS = {
     "hrr": 0.20,
     "exon": 0.20
 }
+# Formula C1 weights are not on the active scoring path. Restoration
+# probability is the deficiency delta, not 0.60/0.20/0.20.
+PATHWAY_CONTRIBUTIONS_STATUS = "RETIRED_NOT_ON_ACTIVE_SCORING_PATH"
+ACTIVE_PATHWAY_CONTRIBUTIONS = {"ddr": 0.0, "hrr": 0.0, "exon": 0.0}
 
 PATHWAY_NAMES = ["DDR", "MAPK", "PI3K", "VEGF", "HER2", "IO", "Efflux"]
 
@@ -682,6 +689,17 @@ NATURE_2026_SAE_FEATURES = {
     },
 }
 
+# |f_alt_focal - f_ref_focal| on these eight indices is Pillar S
+# (variant functional severity). It is not a pathway-escape label and it
+# does not route a drug.
+SAE_PILLAR_S_INDICES = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
+SAE_PILLAR_S_DEFINITION = "abs_delta_f_alt_focal_minus_f_ref_focal"
+SAE_PILLAR_S_ROLE = "variant_functional_severity_not_pathway_escape"
+
+DIAMOND_SAE_DRUG_ROUTING = "EXPLORATORY_METADATA_ONLY"
+for _diamond_meta in DIAMOND_SAE_FEATURES.values():
+    _diamond_meta["drug_routing"] = DIAMOND_SAE_DRUG_ROUTING
+
 # ============================================================================
 # KNOWLEDGE BASE: TRANSCRIPTOMIC MARKERS (LAYER 1)
 # ============================================================================
@@ -712,7 +730,7 @@ HIDDEN_LOGIT_GENES = {
         "drug_classes_affected": ["platinum"],
         "rationale": "BRAF mutations activate MAPK pathway. Hardcoded in Prophet logit model (ovarian.py). "
                      "No OV-specific cohort RR. LOGIT_MODEL_ONLY tier \u2014 not in OV_HIGH_RISK_GENES.",
-        "gap_note": "RES-OV-P0-008: Add to OV_HIGH_RISK_GENES with LITERATURE_ONLY tier in next PR."
+        "gap_note": "RES-OV-P0-008: member of FORMAL_BASELINE_FEATURE_SCHEMA. No learned coefficient until a head PASSes."
     },
     "KRAS": {
         "validation_tier": "LOGIT_MODEL_ONLY",
@@ -723,7 +741,7 @@ HIDDEN_LOGIT_GENES = {
         "drug_classes_affected": ["platinum"],
         "rationale": "KRAS mutations activate MAPK pathway. Hardcoded in Prophet logit model (ovarian.py). "
                      "No OV-specific cohort RR. LOGIT_MODEL_ONLY tier \u2014 not in OV_HIGH_RISK_GENES.",
-        "gap_note": "RES-OV-P0-008: Add to OV_HIGH_RISK_GENES with LITERATURE_ONLY tier in next PR."
+        "gap_note": "RES-OV-P0-008: member of FORMAL_BASELINE_FEATURE_SCHEMA. No learned coefficient until a head PASSes."
     },
     "NRAS": {
         "validation_tier": "LOGIT_MODEL_ONLY",
@@ -734,6 +752,86 @@ HIDDEN_LOGIT_GENES = {
         "drug_classes_affected": ["platinum"],
         "rationale": "NRAS mutations activate MAPK pathway. Hardcoded in Prophet logit model (ovarian.py). "
                      "No OV-specific cohort RR. LOGIT_MODEL_ONLY tier \u2014 not in OV_HIGH_RISK_GENES.",
-        "gap_note": "RES-OV-P0-008: Add to OV_HIGH_RISK_GENES with LITERATURE_ONLY tier in next PR."
+        "gap_note": "RES-OV-P0-008: members of FORMAL_BASELINE_FEATURE_SCHEMA. Learned coefficient is absent until a head PASSes. The KELIM MAPK term is heuristic_fallback_only, not a hidden learned logit."
     },
 }
+
+# Layer 1 — formal baseline feature schema. Former hidden logits are members.
+# A column is used in a head only when the outcome file actually contains it.
+FORMAL_BASELINE_FEATURE_SCHEMA = [
+    "BRCA1", "BRCA2", "RAD51C", "RAD51D", "PALB2", "MBD4_LOF",
+    "CCNE1_amp", "NF1_LOF", "CDK12_LOF", "RB1_LOF", "PTEN_LOF",
+    "KEAP1_CUL3_LOF", "KRAS_NRAS_BRAF_mut", "TP53_mut", "S3_diag",
+    "PARP1_expr", "SLFN11_expr", "SLC31A1_expr", "ABCB1_expr", "B2M_expr",
+    "MFAP4_expr", "AACR_A065", "H_clean", "S_sen", "VDR_expr",
+    "EPHA2_expr", "BCL2A1_expr", "BRAF", "KRAS", "NRAS",
+]
+
+# S3 cutpoint object exists (n=98, s3 <= 0.075 resistance-enriched,
+# clinical_triage_authorized false). The opened cutpoint and native-engine
+# receipts do not jointly quote s3_diag, ICC, and an AUROC. Do not cite 0.7442.
+S3_HRD_FEATURE = {
+    "name": "S3_diag",
+    "status": "UNVERIFIED_RECEIPT",
+    "active_hrd_replacement": False,
+    "cutpoint_file": "api/services/resistance_prophet/recovery/S3_CANDIDATE_CUTPOINT_CONTRACT.json",
+    "cutpoint_value_quoted": 0.075,
+    "derivation_n": 98,
+    "note": "High s3 is protective in research/s3_precomputed.py. Not the active HRD feature.",
+}
+
+# Layer 3B — acquired-relapse vetoes. Not baseline logistic features.
+ACQUIRED_RELAPSE_VETO_GATES = {
+    "SHLD1": {"kind": "gene_presence", "layer": "3B"},
+    "SHLD2": {"kind": "gene_presence", "layer": "3B"},
+    "MAD2L2": {"kind": "gene_presence", "layer": "3B"},
+    "TP53BP1": {"kind": "gene_presence", "layer": "3B"},
+    "ABCB1": {"kind": "text_contains", "tokens": ["SLC25A40", "fusion", "ABCB1"], "layer": "3B"},
+    "PSMB5": {"kind": "text_contains", "tokens": ["G322", "A49"], "layer": "3B"},
+    "CRBN": {"kind": "text_contains", "tokens": ["Y384", "C391"], "layer": "3B"},
+    "CD38": {"kind": "text_contains", "tokens": ["loss", "deletion", "del"], "layer": "3B"},
+}
+
+
+def evaluate_acquired_relapse_vetoes(mutations):
+    """Return veto hits. These never enter the baseline design matrix."""
+    hits = []
+    for mut in mutations or []:
+        if not isinstance(mut, dict):
+            continue
+        gene = str(mut.get("gene") or "").upper()
+        gate = ACQUIRED_RELAPSE_VETO_GATES.get(gene)
+        if not gate:
+            continue
+        blob = " ".join(str(mut.get(k) or "") for k in ("hgvs_p", "protein_change", "variant", "consequence", "note"))
+        if gate["kind"] == "gene_presence":
+            hits.append({"gene": gene, "layer": "3B", "matched": "gene_presence"})
+        elif any(tok.lower() in blob.lower() for tok in gate.get("tokens", [])):
+            hits.append({"gene": gene, "layer": "3B", "matched": blob[:80]})
+    return hits
+
+
+def prophet_ml_contract_path():
+    from pathlib import Path
+    return Path(__file__).resolve().parents[2] / "contracts" / "prophet_learned_ml_weights_v1.json"
+
+
+def prophet_ml_head_decision(head: str) -> dict:
+    """Learned probability only on LEARNED_PASS. Otherwise no fake probability."""
+    import json
+    path = prophet_ml_contract_path()
+    if not path.is_file():
+        return {"head": head, "status": "NOT_TRAINED", "mode": "fail_closed", "ml_probability": None}
+    payload = json.loads(path.read_text())
+    spec = (payload.get("heads") or {}).get(head) or {"status": "NOT_TRAINED"}
+    status = spec.get("status") or "NOT_TRAINED"
+    if status == "LEARNED_PASS":
+        return {"head": head, "status": status, "mode": "learned", "spec": spec}
+    mode = "heuristic_fallback_only" if spec.get("heuristic_fallback") else "fail_closed"
+    return {
+        "head": head,
+        "status": status,
+        "mode": mode,
+        "ml_probability": None,
+        "reason": spec.get("reason"),
+    }

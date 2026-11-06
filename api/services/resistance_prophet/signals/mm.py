@@ -15,7 +15,8 @@ from api.services.resistance_prophet.schemas import (
     ResistanceSignalData, ResistanceSignal
 )
 from api.services.resistance_prophet.constants import (
-    MM_HIGH_RISK_GENES, MM_CYTOGENETICS, MM_RESISTANCE_MUTATIONS
+    MM_HIGH_RISK_GENES, MM_CYTOGENETICS, MM_RESISTANCE_MUTATIONS,
+    evaluate_acquired_relapse_vetoes, prophet_ml_head_decision,
 )
 
 logger = logging.getLogger(__name__)
@@ -104,7 +105,14 @@ async def detect_mm_high_risk_genes(
         "drug_class": drug_class,
         "drug_relevant": drug_relevant,
         "validation_source": "MMRF_CoMMpass_GDC",
-        "method": "gene_list_lookup"
+        "method": "gene_list_lookup",
+        "kras_nras_confidence_zero_not_a_learned_weight": True,
+        "acquired_relapse_vetoes": evaluate_acquired_relapse_vetoes(mutations),
+        "veto_gates_are_not_baseline_features": True,
+        "prophet_ml_v1": {
+            name: prophet_ml_head_decision(name)
+            for name in ("MEK", "BRAF_class_I_vs_III", "Venetoclax", "PI", "IMiD")
+        },
     }
     
     return ResistanceSignalData(
