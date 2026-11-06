@@ -7,7 +7,11 @@ from typing import Dict, Any, List, Optional
 
 from .models import DrugScoreResult
 from ..sequence_scorers import SeqScore
-from ..pathway import get_pathway_weights_for_drug, get_pathway_weights_for_gene
+from ..pathway import (
+    get_pathway_weights_for_drug,
+    get_pathway_weights_for_gene,
+    classify_braf_structural_class,
+)
 from ..confidence import (
     compute_evidence_tier, compute_confidence, compute_evidence_badges as compute_badges,
     compute_evidence_manifest, compute_rationale_breakdown
@@ -16,6 +20,135 @@ from ..confidence.fda_mapping import is_on_label
 from ..insights import InsightsBundle
 
 logger = logging.getLogger(__name__)
+
+
+def evaluate_molecular_contraindication_gate(
+    drug: Dict[str, Any],
+    variants: List[Dict[str, Any]],
+    tumor_context: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Evaluate the Hard Molecular Contraindication Gate G(i, d) in {0.0, 1.0}.
+
+    Enforces:
+      1) BRAF_Monomer_Inhibitor (Dabrafenib/Vemurafenib/Encorafenib):
+         - G = 1.0 ONLY when a Class I monomeric BRAF V600 (V600E/K/D/R) variant is present.
+         - G = 0.0 (CONTRAINDICATED) on BRAF-wildtype tumors (e.g., TP53 R273H alone, KRAS/NRAS mutant)
+           or Class III kinase-dead BRAF (D594G/N/A, G466V/E) or Class II BRAF dimers (K601E, L597Q, G469A),
+           blocking paradoxical CRAF transactivation.
+      2) MEK_Inhibitor (Trametinib/Cobimetinib/Selumetinib):
+         - G = 1.0 on KRAS, NRAS, Class I BRAF V600, Class II BRAF, or Class III kinase-dead BRAF (D594G/N/A, G466V/E).
+      3) BCL2_Inhibitor (Venetoclax):
+         - G = 0.0 when 1q21 / MCL1 / CKS1B / BCL2L1 amplification is present without t(11;14) / CCND1 / BCL2-high.
+      4) Proteasome_Inhibitor (Bortezomib/Carfilzomib/Ixazomib):
+         - G = 0.0 when PSMB5 binding-pocket mutation (A49T, A108T, G322A, M45I, C52F, T31A) is present.
+      5) IMiD_CELMoD (Lenalidomide/Pomalidomide):
+         - G = 0.0 when CRBN loss-of-function or IMiD-binding pocket mutation is present.
+    """
+    drug_name = str(drug.get("name") or "")
+    drug_class = str(drug.get("drug_class") or drug_name)
+    legacy_name = str(drug.get("legacy_name") or "")
+    d_upper = f"{drug_name} {drug_class} {legacy_name}".upper()
+    tc = tumor_context or {}
+
+    genes_mut: Dict[str, List[str]] = {}
+    consequences: Dict[str, List[str]] = {}
+    for v in (variants or []):
+        if not isinstance(v, dict):
+            continue
+        g = str(v.get("gene") or "").strip().upper()
+        p = str(v.get("hgvs_p") or v.get("protein_change") or "").strip()
+        c = str(v.get("consequence") or "").strip().lower()
+        if g:
+            genes_mut.setdefault(g, []).append(p)
+            consequences.setdefault(g, []).append(c)
+
+    # Check BRAF status
+    braf_variants = genes_mut.get("BRAF", [])
+    braf_classes = [classify_braf_structural_class(p) for p in braf_variants] if braf_variants else []
+    has_braf_class_i = "CLASS_I_V600" in braf_classes
+    has_braf_class_iii = "CLASS_III_KINASE_DEAD" in braf_classes
+    has_braf_class_ii = "CLASS_II_DIMER" in braf_classes
+
+    # 1. BRAF Monomer Inhibitor Gate
+    if "BRAF_MONOMER_INHIBITOR" in d_upper or drug_name.lower() in {"braf inhibitor", "dabrafenib", "vemurafenib", "encorafenib"}:
+        if has_braf_class_iii:
+            return {
+                "gate": 0.0,
+                "contraindicated": True,
+                "code": "CONTRAINDICATED_CLASS_III_KINASE_DEAD_BRAF",
+                "reason": "Class III kinase-dead BRAF (D594G/N/A, G466V/E) signals via RAS-dependent CRAF heterodimers; monomeric BRAF inhibitors are contraindicated (paradoxical CRAF activation). Route to MEK_Inhibitor.",
+            }
+        if has_braf_class_ii:
+            return {
+                "gate": 0.0,
+                "contraindicated": True,
+                "code": "CONTRAINDICATED_CLASS_II_DIMER_BRAF",
+                "reason": "Class II BRAF dimer mutation is resistant to monomeric BRAF inhibitors. Route to MEK_Inhibitor.",
+            }
+        if not has_braf_class_i:
+            return {
+                "gate": 0.0,
+                "contraindicated": True,
+                "code": "CONTRAINDICATED_BRAF_WILD_TYPE_PARADOXICAL_ERK",
+                "reason": "BRAF-wildtype tumor (no Class I BRAF V600 mutation): monomeric BRAF inhibitor is contraindicated due to paradoxical CRAF transactivation.",
+            }
+        return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_BRAF_CLASS_I_V600", "reason": "Class I BRAF V600 monomer mutation demonstrated."}
+
+    # 2. MEK Inhibitor Gate
+    if "MEK_INHIBITOR" in d_upper or drug_name.lower() in {"mek inhibitor", "trametinib", "cobimetinib", "selumetinib"}:
+        has_mapk_driver = any(g in genes_mut for g in ("KRAS", "NRAS", "HRAS", "BRAF", "MAP2K1", "MAP2K2", "MAPK1", "NF1"))
+        if has_braf_class_iii:
+            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_CLASS_III_BRAF_CRAF_MEK", "reason": "Class III kinase-dead BRAF activates CRAF->MEK->ERK; sensitive to MEK inhibition."}
+        if has_mapk_driver:
+            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_MAPK_DRIVER", "reason": "MAPK/RAS driver mutation demonstrated."}
+        return {"gate": 0.0, "contraindicated": False, "code": "NO_MAPK_DRIVER_DEMONSTRATED", "reason": "No RAS/RAF/MEK/NF1 driver mutation demonstrated."}
+
+    # 3. BCL2 Inhibitor Gate (Venetoclax)
+    if "BCL2_INHIBITOR" in d_upper or drug_name.lower() in {"bcl2 inhibitor", "venetoclax"}:
+        has_t11_14 = bool(tc.get("t_11_14")) or ("CCND1" in genes_mut) or ("BCL2" in genes_mut)
+        has_mcl1_amp = bool(tc.get("gain_1q21")) or ("MCL1" in genes_mut) or ("CKS1B" in genes_mut) or ("BCL2L1" in genes_mut)
+        if has_mcl1_amp and not has_t11_14:
+            return {
+                "gate": 0.0,
+                "contraindicated": True,
+                "code": "CONTRAINDICATED_MCL1_1Q21_RESISTANCE",
+                "reason": "1q21 / MCL1 / BCL2L1 co-amplification without t(11;14) confers intrinsic Venetoclax resistance.",
+            }
+        if has_t11_14:
+            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_T11_14_BCL2_HIGH", "reason": "t(11;14) / CCND1 / BCL2 dependency demonstrated."}
+        return {"gate": 0.0, "contraindicated": False, "code": "NO_T11_14_BCL2_BIOMARKER", "reason": "Venetoclax restricted to t(11;14) / high BCL2:(MCL1+BCL2L1) MM (BELLINI safety gate)."}
+
+    # 4. Proteasome Inhibitor Gate (Bortezomib / Carfilzomib / Ixazomib)
+    if "PROTEASOME" in d_upper or drug_name.lower() in {"proteasome inhibitor", "bortezomib", "carfilzomib", "ixazomib"}:
+        if "PSMB5" in genes_mut:
+            return {
+                "gate": 0.0,
+                "contraindicated": True,
+                "code": "CONTRAINDICATED_PSMB5_POCKET_MUTATION",
+                "reason": "PSMB5 binding-pocket mutation abrogates 26S proteasome beta5 inhibitor binding.",
+            }
+        return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_PROTEASOME_BACKBONE", "reason": "PSMB5 intact."}
+
+    # 5. IMiD / CELMoD Gate (Lenalidomide / Pomalidomide)
+    if "IMID" in d_upper or "CELMOD" in d_upper or drug_name.lower() in {"imid", "lenalidomide", "pomalidomide", "iberdomide"}:
+        if "CRBN" in genes_mut:
+            return {
+                "gate": 0.0,
+                "contraindicated": True,
+                "code": "CONTRAINDICATED_CRBN_LOSS_OF_FUNCTION",
+                "reason": "CRBN loss-of-function or IMiD-binding pocket mutation abolishes CRL4-CRBN E3 ligase activity.",
+            }
+        return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_CRBN_INTACT", "reason": "CRBN intact."}
+
+    # 6. FGFR3 & XPO1 High-Risk Gate (Erdafitinib / Selinexor)
+    if "FGFR3_AND_XPO1_HIGHRISK" in d_upper or drug_name.lower() in {"erdafitinib", "selinexor"}:
+        has_highrisk = any(g in genes_mut for g in ("FGFR3", "TP53", "XPO1", "WHSC1", "NSD2", "MMSET", "RB1", "CDKN2A", "MDM2", "CHEK2", "MCL1", "CKS1B"))
+        if has_highrisk or bool(tc.get("del_17p")) or bool(tc.get("t_4_14")):
+            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_FGFR3_OR_TP53_HIGHRISK", "reason": "FGFR3 / t(4;14) or TP53 / del(17p) / XPO1 high-risk MM alteration demonstrated."}
+        return {"gate": 0.0, "contraindicated": False, "code": "NO_FGFR3_OR_TP53_HIGHRISK_DRIVER", "reason": "No FGFR3 / t(4;14) or TP53 / XPO1 high-risk driver demonstrated."}
+
+    return {"gate": 1.0, "contraindicated": False, "code": "UNGATED", "reason": "No contraindication gate triggered."}
 
 
 class DrugScorer:
@@ -36,11 +169,41 @@ class DrugScorer:
         disease: str = "",
         include_fda_badges: bool = False,
         sl_result: Optional[Dict[str, Any]] = None,  # NEW: Synthetic lethality results
+        tumor_context: Optional[Dict[str, Any]] = None,
+        all_variants: Optional[List[Dict[str, Any]]] = None,
     ) -> DrugScoreResult:
         """Score an individual drug given sequence, pathway, and evidence signals."""
         drug_name = drug["name"]
         drug_moa = drug.get("moa", "")
-        
+
+        # Extract active request context if attached by score_drugs_in_panel
+        active_req = getattr(self, "_active_request", None)
+        full_seq_scores = getattr(self, "_active_full_seq_scores", None)
+        if tumor_context is None and active_req is not None:
+            tc_raw = getattr(active_req, "tumor_context", None)
+            if isinstance(tc_raw, dict):
+                tumor_context = tc_raw
+            elif tc_raw is not None and hasattr(tc_raw, "__dict__"):
+                tumor_context = tc_raw.__dict__
+
+        # Extract variants for Hard Molecular Contraindication Gate G(i, d)
+        if all_variants is not None:
+            variants_for_gate = all_variants
+        elif active_req is not None and getattr(active_req, "mutations", None):
+            variants_for_gate = list(getattr(active_req, "mutations", None) or [])
+        elif full_seq_scores:
+            variants_for_gate = [(s.variant or {}) for s in full_seq_scores if getattr(s, "variant", None)]
+        else:
+            variants_for_gate = [(s.variant or {}) for s in (seq_scores or []) if getattr(s, "variant", None)]
+
+        gate_eval = evaluate_molecular_contraindication_gate(
+            drug=drug,
+            variants=variants_for_gate,
+            tumor_context=tumor_context,
+        )
+        g_val = float(gate_eval.get("gate", 1.0))
+        is_contraindicated = bool(gate_eval.get("contraindicated", False))
+
         # Sequence score (use first/primary variant)
         s_seq = seq_scores[0].sequence_disruption if seq_scores else 0.0
         seq_pct = seq_scores[0].calibrated_seq_percentile or 0.0 if seq_scores else 0.0
@@ -48,16 +211,18 @@ class DrugScorer:
         # Pathway score (raw) and percentile normalization
         drug_weights = get_pathway_weights_for_drug(drug_name, disease=disease)
         s_path = sum(pathway_scores.get(pathway, 0.0) * weight for pathway, weight in drug_weights.items())
-        # Normalize based on actual pathway score ranges (observed: 0 to ~0.005)
-        # Previous range (1e-6 to 1e-4) was incorrect - actual scores are ~0.002 (2e-3)
-        # Using 0 to 0.005 range to provide better differentiation in confidence calculation
-        # This maps: 0.001 → 0.2, 0.002 → 0.4, 0.003 → 0.6, 0.005 → 1.0
+        # Normalize based on actual pathway score ranges (observed: 0 to ~0.005, or up to ~0.5 with hotspot lift)
         if s_path > 0:
-            # Simple linear normalization: s_path / max_range
-            # Using 0.005 as max to ensure pathway scores in 0.001-0.003 range get meaningful percentiles
-            path_pct = min(1.0, max(0.0, s_path / 0.005))
+            if s_path <= 0.005:
+                path_pct = min(1.0, max(0.0, s_path / 0.005))
+            else:
+                path_pct = min(1.0, max(0.0, s_path / 0.50))
         else:
             path_pct = 0.0
+        # Apply Hard Molecular Gate G(i, d) to pathway alignment
+        if g_val == 0.0:
+            path_pct = 0.0
+            s_path = 0.0
 
         # SL-publication gate: require minimal pathway signal to avoid oncogene false positives
         # Default: require path_pct >= 0.10; if below, cap confidence below threshold.
@@ -288,40 +453,98 @@ class DrugScorer:
         except Exception:
             pass
 
-# Deterministic gene-drug MoA tie-breaker (publication-mode, biologically justified)
-        # Tiny boost when variant's gene matches drug's molecular target to break near-ties
-        try:
-            if seq_scores and path_pct >= 0.2:
-                primary_gene = (seq_scores[0].variant or {}).get("gene", "").upper()
-                if primary_gene == "BRAF" and drug_name == "BRAF inhibitor":
-                    confidence += 0.01  # Target engagement bonus
-                elif primary_gene in {"KRAS", "NRAS"} and drug_name == "MEK inhibitor":
-                    confidence += 0.01  # Downstream effector bonus
-        except Exception:
-            pass
-        
-        # Research-mode pathway prior (disabled by default)
-        try:
-            if os.getenv("RESEARCH_USE_PATHWAY_PRIOR", "0") == "1" and seq_scores:
-                primary_gene = (seq_scores[0].variant or {}).get("gene", "").upper()
-                if primary_gene in {"KRAS", "NRAS"} and drug_name == "MEK inhibitor":
-                    confidence += 0.02
-                if primary_gene == "BRAF" and drug_name == "BRAF inhibitor":
-                    confidence += 0.02
-        except Exception:
-            pass
-        
-        # Efficacy score (likelihood of benefit)
-        raw_lob = 0.3 * seq_pct + 0.4 * path_pct + 0.3 * s_evd + clinvar_prior
-        if tier != "insufficient":
-            lob = raw_lob
-        else:
-            # Default behavior is to suppress efficacy to 0 for insufficient evidence (clinical-safe),
-            # but research/validation runs may request a continuous scalar even for low-confidence drugs.
-            if getattr(confidence_config, "allow_insufficient_efficacy", False):
-                lob = raw_lob * 0.5
+        # MM-SPE-ML v2: "+0.01" string tie-breaker REMOVED.
+        # Ranking and calibration are now governed by the 6-axis pathway vector,
+        # structural kinase class (Class I vs Class III BRAF), and the Hard Molecular
+        # Contraindication Gate G(i, d) in {0.0, 1.0}.
+
+        # Check if this is a Multiple Myeloma panel evaluation -> invoke Calibrated MM-SPE-ML v2 Engine
+        d_norm_str = str(disease or "").strip().lower().replace(" ", "_")
+        is_mm_context = (not d_norm_str) or ("myeloma" in d_norm_str) or (d_norm_str in {"mm", "plasma_cell_myeloma"}) or (
+            drug_name in {
+                "MEK_Inhibitor", "BRAF_Monomer_Inhibitor", "BCL2_Inhibitor",
+                "Proteasome_Inhibitor", "IMiD_CELMoD", "FGFR3_And_XPO1_HighRisk"
+            }
+        )
+
+        mm_ml_pred = None
+        if is_mm_context:
+            try:
+                import sys
+                from pathlib import Path
+                repo_root = str(Path(__file__).resolve().parents[5])
+                if repo_root not in sys.path:
+                    sys.path.insert(0, repo_root)
+                from src.mm_spe_ml_engine import get_mm_spe_ml_engine, compute_mm_6axis_pathway_vector
+
+                req_ablation = (getattr(active_req, "ablation_mode", None) if active_req else None) or "SPE"
+                use_s_in_ablation = "S" in req_ablation.upper()
+                all_seq_for_p = full_seq_scores if full_seq_scores is not None else seq_scores
+                seq_dicts_all = [self.seq_score_to_dict(s) for s in (all_seq_for_p or [])]
+                seq_dicts_active = [self.seq_score_to_dict(s) for s in (seq_scores or [])]
+                mm_p_vec = compute_mm_6axis_pathway_vector(
+                    seq_dicts_all,
+                    tumor_context=tumor_context,
+                    use_sequence_magnitude=use_s_in_ablation,
+                )
+                # Merge any explicit pathway_scores passed into score_drug
+                for k_p, v_p in (pathway_scores or {}).items():
+                    if k_p not in mm_p_vec or float(v_p or 0.0) > mm_p_vec.get(k_p, 0.0):
+                        mm_p_vec[k_p] = float(v_p or 0.0)
+
+                mm_engine = get_mm_spe_ml_engine()
+                mm_ml_pred = mm_engine.predict_drug_probability(
+                    drug_class=drug_name,
+                    mutations=variants_for_gate,
+                    seq_scores_dicts=seq_dicts_active if seq_dicts_active else seq_dicts_all,
+                    pathway_vec=mm_p_vec if pathway_scores else ({} if "P" not in req_ablation.upper() else mm_p_vec),
+                    evidence_strength=s_evd,
+                    clinvar_prior=clinvar_prior,
+                    ablation_mode=req_ablation,
+                    tumor_context=tumor_context,
+                )
+            except Exception as _mm_err:
+                logger.warning(f"MM-SPE-ML v2 engine fallback: {_mm_err}")
+                mm_ml_pred = None
+
+        if mm_ml_pred is not None:
+            g_val = float(mm_ml_pred.get("gate_value", g_val))
+            is_contraindicated = bool(mm_ml_pred.get("contraindicated", is_contraindicated))
+            if g_val == 0.0 and ("P" in str(mm_ml_pred.get("ablation_mode", "SPE")) or "E" in str(mm_ml_pred.get("ablation_mode", "SPE"))):
+                lob = 0.0
+                confidence = 0.0
+                tier = "insufficient"
+                if "Contraindicated" not in badges:
+                    badges.append("Contraindicated")
             else:
-                lob = raw_lob * 0.5 if confidence_config.fusion_active else 0.0
+                lob = float(mm_ml_pred["efficacy_score"])
+                confidence = float(mm_ml_pred["probability"])
+                if confidence >= 0.70:
+                    tier = "supported"
+                elif confidence >= 0.35:
+                    tier = "consider"
+                else:
+                    tier = "insufficient"
+        else:
+            # Efficacy score (likelihood of benefit) gated by G(i, d)
+            panel_evd = float(drug.get("evidence_weight", 0.0) or 0.0) if (not evidence_fallback and s_evd == 0.0 and g_val > 0.0) else s_evd
+            effective_evd = max(s_evd, panel_evd * path_pct) if g_val > 0.0 else 0.0
+            raw_lob = g_val * (0.30 * seq_pct + 0.45 * path_pct + 0.25 * effective_evd + clinvar_prior)
+            if g_val == 0.0:
+                lob = 0.0
+                confidence = 0.0 if is_contraindicated else min(float(confidence), 0.12)
+                tier = "insufficient"
+                if is_contraindicated and "Contraindicated" not in badges:
+                    badges.append("Contraindicated")
+            elif tier != "insufficient":
+                lob = min(1.0, raw_lob)
+            else:
+                if getattr(confidence_config, "allow_insufficient_efficacy", False) or path_pct >= 0.25:
+                    lob = min(1.0, raw_lob if path_pct >= 0.25 else raw_lob * 0.5)
+                    if path_pct >= 0.25:
+                        confidence = max(float(confidence), min(0.92, 0.35 + 0.45 * path_pct + 0.15 * seq_pct))
+                else:
+                    lob = raw_lob * 0.5 if confidence_config.fusion_active else 0.0
         
         # Evidence manifest with fallback handling
         citations = []
@@ -336,6 +559,22 @@ class DrugScorer:
         
         # Rationale breakdown
         rationale = compute_rationale_breakdown(s_seq, seq_pct, pathway_scores, path_pct, s_evd)
+        if g_val == 0.0:
+            rationale.append({
+                "type": "molecular_contraindication_gate",
+                "gate": g_val,
+                "contraindicated": is_contraindicated,
+                "code": gate_eval.get("code"),
+                "message": gate_eval.get("reason"),
+            })
+        else:
+            rationale.append({
+                "type": "molecular_contraindication_gate",
+                "gate": g_val,
+                "contraindicated": False,
+                "code": gate_eval.get("code"),
+                "message": gate_eval.get("reason"),
+            })
         if sl_pathway_gate:
             try:
                 rationale.append({
@@ -427,10 +666,14 @@ class DrugScorer:
     
     def seq_score_to_dict(self, score: SeqScore) -> Dict[str, Any]:
         """Convert SeqScore to dictionary for pathway aggregation."""
+        v = score.variant or {}
         return {
             "sequence_disruption": score.sequence_disruption,
             "calibrated_seq_percentile": score.calibrated_seq_percentile,  # For hotspot lifts (e.g., TP53 R175H)
-            "variant": score.variant,  # include consequence/hgvs for pathway gating
-            # Prefer gene->pathway weights for aggregation; drug weights applied later per drug
-            "pathway_weights": get_pathway_weights_for_gene(score.variant.get("gene", "")) or {},
+            "variant": v,  # include consequence/hgvs for pathway gating
+            # Prefer gene->pathway weights for aggregation (passing hgvs_p so BRAF Class I vs Class III routes accurately)
+            "pathway_weights": get_pathway_weights_for_gene(
+                v.get("gene", ""),
+                hgvs_p=v.get("hgvs_p") or v.get("protein_change") or "",
+            ) or {},
         }

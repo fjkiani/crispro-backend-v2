@@ -327,6 +327,14 @@ async def score_drugs_in_panel(
     _concordance_removed_total = 0
     _concordance_removed_paths: List[str] = []
 
+    # Attach active request context onto drug_scorer for MM-SPE-ML v2 (preserving exact score_drug call signature for test doubles)
+    try:
+        setattr(drug_scorer, "_active_request", request)
+        setattr(drug_scorer, "_active_full_seq_scores", seq_scores)
+        setattr(drug_scorer, "_active_full_pathway_scores", pathway_scores)
+    except Exception:
+        pass
+
     for i, drug in enumerate(panel):
         # Apply ablation mode by masking components
         # Default to SP in fast mode to avoid evidence influence
@@ -350,7 +358,9 @@ async def score_drugs_in_panel(
             masked_evidence, clinvar_result if use_E else None,
             insights, confidence_config, panel_disease,
             include_fda_badges=bool((request.options or {}).get("include_fda_badges", False)),
-            sl_result=sl_result
+            sl_result=sl_result,
+            tumor_context=getattr(request, "tumor_context", None),
+            all_variants=getattr(request, "mutations", None),
         )
 
         # ── Matrix-negative suppression (GAP-04 fix) ──────────────────────────

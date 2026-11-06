@@ -4,13 +4,112 @@ Panel Configuration: Drug panel configuration management.
 from typing import Dict, Any, List
 
 
-# Simple configurable panel (extensible via env or future DB)
+# Multiple Myeloma 6-Class Therapeutic Panel (MM-SPE-ML v2)
 DEFAULT_MM_PANEL: List[Dict[str, Any]] = [
-    {"name": "BRAF inhibitor", "moa": "MAPK blockade", "pathway_weights": {"ras_mapk": 0.8, "tp53": 0.2}},
-    {"name": "MEK inhibitor", "moa": "MAPK downstream blockade", "pathway_weights": {"ras_mapk": 0.9, "tp53": 0.1}},
-    {"name": "IMiD", "moa": "immunomodulatory", "pathway_weights": {"ras_mapk": 0.2, "tp53": 0.3}},
-    {"name": "Proteasome inhibitor", "moa": "proteostasis stress", "pathway_weights": {"ras_mapk": 0.3, "tp53": 0.4}},
-    {"name": "Anti-CD38", "moa": "antibody", "pathway_weights": {"ras_mapk": 0.1, "tp53": 0.1}},
+    {
+        "name": "MEK_Inhibitor",
+        "legacy_name": "MEK inhibitor",
+        "drug_class": "MEK_Inhibitor",
+        "representative_drugs": ["Trametinib", "Cobimetinib", "Selumetinib"],
+        "moa": "MAP2K1/2 (MEK1/2) allosteric inhibition blocking MAPK-ERK signaling in KRAS/NRAS/Class-III-BRAF mutant MM",
+        "pathway_weights": {
+            "P1_MAPK_ERK": 0.90,
+            "P2_BRAF_V600": 0.65,
+            "ras_mapk": 0.90,
+            "tp53": 0.05,
+        },
+        "evidence_weight": 0.85,
+        "biomarker_gate": {
+            "requires_any_pathway": ["P1_MAPK_ERK", "P2_BRAF_V600", "ras_mapk"],
+            "contraindicated_if": [],
+        },
+    },
+    {
+        "name": "BRAF_Monomer_Inhibitor",
+        "legacy_name": "BRAF inhibitor",
+        "drug_class": "BRAF_Monomer_Inhibitor",
+        "representative_drugs": ["Dabrafenib", "Vemurafenib", "Encorafenib"],
+        "moa": "ATP-competitive monomeric Class I BRAF (V600E/K/D/R) kinase blockade; contraindicated in BRAF-WT or Class III kinase-dead BRAF due to paradoxical CRAF transactivation",
+        "pathway_weights": {
+            "P2_BRAF_V600": 0.98,
+            "P1_MAPK_ERK": 0.15,
+            "ras_mapk": 0.80,
+            "tp53": 0.00,
+        },
+        "evidence_weight": 0.90,
+        "biomarker_gate": {
+            "requires_demonstrated": ["BRAF_CLASS_I_V600"],
+            "contraindicated_if": ["BRAF_WILD_TYPE", "BRAF_CLASS_III_KINASE_DEAD", "RAS_ACTIVATING_WITHOUT_BRAF_V600"],
+            "reason_contraindicated": "Monomeric BRAF inhibitors cause paradoxical CRAF dimer transactivation and ERK hyperactivation in BRAF-wildtype, RAS-mutant, or Class III kinase-dead BRAF (D594G/N/A, G466V/E) tumors.",
+        },
+    },
+    {
+        "name": "BCL2_Inhibitor",
+        "legacy_name": "BCL2 inhibitor",
+        "drug_class": "BCL2_Inhibitor",
+        "representative_drugs": ["Venetoclax"],
+        "moa": "Selective BCL2 BH3-mimetic inducing mitochondrial apoptosis in t(11;14) CCND1-translocated / high BCL2:(MCL1+BCL2L1) ratio MM",
+        "pathway_weights": {
+            "P3_BCL2_t11_14_vs_MCL1": 0.95,
+            "P6_TP53_XPO1_FGFR3": 0.10,
+        },
+        "evidence_weight": 0.92,
+        "biomarker_gate": {
+            "requires_demonstrated": ["BCL2_HIGH_OR_T11_14"],
+            "contraindicated_if": ["MCL1_HIGH_WITHOUT_T11_14"],
+        },
+    },
+    {
+        "name": "Proteasome_Inhibitor",
+        "legacy_name": "Proteasome inhibitor",
+        "drug_class": "Proteasome_Inhibitor",
+        "representative_drugs": ["Bortezomib", "Carfilzomib", "Ixazomib"],
+        "moa": "26S proteasome beta5 subunit (PSMB5) inhibition triggering terminal unfolded protein response (XBP1/ERN1/IRE1) in secretory plasma cells; penalized by PSMB5 pocket mutations, 1q21 MCL1/CKS1B gain, or del(17p)/TP53 loss",
+        "pathway_weights": {
+            "P4_Proteasome_UPR": 0.92,
+            "ras_mapk": 0.20,
+            "tp53": 0.15,
+        },
+        "evidence_weight": 0.95,
+        "biomarker_gate": {
+            "contraindicated_if": ["PSMB5_BINDING_POCKET_MUT"],
+            "reason_contraindicated": "PSMB5 binding pocket mutations (A49T, A108T, G322A, M45I, C52F, T31A) sterically abrogate proteasome inhibitor binding.",
+        },
+    },
+    {
+        "name": "IMiD_CELMoD",
+        "legacy_name": "IMiD",
+        "drug_class": "IMiD_CELMoD",
+        "representative_drugs": ["Lenalidomide", "Pomalidomide", "Iberdomide", "Mezigdomide"],
+        "moa": "Cereblon (CRBN) E3 ubiquitin ligase modulation inducing neo-substrate degradation of IKZF1/IKZF3 and downregulation of IRF4/MYC; abrogated by CRBN loss-of-function or binding-pocket mutation",
+        "pathway_weights": {
+            "P5_CRBN_IKZF_IRF4": 0.92,
+            "ras_mapk": 0.15,
+            "tp53": 0.15,
+        },
+        "evidence_weight": 0.95,
+        "biomarker_gate": {
+            "contraindicated_if": ["CRBN_LOF_OR_POCKET_MUT"],
+            "reason_contraindicated": "CRBN loss-of-function or IMiD-binding pocket mutation (Y384, W386, C391, H378, truncating) abolishes CRL4-CRBN E3 ligase recruitment of IKZF1/IKZF3.",
+        },
+    },
+    {
+        "name": "FGFR3_And_XPO1_HighRisk",
+        "legacy_name": "High-Risk Target (Erdafitinib / Selinexor)",
+        "drug_class": "FGFR3_And_XPO1_HighRisk",
+        "representative_drugs": ["Erdafitinib", "Selinexor"],
+        "moa": "Pan-FGFR tyrosine kinase inhibition (Erdafitinib) for t(4;14)/FGFR3-activating mutations (K650E/M, Y373C, R248C) and XPO1 nuclear export inhibition (Selinexor) restoring nuclear tumor suppressor retention in TP53/del(17p) high-risk MM",
+        "pathway_weights": {
+            "P6_TP53_XPO1_FGFR3": 0.95,
+            "tp53": 0.90,
+            "P1_MAPK_ERK": 0.15,
+        },
+        "evidence_weight": 0.85,
+        "biomarker_gate": {
+            "requires_any_pathway": ["P6_TP53_XPO1_FGFR3", "tp53"],
+            "contraindicated_if": [],
+        },
+    },
 ]
 
 # Ovarian cancer drug panel
