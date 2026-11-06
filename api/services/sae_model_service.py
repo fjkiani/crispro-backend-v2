@@ -193,6 +193,7 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
         "diamond_features_ref_focal",
         "diamond_features_delta",
         "diamond_features_abs_delta",
+        "diamond_features_peak_delta",
         "diamond_features_pre_topk",
         "diamond_features_post_topk",
     ):
