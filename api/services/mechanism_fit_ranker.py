@@ -47,8 +47,13 @@ MIN_MECHANISM_FIT_THRESHOLD = 0.30
 
 # ── Canonical Pathway Orderings ────────────────────────────────────────────────
 # NEVER reorder these. 7D is the stable canonical contract.
-PATHWAYS_7D = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux"]
-PATHWAYS_8D = ["ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss"]
+# AXES_8D is the PATH A alias of PATHWAYS_8D (same 8 strings, rss last).
+# It is NOT the signed bilinear axes (d1_ddr_rs … d8_angio_metabolic_safety).
+AXES_8D: Tuple[str, ...] = ("ddr", "mapk", "pi3k", "vegf", "her2", "io", "efflux", "rss")
+PATHWAYS_7D = list(AXES_8D[:7])
+PATHWAYS_8D = list(AXES_8D)
+if PATHWAYS_8D[-1] != "rss" or "rss" not in PATHWAYS_8D:
+    raise RuntimeError("PATHWAYS_8D dropped rss")
 
 # Version identifiers
 VECTOR_VERSION_7D = "7D.v1"
