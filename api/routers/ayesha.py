@@ -187,7 +187,13 @@ async def simulate_resistance(request: Dict[str, Any]):
                 })
         
         service = get_resistance_prophet_service()
-        
+        from api.services.ayesha_care_plan.resistance_service import resolve_simulation_sae_mode
+
+        # Live SAE when the payload has explicit GRCh38 alleles or a proof-cache hit.
+        # Gene toggles without coordinates stay on the heuristic path.
+        sae_mode, sae_mutations, sae_tumor_context = resolve_simulation_sae_mode(request)
+        prophet_mutations = sae_mutations if sae_mutations else simulated_mutations
+
         # Run prediction
         # We use a dummy patient_id "SIMULATION" to indicate this is not a permanent record request
         prediction_result = await service.predict_resistance(
@@ -197,9 +203,11 @@ async def simulate_resistance(request: Dict[str, Any]):
             baseline_sae_features={}, # Assume no baseline for pure simulation? Or we could fetch actual Ayesha baseline.
             treatment_history=treatment_history,
             current_drug_class="parp_inhibitor", # Target of interest usually
-            mutations=simulated_mutations, # Pass simulated mutations (from Toggles)
+            mutations=prophet_mutations,
+            tumor_context=sae_tumor_context,
             return_object=True,
-            mode="heuristic", # EXPLICIT TRUTH CONTRACT: Use Clinical Heuristic Engine
+            mode=sae_mode,
+            sae_mode=sae_mode,
             timing_context=timing_context # Bridge the Orphan Gap
         )
         
@@ -232,8 +240,15 @@ async def simulate_resistance(request: Dict[str, Any]):
         actions_list = data.get("recommended_actions", []) or []
 
         # Wrap in expected frontend structure.
+        provenance = data.get("provenance") if isinstance(data, dict) else {}
+        if not isinstance(provenance, dict):
+            provenance = {}
+        stamped_mode = provenance.get("sae_mode") or sae_mode
+        if isinstance(data, dict):
+            data["sae_mode"] = stamped_mode
         response_data = {
             "prediction": data,
+            "sae_mode": stamped_mode,
             "logic_steps": [
                 {"step": f"Step {i+1}", "description": r, "status": "complete"}
                 for i, r in enumerate(rationale_list)
