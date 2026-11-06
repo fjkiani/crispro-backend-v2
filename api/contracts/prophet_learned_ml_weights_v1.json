@@ -1,6 +1,6 @@
 {
   "schema": "prophet_learned_ml_weights_v1",
-  "s3_hrd_feature_status": "UNVERIFIED_RECEIPT",
+  "s3_hrd_feature_status": "VERIFIED_NATIVE_DIAGNOSIS",
   "diamond_drug_routing": "EXPLORATORY_METADATA_ONLY",
   "sae_pillar_s_indices": [
     24278,
@@ -80,7 +80,17 @@
         ],
         "method": "resample_oof_pairs_model_not_refit_on_test"
       },
-      "l2_standardized_coefficients": null,
+      "l2_standardized_coefficients": {
+        "BRCA1": -0.4503567639099317,
+        "BRCA2": -0.5834381213517318,
+        "PALB2": 0.06430689036786716,
+        "NF1_LOF": -0.4533366796727359,
+        "CDK12_LOF": -0.41392905837754723,
+        "RB1_LOF": 0.1328192561759352,
+        "PTEN_LOF": -0.36820833485050103,
+        "KRAS_NRAS_BRAF_mut": -0.2123673636620583,
+        "TP53_mut": 0.11807162770302307
+      },
       "mbd4_lof_coefficient": null,
       "models": {
         "l2_logistic": {
@@ -145,6 +155,205 @@
       "mbd4_lof_in_matrix": false,
       "mbd4_any_called_mutation_count": 0,
       "note": "Mutation presence is not LikelyLoF. MBD4_LOF, expression, CNA and S3_diag are MISSING_FEATURE."
+    },
+    "britroc_s3_diagnosis": {
+      "status": "LEARNED_PASS",
+      "reason": "pre-specified clinical head, CI lower > 0.50, n>=40, events>=20, EPV>=5",
+      "heuristic_fallback": false,
+      "label_kind": "clinical_outcome",
+      "n": 98,
+      "events": 20,
+      "n_features": 1,
+      "epv_events_per_feature": 20.0,
+      "columns_used": [
+        "S3_diag"
+      ],
+      "missing_named_features": [
+        "BRCA1",
+        "BRCA2",
+        "RAD51C",
+        "RAD51D",
+        "PALB2",
+        "MBD4_LOF",
+        "CCNE1_amp",
+        "NF1_LOF",
+        "CDK12_LOF",
+        "RB1_LOF",
+        "PTEN_LOF",
+        "KEAP1_CUL3_LOF",
+        "KRAS_NRAS_BRAF_mut",
+        "TP53_mut",
+        "PARP1_expr",
+        "SLFN11_expr",
+        "SLC31A1_expr",
+        "ABCB1_expr",
+        "B2M_expr",
+        "MFAP4_expr",
+        "AACR_A065",
+        "H_clean",
+        "S_sen",
+        "VDR_expr",
+        "EPHA2_expr",
+        "BCL2A1_expr"
+      ],
+      "oof": {
+        "auroc": 0.7445512820512822,
+        "auprc": 0.3948437037928276,
+        "brier": 0.15332138108502505,
+        "ece": 0.15209642748589655,
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.6115060335651257,
+            0.8573567171258869
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        }
+      },
+      "bootstrap": {
+        "n_successful": 2000,
+        "ci95": [
+          0.6115060335651257,
+          0.8573567171258869
+        ],
+        "method": "resample_oof_pairs_model_not_refit_on_test"
+      },
+      "l2_standardized_coefficients": {
+        "S3_diag": 0.0861349943133916
+      },
+      "mbd4_lof_coefficient": null,
+      "models": {
+        "l2_logistic": {
+          "auroc": 0.6903846153846154,
+          "auprc": 0.30657765000552417,
+          "brier": 0.16135040243824872,
+          "ece": 0.07363851227711918,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.5537258098530738,
+              0.8104605015082956
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "hist_gradient_boosting": {
+          "auroc": 0.7445512820512822,
+          "auprc": 0.3948437037928276,
+          "brier": 0.15332138108502505,
+          "ece": 0.15209642748589655,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.6115060335651257,
+              0.8573567171258869
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        }
+      },
+      "reported_model": "hist_gradient_boosting",
+      "inner_choices": [
+        {
+          "C": 0.01,
+          "hgb_depth": 3,
+          "hgb_lr": 0.1
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 3,
+          "hgb_lr": 0.1
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 3,
+          "hgb_lr": 0.1
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 2,
+          "hgb_lr": 0.05
+        },
+        {
+          "C": 0.01,
+          "hgb_depth": 3,
+          "hgb_lr": 0.1
+        }
+      ],
+      "nfe2_purity_ploidy_adjusted": {
+        "columns_used": [
+          "S3_diag",
+          "purity",
+          "ploidy"
+        ],
+        "features": [
+          "S3_diag",
+          "purity",
+          "ploidy"
+        ],
+        "oof": {
+          "auroc": 0.7198717948717949,
+          "auprc": 0.3687857368666192,
+          "brier": 0.1563751362199936,
+          "ece": 0.10387906182091386,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.5726092614606482,
+              0.8457186981375622
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "cv_metrics": {
+          "auroc": 0.7198717948717949,
+          "auprc": 0.3687857368666192,
+          "brier": 0.1563751362199936,
+          "ece": 0.10387906182091386,
+          "bootstrap": {
+            "n_successful": 2000,
+            "ci95": [
+              0.5726092614606482,
+              0.8457186981375622
+            ],
+            "method": "resample_oof_pairs_model_not_refit_on_test"
+          }
+        },
+        "bootstrap": {
+          "n_successful": 2000,
+          "ci95": [
+            0.5726092614606482,
+            0.8457186981375622
+          ],
+          "method": "resample_oof_pairs_model_not_refit_on_test"
+        },
+        "l2_standardized_coefficients": {
+          "S3_diag": 0.16450828901063935,
+          "purity": -0.011493536614759853,
+          "ploidy": 0.08408986107099743
+        },
+        "full_fit_weights": {
+          "S3_diag": 0.16450828901063935,
+          "purity": -0.011493536614759853,
+          "ploidy": 0.08408986107099743
+        },
+        "adjusted_logistic_or_per_sd": 0.3231073808868705,
+        "adjusted_logistic_p": 0.03098988565470527
+      },
+      "nfe1_assay_parity": {
+        "n_diagnosis_samples": 126,
+        "n_patients": 98,
+        "spearman_rho": 0.998952527079381,
+        "icc_2_1": 0.999592279220593,
+        "mae": 0.0014933460384623338,
+        "call_concordance_at_0_075": 1.0
+      },
+      "feature_transform": "S3_diag = -s3_native (diagnostic sWGS native signature 3; negated so higher values rank platinum resistance)",
+      "data_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/data/validation/britroc/BRITROC_S3_NATIVE_DIAGNOSIS.csv",
+      "purity_ploidy_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/data/validation/britroc/BRITROC_DX_PURITY_PLOIDY.csv",
+      "master_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/BRITROC_MASTER.csv",
+      "positive_class": "pt_sensitivity_at_reg=resistant",
+      "note": "Diagnostic sWGS native signature 3 (HRD) joined via BRITROC_DX_PURITY_PLOIDY patient_id to BRITROC_MASTER.csv (n=98 patients, 20 resistant events). High S3 is platinum-sensitive; neg_s3_native ranks resistance."
     },
     "IO": {
       "status": "NULL_OR_UNDERPOWERED",
@@ -952,7 +1161,30 @@
         ],
         "method": "resample_oof_pairs_model_not_refit_on_test"
       },
-      "l2_standardized_coefficients": null,
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.1699307230013036,
+        "SLFN11_expr": -0.24558679954891974,
+        "SLC31A1_expr": -0.42405480281828495,
+        "ABCB1_expr": -0.2278299464861669,
+        "B2M_expr": -0.3889129513054182,
+        "MFAP4_expr": 0.16132563455918406,
+        "VDR_expr": 0.08689400595919983,
+        "EPHA2_expr": 0.4459042775682989,
+        "BCL2A1_expr": -0.30324400627376535,
+        "BRCA1_any_mutation": -0.044634572938802866,
+        "BRCA2_any_mutation": 0.1452694234537472,
+        "RAD51D_any_mutation": 0.11812062917236443,
+        "MBD4_any_mutation": 0.21080734122729927,
+        "NF1_any_mutation": 0.22982481517509507,
+        "CDK12_any_mutation": -0.2186437659852396,
+        "RB1_any_mutation": 0.25593491059716406,
+        "PTEN_any_mutation": 0.06069545225546759,
+        "KEAP1_any_mutation": -0.13032256341475817,
+        "CUL3_any_mutation": 0.1375258331773899,
+        "KRAS_any_mutation": -0.0733146820617882,
+        "BRAF_any_mutation": 0.0008489352626769961,
+        "TP53_any_mutation": 0.0981241236081281
+      },
       "mbd4_lof_coefficient": null,
       "models": {
         "l2_logistic": {
@@ -1457,7 +1689,26 @@
         ],
         "method": "resample_oof_pairs_model_not_refit_on_test"
       },
-      "l2_standardized_coefficients": null,
+      "l2_standardized_coefficients": {
+        "PARP1_expr": 0.01997039630260542,
+        "SLFN11_expr": -0.007488514225298978,
+        "SLC31A1_expr": -0.031058250700094426,
+        "ABCB1_expr": -0.018133099456520686,
+        "B2M_expr": -0.00913808263189776,
+        "MFAP4_expr": -0.021452503471374416,
+        "VDR_expr": 0.027165447725889226,
+        "EPHA2_expr": -0.0026781425919610346,
+        "BCL2A1_expr": -0.002546912220660569,
+        "BRCA2_any_mutation": 0.01308064676772489,
+        "CCNE1_any_mutation": 0.012970672017103658,
+        "NF1_any_mutation": 0.012970672017103658,
+        "RB1_any_mutation": -0.012243199142395989,
+        "PTEN_any_mutation": -0.013823194700468994,
+        "KRAS_any_mutation": 0.0075694271917906165,
+        "NRAS_any_mutation": -0.00015885966202660201,
+        "BRAF_any_mutation": -0.012243199142395989,
+        "TP53_any_mutation": -0.030380602230461053
+      },
       "mbd4_lof_coefficient": null,
       "models": {
         "l2_logistic": {
@@ -1626,6 +1877,6 @@
       "n_joined_models": 15
     }
   },
-  "sha256": "076a2ff61f2987206635838aac15a8bd8ad22c27b3f9746418a4b3237eef1f5e",
+  "sha256": "47b218dfd4fbca9d289fac54d21d248cbb0b588415a7d341527253197c2c2cd9",
   "sha256_covers": "canonical json of this object excluding the sha256 field"
 }
