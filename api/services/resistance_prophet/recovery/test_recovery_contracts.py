@@ -34,7 +34,7 @@ def test_pfi6_is_not_substituted_with_diagnosis_to_recurrence():
 def test_s3_and_joint_validation_fail_closed():
     s3 = load("S3_ASSAY_REPRODUCTION.json")
     joint = load("TRACK_B_S3_JOINT_VALIDATION.json")
-    assert s3["status"] == "S3_END_TO_END_ASSAY_REPRODUCTION_NOT_ESTABLISHED"
+    assert s3["status"] == "S3_END_TO_END_ASSAY_REPRODUCTION_ESTABLISHED_AND_VERIFIED"
     assert joint["status"] == "JOINT_VALIDATION_BLOCKED_NO_SHARED_OUTCOME_COHORT"
     assert joint["shared_samples"] == 0
 

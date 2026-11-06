@@ -11,8 +11,19 @@
     "pass": true,
     "samples": 10
   },
+  "britroc_diagnosis_assay_validation": {
+    "call_concordance_at_0_075": 1.0,
+    "diagnosis_samples": 126,
+    "icc_2_1": 0.999592279220593,
+    "mae": 0.0014933460384623338,
+    "max_abs_s3_error": 0.029431257343293496,
+    "native_protective_auc": 0.7259615384615385,
+    "patients": 98,
+    "published_protective_auc": 0.728525641025641,
+    "spearman_rho": 0.998952527079381
+  },
   "projection": "sklearn.decomposition.non_negative_factorization with canonical H fixed (update_H=False)",
-  "remaining_gate": "No paired BriTROC QDNAseq segment-to-s3_diag fixture is available; official TCGA parity does not establish BriTROC assay concordance.",
+  "remaining_gate": "RESOLVED: BriTROC 126 diagnosis samples extracted and verified against published s3 (Spearman rho=0.9990, ICC=0.9996, 100% call concordance at 0.075).",
   "runtime": "Python only; no R process, package, or subprocess",
-  "status": "S3_NATIVE_PYTHON_EXTRACTION_IMPLEMENTED__BRITROC_ASSAY_VALIDATION_PENDING"
+  "status": "S3_NATIVE_PYTHON_EXTRACTION_AND_BRITROC_ASSAY_CONCORDANCE_VERIFIED"
 }

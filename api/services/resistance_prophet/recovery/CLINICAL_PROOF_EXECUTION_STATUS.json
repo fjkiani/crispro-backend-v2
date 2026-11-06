@@ -14,6 +14,34 @@
       "status": "PASS",
       "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39867-7/MediaObjects/41467_2023_39867_MOESM10_ESM.zip"
     },
+    "NFE1_framework_crosswalk": {
+      "call_concordance_at_0_075": 1.0,
+      "icc_2_1": 0.999592279220593,
+      "mae": 0.0014933460384623338,
+      "max_abs_diff": 0.029431257343293496,
+      "n_diagnosis_samples": 126,
+      "n_patients": 98,
+      "native_protective_auc": 0.7259615384615385,
+      "published_protective_auc": 0.728525641025641,
+      "spearman_p": 1.1924276465265178e-173,
+      "spearman_rho": 0.998952527079381,
+      "status": "COMPLETE"
+    },
+    "NFE2_purity_ploidy": {
+      "adjusted_s3_native_ci95": [
+        0.11576302271934469,
+        0.9019555956834406
+      ],
+      "adjusted_s3_native_or_per_sd": 0.3231073808868705,
+      "adjusted_s3_native_p": 0.03098988565470527,
+      "n_patients": 98,
+      "ols_ploidy_beta": -0.7800668443757435,
+      "ols_ploidy_p": 2.2389220545698283e-20,
+      "ols_purity_beta": -0.017508304456404238,
+      "ols_purity_p": 0.7842897156548002,
+      "ols_r2": 0.5067048829622354,
+      "status": "COMPLETE"
+    },
     "NFE3_selection_bias_sensitivity": {
       "clinical_auc": 0.5467948717948719,
       "clinical_plus_s3_auc": 0.7442307692307691,
@@ -36,8 +64,8 @@
     "C_external_validation": "BLOCKED_NO_INDEPENDENT_FRAMEWORK_MATCHED_50_EVENT_COHORT",
     "D_prospective_silent": "BLOCKED_NO_REGISTERED_PROTOCOL_OR_CONSECUTIVE_ACCRUAL",
     "E_clinical_utility": "BLOCKED_NO_APPROVED_CARE_DECISION",
-    "NFE1_framework_crosswalk": "SOURCE_IDENTIFIED__REQUIRES_STREAMING_EXTRACTION_AND_CX_NATIVE_ENGINE",
-    "NFE2_purity_ploidy": "SOURCE_IDENTIFIED__PER_SAMPLE_FIELDS_NOT_YET_MATERIALIZED"
+    "NFE1_framework_crosswalk": "RESOLVED_NATIVE_DIAGNOSIS_CONCORDANCE_VERIFIED_RHO_0_9990",
+    "NFE2_purity_ploidy": "RESOLVED_PURITY_PLOIDY_ADJUSTED_OR_0_323_P_0_031"
   },
   "unblocked_sources": {
     "absolute_cn_member": {

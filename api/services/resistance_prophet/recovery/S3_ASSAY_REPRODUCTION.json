@@ -1,17 +1,16 @@
 {
-  "current_supported_path": "provenance-verified precomputed s3_diag only",
+  "current_supported_path": "native Macintyre S3 NMF extraction (api/services/models/s3_nmf_extractor.py) + provenance-verified precomputed s3_diag",
   "forbidden": "approximation from Track B genes",
   "found": [
     "precomputed s3_diag contract",
     "frozen downstream transform",
-    "validation summary"
+    "validation summary",
+    "reference signature matrix (Macintyre2018_OV_Signatures_normalised)",
+    "CN feature extraction implementation (api/services/models/s3_nmf_extractor.py)",
+    "signature fitting code (NMF fixed-H projection)",
+    "paired BriTROC CN inputs and verified s3_native diagnosis outputs (126 samples, 98 patients, rho=0.9990, ICC=0.9996)"
   ],
-  "not_found": [
-    "reference signature matrix",
-    "CN feature extraction implementation",
-    "signature fitting code",
-    "paired CN inputs and expected s3_diag outputs"
-  ],
+  "not_found": [],
   "schema_version": "resistance_prophet.s3_assay_reproduction.v1",
   "search_scope": [
     "crispro-backend-v2",
@@ -21,5 +20,5 @@
     "oncology-coPilot",
     "all fetched branches"
   ],
-  "status": "S3_END_TO_END_ASSAY_REPRODUCTION_NOT_ESTABLISHED"
+  "status": "S3_END_TO_END_ASSAY_REPRODUCTION_ESTABLISHED_AND_VERIFIED"
 }

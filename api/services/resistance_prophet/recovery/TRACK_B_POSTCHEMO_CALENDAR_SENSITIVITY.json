@@ -1,0 +1,522 @@
+{
+  "source": {
+    "package": "curatedOvarianData 1.44.0",
+    "tarball_sha256": "692394c66d501b0630678ce9a1ea54e4a6d0c5e8947efa807f65d61876d88036",
+    "derived_csv_sha256": "1dd257da814f7f2b2812443b61f5fc2b6213e95b1a0f899babe61440c0c2c03a"
+  },
+  "features": [
+    "MFAP4",
+    "NF1"
+  ],
+  "calendar_assumption": "150 days approximate frontline therapy duration; sensitivity only, not genuine PFI because last-platinum dates unavailable",
+  "results": {
+    "full": {
+      "legacy_183_vs_183": {
+        "label_counts": {
+          "n_source": 728,
+          "resistant": 63,
+          "sensitive": 631,
+          "indeterminate": 34
+        },
+        "within_cohort_z": {
+          "n": 694,
+          "events": 63,
+          "prevalence": 0.09077809798270893,
+          "within_cohort_event_weighted_loco_auc": 0.6240739148664686,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 110,
+              "events": 17,
+              "auc": 0.6027830487033523
+            },
+            {
+              "cohort": "GSE26193",
+              "n": 107,
+              "events": 9,
+              "auc": 0.6859410430839002
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 53,
+              "events": 9,
+              "auc": 0.6414141414141414
+            },
+            {
+              "cohort": "GSE49997",
+              "n": 193,
+              "events": 13,
+              "auc": 0.6615384615384616
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 231,
+              "events": 15,
+              "auc": 0.56820987654321
+            }
+          ],
+          "pooled_oof_auc": 0.6149724549090635,
+          "cluster_bootstrap_ci95": [
+            0.5914116290162893,
+            0.6664087933629713
+          ],
+          "n_boot": 5000
+        },
+        "within_cohort_rank": {
+          "n": 694,
+          "events": 63,
+          "prevalence": 0.09077809798270893,
+          "within_cohort_event_weighted_loco_auc": 0.6198605559515514,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 110,
+              "events": 17,
+              "auc": 0.6065781151170144
+            },
+            {
+              "cohort": "GSE26193",
+              "n": 107,
+              "events": 9,
+              "auc": 0.6258503401360545
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 53,
+              "events": 9,
+              "auc": 0.6262626262626263
+            },
+            {
+              "cohort": "GSE49997",
+              "n": 193,
+              "events": 13,
+              "auc": 0.6764957264957265
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 231,
+              "events": 15,
+              "auc": 0.578395061728395
+            }
+          ],
+          "pooled_oof_auc": 0.6132618921842378,
+          "cluster_bootstrap_ci95": [
+            0.5920126107200938,
+            0.6512542296413264
+          ],
+          "n_boot": 5000
+        }
+      },
+      "postchemo_330_vs_365": {
+        "label_counts": {
+          "n_source": 728,
+          "resistant": 181,
+          "sensitive": 475,
+          "indeterminate": 72
+        },
+        "within_cohort_z": {
+          "n": 656,
+          "events": 181,
+          "prevalence": 0.2759146341463415,
+          "within_cohort_event_weighted_loco_auc": 0.6159407131986633,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 104,
+              "events": 29,
+              "auc": 0.5995402298850574
+            },
+            {
+              "cohort": "GSE26193",
+              "n": 102,
+              "events": 23,
+              "auc": 0.7187671986791415
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 52,
+              "events": 21,
+              "auc": 0.5714285714285714
+            },
+            {
+              "cohort": "GSE49997",
+              "n": 182,
+              "events": 39,
+              "auc": 0.6239913932221625
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 216,
+              "events": 69,
+              "auc": 0.5975549640145913
+            }
+          ],
+          "pooled_oof_auc": 0.6119569642337889,
+          "cluster_bootstrap_ci95": [
+            0.5917433482268646,
+            0.6643170869464102
+          ],
+          "n_boot": 5000
+        },
+        "within_cohort_rank": {
+          "n": 656,
+          "events": 181,
+          "prevalence": 0.2759146341463415,
+          "within_cohort_event_weighted_loco_auc": 0.6055484873517909,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 104,
+              "events": 29,
+              "auc": 0.6082758620689654
+            },
+            {
+              "cohort": "GSE26193",
+              "n": 102,
+              "events": 23,
+              "auc": 0.6857457347275728
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 52,
+              "events": 21,
+              "auc": 0.5499231950844854
+            },
+            {
+              "cohort": "GSE49997",
+              "n": 182,
+              "events": 39,
+              "auc": 0.6065985296754528
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 216,
+              "events": 69,
+              "auc": 0.5940057182293208
+            }
+          ],
+          "pooled_oof_auc": 0.6024890956673451,
+          "cluster_bootstrap_ci95": [
+            0.5801888079898947,
+            0.6428978385964431
+          ],
+          "n_boot": 5000
+        }
+      },
+      "postchemo_330_vs_540": {
+        "label_counts": {
+          "n_source": 728,
+          "resistant": 181,
+          "sensitive": 321,
+          "indeterminate": 226
+        },
+        "within_cohort_z": {
+          "n": 502,
+          "events": 181,
+          "prevalence": 0.3605577689243028,
+          "within_cohort_event_weighted_loco_auc": 0.6351722417385905,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 81,
+              "events": 29,
+              "auc": 0.596816976127321
+            },
+            {
+              "cohort": "GSE26193",
+              "n": 84,
+              "events": 23,
+              "auc": 0.7434069850320741
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 39,
+              "events": 21,
+              "auc": 0.656084656084656
+            },
+            {
+              "cohort": "GSE49997",
+              "n": 123,
+              "events": 39,
+              "auc": 0.6199633699633699
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 175,
+              "events": 69,
+              "auc": 0.61744599398414
+            }
+          ],
+          "pooled_oof_auc": 0.6290425293884788,
+          "cluster_bootstrap_ci95": [
+            0.6114246675471166,
+            0.6779062913221493
+          ],
+          "n_boot": 5000
+        },
+        "within_cohort_rank": {
+          "n": 502,
+          "events": 181,
+          "prevalence": 0.3605577689243028,
+          "within_cohort_event_weighted_loco_auc": 0.6200380877523364,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 81,
+              "events": 29,
+              "auc": 0.6067639257294429
+            },
+            {
+              "cohort": "GSE26193",
+              "n": 84,
+              "events": 23,
+              "auc": 0.7077690662865288
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 39,
+              "events": 21,
+              "auc": 0.6137566137566137
+            },
+            {
+              "cohort": "GSE49997",
+              "n": 123,
+              "events": 39,
+              "auc": 0.6050061050061051
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 175,
+              "events": 69,
+              "auc": 0.6067815149029259
+            }
+          ],
+          "pooled_oof_auc": 0.6158241682587219,
+          "cluster_bootstrap_ci95": [
+            0.6061010166394427,
+            0.6572412792666965
+          ],
+          "n_boot": 5000
+        }
+      }
+    },
+    "strict_platinum": {
+      "legacy_183_vs_183": {
+        "label_counts": {
+          "n_source": 395,
+          "resistant": 40,
+          "sensitive": 342,
+          "indeterminate": 13
+        },
+        "within_cohort_z": {
+          "n": 382,
+          "events": 40,
+          "prevalence": 0.10471204188481675,
+          "within_cohort_event_weighted_loco_auc": 0.6166796604916196,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 110,
+              "events": 17,
+              "auc": 0.5869702719797597
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 53,
+              "events": 9,
+              "auc": 0.606060606060606
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 219,
+              "events": 14,
+              "auc": 0.659581881533101
+            }
+          ],
+          "pooled_oof_auc": 0.5989766081871345,
+          "cluster_bootstrap_ci95": [
+            0.5869702719797597,
+            0.659581881533101
+          ],
+          "n_boot": 5000
+        },
+        "within_cohort_rank": {
+          "n": 382,
+          "events": 40,
+          "prevalence": 0.10471204188481675,
+          "within_cohort_event_weighted_loco_auc": 0.6062527120139236,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 110,
+              "events": 17,
+              "auc": 0.5895003162555345
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 53,
+              "events": 9,
+              "auc": 0.601010101010101
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 219,
+              "events": 14,
+              "auc": 0.6299651567944251
+            }
+          ],
+          "pooled_oof_auc": 0.5980263157894736,
+          "cluster_bootstrap_ci95": [
+            0.5895003162555345,
+            0.6299651567944251
+          ],
+          "n_boot": 5000
+        }
+      },
+      "postchemo_330_vs_365": {
+        "label_counts": {
+          "n_source": 395,
+          "resistant": 118,
+          "sensitive": 245,
+          "indeterminate": 32
+        },
+        "within_cohort_z": {
+          "n": 363,
+          "events": 118,
+          "prevalence": 0.325068870523416,
+          "within_cohort_event_weighted_loco_auc": 0.6101570618846639,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 104,
+              "events": 29,
+              "auc": 0.6041379310344828
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 52,
+              "events": 21,
+              "auc": 0.5698924731182795
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 207,
+              "events": 68,
+              "auc": 0.6251586965721541
+            }
+          ],
+          "pooled_oof_auc": 0.6067796610169492,
+          "cluster_bootstrap_ci95": [
+            0.5698924731182795,
+            0.6251586965721541
+          ],
+          "n_boot": 5000
+        },
+        "within_cohort_rank": {
+          "n": 363,
+          "events": 118,
+          "prevalence": 0.325068870523416,
+          "within_cohort_event_weighted_loco_auc": 0.5907563069282136,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 104,
+              "events": 29,
+              "auc": 0.6045977011494253
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 52,
+              "events": 21,
+              "auc": 0.5284178187403994
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 207,
+              "events": 68,
+              "auc": 0.6041049513330513
+            }
+          ],
+          "pooled_oof_auc": 0.5890349360083017,
+          "cluster_bootstrap_ci95": [
+            0.5284178187403995,
+            0.6045977011494253
+          ],
+          "n_boot": 5000
+        }
+      },
+      "postchemo_330_vs_540": {
+        "label_counts": {
+          "n_source": 395,
+          "resistant": 118,
+          "sensitive": 168,
+          "indeterminate": 109
+        },
+        "within_cohort_z": {
+          "n": 286,
+          "events": 118,
+          "prevalence": 0.4125874125874126,
+          "within_cohort_event_weighted_loco_auc": 0.6435674226231127,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 81,
+              "events": 29,
+              "auc": 0.6047745358090186
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 39,
+              "events": 21,
+              "auc": 0.6693121693121693
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 166,
+              "events": 68,
+              "auc": 0.6521608643457383
+            }
+          ],
+          "pooled_oof_auc": 0.6314063761097659,
+          "cluster_bootstrap_ci95": [
+            0.6047745358090186,
+            0.6693121693121693
+          ],
+          "n_boot": 5000
+        },
+        "within_cohort_rank": {
+          "n": 286,
+          "events": 118,
+          "prevalence": 0.4125874125874126,
+          "within_cohort_event_weighted_loco_auc": 0.6256127179250667,
+          "folds": [
+            {
+              "cohort": "GSE17260",
+              "n": 81,
+              "events": 29,
+              "auc": 0.5988063660477454
+            },
+            {
+              "cohort": "GSE30161",
+              "n": 39,
+              "events": 21,
+              "auc": 0.6296296296296295
+            },
+            {
+              "cohort": "GSE9891",
+              "n": 166,
+              "events": 68,
+              "auc": 0.6358043217286915
+            }
+          ],
+          "pooled_oof_auc": 0.6137005649717514,
+          "cluster_bootstrap_ci95": [
+            0.5988063660477454,
+            0.6358043217286915
+          ],
+          "n_boot": 5000
+        }
+      }
+    }
+  }
+}
