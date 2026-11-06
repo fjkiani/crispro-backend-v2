@@ -142,7 +142,11 @@ async def get_biomarker_summary():
     try:
         import json
         from pathlib import Path
-        from api.services.resistance_prophet.constants import DIAMOND_SAE_FEATURES
+        from api.services.resistance_prophet.constants import (
+            DIAMOND_SAE_FEATURES,
+            NATURE_2026_SAE_FEATURES,
+        )
+        from api.services.sae_model_service import NATURE_2026_SAE_INDICES
 
         backend_root = Path(__file__).resolve().parents[2]
         workspace_root = backend_root.parents[1]
@@ -152,6 +156,7 @@ async def get_biomarker_summary():
             workspace_root / "data" / "validation" / "sae_cohort" / "sae_tcga_ov_platinum_biomarkers.json",
         ]
         mapping_candidates = [
+            workspace_root / "api" / "resources" / "sae_feature_mapping.true_sae_diamonds.v1.json",
             backend_root / "api" / "resources" / "sae_feature_mapping.true_sae_diamonds.v1.json",
             workspace_root / "oncology-coPilot" / "oncology-backend-minimal" / "api" / "resources" / "sae_feature_mapping.true_sae_diamonds.v1.json",
         ]
@@ -164,12 +169,22 @@ async def get_biomarker_summary():
         mapping_path = next((p for p in mapping_candidates if p.is_file()), None)
         baseline_path = next((p for p in baseline_candidates if p.is_file()), None)
 
+        nature_2026_features = [
+            {
+                "feature_index": int(n_idx),
+                **NATURE_2026_SAE_FEATURES.get(str(n_idx), {}),
+            }
+            for n_idx in NATURE_2026_SAE_INDICES
+        ]
+
         if legacy_path is not None:
             with open(legacy_path, "r") as f:
                 summary = json.load(f)
             summary.setdefault("weights_verified", True)
             summary.setdefault("sae_repo", "Goodfire/Evo-2-Layer-26-Mixed")
             summary.setdefault("evo_model_id", "evo2_7b_base")
+            summary.setdefault("nature_2026_feature_indices", list(NATURE_2026_SAE_INDICES))
+            summary.setdefault("nature_2026_features", nature_2026_features)
         else:
             mapping = json.loads(mapping_path.read_text()) if mapping_path is not None else {}
             baseline = json.loads(baseline_path.read_text()) if baseline_path is not None else {}
@@ -209,6 +224,8 @@ async def get_biomarker_summary():
             summary = {
                 "top_features": top_features,
                 "diamond_feature_indices": diamond_order,
+                "nature_2026_feature_indices": list(NATURE_2026_SAE_INDICES),
+                "nature_2026_features": nature_2026_features,
                 "total_features_analyzed": 32768,
                 "significant_features_count": len(top_features),
                 "significant_fdr_005": 0,

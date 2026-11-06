@@ -12,7 +12,18 @@ from datetime import datetime
 from api.services.resistance_prophet.engine import calculate_resistance_prediction
 from api.services.resistance_prophet.shim import serialize_to_legacy
 from api.services.resistance_prophet.schemas import ResistancePrediction
-from api.services.resistance_prophet.schemas import ResistanceSignalData, ResistanceSignal
+from api.services.resistance_prophet.schemas import (
+    ResistanceSignalData,
+    ResistanceSignal,
+    ResistanceRiskLevel,
+    UrgencyLevel,
+    AlertLevel,
+)
+from api.services.sae.platinum_aggregate import (
+    SAE_VERDICT_SOURCE,
+    explicit_grch38,
+    patient_aggregate_from_variant_rows,
+)
 from api.services.resistance_prophet.contracts import PatientRegimenFeatureTable, RegimenFeatureRow, TimingFeatures, ChemosensitivityFeatures, KelimCa125, TimingDataQuality, TimingContextProvenance, TimingContextInputsUsed, TimingContextSource
 from api.services.resistance_prophet.signals import ovarian
 from api.services.resistance_prophet.signals import mm
@@ -220,7 +231,15 @@ def _extract_coordinate_variants(
         if not (set(ref) <= valid_alleles and set(alt) <= valid_alleles):
             continue
 
-        asm = str(m.get("build") or m.get("assembly") or context_asm or "GRCh38")
+        variant_asm = m.get("build") or m.get("assembly")
+        context_explicit = (
+            (tumor_context or {}).get("genome_build")
+            or (tumor_context or {}).get("assembly")
+            or (patient_profile or {}).get("assembly")
+            or (patient_profile or {}).get("genome_build")
+        )
+        assembly_explicit = bool(variant_asm or context_explicit)
+        asm = str(variant_asm or context_explicit or context_asm or "GRCh38")
         dedup_key = (chrom, pos, ref, alt)
         if dedup_key in seen:
             continue
@@ -235,6 +254,7 @@ def _extract_coordinate_variants(
             "ref": ref,
             "alt": alt,
             "assembly": asm,
+            "assembly_explicit": assembly_explicit,
         })
 
     return extracted
@@ -298,12 +318,41 @@ class Evo2SAEExtractor_RUO:
                 },
             }
 
+        from api.services.sae.platinum_aggregate import NATURE8_INDICES, strand_for
+
         sae_service = get_sae_service()
         successful_payloads: List[Dict[str, Any]] = []
         variant_extractions: List[Dict[str, Any]] = []
+        variant_rows: List[Dict[str, Any]] = []
         errors: List[str] = []
 
         for var in coord_variants:
+            if str(var["ref"]).upper() == str(var["alt"]).upper():
+                variant_rows.append({
+                    "gene": var.get("gene"),
+                    "chrom": var["chrom"],
+                    "pos": var["pos"],
+                    "ref": var["ref"],
+                    "alt": var["alt"],
+                    "assembly": var["assembly"],
+                    "assembly_explicit": bool(var.get("assembly_explicit")),
+                    "wt_identity": True,
+                    "nature_features_downstream_100bp_abs_delta": {
+                        str(idx): 0.0 for idx in NATURE8_INDICES
+                    },
+                })
+                variant_extractions.append({
+                    "gene": var.get("gene"),
+                    "chrom": var["chrom"],
+                    "pos": var["pos"],
+                    "ref": var["ref"],
+                    "alt": var["alt"],
+                    "assembly": var["assembly"],
+                    "model_id": model_id,
+                    "status": "wt_identity",
+                    "wt_identity": True,
+                })
+                continue
             try:
                 raw_resp = await sae_service.extract_features_from_variant(
                     chrom=var["chrom"],
@@ -313,9 +362,25 @@ class Evo2SAEExtractor_RUO:
                     model_id=model_id,
                     assembly=var["assembly"],
                     window=window,
+                    gene=var.get("gene"),
+                    strand=strand_for(var.get("gene")),
                 )
                 norm_resp = normalize_sae_feature_payload(raw_resp)
                 successful_payloads.append(norm_resp)
+                variant_rows.append({
+                    "gene": var.get("gene"),
+                    "chrom": var["chrom"],
+                    "pos": var["pos"],
+                    "ref": var["ref"],
+                    "alt": var["alt"],
+                    "assembly": var["assembly"],
+                    "assembly_explicit": bool(var.get("assembly_explicit")),
+                    "wt_identity": False,
+                    "nature_features_downstream_100bp_abs_delta": dict(
+                        norm_resp.get("nature_features_downstream_100bp_abs_delta") or {}
+                    ),
+                    "weights_verified": bool(norm_resp.get("weights_verified")),
+                })
                 variant_extractions.append({
                     "gene": var.get("gene"),
                     "chrom": var["chrom"],
@@ -344,7 +409,7 @@ class Evo2SAEExtractor_RUO:
                     "error": err_str,
                 })
 
-        if not successful_payloads:
+        if not successful_payloads and not variant_rows:
             fallback_norm = normalize_sae_feature_payload(current_sae_features or {})
             diamond_sig = await ovarian.detect_diamond_features(fallback_norm)
             reason_str = f"modal_extraction_failed: {'; '.join(errors)}"
@@ -368,8 +433,12 @@ class Evo2SAEExtractor_RUO:
                 },
             }
 
-        aggregated = normalize_sae_feature_payload({"variants": successful_payloads})
-        diamond_sig = await ovarian.detect_diamond_features(aggregated)
+        aggregated = (
+            normalize_sae_feature_payload({"variants": successful_payloads})
+            if successful_payloads
+            else normalize_sae_feature_payload({})
+        )
+        diamond_sig = await ovarian.detect_diamond_features(aggregated) if successful_payloads else None
 
         return {
             "status": "ok",
@@ -378,6 +447,7 @@ class Evo2SAEExtractor_RUO:
             "diamond_features": aggregated.get("diamond_features", {}),
             "top_features": aggregated.get("top_features", []),
             "diamond_signal": diamond_sig,
+            "variant_rows": variant_rows,
             "provenance": {
                 "sae_mode": "true_goodfire_32k_ruo",
                 "engine": "Evo2SAEExtractor_RUO",
@@ -386,6 +456,7 @@ class Evo2SAEExtractor_RUO:
                 "sae_layer": "blocks.26",
                 "variant_extractions": variant_extractions,
                 "variants_extracted_count": len(successful_payloads),
+                "wt_identity_count": sum(1 for row in variant_rows if row.get("wt_identity")),
                 "fallback_reason": None,
             },
         }
@@ -621,19 +692,77 @@ class ResistanceProphetService:
         else:
              logger.warning("Timing Engine unavailable, falling back to heuristic PFI")
 
-        # Run Signal Detectors + Deterministic Engine
-        prediction = await self.heuristic_engine.run(
-            patient_id, disease_type, effective_sae_features, 
-            baseline_sae_features, treatment_history, current_drug_class, 
-            mutations, is_post_treatment,
-            timing_context=validated_timing_context,
-            ca125_series=_raw_ca125_series,
+        # SAE verdict replaces the heuristic number only when extract succeeded
+        # AND the patient supplied explicit GRCh38 coordinates.
+        # ClinicalHeuristicEngine runs only when extract fails or coords are missing.
+        sae_verdict = None
+        use_sae_verdict = (
+            ruo_result is not None
+            and ruo_result.get("status") == "ok"
+            and explicit_grch38(coord_variants)
         )
-        
+        if use_sae_verdict:
+            sae_verdict = patient_aggregate_from_variant_rows(ruo_result.get("variant_rows") or [])
+            fired = sae_verdict["status"] == "scored" and sae_verdict["aggregate"] > 1e-12
+            aggregate = float(sae_verdict["aggregate"]) if fired else 0.0
+            signal = ResistanceSignalData(
+                signal_type=ResistanceSignal.GENE_LEVEL_RESISTANCE,
+                detected=fired,
+                probability=min(1.0, aggregate) if fired else 0.0,
+                confidence=1.0 if fired else 0.0,
+                rationale=(
+                    f"SAE patient aggregate={aggregate:.6f} "
+                    "(Nature-8 coding-strand [0:+100] |delta| sum). "
+                    "Higher aggregate is the pre-registered platinum-sensitivity direction. "
+                    "WT ref==alt is |delta|==0 and does not fire."
+                ),
+                provenance={
+                    "sae_verdict_source": SAE_VERDICT_SOURCE,
+                    "sae_patient_aggregate": aggregate,
+                    "aggregate_detail": sae_verdict,
+                },
+            )
+            prediction = ResistancePrediction(
+                risk_level=ResistanceRiskLevel.LOW,
+                probability=aggregate,
+                confidence=1.0 if fired else 0.0,
+                signals_detected=[signal] if fired else [],
+                signal_count=1 if fired else 0,
+                urgency=UrgencyLevel.ROUTINE,
+                recommended_actions=[],
+                next_line_options=[],
+                rationale=[signal.rationale],
+                provenance={},
+                warnings=[] if fired else ["unscored_no_positive_nature8_downstream_abs_delta"],
+                baseline_source="nature8_downstream_100bp_abs_delta",
+                baseline_penalty_applied=False,
+                alert_level=AlertLevel.NONE,
+            )
+            resolved_sae_mode = "true_goodfire_32k_ruo"
+            resolved_engine = "Evo2SAEExtractor_RUO"
+            resolved_verdict_source = SAE_VERDICT_SOURCE
+        else:
+            prediction = await self.heuristic_engine.run(
+                patient_id, disease_type, effective_sae_features,
+                baseline_sae_features, treatment_history, current_drug_class,
+                mutations, is_post_treatment,
+                timing_context=validated_timing_context,
+                ca125_series=_raw_ca125_series,
+            )
+            resolved_sae_mode = "heuristic_fallback_only"
+            resolved_engine = "ClinicalHeuristicEngine"
+            resolved_verdict_source = "heuristic_fallback_only"
+
         if prediction.provenance is None:
             prediction.provenance = {}
         prediction.provenance["sae_mode"] = resolved_sae_mode
         prediction.provenance["engine"] = resolved_engine
+        prediction.provenance["sae_verdict_source"] = resolved_verdict_source
+        if sae_verdict is not None:
+            prediction.provenance["sae_patient_aggregate"] = sae_verdict["aggregate"] if (
+                sae_verdict["status"] == "scored" and sae_verdict["aggregate"] > 1e-12
+            ) else 0.0
+            prediction.provenance["sae_aggregate_detail"] = sae_verdict
         if ruo_result is not None:
             prediction.provenance["ruo_extraction"] = ruo_result.get("provenance")
             prediction.provenance["diamond_features"] = ruo_result.get("diamond_features", {})
@@ -652,6 +781,10 @@ class ResistanceProphetService:
         
         data["provenance"]["sae_mode"] = resolved_sae_mode
         data["provenance"]["engine"] = resolved_engine
+        data["provenance"]["sae_verdict_source"] = resolved_verdict_source
+        if sae_verdict is not None:
+            data["provenance"]["sae_patient_aggregate"] = prediction.provenance.get("sae_patient_aggregate")
+            data["provenance"]["sae_aggregate_detail"] = sae_verdict
         data["provenance"]["certified_by"] = "Zo_Audit_2026_01_29"
         if ruo_result is not None:
             data["provenance"]["ruo_extraction"] = ruo_result.get("provenance")
@@ -677,7 +810,7 @@ class ResistanceProphetService:
         # identical with the research flag on and off.
         data["legacy_compatibility"] = {
             "label": "LEGACY_CLINICAL_SCORE__AUTHORITATIVE_FOR_THIS_ENDPOINT",
-            "engine": "ClinicalHeuristicEngine",
+            "engine": resolved_engine,
             "probability": data.get("probability"),
             "risk_level": data.get("risk_level"),
             "confidence": data.get("confidence"),

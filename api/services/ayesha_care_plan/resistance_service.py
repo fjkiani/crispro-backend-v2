@@ -152,6 +152,26 @@ class AyeshaResistanceService:
             # Create Adapter for Spine (Phase 5/7 Bridge)
             spine = self._hydrate_spine(patient_id, treatment_history or [])
 
+            # Explicit GRCh38 coordinates use the locked SAE aggregate.
+            # Missing coords or a missing assembly stay on the heuristic fallback.
+            sae_mode = "heuristic"
+            context_asm = ""
+            if isinstance(tumor_context, dict):
+                context_asm = str(
+                    tumor_context.get("genome_build") or tumor_context.get("assembly") or ""
+                ).upper()
+            for mut in mutations:
+                if not isinstance(mut, dict):
+                    continue
+                asm = str(mut.get("build") or mut.get("assembly") or context_asm).upper()
+                chrom = mut.get("chrom") or mut.get("chromosome")
+                pos = mut.get("pos") or mut.get("position")
+                ref = mut.get("ref")
+                alt = mut.get("alt")
+                if asm in ("GRCH38", "HG38") and chrom and pos is not None and ref and alt:
+                    sae_mode = "true_goodfire_32k_ruo"
+                    break
+
             # Call new modular Prophet API
             prediction = await self._prophet_service.predict_resistance(
                 patient_id=patient_id,
@@ -162,7 +182,7 @@ class AyeshaResistanceService:
                 current_drug_class=current_drug_class,
                 mutations=mutations,
                 return_object=False, # Default strictly legacy dict
-                mode="heuristic",
+                mode=sae_mode,
                 spine=spine, # Pass hydrated spine for PFI calculation
                 # Research shadow inputs (RUO). The serialized path attaches the
                 # "research_shadow" block; with the flag unset it reports

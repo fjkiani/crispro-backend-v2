@@ -34,7 +34,10 @@ from api.routers.sae import (
     get_biomarker_summary,
 )
 from api.services.ayesha_fit.bundle_resistance_gate import compute_resistance_gate
-from api.services.resistance_prophet.constants import DIAMOND_SAE_FEATURES
+from api.services.resistance_prophet.constants import (
+    DIAMOND_SAE_FEATURES,
+    NATURE_2026_SAE_FEATURES,
+)
 from api.services.resistance_prophet.signals.ovarian import detect_diamond_features
 from api.services.resistance_prophet_service import (
     Evo2SAEExtractor_RUO,
@@ -43,18 +46,22 @@ from api.services.resistance_prophet_service import (
 from api.services.sae_model_service import (
     DEFAULT_SAE_SERVICE_URL,
     DIAMOND_SAE_INDICES,
+    NATURE_2026_SAE_INDICES,
     SAEModelService,
     normalize_sae_feature_payload,
 )
 from src.services.sae_service.main import (
     BatchTopKTiedSAE,
     compute_sae_feature_readouts,
+    infer_coding_strand,
+    reverse_complement,
 )
 
 SAE_MODAL_MAIN = REPO_ROOT / "src" / "services" / "sae_service" / "main.py"
 CACHE_DIR = BACKEND_ROOT / "scripts" / "validation" / "out" / "ov_platinum_sae_extract_v2" / "cache"
 
 EXPECTED_DIAMOND_9 = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
+EXPECTED_NATURE_8 = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
 EXPECTED_MODAL_URL = "https://crispro--sae-service-saeservice-api.modal.run"
 
 
@@ -136,6 +143,16 @@ def test_strike1_sae_service_ast_and_pytorch_focal_delta_execution():
         abs=1e-6,
     )
     assert readout["diamond_features"]["27607"] >= readout["diamond_features_focal"]["27607"]
+    assert set(readout["nature_features"].keys()) == {str(i) for i in EXPECTED_NATURE_8}
+    assert set(readout["nature_features_downstream_100bp_delta"].keys()) == {str(i) for i in EXPECTED_NATURE_8}
+    assert set(readout["diamond_features_downstream_100bp_delta"].keys()) == {str(i) for i in EXPECTED_DIAMOND_9}
+    assert len(readout["top_delta_features"]) == 20
+    assert readout["top_delta_features"][0]["index"] == 27607
+    assert infer_coding_strand("3", 129430456, gene="MBD4") == -1
+    assert infer_coding_strand("17", 7673802, gene="TP53") == -1
+    assert infer_coding_strand("4", 54280422, gene="PDGFRA") == 1
+    assert reverse_complement("ACGT") == "ACGT"
+    assert reverse_complement("AACG") == "CGTT"
 
 
 def test_strike2_urls_and_evo2_7b_base_defaults():
@@ -224,12 +241,31 @@ async def test_strike2_normalize_and_detect_all_9_diamond_features():
     assert sig_d.detected is True
     assert len(sig_d.provenance["active_features"]) == 9
 
+    # Format E: WT identity control with high background reference activation (>0.1)
+    # but exact zero delta (|delta| == 0.0) -> WT-protection gate MUST block false trigger
+    wt_zero_delta_payload = {
+        "diamond_features": {str(idx): 0.45 for idx in EXPECTED_DIAMOND_9},
+        "diamond_features_focal": {str(idx): 0.45 for idx in EXPECTED_DIAMOND_9},
+        "diamond_features_abs_delta": {str(idx): 0.0 for idx in EXPECTED_DIAMOND_9},
+        "diamond_features_peak_delta": {str(idx): 0.0 for idx in EXPECTED_DIAMOND_9},
+        "diamond_features_downstream_100bp_abs_delta": {str(idx): 0.0 for idx in EXPECTED_DIAMOND_9},
+        "nature_features": {str(idx): 0.85 for idx in EXPECTED_NATURE_8},
+        "nature_features_abs_delta": {str(idx): 0.0 for idx in EXPECTED_NATURE_8},
+        "nature_features_downstream_100bp_abs_delta": {str(idx): 0.0 for idx in EXPECTED_NATURE_8},
+        "weights_verified": True,
+    }
+    sig_wt = await detect_diamond_features(wt_zero_delta_payload)
+    assert sig_wt.detected is False
+    assert len(sig_wt.provenance["active_features"]) == 0
+    assert len(sig_wt.provenance["active_nature_2026_features"]) == 0
+    assert sig_wt.provenance["delta_perturbation_gated"] is True
+
 
 @pytest.mark.asyncio
 async def test_strike3_biomarker_summary_returns_http_200_with_all_9_diamonds():
     """
     Verify /api/sae/biomarker_summary returns all 9 validated Diamond features,
-    effect sizes (cohens_d), p-values, mechanisms, and Goodfire provenance without 404.
+    all 8 Nature 2026 features, effect sizes (cohens_d), p-values, mechanisms, and Goodfire provenance without 404.
     """
     with patch("api.routers.sae.get_feature_flags", return_value={"enable_true_sae": True}):
         summary = await get_biomarker_summary()
@@ -238,6 +274,8 @@ async def test_strike3_biomarker_summary_returns_http_200_with_all_9_diamonds():
     assert summary.get("weights_verified") is True
     assert summary.get("sae_repo") == "Goodfire/Evo-2-Layer-26-Mixed"
     assert summary.get("evo_model_id") == "evo2_7b_base"
+    assert summary.get("nature_2026_feature_indices") == EXPECTED_NATURE_8
+    assert len(summary.get("nature_2026_features") or []) == 8
     top_features = summary.get("top_features") or []
     assert len(top_features) == 9
     returned_indices = [int(f["feature_index"]) for f in top_features]
@@ -323,13 +361,16 @@ async def test_strike3_evo2_sae_extractor_ruo_and_prophet_integration():
         )
         assert pred.provenance["sae_mode"] == "true_goodfire_32k_ruo"
         assert pred.provenance["engine"] == "Evo2SAEExtractor_RUO"
+        assert pred.provenance["sae_verdict_source"] == "true_goodfire_32k_nested_formula"
         assert pred.provenance["diamond_features"]["27607"] == pytest.approx(0.72)
         assert pred.provenance["diamond_features"]["26220"] == pytest.approx(0.81)
-        diamond_sigs = [
-            s for s in pred.signals_detected
-            if s.detected and "True SAE Diamond Signal" in (s.rationale or "")
-        ]
-        assert len(diamond_sigs) == 1
+        # Mock extract has no Nature-8 |Δ| readout, so the locked aggregate is
+        # unscored. The heuristic verdict must not fill that hole.
+        assert pred.probability == 0.0
+        assert not any(
+            "True SAE Diamond Signal" in (s.rationale or "")
+            for s in pred.signals_detected
+        )
 
     # Test compute_resistance_gate / _compute_resistance_gate auto-upgrade on coordinate variants
     with patch.object(
