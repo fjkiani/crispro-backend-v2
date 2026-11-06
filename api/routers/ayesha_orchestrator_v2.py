@@ -198,8 +198,16 @@ async def simulate_resistance_lab(simulation_request: Dict[str, Any]):
         ]
 
         # --- Merge ---
-        # Prophet result is the base; augment with Evo2 + glass-box steps
+        # Prophet result is the base; augment with Evo2 + glass-box steps.
+        # sae_mode is stamped from the service (live SAE verdict or heuristic fallback).
         if isinstance(prophet_result, dict):
+            prediction = prophet_result.get("prediction") if isinstance(prophet_result.get("prediction"), dict) else {}
+            provenance = prediction.get("provenance") if isinstance(prediction.get("provenance"), dict) else {}
+            sae_mode = prophet_result.get("sae_mode") or provenance.get("sae_mode")
+            prophet_result["sae_mode"] = sae_mode
+            if prediction:
+                prediction["sae_mode"] = sae_mode
+                prophet_result["prediction"] = prediction
             prophet_result["evo2_prediction"] = evo2_prediction
             prophet_result["trigger_events"] = prophet_result.get("trigger_events", [])
             # Use our enriched logic_steps if prophet didn't provide any

@@ -5,7 +5,8 @@ Handles resistance playbook and Resistance Prophet for Ayesha's care plan.
 """
 
 import logging
-from typing import Dict, Any, Optional, List
+from pathlib import Path
+from typing import Dict, Any, Optional, List, Tuple
 
 import httpx
 
@@ -18,6 +19,110 @@ from api.services.resistance_prophet.schemas import ResistancePrediction
 from api.services.resistance_prophet.spine import ResistanceDataSpine, SpineRegimenEntry, SpineProvenance
 
 logger = logging.getLogger(__name__)
+
+# Repo root is six parents up from this file:
+# ayesha_care_plan -> services -> api -> oncology-backend-minimal -> oncology-coPilot -> repo.
+SAE_PLATINUM_PROOF_CACHE = (
+    Path(__file__).resolve().parents[5] / "docs/proofs/.cache_sae_platinum_valid"
+)
+_GRCH38_TOKENS = {"GRCH38", "HG38"}
+_GRCH37_TOKENS = {"GRCH37", "HG19", "GRCH37P13"}
+
+
+def _assembly_token(variant: Dict[str, Any]) -> str:
+    raw = variant.get("build") or variant.get("assembly") or variant.get("genome_build") or ""
+    return str(raw).upper().replace(" ", "").replace("-", "").replace(".", "").replace("_", "")
+
+
+def _allele_fields(variant: Dict[str, Any]) -> Optional[Tuple[str, int, str, str]]:
+    chrom = variant.get("chrom") if variant.get("chrom") is not None else variant.get("chromosome")
+    pos = variant.get("pos") if variant.get("pos") is not None else variant.get("position")
+    ref = variant.get("ref") or variant.get("reference") or variant.get("ref_allele")
+    alt = variant.get("alt") or variant.get("alternate") or variant.get("alt_allele")
+    if chrom is None or pos is None or not ref or not alt:
+        return None
+    chrom_s = str(chrom).strip()
+    if chrom_s.lower().startswith("chr"):
+        chrom_s = chrom_s[3:]
+    if chrom_s == "23":
+        chrom_s = "X"
+    elif chrom_s == "24":
+        chrom_s = "Y"
+    try:
+        pos_i = int(pos)
+    except (TypeError, ValueError):
+        return None
+    return chrom_s, pos_i, str(ref).strip().upper(), str(alt).strip().upper()
+
+
+def _proof_cache_hit(chrom: str, pos: int, ref: str, alt: str) -> bool:
+    root = SAE_PLATINUM_PROOF_CACHE
+    if not root.exists():
+        return False
+    if (root / f"{chrom}_{pos}_{ref}_{alt}.json").exists():
+        return True
+    return any(root.glob(f"{chrom}_{pos}_{ref}_{alt}_s*.json"))
+
+
+def _collect_simulation_variants(simulation_params: Dict[str, Any]) -> List[Dict[str, Any]]:
+    found: List[Dict[str, Any]] = []
+    for key in ("mutations", "somatic_mutations", "germline_variants", "variants"):
+        value = simulation_params.get(key)
+        if isinstance(value, list):
+            found.extend(item for item in value if isinstance(item, dict))
+    tumor_context = simulation_params.get("tumor_context")
+    if isinstance(tumor_context, dict):
+        for key in ("somatic_mutations", "mutations", "variants", "germline_variants"):
+            value = tumor_context.get(key)
+            if isinstance(value, list):
+                found.extend(item for item in value if isinstance(item, dict))
+    return found
+
+
+def resolve_simulation_sae_mode(
+    simulation_params: Dict[str, Any],
+) -> Tuple[str, Optional[List[Dict[str, Any]]], Optional[Dict[str, Any]]]:
+    """Live SAE when an allele is explicit GRCh38 or already in the proof cache.
+
+    Explicit GRCh37/hg19 stays on the heuristic path even if a cache file exists.
+    Missing coordinates stay heuristic. The returned mode is the only value passed
+    into Resistance Prophet for this call.
+    """
+    qualified: List[Dict[str, Any]] = []
+    for variant in _collect_simulation_variants(simulation_params):
+        fields = _allele_fields(variant)
+        if fields is None:
+            continue
+        chrom, pos, ref, alt = fields
+        token = _assembly_token(variant)
+        if token in _GRCH37_TOKENS or "GRCH37" in token or "HG19" in token:
+            continue
+        explicit_38 = token in _GRCH38_TOKENS or token.startswith("GRCH38") or token.startswith("HG38")
+        if not explicit_38 and not _proof_cache_hit(chrom, pos, ref, alt):
+            continue
+        stamped = dict(variant)
+        stamped.update(
+            {
+                "chrom": chrom,
+                "pos": pos,
+                "ref": ref,
+                "alt": alt,
+                "build": "GRCh38",
+                "assembly": "GRCh38",
+            }
+        )
+        qualified.append(stamped)
+    if not qualified:
+        return "heuristic", None, None
+    return (
+        "true_goodfire_32k_ruo",
+        qualified,
+        {
+            "genome_build": "GRCh38",
+            "assembly": "GRCh38",
+            "somatic_mutations": qualified,
+        },
+    )
 
 
 class AyeshaResistanceService:
@@ -268,7 +373,11 @@ class AyeshaResistanceService:
                 "status": "simulated"
             }
             
-            # 2. Predict (Raw Object)
+            # 2. Predict (Raw Object). Live SAE verdict when GRCh38 coords or a
+            # proof-cache hit exist. Heuristic remains the fallback otherwise.
+            sae_mode, sae_mutations, sae_tumor_context = resolve_simulation_sae_mode(
+                simulation_params
+            )
             prediction_obj: ResistancePrediction = await self._prophet_service.predict_resistance(
                 patient_id=patient_id,
                 disease_type="ovarian_hgs",
@@ -276,9 +385,12 @@ class AyeshaResistanceService:
                 baseline_sae_features=baseline_sae,
                 treatment_history=treatment_history,
                 current_drug_class="platinum_chemotherapy", # Default or extract
+                mutations=sae_mutations,
+                tumor_context=sae_tumor_context,
                 return_object=True,
                 is_post_treatment=simulation_params.get("simulate_post_treatment", True), # Default to True for Ayesha (Post-NACT)
-                mode="heuristic"
+                mode=sae_mode,
+                sae_mode=sae_mode,
             )
             
             # 3. Route Tests
@@ -296,9 +408,16 @@ class AyeshaResistanceService:
             # unchanged and fails open. No research input is supplied by the
             # simulation entry point, so both scorers report a not-evaluable status.
             serialized = research_shadow.attach(serialize_to_legacy(prediction_obj))
+            provenance = serialized.get("provenance") if isinstance(serialized, dict) else {}
+            if not isinstance(provenance, dict):
+                provenance = {}
+            sae_mode_stamp = provenance.get("sae_mode") or sae_mode
+            if isinstance(serialized, dict):
+                serialized["sae_mode"] = sae_mode_stamp
 
             return {
                 "prediction": serialized,
+                "sae_mode": sae_mode_stamp,
                 "recommended_tests": [asdict(t) for t in tests],
                 "logic_steps": [asdict(s) for s in logic_steps],
                 "simulation_meta": {

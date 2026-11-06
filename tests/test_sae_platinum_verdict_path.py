@@ -148,3 +148,108 @@ async def test_extract_failure_falls_back_to_heuristic():
     assert pred.provenance["sae_mode"] == "heuristic_fallback_only"
     assert pred.provenance["sae_verdict_source"] == "heuristic_fallback_only"
     assert "Modal service unreachable" in pred.provenance.get("fallback_reason", "")
+
+
+@pytest.mark.asyncio
+async def test_simulate_uses_live_sae_when_grch38_coords_exist():
+    from api.services.ayesha_care_plan.resistance_service import AyeshaResistanceService
+
+    svc = AyeshaResistanceService()
+    sentinel = _heuristic_sentinel()
+    sentinel.provenance = {"sae_mode": "true_goodfire_32k_ruo"}
+    fake = AsyncMock(return_value=sentinel)
+    svc._prophet_service = type("Prophet", (), {"predict_resistance": fake})()
+    svc._test_router.route_tests = lambda prediction: ([], [])
+
+    out = await svc.simulate_resistance_scenarios({
+        "mutations": [{
+            "gene": "TP53",
+            "chrom": "17",
+            "pos": 7674220,
+            "ref": "C",
+            "alt": "T",
+            "build": "GRCh38",
+            "assembly": "GRCh38",
+        }]
+    })
+
+    kwargs = fake.await_args.kwargs
+    assert kwargs["mode"] == "true_goodfire_32k_ruo"
+    assert kwargs["sae_mode"] == "true_goodfire_32k_ruo"
+    assert kwargs["mutations"][0]["assembly"] == "GRCh38"
+    assert kwargs["tumor_context"]["genome_build"] == "GRCh38"
+    assert out["sae_mode"] == "true_goodfire_32k_ruo"
+
+
+@pytest.mark.asyncio
+async def test_simulate_stays_heuristic_without_coordinates():
+    from api.services.ayesha_care_plan.resistance_service import AyeshaResistanceService
+
+    svc = AyeshaResistanceService()
+    sentinel = _heuristic_sentinel()
+    sentinel.provenance = {"sae_mode": "heuristic_fallback_only"}
+    fake = AsyncMock(return_value=sentinel)
+    svc._prophet_service = type("Prophet", (), {"predict_resistance": fake})()
+    svc._test_router.route_tests = lambda prediction: ([], [])
+
+    out = await svc.simulate_resistance_scenarios({"simulate_hrd": 42})
+
+    kwargs = fake.await_args.kwargs
+    assert kwargs["mode"] == "heuristic"
+    assert kwargs["mutations"] is None
+    assert kwargs["tumor_context"] is None
+    assert out["sae_mode"] == "heuristic_fallback_only"
+
+
+@pytest.mark.asyncio
+async def test_simulate_cache_hit_upgrades_without_build(tmp_path, monkeypatch):
+    from api.services.ayesha_care_plan import resistance_service as resistance_mod
+    from api.services.ayesha_care_plan.resistance_service import AyeshaResistanceService
+
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "17_7674220_C_T.json").write_text("{}")
+    monkeypatch.setattr(resistance_mod, "SAE_PLATINUM_PROOF_CACHE", cache)
+
+    svc = AyeshaResistanceService()
+    sentinel = _heuristic_sentinel()
+    sentinel.provenance = {"sae_mode": "true_goodfire_32k_ruo"}
+    fake = AsyncMock(return_value=sentinel)
+    svc._prophet_service = type("Prophet", (), {"predict_resistance": fake})()
+    svc._test_router.route_tests = lambda prediction: ([], [])
+
+    await svc.simulate_resistance_scenarios({
+        "variants": [{"chrom": "17", "pos": 7674220, "ref": "C", "alt": "T"}]
+    })
+    assert fake.await_args.kwargs["mode"] == "true_goodfire_32k_ruo"
+
+
+@pytest.mark.asyncio
+async def test_simulate_explicit_grch37_does_not_upgrade_even_with_cache(tmp_path, monkeypatch):
+    from api.services.ayesha_care_plan import resistance_service as resistance_mod
+    from api.services.ayesha_care_plan.resistance_service import AyeshaResistanceService
+
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "13_32336488_C_A.json").write_text("{}")
+    monkeypatch.setattr(resistance_mod, "SAE_PLATINUM_PROOF_CACHE", cache)
+
+    svc = AyeshaResistanceService()
+    sentinel = _heuristic_sentinel()
+    sentinel.provenance = {"sae_mode": "heuristic_fallback_only"}
+    fake = AsyncMock(return_value=sentinel)
+    svc._prophet_service = type("Prophet", (), {"predict_resistance": fake})()
+    svc._test_router.route_tests = lambda prediction: ([], [])
+
+    await svc.simulate_resistance_scenarios({
+        "mutations": [{
+            "chrom": "13",
+            "pos": 32336488,
+            "ref": "C",
+            "alt": "A",
+            "build": "GRCh37",
+            "assembly": "GRCh37",
+        }]
+    })
+    assert fake.await_args.kwargs["mode"] == "heuristic"
+    assert fake.await_args.kwargs["mutations"] is None
