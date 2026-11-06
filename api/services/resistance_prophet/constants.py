@@ -620,6 +620,69 @@ DIAMOND_SAE_FEATURES = {
 }
 
 # ============================================================================
+# KNOWLEDGE BASE: NATURE 2026 PUBLISHED EVO 2 LAYER 26 SAE FEATURES
+# ============================================================================
+# Source: Brixi et al., Nature 2026 (Fig. 4a-f, Ext. Data Fig. 7-8, Goodfire Layer 26 32K SAE)
+NATURE_2026_SAE_FEATURES = {
+    "24278": {
+        "feature_id": "f/24278",
+        "mechanism": "Frameshift / Premature Stop Warning",
+        "category": "LOF_FRAMESHIFT_STOP",
+        "paper_ref": "Nature 2026 Fig. 4f & Ext. Data Fig. 8a",
+        "rationale": "Fires across causal [0:+100bp] downstream coding window following frameshift indels and premature stop codons."
+    },
+    "15680": {
+        "feature_id": "f/15680",
+        "mechanism": "Coding Sequence (CDS) Architecture",
+        "category": "CDS_CODING",
+        "paper_ref": "Nature 2026 Fig. 4a",
+        "rationale": "Tracks intact protein-coding reading frame density across exons."
+    },
+    "1050": {
+        "feature_id": "f/1050",
+        "mechanism": "Exon Start Boundary (5' Splice Acceptor)",
+        "category": "SPLICE_BOUNDARY",
+        "paper_ref": "Nature 2026 Fig. 4a",
+        "rationale": "Activates specifically at 5' intron-exon splice acceptor boundaries."
+    },
+    "25666": {
+        "feature_id": "f/25666",
+        "mechanism": "Exon End Boundary (3' Splice Donor)",
+        "category": "SPLICE_BOUNDARY",
+        "paper_ref": "Nature 2026 Fig. 4a",
+        "rationale": "Activates specifically at 3' exon-intron splice donor boundaries."
+    },
+    "28339": {
+        "feature_id": "f/28339",
+        "mechanism": "Intron Interior State",
+        "category": "INTRON_STATE",
+        "paper_ref": "Nature 2026 Fig. 4a",
+        "rationale": "Tracks non-coding intronic sequence grammar."
+    },
+    "28741": {
+        "feature_id": "f/28741",
+        "mechanism": "Protein Alpha-Helix Secondary Structure",
+        "category": "SECONDARY_STRUCTURE",
+        "paper_ref": "Nature 2026 Fig. 4c",
+        "rationale": "Encodes protein alpha-helix structural propensity directly from nucleotide sequence."
+    },
+    "22326": {
+        "feature_id": "f/22326",
+        "mechanism": "Protein Beta-Sheet Secondary Structure",
+        "category": "SECONDARY_STRUCTURE",
+        "paper_ref": "Nature 2026 Fig. 4c",
+        "rationale": "Encodes protein beta-sheet structural propensity directly from nucleotide sequence."
+    },
+    "9449": {
+        "feature_id": "f/9449",
+        "mechanism": "Prophage / Mobile Element Surveillance",
+        "category": "GENOMIC_SURVEILLANCE",
+        "paper_ref": "Nature 2026 Fig. 4d",
+        "rationale": "Detects mobile genetic element and foreign sequence integration signatures."
+    },
+}
+
+# ============================================================================
 # KNOWLEDGE BASE: TRANSCRIPTOMIC MARKERS (LAYER 1)
 # ============================================================================
 # Source: VALIDATION_SUMMARY_FINAL.md (GSE63885 External Validation)

@@ -585,10 +585,14 @@ async def detect_diamond_features(
     current_sae: Dict
 ) -> ResistanceSignalData:
     """
-    Detect "Diamond" True SAE Features (Verified Resistance Drivers).
-    checks for high activation of the 9 validated features (27607, etc).
+    Detect "Diamond" True SAE Features (Verified Resistance Drivers) and
+    surface active Nature 2026 LOF/frameshift/structural SAE features.
+    Checks for high activation of the 9 validated features (27607, etc).
+    When delta readouts are present in the payload (e.g. from a live variant query),
+    requires non-zero |delta| > 0 perturbation so a Wild-Type (Ref == Alt, |delta| == 0.0)
+    sequence never falsely triggers resistance detection from background reference activation alone.
     
-    Source: SAE_FAILURE_POSTMORTEM.mdc
+    Source: SAE_FAILURE_POSTMORTEM.mdc & Brixi et al., Nature 2026
     """
     logger.info("Detecting DIAMOND_SAE_FEATURES...")
     
@@ -606,14 +610,44 @@ async def detect_diamond_features(
             provenance={"status": "missing_data"}
         )
 
-    from api.services.resistance_prophet.constants import DIAMOND_SAE_FEATURES
+    from api.services.resistance_prophet.constants import (
+        DIAMOND_SAE_FEATURES,
+        NATURE_2026_SAE_FEATURES,
+    )
+
+    diamond_delta_dicts = [
+        normalized_sae.get(k)
+        for k in (
+            "diamond_features_abs_delta",
+            "diamond_features_peak_delta",
+            "diamond_features_delta",
+            "diamond_features_downstream_100bp_abs_delta",
+            "diamond_features_downstream_100bp_peak_delta",
+            "diamond_features_downstream_100bp_delta",
+        )
+        if isinstance(normalized_sae.get(k), dict) and len(normalized_sae.get(k)) > 0
+    ]
+    has_diamond_delta_readouts = len(diamond_delta_dicts) > 0
+
+    nature_delta_dicts = [
+        normalized_sae.get(k)
+        for k in (
+            "nature_features_abs_delta",
+            "nature_features_peak_delta",
+            "nature_features_delta",
+            "nature_features_downstream_100bp_abs_delta",
+            "nature_features_downstream_100bp_peak_delta",
+            "nature_features_downstream_100bp_delta",
+        )
+        if isinstance(normalized_sae.get(k), dict) and len(normalized_sae.get(k)) > 0
+    ]
+    has_nature_delta_readouts = len(nature_delta_dicts) > 0
+    has_any_delta_readouts = has_diamond_delta_readouts or has_nature_delta_readouts
     
     detected_diamonds = []
     max_prob = 0.0
     
     for feat_idx, meta in DIAMOND_SAE_FEATURES.items():
-        # Check if feature is present and active (>0)
-        # Handle string/int key mismatch
         val = 0.0
         if isinstance(features_map, list):
              idx = int(feat_idx)
@@ -623,15 +657,22 @@ async def detect_diamond_features(
              val = features_map.get(str(feat_idx))
              if val is None:
                  val = features_map.get(int(feat_idx), 0.0)
+
+        # If delta readouts are present in the payload, require |delta| > 0 perturbation
+        # so WT (Ref == Alt, |delta| == 0.0) never triggers on background reference activation.
+        if has_any_delta_readouts:
+            max_abs_delta = 0.0
+            for d_map in diamond_delta_dicts:
+                d_val = d_map.get(str(feat_idx), d_map.get(int(feat_idx), 0.0))
+                if d_val is not None:
+                    max_abs_delta = max(max_abs_delta, abs(float(d_val)))
+            if has_diamond_delta_readouts and max_abs_delta <= 1e-12:
+                continue
              
-        if val and float(val) > 0.1: # Threshold for activation
+        if val and float(val) > 0.1:  # Threshold for activation
              val = float(val)
-             # Feature is Active
-             # Probability derived from Effect Size (Cohen's d).
-             # Heuristic: d=0.5 -> prob=0.6, d=1.0 -> prob=0.8
              d = meta["effect_size"]
-             # Simple sigmoid-like mapping
-             prob = 0.5 + (d * 0.4) # 0.635 -> ~0.75
+             prob = 0.5 + (d * 0.4)  # 0.635 -> ~0.75
              max_prob = max(max_prob, prob)
              
              detected_diamonds.append({
@@ -640,6 +681,31 @@ async def detect_diamond_features(
                  "mechanism": meta["mechanism"],
                  "rationale": meta["rationale"]
              })
+
+    # Inspect Nature 2026 published SAE features (24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449)
+    nature_map = normalized_sae.get("nature_features") or features_map
+    active_nature_2026_features = []
+    for n_idx, n_meta in NATURE_2026_SAE_FEATURES.items():
+        n_val = 0.0
+        if isinstance(nature_map, dict):
+            n_val = nature_map.get(str(n_idx), nature_map.get(int(n_idx), 0.0)) or 0.0
+        n_abs_delta = 0.0
+        for nd_map in nature_delta_dicts:
+            dv = nd_map.get(str(n_idx), nd_map.get(int(n_idx), 0.0))
+            if dv is not None:
+                n_abs_delta = max(n_abs_delta, abs(float(dv)))
+        if has_nature_delta_readouts and n_abs_delta <= 1e-12:
+            continue
+        if float(n_val) > 0.0 or n_abs_delta > 0.0:
+            active_nature_2026_features.append({
+                "index": str(n_idx),
+                "feature_id": n_meta["feature_id"],
+                "value": float(n_val),
+                "max_abs_delta": float(n_abs_delta),
+                "mechanism": n_meta["mechanism"],
+                "category": n_meta["category"],
+                "paper_ref": n_meta["paper_ref"],
+            })
              
     detected = len(detected_diamonds) > 0
     
@@ -657,7 +723,9 @@ async def detect_diamond_features(
         rationale=rationale,
         provenance={
             "diamond_source": "Phase 2 Postmortem",
-            "active_features": detected_diamonds
+            "active_features": detected_diamonds,
+            "active_nature_2026_features": active_nature_2026_features,
+            "delta_perturbation_gated": bool(has_any_delta_readouts),
         },
         baseline_reliability=1.0
     )

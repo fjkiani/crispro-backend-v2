@@ -12,6 +12,38 @@ SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 SAE_TIMEOUT = 120.0
 
 DIAMOND_SAE_INDICES: List[int] = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
+NATURE_2026_SAE_INDICES: List[int] = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
+TRACKED_SAE_INDICES: List[int] = DIAMOND_SAE_INDICES + NATURE_2026_SAE_INDICES
+
+_DIAMOND_SUB_KEYS = (
+    "diamond_features_focal",
+    "diamond_features_ref_focal",
+    "diamond_features_delta",
+    "diamond_features_abs_delta",
+    "diamond_features_peak_delta",
+    "diamond_features_pre_topk",
+    "diamond_features_post_topk",
+    "diamond_features_downstream_100bp_alt",
+    "diamond_features_downstream_100bp_ref",
+    "diamond_features_downstream_100bp_delta",
+    "diamond_features_downstream_100bp_abs_delta",
+    "diamond_features_downstream_100bp_peak_delta",
+)
+
+_NATURE_SUB_KEYS = (
+    "nature_features_focal",
+    "nature_features_ref_focal",
+    "nature_features_delta",
+    "nature_features_abs_delta",
+    "nature_features_peak_delta",
+    "nature_features_pre_topk",
+    "nature_features_post_topk",
+    "nature_features_downstream_100bp_alt",
+    "nature_features_downstream_100bp_ref",
+    "nature_features_downstream_100bp_delta",
+    "nature_features_downstream_100bp_abs_delta",
+    "nature_features_downstream_100bp_peak_delta",
+)
 
 
 def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
@@ -19,21 +51,23 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
     Normalize heterogeneous SAE payloads into a canonical dict containing:
       - "features": {str(idx): float(val), ...}
       - "diamond_features": {str(idx): float(val) for idx in DIAMOND_SAE_INDICES}
+      - "nature_features": {str(idx): float(val) for idx in NATURE_2026_SAE_INDICES}
       - "top_features": [{"index": int(idx), "value": float(val)}, ...]
-    while preserving any existing metadata/provenance keys.
+    while preserving any existing metadata/provenance/delta keys.
 
     Accepts:
       a) Modal response dict with top_features: [{"index": 27607, "value": 0.85}, ...]
-      b) Modal response dict with diamond_features / diamond_features_pre_topk / diamond_features_post_topk
+      b) Modal response dict with diamond_features / nature_features / downstream_100bp readouts
       c) Dict with features: {"27607": 0.85} or [{"index": 27607, "value": 0.85}] or [{"id": "27607", "activation": 0.85}]
       d) Direct flat mapping {"27607": 0.85, ...}
       e) Multi-variant aggregated payloads {"variants": [...]} or list of variant payloads
     """
     if raw_sae is None:
-        return {"features": {}, "diamond_features": {}, "top_features": []}
+        return {"features": {}, "diamond_features": {}, "nature_features": {}, "top_features": []}
 
     features_map: Dict[str, float] = {}
     has_sae_data = False
+    aggregated_sub_dicts: Dict[str, Dict[str, float]] = {}
 
     def _merge_feat(idx_key: Any, val: Any) -> None:
         nonlocal has_sae_data
@@ -42,6 +76,8 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
         s_key = str(idx_key).strip()
         if s_key.lower().startswith("feature_"):
             s_key = s_key.split("_", 1)[1]
+        elif s_key.lower().startswith("f/") and s_key[2:].isdigit():
+            s_key = s_key[2:]
         elif s_key.lower().startswith("f") and s_key[1:].isdigit():
             s_key = s_key[1:]
         if not s_key.isdigit():
@@ -55,6 +91,18 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
         if prev is None or f_val > prev:
             features_map[s_key] = f_val
 
+    def _merge_sub_dict(sub_name: str, sub_map: Dict[Any, Any]) -> None:
+        bucket = aggregated_sub_dicts.setdefault(sub_name, {})
+        for k, v in sub_map.items():
+            try:
+                fv = float(v)
+            except (TypeError, ValueError):
+                continue
+            sk = str(k).strip()
+            prev = bucket.get(sk)
+            if prev is None or abs(fv) > abs(prev):
+                bucket[sk] = fv
+
     def _consume_list(items: List[Any]) -> None:
         nonlocal has_sae_data
         if not items:
@@ -62,7 +110,7 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
         # Check if dense numeric vector
         if all(isinstance(x, (int, float)) for x in items[: min(10, len(items))]):
             has_sae_data = True
-            for d_idx in DIAMOND_SAE_INDICES:
+            for d_idx in TRACKED_SAE_INDICES:
                 if d_idx < len(items):
                     _merge_feat(d_idx, items[d_idx])
             for i, v in enumerate(items):
@@ -89,7 +137,15 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
                     else (
                         item.get("activation")
                         if item.get("activation") is not None
-                        else item.get("score")
+                        else (
+                            item.get("abs_delta")
+                            if item.get("abs_delta") is not None
+                            else (
+                                item.get("peak_delta_100bp")
+                                if item.get("peak_delta_100bp") is not None
+                                else item.get("score")
+                            )
+                        )
                     )
                 )
                 _merge_feat(idx, val)
@@ -98,6 +154,9 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
                 sub = normalize_sae_feature_payload(item)
                 for k, v in (sub.get("features") or {}).items():
                     _merge_feat(k, v)
+                for s_key in _DIAMOND_SUB_KEYS + _NATURE_SUB_KEYS:
+                    if isinstance(sub.get(s_key), dict):
+                        _merge_sub_dict(s_key, sub[s_key])
 
     def _consume_dict(d: Dict[str, Any]) -> None:
         nonlocal has_sae_data
@@ -108,6 +167,9 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
                     sub = normalize_sae_feature_payload(var_item)
                     for k, v in (sub.get("features") or {}).items():
                         _merge_feat(k, v)
+                    for s_key in _DIAMOND_SUB_KEYS + _NATURE_SUB_KEYS:
+                        if isinstance(sub.get(s_key), dict):
+                            _merge_sub_dict(s_key, sub[s_key])
 
         # 2) top_features list
         if isinstance(d.get("top_features"), list):
@@ -115,13 +177,22 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
                 has_sae_data = True
             _consume_list(d["top_features"])
 
-        # 3) diamond_features_focal / ref_focal / delta / abs_delta / pre_topk / post_topk / diamond_features
+        # 3) diamond_features_* and nature_features_* readouts
         for d_field in (
             "diamond_features_focal",
             "diamond_features_abs_delta",
             "diamond_features_pre_topk",
             "diamond_features_post_topk",
+            "diamond_features_downstream_100bp_alt",
+            "diamond_features_downstream_100bp_abs_delta",
             "diamond_features",
+            "nature_features_focal",
+            "nature_features_abs_delta",
+            "nature_features_pre_topk",
+            "nature_features_post_topk",
+            "nature_features_downstream_100bp_alt",
+            "nature_features_downstream_100bp_abs_delta",
+            "nature_features",
         ):
             sub_d = d.get(d_field)
             if isinstance(sub_d, dict):
@@ -144,20 +215,21 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
                 _consume_list(sub_f)
 
         # 5) Direct flat numeric keys on the dict itself
+        skip_keys = {
+            "variants",
+            "top_features",
+            "top_delta_features",
+            "top_peak_delta_features",
+            "diamond_features",
+            "nature_features",
+            "features",
+            "activations",
+            "coding_strand",
+            *_DIAMOND_SUB_KEYS,
+            *_NATURE_SUB_KEYS,
+        }
         for k, v in d.items():
-            if k in (
-                "variants",
-                "top_features",
-                "diamond_features",
-                "diamond_features_focal",
-                "diamond_features_ref_focal",
-                "diamond_features_delta",
-                "diamond_features_abs_delta",
-                "diamond_features_pre_topk",
-                "diamond_features_post_topk",
-                "features",
-                "activations",
-            ):
+            if k in skip_keys:
                 continue
             if str(k).strip().isdigit() and isinstance(v, (int, float)):
                 _merge_feat(k, v)
@@ -169,11 +241,12 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
         out = dict(raw_sae)
         _consume_dict(raw_sae)
     else:
-        return {"features": {}, "diamond_features": {}, "top_features": []}
+        return {"features": {}, "diamond_features": {}, "nature_features": {}, "top_features": []}
 
     if not has_sae_data:
         out.setdefault("features", {})
         out.setdefault("diamond_features", {})
+        out.setdefault("nature_features", {})
         return out
 
     diamond_features: Dict[str, float] = {
@@ -184,24 +257,33 @@ def normalize_sae_feature_payload(raw_sae: Any) -> Dict[str, Any]:
         if d_key not in features_map:
             features_map[d_key] = d_val
 
+    nature_features: Dict[str, float] = {
+        str(idx): float(features_map.get(str(idx), 0.0))
+        for idx in NATURE_2026_SAE_INDICES
+    }
+    for n_key, n_val in nature_features.items():
+        if n_key not in features_map:
+            features_map[n_key] = n_val
+
     out["features"] = features_map
     out["diamond_features"] = diamond_features
+    out["nature_features"] = nature_features
 
-    # Normalize & preserve focal/delta/pre_topk/post_topk sub-dicts if present or synthesize defaults
-    for sub_key in (
-        "diamond_features_focal",
-        "diamond_features_ref_focal",
-        "diamond_features_delta",
-        "diamond_features_abs_delta",
-        "diamond_features_peak_delta",
-        "diamond_features_pre_topk",
-        "diamond_features_post_topk",
-    ):
-        existing_sub = out.get(sub_key)
+    # Normalize & preserve focal/delta/pre_topk/post_topk/downstream_100bp sub-dicts if present
+    for sub_key in _DIAMOND_SUB_KEYS:
+        existing_sub = out.get(sub_key) or aggregated_sub_dicts.get(sub_key)
         if isinstance(existing_sub, dict):
             out[sub_key] = {
                 str(idx): float(existing_sub.get(str(idx), existing_sub.get(idx, 0.0)) or 0.0)
                 for idx in DIAMOND_SAE_INDICES
+            }
+
+    for sub_key in _NATURE_SUB_KEYS:
+        existing_sub = out.get(sub_key) or aggregated_sub_dicts.get(sub_key)
+        if isinstance(existing_sub, dict):
+            out[sub_key] = {
+                str(idx): float(existing_sub.get(str(idx), existing_sub.get(idx, 0.0)) or 0.0)
+                for idx in NATURE_2026_SAE_INDICES
             }
 
     if "weights_verified" not in out:
@@ -298,7 +380,9 @@ class SAEModelService:
         alt: str,
         model_id: str = "evo2_7b_base",
         assembly: str = "GRCh38",
-        window: int = 8192
+        window: int = 8192,
+        strand: Optional[int] = None,
+        gene: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Extract SAE features from a genomic variant.
@@ -312,11 +396,14 @@ class SAEModelService:
             model_id: Evo2 model to use (default: "evo2_7b_base")
             assembly: Genome assembly (default: "GRCh38")
             window: Window size for sequence context (default: 8192)
+            strand: Optional coding strand (+1 or -1)
+            gene: Optional gene symbol for strand auto-detection
         
         Returns:
             {
-                "features": Dict[str, float],  # Normalized feature map including Diamond-9
+                "features": Dict[str, float],  # Normalized feature map including Diamond-9 + Nature-2026-8
                 "diamond_features": Dict[str, float],  # Explicit Diamond-9 readout
+                "nature_features": Dict[str, float],  # Explicit Nature 2026 8-feature readout
                 "top_features": List[{"index": int, "value": float}],  # Top k=64
                 "layer": "blocks.26",
                 "stats": {...},
@@ -326,15 +413,19 @@ class SAEModelService:
         if not self.configured:
             raise ValueError("SAE service not configured. Set SAE_SERVICE_URL.")
         
-        payload = {
+        payload: Dict[str, Any] = {
             "chrom": chrom,
             "pos": pos,
             "ref": ref,
             "alt": alt,
             "model_id": model_id,
             "assembly": assembly,
-            "window": window
+            "window": window,
         }
+        if strand in (1, -1):
+            payload["strand"] = int(strand)
+        if gene:
+            payload["gene"] = str(gene)
         
         async with httpx.AsyncClient(timeout=SAE_TIMEOUT) as client:
             try:
