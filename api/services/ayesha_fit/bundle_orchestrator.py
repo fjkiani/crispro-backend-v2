@@ -51,6 +51,84 @@ def _rss_fields(res: Any) -> tuple:
     )
 
 
+
+
+def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute unified Therapy Fit v4 (Two-Door Arbiter + Signed 8D Bilinear Decoder) for /bundle."""
+    from api.services.therapy_fit_v4.schemas import (
+        TherapyFitV4Request,
+        Tier1GenomicInput,
+        Tier2TranscriptomicInput,
+        Tier3KineticsInput,
+        PGxProfile,
+    )
+    from api.services.therapy_fit_v4.engine import score_therapy_fit_v4
+
+    if body and getattr(body, "therapy_fit_v4_request", None):
+        req_v4 = TherapyFitV4Request(**body.therapy_fit_v4_request)
+        return score_therapy_fit_v4(req_v4).model_dump()
+
+    expr = (getattr(body, "expression_data", None) or {}) if body else {}
+    post_h = getattr(body, "post_H_clean", None) if body else None
+    if post_h is None and isinstance(expr, dict) and "post_H_clean" in expr:
+        post_h = float(expr["post_H_clean"])
+    post_s_sen = getattr(body, "post_S_sen", None) if body else None
+    if post_s_sen is None and isinstance(expr, dict) and "post_S_sen" in expr:
+        post_s_sen = float(expr["post_S_sen"])
+    post_ddr = getattr(body, "post_DDR", None) if body else None
+    if post_ddr is None and isinstance(expr, dict) and "post_DDR" in expr:
+        post_ddr = float(expr["post_DDR"])
+    parp1_z = getattr(body, "parp1_rna_z", None) if body else None
+    if parp1_z is None and isinstance(expr, dict) and "PARP1" in expr:
+        parp1_z = float(expr["PARP1"])
+
+    ca125_hist = (getattr(body, "ca125_history", None) or []) if body else []
+    kelim_k = getattr(body, "kelim_k", None) if body else None
+    if kelim_k is None:
+        kelim_k = 0.87  # Ayesha baseline validated KELIM
+
+    s3_score = getattr(body, "s3_score", None) if body else None
+    cancer_type = (getattr(body, "cancer_type", None) if body else None) or "hgsoc"
+
+    is_post_nact = post_h is not None or (post_s_sen is not None and post_s_sen > 0.8242)
+    req_v4 = TherapyFitV4Request(
+        patient_id="AK",
+        cancer_type=cancer_type,
+        stage="IVB",
+        tier1_dna=Tier1GenomicInput(
+            mutations=[
+                {"gene": "MBD4", "hgvs_c": "c.1293delA", "hgvs_p": "p.K431Nfs*54", "classification": "pathogenic"},
+                {"gene": "TP53", "hgvs_p": "p.R273H", "classification": "pathogenic"},
+            ],
+            mbd4_lof=True,
+            mbd4_hgvs_c="c.1293delA",
+            tp53_mut=True,
+            tp53_variant="R273H",
+            brca_wt=True,
+            s3_score=s3_score,
+            msi_status="MSS",
+            pgx=PGxProfile(dpyd="WT", ugt1a1="*1/*1"),
+        ),
+        tier2_rna=Tier2TranscriptomicInput(
+            timepoint="post_nact" if is_post_nact else "pre_treatment",
+            post_H_clean=post_h,
+            post_S_sen=post_s_sen,
+            post_DDR=post_ddr,
+            parp1_rna_z=parp1_z,
+            hobit_gnly_score=getattr(body, "hobit_gnly_score", None) if body else None,
+            ceacam5_expr=getattr(body, "ceacam5_expr", None) if body else None,
+            top1_slfn11_score=getattr(body, "top1_slfn11_score", None) if body else None,
+        ),
+        tier3_kinetics=Tier3KineticsInput(
+            ca125_baseline=2842.0,
+            kelim_k=kelim_k,
+            kelim_category="unfavorable" if kelim_k < 1.0 else "favorable",
+            ca125_series=ca125_hist,
+        ),
+    )
+    return score_therapy_fit_v4(req_v4).model_dump()
+
+
 async def build_therapy_fit_bundle_response(
     *,
     level: str,
@@ -337,8 +415,14 @@ async def build_therapy_fit_bundle_response(
         serialize_axis_contract as _tmk_serialize_axis_contract,
     )
 
+    tf_v4 = _compute_bundle_therapy_fit_v4(body, l1_data)
     return {
         "contract_version": "v2.0",
+        "therapy_fit_v4": tf_v4,
+        "door_state": tf_v4.get("active_door"),
+        "ranked_drugs": tf_v4.get("ranked_drugs", []),
+        "ranked_trials_8d": tf_v4.get("ranked_trials", []),
+        "contraindicated_blacklist": tf_v4.get("blacklisted_drugs", []),
         "tumor_marker_kinetics": _tmk_serialize_axis_contract(),
         "tumor_marker_kinetics_contract_version": _TMK_VERSION,
         "patient_id": "AK",

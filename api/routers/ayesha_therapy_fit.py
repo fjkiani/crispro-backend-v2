@@ -210,9 +210,38 @@ class BundleRequest(BaseModel):
         description="Serial repair capacity: [{value: float, date: str}]",
     )
 
+    # Therapy Fit v4 Optional 3-Tier Inputs (Two-Door Arbiter + Signed 8D Bilinear Decoder)
+    cancer_type: Optional[str] = Field(default="hgsoc", description="hgsoc | ovarian | crc | gbm | brm | nsclc | breast | melanoma")
+    post_H_clean: Optional[float] = Field(default=None, description="Post-NACT / Ascites Hibernation score H_clean (>1.01654 = Door 2)")
+    post_S_sen: Optional[float] = Field(default=None, description="Senolytic sensitivity index S_sen")
+    post_DDR: Optional[float] = Field(default=None, description="Post-NACT DDR proliferation score")
+    s3_score: Optional[float] = Field(default=None, description="SBS3/S3 HRD DNA signature (>0.075 rescues PARPi)")
+    parp1_rna_z: Optional[float] = Field(default=None, description="PARP1 RNA z-score (rho=-0.416 with Olaparib IC50)")
+    kelim_k: Optional[float] = Field(default=None, description="CA-125 KELIM elimination rate constant K")
+    hobit_gnly_score: Optional[float] = Field(default=None, description="CRC Gate-2 Hot HOBIT/GNLY effector score")
+    ceacam5_expr: Optional[float] = Field(default=None, description="CEACAM5 expression z-score")
+    top1_slfn11_score: Optional[float] = Field(default=None, description="TOP1/SLFN11 payload sensitivity score")
+    therapy_fit_v4_request: Optional[Dict[str, Any]] = Field(default=None, description="Full TherapyFitV4Request payload override")
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/ayesha/therapy-fit", tags=["ayesha"])
+v1_therapy_fit_router = APIRouter(prefix="/api/v1/therapy-fit", tags=["therapy-fit-v4"])
+
+from api.services.therapy_fit_v4.schemas import TherapyFitV4Request, TherapyFitV4Response
+from api.services.therapy_fit_v4.engine import score_therapy_fit_v4
+
+@v1_therapy_fit_router.post("/score", response_model=TherapyFitV4Response)
+@router.post("/v4/score", response_model=TherapyFitV4Response)
+async def score_therapy_fit_v4_endpoint(req: TherapyFitV4Request = Body(...)) -> TherapyFitV4Response:
+    """
+    Production Therapy Fit v4 Unified Scoring Endpoint:
+    1) Two-Door Biological Arbiter (ovarian_two_door_standalone_v9.py + brm_gbm_two_door_contract_v1.json)
+    2) Signed 8D Bilinear Decoder (crispro_8d_bilinear_decoder_v1.json)
+    3) PARP1 Falsification Gate & 3-Tier Input Contract (DNA/PGx + RNA + KELIM)
+    """
+    return score_therapy_fit_v4(req)
+
 
 # ---------------------------------------------------------------------------
 # Canonical endpoint map (backend source of truth)

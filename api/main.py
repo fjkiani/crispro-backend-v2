@@ -244,7 +244,9 @@ app.include_router(rag_router.ws_router)  # NEW: Brenus RAG WebSocket (Jul 2026)
 if ayesha_trials_router and hasattr(ayesha_trials_router, 'router'):
     app.include_router(ayesha_trials_router.router)  # NEW: Ayesha clinical trials - FOR AYESHA'S LIFE (Jan 13, 2025)
 if ayesha_therapy_fit_router and hasattr(ayesha_therapy_fit_router, 'router'):
-    app.include_router(ayesha_therapy_fit_router.router)  # NEW: Ayesha Therapy Fit - Drug recommendations & completeness (Jan 25, 2026)
+    app.include_router(ayesha_therapy_fit_router.router)
+    if hasattr(ayesha_therapy_fit_router, 'v1_therapy_fit_router'):
+        app.include_router(ayesha_therapy_fit_router.v1_therapy_fit_router)  # NEW: Ayesha Therapy Fit - Drug recommendations & completeness (Jan 25, 2026)
 app.include_router(sl_therapy_bridge_router.router)
 if spe_arsenal_router and hasattr(spe_arsenal_router, 'router'):
     app.include_router(spe_arsenal_router.router)  # SPE Repurposing Arsenal - Mars verdicts & PK gating (Mar 2026)

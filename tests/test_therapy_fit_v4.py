@@ -1,0 +1,292 @@
+"""Strike 4 Verification Suite: Therapy Fit v4 (Two-Door + Signed 8D Bilinear Decoder)."""
+from __future__ import annotations
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from api.routers.ayesha_therapy_fit import router as ayesha_router, v1_therapy_fit_router
+from api.services.therapy_fit_v4 import (
+    EXPECTED_BILINEAR_SHA256,
+    EXPECTED_BRM_GBM_SHA256,
+    EXPECTED_V9_SHA256,
+    TherapyFitV4Request,
+    Tier1GenomicInput,
+    Tier2TranscriptomicInput,
+    Tier3KineticsInput,
+    score_therapy_fit_v4,
+)
+from api.services.therapy_fit_v4.schemas import PGxProfile
+
+
+def test_cryptographic_artifact_locks() -> None:
+    """Assert SHA-256 locks for all 3 Therapy Fit v4 artifacts."""
+    resp = score_therapy_fit_v4(TherapyFitV4Request())
+    locks = resp.artifact_locks
+    assert locks["crispro_8d_bilinear_decoder_v1.json"] == EXPECTED_BILINEAR_SHA256
+    assert locks["ovarian_two_door_standalone_v9.py"] == EXPECTED_V9_SHA256
+    assert locks["brm_gbm_two_door_contract_v1.json"] == EXPECTED_BRM_GBM_SHA256
+
+
+def test_ayesha_day0_door1_ranking_and_parp_falsification() -> None:
+    """Assert Day-0 Ayesha (MBD4 c.1293delA + TP53 R273H, BRCA-WT) ranks Gem/Carbo #1, Ceralasertib #2, and falsifies Olaparib."""
+    req = TherapyFitV4Request(
+        patient_id="AK",
+        cancer_type="hgsoc",
+        stage="IVB",
+        tier1_dna=Tier1GenomicInput(
+            mbd4_lof=True,
+            mbd4_hgvs_c="c.1293delA",
+            tp53_mut=True,
+            tp53_variant="p.R273H",
+            brca_wt=True,
+            hrd_score=22.0,
+        ),
+        tier2_rna=Tier2TranscriptomicInput(
+            timepoint="pre_treatment",
+            z_FAP=-0.6,
+            z_CXCL10=0.9,
+            mfap4_expr=0.2,
+        ),
+        tier3_kinetics=Tier3KineticsInput(
+            ca125_baseline=2842.0,
+            kelim_k=0.87,
+            kelim_category="unfavorable",
+        ),
+    )
+    resp = score_therapy_fit_v4(req)
+    assert resp.active_door == "DOOR_1_DDR_REPLICATION_STRESS"
+    assert len(resp.ranked_drugs) >= 2
+    assert resp.ranked_drugs[0].rank == 1
+    assert "Gemcitabine + Carboplatin" in resp.ranked_drugs[0].drug_name
+    assert resp.ranked_drugs[1].rank == 2
+    assert "Ceralasertib" in resp.ranked_drugs[1].drug_name
+
+    # PARP1 Falsification Gate check
+    assert resp.parp_falsification_gate is not None
+    assert resp.parp_falsification_gate.falsified is True
+    assert resp.parp_falsification_gate.status == "GENOTYPE_FALSIFIED"
+    assert resp.parp_falsification_gate.parp1_upregulation_p == pytest.approx(0.605)
+    assert resp.parp_falsification_gate.gdsc2_olaparib_auroc == pytest.approx(0.401)
+    assert resp.parp_falsification_gate.gdsc2_olaparib_p == pytest.approx(0.905)
+    assert any("Olaparib" in b["drug_name"] for b in resp.blacklisted_drugs)
+
+
+def test_ayesha_parp_rescue_by_s3_and_parp1_rna() -> None:
+    """Assert PARP1 is rescued only when DNA S3 > 0.075 or PARP1 RNA z >= 1.0."""
+    req_s3 = TherapyFitV4Request(
+        patient_id="AK_S3",
+        cancer_type="hgsoc",
+        tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, s3_score=0.112),
+    )
+    resp_s3 = score_therapy_fit_v4(req_s3)
+    assert resp_s3.parp_falsification_gate is not None
+    assert resp_s3.parp_falsification_gate.falsified is False
+    assert resp_s3.parp_falsification_gate.status == "RESCUED_BY_S3_DNA"
+    assert any("Olaparib" in d.drug_name for d in resp_s3.ranked_drugs)
+    assert resp_s3.ranked_drugs[0].drug_name.startswith("Gemcitabine")
+    assert resp_s3.ranked_drugs[1].drug_name.startswith("Ceralasertib")
+
+    req_rna = TherapyFitV4Request(
+        patient_id="AK_PARP1_RNA",
+        cancer_type="hgsoc",
+        tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True),
+        tier2_rna=Tier2TranscriptomicInput(parp1_rna_z=1.45),
+    )
+    resp_rna = score_therapy_fit_v4(req_rna)
+    assert resp_rna.parp_falsification_gate is not None
+    assert resp_rna.parp_falsification_gate.falsified is False
+    assert resp_rna.parp_falsification_gate.status == "RESCUED_BY_PARP1_RNA"
+
+
+def test_ayesha_post_nact_door2_senolytic_switch() -> None:
+    """Assert Post-NACT surgical/ascites RNA with H_clean > 1.0165 switches to the 5 BH-significant Door 2 drugs."""
+    req = TherapyFitV4Request(
+        patient_id="AK_POST_NACT",
+        cancer_type="hgsoc",
+        stage="IVB",
+        tier1_dna=Tier1GenomicInput(
+            mbd4_lof=True,
+            mbd4_hgvs_c="c.1293delA",
+            tp53_mut=True,
+            brca_wt=True,
+            hrd_score=22.0,
+        ),
+        tier2_rna=Tier2TranscriptomicInput(
+            timepoint="post_nact",
+            post_H_clean=1.48,
+            post_S_sen=1.32,
+            post_DDR=-0.45,
+            post_BCL2A1_z=0.4,
+            delta_MCL1_z=-0.2,
+            post_EMT_z=0.8,
+        ),
+    )
+    resp = score_therapy_fit_v4(req)
+    assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
+    assert len(resp.ranked_drugs) == 5
+
+    names = [d.drug_name for d in resp.ranked_drugs]
+    assert "Dasatinib" in names[0]
+    assert "Doxercalciferol / Paricalcitol" in names[1]
+    assert "Azithromycin" in names[2]
+    assert "Vismodegib" in names[3]
+    assert "Navitoclax / DT2216" in names[4]
+
+    for i in range(4):
+        assert resp.ranked_drugs[i].fda_approved is True
+    assert resp.ranked_drugs[4].fda_approved is False
+
+    blacklisted_names = {b["drug_name"] for b in resp.blacklisted_drugs}
+    assert {"Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= blacklisted_names
+
+
+def test_pan_cancer_crc_3_arm_routing() -> None:
+    """Assert CRC 3-arm routing: STC-1010 (Gate-2 Hot), Daraxonrasib (Gate-2 Cold RAS-mut), SGN-CEACAM5C (CEACAM5-Hi + TOP1/SLFN11+)."""
+    resp_hot = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_HOT",
+            cancer_type="crc",
+            tier1_dna=Tier1GenomicInput(msi_status="MSS"),
+            tier2_rna=Tier2TranscriptomicInput(hobit_gnly_score=1.25),
+        )
+    )
+    assert "STC-1010" in resp_hot.ranked_drugs[0].drug_name
+    assert resp_hot.ranked_drugs[0].door == "GATE_2_IO"
+
+    resp_kras = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_KRAS",
+            cancer_type="crc",
+            tier1_dna=Tier1GenomicInput(kras_mut=True, kras_variant="G12D", msi_status="MSS"),
+            tier2_rna=Tier2TranscriptomicInput(hobit_gnly_score=-0.8),
+        )
+    )
+    assert "Daraxonrasib" in resp_kras.ranked_drugs[0].drug_name
+    assert resp_kras.ranked_drugs[0].door == "GATE_2_KRAS"
+
+    resp_adc = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_ADC",
+            cancer_type="crc",
+            tier2_rna=Tier2TranscriptomicInput(ceacam5_expr=1.8, top1_slfn11_score=1.1, ceacam5_top1_high=True),
+        )
+    )
+    assert "SGN-CEACAM5C" in resp_adc.ranked_drugs[0].drug_name
+    assert resp_adc.ranked_drugs[0].door == "GATE_2_ADC"
+
+
+def test_pan_cancer_brm_gbm_and_solid_tumors() -> None:
+    """Assert BrM/GBM Two-Door and NSCLC/Breast/Melanoma routing + PGx safety flags."""
+    resp_gbm_d1 = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="GBM_D1",
+            cancer_type="gbm",
+            tier1_dna=Tier1GenomicInput(egfr_activating_mut=True),
+        )
+    )
+    assert resp_gbm_d1.active_door == "DOOR_1_PROLIFERATIVE_RTK_DDR"
+    assert "Osimertinib" in resp_gbm_d1.ranked_drugs[0].drug_name
+
+    resp_gbm_d2 = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="GBM_D2",
+            cancer_type="gbm",
+            tier2_rna=Tier2TranscriptomicInput(
+                post_H_clean=1.55,
+                fak1_ptk2_high=True,
+                mtor_pi3k_brain_high=True,
+                bace1_tmem119_high=True,
+            ),
+        )
+    )
+    assert resp_gbm_d2.active_door == "DOOR_2_BRAIN_HIBERNATION_SENOLYTIC"
+    brm_d2_names = [d.drug_name for d in resp_gbm_d2.ranked_drugs]
+    assert len(brm_d2_names) == 5
+    assert "Dasatinib" in brm_d2_names[0]
+    assert "AZD2014" in brm_d2_names[1]
+    assert "GNE-317" in brm_d2_names[2]
+    assert "GSK2256098C" in brm_d2_names[3]
+    assert "Verubecestat" in brm_d2_names[4]
+
+    for ctype in ("nsclc", "breast", "melanoma"):
+        r = score_therapy_fit_v4(
+            TherapyFitV4Request(
+                patient_id=f"PT_{ctype.upper()}",
+                cancer_type=ctype,
+                tier1_dna=Tier1GenomicInput(
+                    egfr_activating_mut=(ctype == "nsclc"),
+                    erbb2_amp_or_mut=(ctype == "breast"),
+                    braf_mut=(ctype == "melanoma"),
+                    pgx=PGxProfile(dpyd="*2A"),
+                ),
+            )
+        )
+        assert len(r.ranked_drugs) >= 3
+        assert r.ranked_drugs[0].pgx_status == "DPYD_HIGH_RISK_AVOID_5FU"
+
+
+def test_fastapi_endpoints_v4_score() -> None:
+    """Assert FastAPI endpoints /api/ayesha/therapy-fit/v4/score and /api/v1/therapy-fit/score return 200 and valid v4 contracts."""
+    app = FastAPI()
+    app.include_router(ayesha_router)
+    app.include_router(v1_therapy_fit_router)
+    client = TestClient(app)
+
+    payload = {
+        "patient_id": "AK",
+        "cancer_type": "hgsoc",
+        "stage": "IVB",
+        "tier1_dna": {
+            "mbd4_lof": True,
+            "mbd4_hgvs_c": "c.1293delA",
+            "tp53_mut": True,
+            "brca_wt": True,
+            "hrd_score": 22.0,
+        },
+        "tier3_kinetics": {"ca125_baseline": 2842.0, "kelim_k": 0.87},
+    }
+    r1 = client.post("/api/ayesha/therapy-fit/v4/score", json=payload)
+    assert r1.status_code == 200
+    data1 = r1.json()
+    assert data1["contract_version"] == "therapy_fit_v4.0"
+    assert data1["active_door"] == "DOOR_1_DDR_REPLICATION_STRESS"
+    assert "Gemcitabine" in data1["ranked_drugs"][0]["drug_name"]
+
+    r2 = client.post("/api/v1/therapy-fit/score", json=payload)
+    assert r2.status_code == 200
+    assert r2.json()["parp_falsification_gate"]["status"] == "GENOTYPE_FALSIFIED"
+
+
+def test_bundle_top_level_v4_fields() -> None:
+    """Assert /api/ayesha/therapy-fit/bundle returns door_state, ranked_drugs, ranked_trials_8d, and contraindicated_blacklist."""
+    app = FastAPI()
+    app.include_router(ayesha_router)
+    client = TestClient(app)
+
+    # Day-0 Door 1 bundle
+    r_day0 = client.post("/api/ayesha/therapy-fit/bundle?level=l1&include_synthetic_lethality=false", json={})
+    assert r_day0.status_code == 200
+    b_day0 = r_day0.json()
+    assert b_day0["door_state"] == "DOOR_1_DDR_REPLICATION_STRESS"
+    assert len(b_day0["ranked_drugs"]) >= 2
+    assert "Gemcitabine + Carboplatin" in b_day0["ranked_drugs"][0]["drug_name"]
+    assert "Ceralasertib" in b_day0["ranked_drugs"][1]["drug_name"]
+    assert len(b_day0["ranked_trials_8d"]) >= 1
+    assert any("Olaparib" in item["drug_name"] for item in b_day0["contraindicated_blacklist"])
+
+    # Post-NACT Door 2 bundle
+    r_d2 = client.post(
+        "/api/ayesha/therapy-fit/bundle?level=l1&include_synthetic_lethality=false",
+        json={"post_H_clean": 1.48, "post_S_sen": 1.32, "post_DDR": -0.45},
+    )
+    assert r_d2.status_code == 200
+    b_d2 = r_d2.json()
+    assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
+    assert len(b_d2["ranked_drugs"]) == 5
+    assert "Dasatinib" in b_d2["ranked_drugs"][0]["drug_name"]
+    assert len(b_d2["ranked_trials_8d"]) >= 1
+    assert {"Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= {
+        item["drug_name"] for item in b_d2["contraindicated_blacklist"]
+    }
+
