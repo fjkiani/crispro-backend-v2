@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from api.schemas.ayesha_therapy_fit_bundle import BundleRequest
@@ -26,6 +28,72 @@ from api.services.ayesha_fit.service import _run_sl_bundle, run_therapy_fit_anal
 from api.services.ayesha_fit.utils import _infer_effective_assembly
 
 logger = logging.getLogger(__name__)
+
+
+def _load_sae_next_hit_trajectory() -> Dict[str, Any]:
+    """Attach MBD4 CpG→TpG escape raytracer + ctDNA interceptor summary for Therapy Fit.
+
+    Source of truth: docs/proofs/mbd4_next_pathway_sae_trajectory_receipt.json
+    (RUO; never invents scores — serves locked receipt payload).
+    """
+    candidates = [
+        Path(__file__).resolve().parents[5] / "docs" / "proofs" / "mbd4_next_pathway_sae_trajectory_receipt.json",
+        Path(__file__).resolve().parents[4] / "docs" / "proofs" / "mbd4_next_pathway_sae_trajectory_receipt.json",
+        Path.cwd() / "docs" / "proofs" / "mbd4_next_pathway_sae_trajectory_receipt.json",
+    ]
+    # Walk up from backend root toward monorepo root.
+    here = Path(__file__).resolve()
+    for up in range(2, 8):
+        candidates.append(here.parents[up] / "docs" / "proofs" / "mbd4_next_pathway_sae_trajectory_receipt.json")
+    path = next((p for p in candidates if p.is_file()), None)
+    if path is None:
+        return {
+            "available": False,
+            "error": "mbd4_next_pathway_sae_trajectory_receipt.json not found",
+            "ruo": True,
+        }
+    try:
+        raw = json.loads(path.read_text())
+    except Exception as exc:
+        logger.warning("sae_next_hit_trajectory receipt unreadable: %s", exc)
+        return {"available": False, "error": str(exc), "ruo": True}
+
+    ranking = raw.get("door_hazard_ranking") or []
+    top = ranking[0] if ranking else None
+    ctdna = raw.get("ctdna_subclonal_evaluation") or {}
+    return {
+        "available": True,
+        "ruo": True,
+        "receipt_path": str(path),
+        "generated_at": raw.get("generated_at"),
+        "status": raw.get("status"),
+        "modal_workspace_profile": raw.get("modal_workspace_profile"),
+        "modal_healthz_check": raw.get("modal_healthz_check"),
+        "n_variants_scored_live": raw.get("n_variants_scored_live"),
+        "n_synonymous_cpg_scored": raw.get("n_synonymous_cpg_scored"),
+        "n_pathogenic_cpg_scored": raw.get("n_pathogenic_cpg_scored"),
+        "pathogenic_vs_synonymous_discrimination": raw.get("pathogenic_vs_synonymous_discrimination"),
+        "synonymous_noise_floor": raw.get("synonymous_noise_floor"),
+        "door_hazard_ranking": ranking,
+        "top_escape_hazard": top,
+        "therapy_switch_map": (ctdna.get("therapy_switch_map") or raw.get("therapy_switch_map")),
+        "ctdna_subclonal_evaluation": ctdna,
+        "evaluate_subclonal_ctdna_variants": {
+            "passenger_threshold_peak": ctdna.get("passenger_threshold_peak", 0.45),
+            "monitor_threshold_peak": ctdna.get("monitor_threshold_peak", 1.0),
+            "preemptive_threshold_peak": ctdna.get("preemptive_threshold_peak", 1.0),
+            "classification_labels": ctdna.get("classification_labels")
+            or [
+                "PASSENGER_DRIFT_FILTERED",
+                "MONITOR_LOW_IMPACT",
+                "EMERGING_ESCAPE_DRIVER_INTERCEPT",
+            ],
+            "emerging_ctdna": ctdna.get("emerging_ctdna"),
+            "baseline": ctdna.get("baseline"),
+        },
+        "scientific_requirements": raw.get("scientific_requirements"),
+        "manager_gold_commit": raw.get("manager_gold_commit") or "8b2f48ae",
+    }
 
 
 def _rss_fields(res: Any) -> tuple:
@@ -78,6 +146,9 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
     post_ddr = getattr(body, "post_DDR", None) if body else None
     if post_ddr is None and isinstance(expr, dict) and "post_DDR" in expr:
         post_ddr = float(expr["post_DDR"])
+    post_bcl2a1 = getattr(body, "post_BCL2A1_z", None) if body else None
+    delta_mcl1 = getattr(body, "delta_MCL1_z", None) if body else None
+    post_emt = getattr(body, "post_EMT_z", None) if body else None
     parp1_z = getattr(body, "parp1_rna_z", None) if body else None
     if parp1_z is None and isinstance(expr, dict) and "PARP1" in expr:
         parp1_z = float(expr["PARP1"])
@@ -114,6 +185,11 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
             post_H_clean=post_h,
             post_S_sen=post_s_sen,
             post_DDR=post_ddr,
+            post_BCL2A1_z=post_bcl2a1,
+            delta_MCL1_z=delta_mcl1,
+            post_EMT_z=post_emt,
+            z_BCL2L1=post_bcl2a1,
+            z_MCL1=delta_mcl1,
             parp1_rna_z=parp1_z,
             hobit_gnly_score=getattr(body, "hobit_gnly_score", None) if body else None,
             ceacam5_expr=getattr(body, "ceacam5_expr", None) if body else None,
@@ -416,12 +492,13 @@ async def build_therapy_fit_bundle_response(
     )
 
     tf_v4 = _compute_bundle_therapy_fit_v4(body, l1_data)
+    sae_next_hit = _load_sae_next_hit_trajectory()
     return {
         "contract_version": "v2.0",
         "therapy_fit_v4": tf_v4,
         "door_state": tf_v4.get("active_door"),
         "ranked_drugs": tf_v4.get("ranked_drugs", []),
-        "ranked_trials_8d": tf_v4.get("ranked_trials", []),
+        "ranked_trials_8d": tf_v4.get("ranked_trials_8d", []),
         "contraindicated_blacklist": tf_v4.get("blacklisted_drugs", []),
         "tumor_marker_kinetics": _tmk_serialize_axis_contract(),
         "tumor_marker_kinetics_contract_version": _TMK_VERSION,
@@ -438,4 +515,6 @@ async def build_therapy_fit_bundle_response(
             else "computed" if l1_data.get("synthetic_lethality")
             else "unavailable"
         ),
+        # MBD4 CpG→TpG forward trajectory + ctDNA subclonal interceptor (RUO)
+        "sae_next_hit_trajectory": sae_next_hit,
     }
