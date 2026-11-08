@@ -129,20 +129,15 @@ class TimingChemosensitivityEngine:
                 # Assuming measurements are roughly sorted chronologically
                 time_window = int(max(m["days_from_start"] for m in measurements) - min(m["days_from_start"] for m in measurements))
 
-            # RES-OV-P0-005 / RES-OV-P0-010:
-            # k     = raw decay constant, day^-1 (log-linear regression)
-            # kelim = STANDARDISED KELIM score, K / K_ref (dimensionless).
-            #         Now computed locally by ca125_reference.categorize_kelim;
-            #         previously None, which left `category` derived from an
-            #         unstandardised comparison of raw k against 1.0.
-            # category is emitted in the canonical lowercase vocabulary.
+            # RES-OV-P0-005 / PATCH 5: timing layer emits raw K only; std score
+            # is derived downstream via ca125_reference.standardize_kelim.
             return ChemosensitivityFeatures(
                 kelim_ca125=KelimCa125(
                     k=result.get("kelim_k_value"),
-                    kelim=result.get("kelim_std_score"),
+                    kelim=None,
                     category=normalize_category(result.get("kelim_category")),
                     modeling_approach=result.get(
-                        "modeling_approach", "local_log_linear_blq_censored"),
+                        "modeling_approach", "local_log_linear_shim"),
                     time_window_days=time_window,
                 ),
                 ca125_measurements_used=result.get("num_measurements", len(measurements)),

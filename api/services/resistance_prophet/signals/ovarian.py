@@ -20,7 +20,8 @@ from api.services.resistance_prophet.constants import (
     OV_HIGH_RISK_GENES, PATHWAY_NAMES,
     ACTIVE_PATHWAY_CONTRIBUTIONS, PATHWAY_CONTRIBUTIONS_STATUS,
     FORMAL_BASELINE_FEATURE_SCHEMA, evaluate_acquired_relapse_vetoes,
-    prophet_ml_head_decision, DIAMOND_SAE_DRUG_ROUTING, SAE_PILLAR_S_ROLE,
+    prophet_ml_head_decision, predict_prophet_ml_head,
+    DIAMOND_SAE_DRUG_ROUTING, SAE_PILLAR_S_ROLE,
 )
 
 
@@ -131,6 +132,23 @@ async def detect_restoration(
             "pathway_contributions_status": PATHWAY_CONTRIBUTIONS_STATUS,
             "retired_pathway_contributions": PATHWAY_CONTRIBUTIONS,
             "prophet_ml_v1": prophet_ml_head_decision("Platinum"),
+            "prophet_ml_predict": predict_prophet_ml_head(
+                "Platinum",
+                {
+                    # Map live SAE/pathway proxies onto Strike-1 feature names when present.
+                    "hrd_proxy": current_sae.get("hrd_proxy", current_sae.get("dna_repair_capacity")),
+                    "BRCA1": float(1.0 if current_sae.get("brca1") else 0.0),
+                    "BRCA2": float(1.0 if current_sae.get("brca2") else 0.0),
+                    "pathway_burden_ddr": current_sae.get("pathway_burden_ddr"),
+                    "essentiality_hrr": current_sae.get("essentiality_hrr"),
+                    "exon_disruption_score": current_sae.get("exon_disruption_score"),
+                    **{
+                        k: v
+                        for k, v in (current_sae or {}).items()
+                        if isinstance(v, (int, float)) and not isinstance(v, bool)
+                    },
+                },
+            ),
         },
         mechanism_breakdown=breakdown,
         baseline_reliability=reliability
@@ -419,6 +437,21 @@ async def detect_genomic_resistance(
         "acquired_relapse_vetoes": evaluate_acquired_relapse_vetoes(mutations),
         "veto_gates_are_not_baseline_features": True,
         "prophet_ml_v1": prophet_ml_head_decision("Platinum"),
+        "prophet_ml_predict": predict_prophet_ml_head(
+            "Platinum",
+            {
+                "BRCA1": float(1.0 if "BRCA1" in patient_genes else 0.0),
+                "BRCA2": float(1.0 if "BRCA2" in patient_genes else 0.0),
+                "TP53": float(1.0 if "TP53" in patient_genes else 0.0),
+                "NF1": float(1.0 if "NF1" in patient_genes else 0.0),
+                "KRAS": float(1.0 if "KRAS" in patient_genes else 0.0),
+                "BRAF": float(1.0 if "BRAF" in patient_genes else 0.0),
+                "NRAS": float(1.0 if "NRAS" in patient_genes else 0.0),
+                "CCNE1": float(1.0 if "CCNE1" in patient_genes else 0.0),
+                "MYC": float(1.0 if "MYC" in patient_genes else 0.0),
+                "RB1": float(1.0 if "RB1" in patient_genes else 0.0),
+            },
+        ),
     }
     
     return ResistanceSignalData(
@@ -473,6 +506,11 @@ async def detect_ca125_kinetics(
             k_val = kelim.k
             category = normalize_category(kelim.category)
             std_kelim = kelim.kelim if kelim.kelim is not None else standardize_kelim(k_val)
+            display_cat = (
+                category.replace("_", " ").title()
+                if category and category != CAT_INSUFFICIENT
+                else "Insufficient Data"
+            )
 
             if std_kelim is None and k_val is None:
                 detected = False
@@ -486,12 +524,12 @@ async def detect_ca125_kinetics(
                 detected = True
                 probability = 0.85
                 rationale_parts.append(
-                    f"Engine-Verified KELIM: {category} "
+                    f"Engine-Verified KELIM: {display_cat} "
                     f"(K={k_val}/day, std_KELIM={std_kelim})."
                 )
             else:
                 rationale_parts.append(
-                    f"Engine-Verified KELIM: {category} "
+                    f"Engine-Verified KELIM: {display_cat} "
                     f"(K={k_val}/day, std_KELIM={std_kelim})."
                 )
                 

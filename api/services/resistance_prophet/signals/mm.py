@@ -16,10 +16,37 @@ from api.services.resistance_prophet.schemas import (
 )
 from api.services.resistance_prophet.constants import (
     MM_HIGH_RISK_GENES, MM_CYTOGENETICS, MM_RESISTANCE_MUTATIONS,
-    evaluate_acquired_relapse_vetoes, prophet_ml_head_decision,
+    evaluate_acquired_relapse_vetoes, prophet_ml_head_decision, predict_prophet_ml_head,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _mm_prophet_ml_predict(patient_genes: set) -> dict:
+    """PI/IMiD: primary clinical heads, else MMRF mortality LEARNED_PASS fallback."""
+    feats = {
+        "TP53": float(1.0 if "TP53" in patient_genes else 0.0),
+        "DIS3": float(1.0 if "DIS3" in patient_genes else 0.0),
+        "KRAS": float(1.0 if "KRAS" in patient_genes else 0.0),
+        "NRAS": float(1.0 if "NRAS" in patient_genes else 0.0),
+        "BRAF": float(1.0 if "BRAF" in patient_genes else 0.0),
+        "PSMB5": float(1.0 if "PSMB5" in patient_genes else 0.0),
+        "CRBN": float(1.0 if "CRBN" in patient_genes else 0.0),
+        "XBP1": float(1.0 if "XBP1" in patient_genes else 0.0),
+        "IRF4": float(1.0 if "IRF4" in patient_genes else 0.0),
+        "FAM46C": float(1.0 if "FAM46C" in patient_genes else 0.0),
+    }
+    out = {}
+    for primary, fallback in (("PI", "MMRF_COMMPASS_PI"), ("IMiD", "MMRF_COMMPASS_IMID")):
+        pred = predict_prophet_ml_head(primary, feats)
+        if pred.get("status") != "LEARNED_PASS":
+            fb = predict_prophet_ml_head(fallback, feats)
+            fb["primary_head"] = primary
+            fb["fallback_head"] = fallback
+            pred = fb
+        out[primary] = pred
+    return out
+
 
 async def detect_mm_high_risk_genes(
     mutations: List[Dict],
@@ -113,6 +140,7 @@ async def detect_mm_high_risk_genes(
             name: prophet_ml_head_decision(name)
             for name in ("MEK", "BRAF_class_I_vs_III", "Venetoclax", "PI", "IMiD")
         },
+        "prophet_ml_predict": _mm_prophet_ml_predict(patient_genes),
     }
     
     return ResistanceSignalData(
