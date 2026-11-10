@@ -179,7 +179,7 @@ def compute_io_harm_prevention(
             },
         }
 
-    return {
+    out: Dict[str, Any] = {
         "decision_result": decision_dict,
         "biomarker_drivers": biomarker_drivers,
         "checkpoint_expression": None,
@@ -201,3 +201,26 @@ def compute_io_harm_prevention(
             ),
         },
     }
+
+    # v12 expression block (contract-backed ICI bulk when io_v12_context set)
+    if expression_data and isinstance(expression_data, dict):
+        try:
+            from api.services.ayesha_fit.io_harm_v12 import compute_io_v12_expression_block
+
+            v12 = compute_io_v12_expression_block(profile, expression_data)
+            out["io_harm_v12"] = v12
+            out["e_effector_hobit_gnly"] = v12.get("e_effector_hobit_gnly")
+            out["s_triad_helper_treg"] = v12.get("s_triad_helper_treg")
+            out["post_nact_cxcl10_mfap4_barrier"] = v12.get(
+                "post_nact_cxcl10_mfap4_barrier"
+            )
+            if v12.get("io_monotherapy_risk_flag"):
+                out["io_monotherapy_risk_flag"] = v12["io_monotherapy_risk_flag"]
+                out["nominated_regimens"] = v12.get("nominated_regimens", [])
+                dr = out.get("decision_result") or {}
+                dr["v12_risk_flag"] = v12["io_monotherapy_risk_flag"]
+                out["decision_result"] = dr
+        except Exception as v12_e:
+            logger.warning("[IO/v12] expression block failed: %s", v12_e)
+
+    return out

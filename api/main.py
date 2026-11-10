@@ -101,6 +101,10 @@ from .routers import dossiers_intelligence as dossiers_intelligence_router  # NE
 from .routers import agents as agents_router  # NEW: Zeta Agent system (Jan 13, 2025)
 from .routers import sae as sae_router  # NEW: SAE (Sparse Autoencoder) feature extraction (Jan 14, 2025)
 from .routers import expression as expression_router  # NEW: Expression ingest (RUO) (Dec 2025)
+from .routers.immunotherapy_arbiter import (
+    cart_router as immunotherapy_cart_router,
+    immunotherapy_router as immunotherapy_arbiter_router,
+)
 from .routers import orchestrator as orchestrator_router  # NEW: MOAT Orchestration - State Management & Pipeline (Jan 2025)
 # GPT router is optional; some deployments don't include it.
 try:
@@ -268,6 +272,8 @@ app.include_router(dossiers_router.router)  # NEW: JR2 dossier generation pipeli
 app.include_router(agents_router.router)  # NEW: Zeta Agent system - AUTONOMOUS INTELLIGENCE (Jan 13, 2025)
 app.include_router(sae_router.router)  # NEW: SAE (Sparse Autoencoder) for mechanistic interpretability - PHASE 1 (Jan 14, 2025)
 app.include_router(expression_router.router)  # NEW: Expression ingest endpoints (RUO) (Dec 2025)
+app.include_router(immunotherapy_arbiter_router)  # CAR-T/ICI contract v3 compartment scoring (RUO)
+app.include_router(immunotherapy_cart_router)
 app.include_router(orchestrator_router.router)  # NEW: MOAT Orchestration - State Management & Pipeline Coordination (Jan 2025)
 if gpt_router is not None:
     app.include_router(gpt_router.router)  # optional

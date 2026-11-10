@@ -9,12 +9,48 @@ from datetime import datetime
 import logging
 import time
 
-from api.services.ayesha_fit.builder import build_profile_for_level, determine_required_tests
-from api.services.ayesha_fit.service import run_therapy_fit_analysis, _run_sl_bundle
-from api.services.ayesha_fit.scenarios import L2_SCENARIOS, L3_SCENARIOS, BASELINE_EXPR
-from api.services.ayesha_fit.validation import validate_demo_scenarios, validate_scenario
-from api.services.ayesha_fit.utils import _infer_effective_assembly
-from api.services.ayesha_fit.precompute import compute_all_previews_async
+# Soft-import legacy ayesha_fit stack so /v4/score stays live when legacy is missing.
+_AYESHA_FIT_LEGACY_AVAILABLE = True
+_AYESHA_FIT_IMPORT_ERROR: Optional[str] = None
+build_profile_for_level = None  # type: ignore[assignment]
+determine_required_tests = None  # type: ignore[assignment]
+run_therapy_fit_analysis = None  # type: ignore[assignment]
+_run_sl_bundle = None  # type: ignore[assignment]
+L2_SCENARIOS: Dict[str, Any] = {}
+L3_SCENARIOS: Dict[str, Any] = {}
+BASELINE_EXPR: Dict[str, Any] = {}
+validate_demo_scenarios = None  # type: ignore[assignment]
+validate_scenario = None  # type: ignore[assignment]
+_infer_effective_assembly = None  # type: ignore[assignment]
+compute_all_previews_async = None  # type: ignore[assignment]
+
+try:
+    from api.services.ayesha_fit.builder import (  # noqa: F401
+        build_profile_for_level,
+        determine_required_tests,
+    )
+    from api.services.ayesha_fit.scenarios import L2_SCENARIOS, L3_SCENARIOS, BASELINE_EXPR
+    from api.services.ayesha_fit.validation import validate_demo_scenarios, validate_scenario
+    from api.services.ayesha_fit.utils import _infer_effective_assembly
+except ImportError as _ayesha_fit_exc:  # pragma: no cover
+    _AYESHA_FIT_LEGACY_AVAILABLE = False
+    _AYESHA_FIT_IMPORT_ERROR = f"core ayesha_fit: {_ayesha_fit_exc}"
+
+try:
+    from api.services.ayesha_fit.service import run_therapy_fit_analysis, _run_sl_bundle
+except ImportError as _ayesha_svc_exc:  # pragma: no cover
+    _AYESHA_FIT_LEGACY_AVAILABLE = False
+    _AYESHA_FIT_IMPORT_ERROR = (
+        f"{_AYESHA_FIT_IMPORT_ERROR + '; ' if _AYESHA_FIT_IMPORT_ERROR else ''}"
+        f"service: {_ayesha_svc_exc}"
+    )
+
+try:
+    from api.services.ayesha_fit.precompute import compute_all_previews_async
+except ImportError as _ayesha_pre_exc:  # pragma: no cover
+    compute_all_previews_async = None  # type: ignore[assignment]
+    if _AYESHA_FIT_IMPORT_ERROR is None:
+        _AYESHA_FIT_IMPORT_ERROR = f"precompute: {_ayesha_pre_exc}"
 
 # These imports are deferred to request-time to prevent boot failures from
 # silencing the router in main.py's try/except block (Python 3.13 compat).
@@ -29,6 +65,20 @@ _io_profile_card = None
 _io_pathway_safety = None
 _spe_score_patient = None
 _SPEContext = None
+
+
+def _require_ayesha_fit_legacy() -> None:
+    if (
+        not _AYESHA_FIT_LEGACY_AVAILABLE
+        or build_profile_for_level is None
+        or run_therapy_fit_analysis is None
+        or compute_all_previews_async is None
+    ):
+        raise HTTPException(
+            status_code=503,
+            detail=f"Legacy ayesha_fit stack unavailable: {_AYESHA_FIT_IMPORT_ERROR}",
+        )
+
 
 def _attach_kill_chain_fields(
     resistance_gate: Dict[str, Any],
@@ -215,6 +265,9 @@ class BundleRequest(BaseModel):
     post_H_clean: Optional[float] = Field(default=None, description="Post-NACT / Ascites Hibernation score H_clean (>1.01654 = Door 2)")
     post_S_sen: Optional[float] = Field(default=None, description="Senolytic sensitivity index S_sen")
     post_DDR: Optional[float] = Field(default=None, description="Post-NACT DDR proliferation score")
+    post_BCL2A1_z: Optional[float] = Field(default=None, description="EOC153 post-NACT BCL2A1 RNA z")
+    delta_MCL1_z: Optional[float] = Field(default=None, description="EOC153 post-NACT delta MCL1 z")
+    post_EMT_z: Optional[float] = Field(default=None, description="EOC153 post-NACT EMT z")
     s3_score: Optional[float] = Field(default=None, description="SBS3/S3 HRD DNA signature (>0.075 rescues PARPi)")
     parp1_rna_z: Optional[float] = Field(default=None, description="PARP1 RNA z-score (rho=-0.416 with Olaparib IC50)")
     kelim_k: Optional[float] = Field(default=None, description="CA-125 KELIM elimination rate constant K")
@@ -380,6 +433,7 @@ async def ayesha_analysis_bundle(
     if mode not in ("fast", "comprehensive"):
         raise HTTPException(status_code=400, detail=f"Invalid efficacy_mode: {efficacy_mode}")
 
+    _require_ayesha_fit_legacy()
     from api.services.ayesha_fit.bundle_orchestrator import build_therapy_fit_bundle_response
 
     return await build_therapy_fit_bundle_response(
@@ -504,6 +558,7 @@ async def ayesha_therapy_fit_drug_query(
     query_norm = _norm_drug_name(drugname)
     out: Dict[str, Any] = {"drug_query": drugname}
 
+    _require_ayesha_fit_legacy()
     for lk in levels:
         profile = build_profile_for_level(lk, scenario_id=scenario_id, l3_scenario_id=l3_scenario_id)
         if ctdna_status_override and profile.get("tumor_context"):
@@ -564,6 +619,7 @@ async def ayesha_therapy_fit_panel_catalog(
     levels = ["l1", "l2", "l3"] if lvl == "all" else [lvl]
 
     out: Dict[str, Any] = {"generated_at": datetime.now().isoformat()}
+    _require_ayesha_fit_legacy()
     for lk in levels:
         profile = build_profile_for_level(lk, scenario_id=scenario_id, l3_scenario_id=l3_scenario_id)
         efficacy = await run_therapy_fit_analysis(profile, lk.upper(), is_preview=(lk != "l1"))
@@ -598,6 +654,7 @@ async def ayesha_therapy_fit_panel_catalog(
 @router.get("/scenarios")
 async def list_scenarios():
     """Catalog of L2/L3 scenarios for UI."""
+    _require_ayesha_fit_legacy()
     cache = await compute_all_previews_async(force=False)
 
     l2_cards = []
@@ -658,6 +715,7 @@ async def therapy_fit_health() -> Dict[str, Any]:
     - scenario_version_hash, pipeline_version_hash
     - persisted, scope
     """
+    _require_ayesha_fit_legacy()
     cache = await compute_all_previews_async(force=False)
     return {
         "status": "ok",
@@ -677,6 +735,7 @@ async def therapy_fit_health() -> Dict[str, Any]:
 @router.get("/completeness")
 async def get_completeness():
     """Mock completeness for Ayesha."""
+    _require_ayesha_fit_legacy()
     from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
     from api.services.ayesha_fit.builder import calculate_completeness_level
     return calculate_completeness_level(AYESHA_BASE_PROFILE)
@@ -982,218 +1041,10 @@ def _compute_io_harm_prevention(
     profile: Dict[str, Any],
     efficacy: Dict[str, Any],
 ) -> Optional[Dict[str, Any]]:
-    """
-    Compute IO harm prevention data for the therapy fit bundle.
+    """LIVE path: delegate to bundle_io_harm (includes io_harm_v12 when expression present)."""
+    from api.services.ayesha_fit.bundle_io_harm import compute_io_harm_prevention
 
-    Frontend reads: bundle.io_harm_prevention with keys:
-      - decision_result: {decision, p_resp, rationale, regimen_name, ...}
-      - biomarker_drivers: {cd8b_foxp3: {...}, monocytes: {...}, endothelial: {...}}
-      - checkpoint_expression: {pd_l1: {...}, ...}
-      - io_profile_card: {overall_classification, pathway_profiles, ...}
-      - safety_gate: {active: bool, tmb_h: bool, msi_h: bool}
-
-    Returns None if IO engine modules are not loaded or if insufficient data.
-    """
-    if not _io_risk_benefit_gate:
-        return None
-
-    tumor_ctx = profile.get("tumor_context") or {}
-    cancer_type = tumor_ctx.get("cancer_type", "").lower()
-    tmb = tumor_ctx.get("tmb")
-    msi_status = tumor_ctx.get("msi_status")
-
-    # Determine if IO should even be considered (conservative gating)
-    tmb_h = tmb is not None and float(tmb) >= 20
-    msi_h = msi_status and str(msi_status).upper() in ("MSI-H", "MSI-HIGH")
-
-    # IO pathway scores from the efficacy computation
-    pathway_scores = efficacy.get("pathway_scores") or {}
-    io_score = pathway_scores.get("io") or pathway_scores.get("IO")
-
-    # Default p_resp from IO pathway score (simple mapping for now)
-    # If we have RNA expression data in the profile, the io_pathway_safety module
-    # will have already contributed to the io_score.
-    # For the risk-benefit gate, we use the io_score directly as p_resp (0-1 scale).
-    p_resp = float(io_score) if io_score is not None else None
-
-    # Pick regimen based on cancer type
-    regimen_key = "neopembrov_nactp"  # default for HGSOC
-    if "melanoma" in cancer_type:
-        regimen_key = "nivo_monotherapy_melanoma"
-    elif "ovarian" in cancer_type or "hgsoc" in cancer_type:
-        regimen_key = "pembro_monotherapy_ovarian"
-
-    # If no p_resp available, return a minimal "awaiting data" result
-    if p_resp is None:
-        return {
-            "decision_result": {
-                "decision": "AWAITING_DATA",
-                "p_resp": None,
-                # TF2-SLOP-003: semantics labels present even in AWAITING_DATA path
-                "p_resp_source": "io_pathway_score",
-                "p_resp_semantics": "proxy_probability",
-                "p_resp_note": (
-                    "p_resp is derived from the IO pathway composite score (0–1 scale). "
-                    "No IO pathway score available — awaiting RNA-seq data."
-                ),
-                "rationale": "Insufficient data for IO response prediction. RNA sequencing data required.",
-                "regimen_name": None,
-            },
-            "biomarker_drivers": None,
-            "checkpoint_expression": None,
-            "io_profile_card": None,
-            "safety_gate": {
-                "active": True,
-                "tmb_h": tmb_h,
-                "msi_h": msi_h,
-                "io_boost_allowed": tmb_h or msi_h,
-                "reason": "Conservative gating active — IO boost requires TMB-H (≥20 mut/Mb) or MSI-H.",
-            },
-        }
-
-    # Run the risk-benefit gate
-    try:
-        # ── SPE enrichment: construct context from patient profile ──
-        spe_ctx = None
-        if _spe_score_patient and _SPEContext:
-            try:
-                # For Ayesha: no expression data, but MBD4 germline is known
-                germline = profile.get("germline") or {}
-                germline_mutations = germline.get("mutations") or []
-                mbd4_silent = any(
-                    m.get("gene", "").upper() == "MBD4"
-                    and m.get("classification", "").lower() == "pathogenic"
-                    for m in germline_mutations
-                )
-                # Check for CCNE1 amplification in tumor context
-                ccne1_amp = False  # Not available without CNA data
-
-                # Expression data for SPE scoring
-                # RNASEQ-P0-001: only pass expression if units are SPE-compatible
-                expr_data = profile.get("expression_data")
-                _expr_units_for_spe = (profile.get("expression_units") or "").upper()
-                _spe_io_units = {"TPM", "LOG2_TPM_PLUS1"}
-                _expr_ok_for_spe = (
-                    expr_data
-                    and isinstance(expr_data, dict)
-                    and (not _expr_units_for_spe or _expr_units_for_spe in _spe_io_units)
-                )
-                if expr_data and not _expr_ok_for_spe and _expr_units_for_spe:
-                    logger.warning(
-                        f"[IO/SPE] expression_units={_expr_units_for_spe!r} incompatible "
-                        f"with SPE (requires TPM or LOG2_TPM_PLUS1); running SPE without expression"
-                    )
-                if _expr_ok_for_spe:
-                    spe_result = _spe_score_patient(
-                        expr=expr_data,
-                        ccne1_amp=ccne1_amp,
-                        mbd4_silent=mbd4_silent,
-                    )
-                else:
-                    spe_result = _spe_score_patient(
-                        expr=None,
-                        ccne1_amp=ccne1_amp,
-                        mbd4_silent=mbd4_silent,
-                    )
-
-                spe_ctx = _SPEContext(
-                    spe_tier=spe_result.tier,
-                    spe_composite=spe_result.spe_composite,
-                    m2_risk_score=spe_result.m2_risk_score,
-                    metformin_score=spe_result.metformin_score,
-                    mbd4_silent=spe_result.mbd4_silent,
-                    ccne1_amp=spe_result.ccne1_amp,
-                    gate_status=spe_result.gate_status,
-                )
-                logger.info(
-                    f"[IO/SPE] tier={spe_result.tier} "
-                    f"composite={spe_result.spe_composite:.3f} "
-                    f"gate={spe_result.gate_status}"
-                )
-            except Exception as spe_e:
-                logger.warning(f"[IO/SPE] SPE scoring failed: {spe_e}")
-
-        decision = _io_risk_benefit_gate(
-            p_resp=p_resp,
-            regimen_key=regimen_key,
-            spe_context=spe_ctx,
-        )
-        decision_dict = {
-            "decision": decision.decision,
-            "p_resp": decision.p_resp,
-            "p_resp_ci": decision.p_resp_ci,
-            # TF2-SLOP-003: explicit semantics labels so UI/consumers never guess polarity
-            "p_resp_source": "io_pathway_score",
-            "p_resp_semantics": "proxy_probability",
-            "p_resp_note": (
-                "p_resp is derived directly from the IO pathway composite score "
-                "(0–1 scale). It is a proxy for response probability, not a "
-                "model-calibrated probability. Treat as indicative only."
-            ),
-            "ncb_score": decision.ncb_score,
-            "regimen_name": decision.regimen,
-            "thresholds_used": decision.thresholds_used,
-            "rationale": decision.rationale,
-            "provenance": decision.provenance,
-            # SPE enrichment (v1.1)
-            "spe_tier": decision.spe_tier,
-            "spe_gate_status": decision.spe_gate_status,
-            "tme_explanation": decision.tme_explanation,
-            "combination_hypothesis": decision.combination_hypothesis,
-        }
-    except Exception as e:
-        logger.warning(f"[IO/Gate] evaluate_io_risk_benefit failed: {e}")
-        decision_dict = {
-            "decision": "ERROR",
-            "p_resp": p_resp,
-            "rationale": f"Gate computation failed: {str(e)}",
-            "regimen_name": regimen_key,
-        }
-
-    # Generate IO profile card if profile_card module is loaded
-    # RNASEQ-P0-001: only run if units are IO-compatible (TPM or LOG2_TPM_PLUS1)
-    io_profile = None
-    expression_data = profile.get("expression_data")
-    _io_expr_units = (profile.get("expression_units") or "").upper()
-    _io_units_ok = not _io_expr_units or _io_expr_units in {"TPM", "LOG2_TPM_PLUS1"}
-    if _io_profile_card and expression_data and isinstance(expression_data, dict) and _io_units_ok:
-        try:
-            ct_label = tumor_ctx.get("cancer_type", "Unknown")
-            io_profile = _io_profile_card(
-                expr_data=expression_data,
-                cancer_type=ct_label,
-            )
-        except Exception as e:
-            logger.warning(f"[IO/ProfileCard] generate_io_profile_card failed: {e}")
-
-    # Build biomarker drivers stub (populated when RNA data available)
-    biomarker_drivers = None
-    if p_resp is not None:
-        biomarker_drivers = {
-            "io_pathway_score": {
-                "value": p_resp,
-                "label": "IO Pathway Composite",
-                "description": "Composite score from tumor immune microenvironment profiling",
-            },
-        }
-
-    return {
-        "decision_result": decision_dict,
-        "biomarker_drivers": biomarker_drivers,
-        "checkpoint_expression": None,  # Populated when specific checkpoint genes available
-        "io_profile_card": io_profile,
-        "safety_gate": {
-            "active": True,
-            "tmb_h": tmb_h,
-            "msi_h": msi_h,
-            "io_boost_allowed": tmb_h or msi_h,
-            "reason": (
-                "IO boost unlocked — TMB-H detected." if tmb_h
-                else "IO boost unlocked — MSI-H detected." if msi_h
-                else "Conservative gating active — IO boost requires TMB-H (≥20 mut/Mb) or MSI-H."
-            ),
-        },
-    }
+    return compute_io_harm_prevention(profile, efficacy)
 
 
 # =============================================================================
