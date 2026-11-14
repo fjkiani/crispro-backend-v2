@@ -20,6 +20,18 @@ class Tier1GenomicInput(BaseModel):
     cna: Dict[str, Any] = Field(default_factory=dict, description="Copy number alterations")
     mbd4_lof: bool = False
     mbd4_hgvs_c: Optional[str] = None
+    mbd4_peak_sae: Optional[float] = Field(
+        default=None,
+        description="H100 peak |ΔSAE| (composite_peak_delta_sum). >=1.0 activates MBD4-LOF SL; <0.50 = passenger VUS",
+    )
+    upstream_ber_glycosylase_lof: bool = Field(
+        default=False,
+        description="True if MUTYH/TDG/UNG (or other upstream glycosylase) LOF present",
+    )
+    b2m_mut: bool = Field(default=False, description="B2M co-mutation (immunoediting escape; DepMap p=0.0039)")
+    cgas_mut: bool = Field(default=False, description="CGAS co-mutation (immunoediting escape; DepMap p=0.0029)")
+    jak1_mut: bool = False
+    jak2_mut: bool = False
     tp53_mut: bool = False
     tp53_variant: Optional[str] = None
     brca_wt: bool = True
@@ -63,8 +75,12 @@ class Tier2TranscriptomicInput(BaseModel):
     z_BCL2L1: Optional[float] = None
     z_PMAIP1: Optional[float] = None
     z_MCL1: Optional[float] = None
+    z_SRC: Optional[float] = Field(default=None, description="SRC expression/dependency z for Dasatinib Door 2 ranking")
+    z_YES1: Optional[float] = Field(default=None, description="YES1 expression/dependency z for Dasatinib Door 2 ranking")
+    z_VDR: Optional[float] = Field(default=None, description="VDR expression z for Doxercalciferol/Paricalcitol Door 2 ranking")
     z_FAP: Optional[float] = None
     z_CXCL10: Optional[float] = None
+    delta_sae: Optional[float] = Field(default=None, description="Door 2 delta_SAE mesenchymal/hibernation SAE feature")
     mfap4_expr: Optional[float] = Field(default=None, description="MFAP4 stroma expression")
     aacr_a065_positive: Optional[bool] = Field(default=None, description="AACR A065 z(FAP)<0 & z(CXCL10)>0")
     hobit_gnly_score: Optional[float] = Field(default=None, description="HOBIT/ZNF683 + GNLY effector score (CRC Gate-2)")
@@ -72,6 +88,18 @@ class Tier2TranscriptomicInput(BaseModel):
     top1_slfn11_score: Optional[float] = Field(default=None, description="TOP1/SLFN11 payload sensitivity z-score")
     ceacam5_top1_high: Optional[bool] = Field(default=None, description="Combined CEACAM5-Hi + TOP1/SLFN11+")
     parp1_rna_z: Optional[float] = Field(default=None, description="PARP1 RNA z-score (rho=-0.416 with Olaparib IC50)")
+    parp1_expr_log2tpm: Optional[float] = Field(
+        default=None,
+        description="Continuous PARP1 expression (log1p TPM / log2 TPM) for trapping-index rescue (not boolean proxy)",
+    )
+    rnf144a_expr_log2tpm: Optional[float] = Field(
+        default=None,
+        description="Continuous RNF144A expression (log1p TPM / log2 TPM); low values favor PARP trapping retention",
+    )
+    trapping_index: Optional[float] = Field(
+        default=None,
+        description="Optional precomputed PARP1-anchored trapping score; else derived from PARP1 expr + gated RNF144A",
+    )
     vdr_expr: Optional[float] = None
     epha2_expr: Optional[float] = None
     bace1_tmem119_high: Optional[bool] = Field(default=None, description="BrM/GBM BACE1 + TMEM119 myeloid lock")
@@ -103,7 +131,16 @@ class RankedDrugV4(BaseModel):
     rank: int
     drug_name: str
     drug_class: str
-    door: Literal["DOOR_1", "DOOR_2", "GATE_2_IO", "GATE_2_KRAS", "GATE_2_ADC", "PAN_CANCER", "CONTRAINDICATED"]
+    door: Literal[
+        "DOOR_0",
+        "DOOR_1",
+        "DOOR_2",
+        "GATE_2_IO",
+        "GATE_2_KRAS",
+        "GATE_2_ADC",
+        "PAN_CANCER",
+        "CONTRAINDICATED",
+    ]
     fda_approved: bool = False
     bilinear_8d_score: float
     composite_score: float
@@ -140,7 +177,7 @@ class TherapyFitV4Response(BaseModel):
     bilinear_decoder_receipt: Dict[str, Any]
     parp_falsification_gate: Optional[PARP1FalsificationReceipt] = None
     ranked_drugs: List[RankedDrugV4]
-    ranked_trials: List[Dict[str, Any]] = Field(default_factory=list)
+    ranked_trials_8d: List[Dict[str, Any]] = Field(default_factory=list)
     blacklisted_drugs: List[Dict[str, Any]]
     pan_cancer_routing: Optional[Dict[str, Any]] = None
     tier_completeness: Dict[str, Any]

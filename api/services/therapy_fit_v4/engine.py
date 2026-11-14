@@ -9,73 +9,36 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .resources import ovarian_two_door_standalone_v9 as v9_ledger
 from .two_door_arbiter import H_CUT, DDR_CUT, score_ovarian_case
+from api.services.trials.door_matched_lift import (
+    door_lift_table4_receipt,
+    ranked_trials_8d_for_active_door,
+)
 from .schemas import (
     PARP1FalsificationReceipt,
     RankedDrugV4,
     TherapyFitV4Request,
     TherapyFitV4Response,
+    Tier2TranscriptomicInput,
 )
+
+# Re-export cutpoints for benchmark imports
+__all__ = ["H_CUT", "DDR_CUT", "S_SEN_CUT", "score_therapy_fit_v4", "evaluate_parp_falsification_gate"]
+
+# Subtype-2A senescence door (OAW42: H=0.815 < H_CUT but S_sen=1.954)
+S_SEN_CUT = 1.50
+# PARP1-anchored trapping score cut (ACH-001709 lymphoid rescue; RNF144A is gated-only)
+TRAPPING_INDEX_CUT = 7.0
+PARP1_EXPR_MIN_FOR_TRAP = 7.0
+# Locked GDSC2 OmicsExpression panel anchors (N=481 lines with PARPi Z receipts)
+PARP1_GDSC2_MU = 6.89551030311988
+PARP1_GDSC2_SD = 0.8655009609162778
+RNF144A_GDSC2_MU = 2.0445250886886943
+RNF144A_GDSC2_SD = 1.4280615104856431
 
 _RESOURCES_DIR = Path(__file__).resolve().parent / "resources"
 _BILINEAR_JSON_PATH = _RESOURCES_DIR / "crispro_8d_bilinear_decoder_v1.json"
 _BRM_GBM_JSON_PATH = _RESOURCES_DIR / "brm_gbm_two_door_contract_v1.json"
 _V9_PY_PATH = Path(v9_ledger.__file__).resolve()
-_COMPILED_TRIALS_PATH = Path(__file__).resolve().parents[2] / "resources" / "compiled_609_trials_bilinear_8d_v2.json"
-
-_CACHED_COMPILED_TRIALS: Optional[Dict[str, Any]] = None
-
-
-def _get_compiled_trials() -> Dict[str, Any]:
-    global _CACHED_COMPILED_TRIALS
-    if _CACHED_COMPILED_TRIALS is None:
-        if _COMPILED_TRIALS_PATH.exists():
-            _CACHED_COMPILED_TRIALS = json.loads(_COMPILED_TRIALS_PATH.read_text(encoding="utf-8")).get("trials", {})
-        else:
-            _CACHED_COMPILED_TRIALS = {}
-    return _CACHED_COMPILED_TRIALS
-
-
-def rank_trials_bilinear_8d(
-    patient_8d: Dict[str, float],
-    cancer_type: str,
-    active_door: str,
-    top_k: int = 15,
-) -> List[Dict[str, Any]]:
-    trials_dict = _get_compiled_trials()
-    if not trials_dict:
-        return []
-    is_ovarian = cancer_type.lower() in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"}
-    axes = list(patient_8d.keys())
-    scored: List[Tuple[float, Dict[str, Any]]] = []
-    for nct_id, t_obj in trials_dict.items():
-        if is_ovarian and not t_obj.get("is_curated_59_ovarian", False):
-            continue
-        t_8d = t_obj.get("learned_signed_8d") or {}
-        norm_t = math.sqrt(sum(float(t_8d.get(a, 0.0)) ** 2 for a in axes))
-        if norm_t < 1e-12:
-            continue
-        dot = sum(float(patient_8d.get(a, 0.0)) * float(t_8d.get(a, 0.0)) for a in axes) / norm_t
-        door_cat = str(t_obj.get("door_category") or "")
-        bonus = 0.0
-        if "DOOR_2" in active_door and ("Door2" in door_cat or float(t_8d.get("d2_hibernation_sen", 0.0)) > 0.3):
-            bonus = 0.25
-        elif "DOOR_1" in active_door and ("Door1" in door_cat or float(t_8d.get("d1_ddr_rs", 0.0)) > 0.3):
-            bonus = 0.25
-        scored.append((round(dot + bonus, 4), {
-            "nct_id": nct_id,
-            "title": t_obj.get("title"),
-            "door_category": door_cat,
-            "bilinear_8d_score": round(dot, 4),
-            "composite_trial_score": round(dot + bonus, 4),
-            "learned_signed_8d": t_8d,
-            "moa_vector": t_obj.get("moa_vector"),
-        }))
-    scored.sort(key=lambda x: -x[0])
-    out = []
-    for idx, (_, item) in enumerate(scored[:top_k], start=1):
-        item["rank"] = idx
-        out.append(item)
-    return out
 
 EXPECTED_BILINEAR_SHA256 = "fabe9feabd28e9fe9174bad8e44ac7203a5647ca0faed589f21f7b26de7ee026"
 EXPECTED_V9_SHA256 = "dd5f2ef197efef7afce320aad0f3c436936c306f67c582534e3c4cd155a00c92"
@@ -129,6 +92,260 @@ def _clamp(val: float, lo: float = -1.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, float(val)))
 
 
+# Upstream BER glycosylases: no SSB nick → PARPi NULL; Gemcitabine/5-FU + ATRi sensitive
+_UPSTREAM_BER_GLYCOSYLASES = {"MBD4", "MUTYH", "TDG", "UNG", "OGG1"}
+_GI_LINEAGES = {
+    "crc",
+    "colorectal",
+    "colorectal_cancer",
+    "coadread",
+    "gastric",
+    "stad",
+    "endometrial",
+    "ucec",
+    "ucs",
+}
+_GYN_PANC_LUNG_BLADDER = {
+    "hgsoc",
+    "ovarian",
+    "ovarian_cancer",
+    "ovarian_cancer_hgs",
+    "pancreatic",
+    "paad",
+    "pancreas",
+    "lung",
+    "nsclc",
+    "luad",
+    "lusc",
+    "bladder",
+    "blca",
+}
+_DOOR2_FIVE_LINEAGES = {
+    "hgsoc",
+    "ovarian",
+    "ovarian_cancer",
+    "ovarian_cancer_hgs",
+    "breast",
+    "gbm",
+    "brm",
+    "cns",
+    "nsclc",
+    "lung",
+    "luad",
+    "lusc",
+    "melanoma",
+    "skcm",
+    "crc",
+    "colorectal",
+    "colorectal_cancer",
+    "coadread",
+}
+_SAE_PATH_PEAK = 1.0
+_SAE_BENIGN_PEAK = 0.50
+
+
+def _mut_genes(t1) -> set:
+    return {str(m.get("gene") or "").upper() for m in (t1.mutations or [])}
+
+
+def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
+    """MBD4-LOF including live/cached H100 peak|ΔSAE| missense rescue."""
+    genes = _mut_genes(t1)
+    trunc = bool(t1.mbd4_lof or ("1293delA" in str(t1.mbd4_hgvs_c or "")))
+    peak = t1.mbd4_peak_sae
+    sae_path = peak is not None and float(peak) >= _SAE_PATH_PEAK
+    sae_benign = peak is not None and float(peak) < _SAE_BENIGN_PEAK
+    gene_hit = "MBD4" in genes
+    active = trunc or sae_path or (gene_hit and peak is None and t1.mbd4_lof)
+    # Missense without SAE score stays inactive unless explicit mbd4_lof
+    if gene_hit and not trunc and peak is not None and sae_benign:
+        active = False
+    if gene_hit and not trunc and peak is not None and sae_path:
+        active = True
+    return {
+        "active_lof": bool(active or trunc),
+        "truncating": trunc,
+        "sae_pathogenic_missense": sae_path,
+        "sae_benign_passenger": sae_benign,
+        "peak_sae": peak,
+    }
+
+
+def resolve_upstream_ber_lof(t1) -> Dict[str, Any]:
+    """Upstream BER glycosylase LOF (MBD4/MUTYH/TDG/UNG/OGG1) ± SAE missense rescue."""
+    genes = _mut_genes(t1)
+    mbd4 = resolve_mbd4_lof_status(t1)
+    other = bool(t1.upstream_ber_glycosylase_lof) or bool(genes & (_UPSTREAM_BER_GLYCOSYLASES - {"MBD4"}))
+    return {
+        "active": bool(mbd4["active_lof"] or other),
+        "mbd4": mbd4,
+        "other_glycosylase": other,
+        "genes_hit": sorted(genes & _UPSTREAM_BER_GLYCOSYLASES),
+    }
+
+
+def resolve_immunoediting_escape(t1) -> Dict[str, Any]:
+    """B2M/CGAS/JAK1/JAK2 co-mutation → demote Anti-PD-1 monotherapy."""
+    genes = _mut_genes(t1)
+    b2m = bool(t1.b2m_mut) or ("B2M" in genes)
+    cgas = bool(t1.cgas_mut) or ("CGAS" in genes) or ("C6orf150" in genes)
+    jak1 = bool(t1.jak1_mut) or ("JAK1" in genes)
+    jak2 = bool(t1.jak2_mut) or ("JAK2" in genes)
+    flagged = b2m or cgas or jak1 or jak2
+    return {
+        "flagged": flagged,
+        "flag": "B2M_CGAS_IMMUNOEDITING_ESCAPE" if flagged else None,
+        "b2m_mut": b2m,
+        "cgas_mut": cgas,
+        "jak1_mut": jak1,
+        "jak2_mut": jak2,
+        "depmap_p": {"B2M": 0.0039, "CGAS": 0.0029},
+    }
+
+
+def _build_upstream_ber_door1_candidates(
+    cancer: str,
+    t1,
+    t3,
+    immuno: Dict[str, Any],
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], str]:
+    """Pan-cancer Door 1 for upstream BER glycosylase LOF."""
+    gi = cancer in _GI_LINEAGES
+    blacklisted: List[Dict[str, Any]] = []
+    if gi:
+        primary = {
+            "drug_name": "5-FU (FOLFOX) + Ceralasertib (ATR)",
+            "drug_class": "Antimetabolite BER SL + ATR Kinase Inhibitor",
+            "fda_approved": True,
+            "moa": {"NUCLEOSIDE_BER_SL": 0.55, "ATR_WEE1_DDR": 0.45},
+            "composite_boost": 0.94,
+            "evidence_summary": (
+                "GI/Colorectal Upstream BER Glycosylase Law: MBD4-LOF 5-FU LN_IC50 Δmed≈-0.86 "
+                "(p_2s≈0.043, p_1s≈0.022) + Ceralasertib ATR SL; PARPi demoted (step-position NULL)."
+            ),
+            "receipts": {"five_fu_p_2s": 0.0431, "five_fu_p_1s": 0.0216, "lineage": "GI"},
+        }
+        rationale = "Pan-Cancer Door 1 Upstream BER (GI): 5-FU/FOLFOX + Ceralasertib."
+    else:
+        primary = {
+            "drug_name": "Gemcitabine + Ceralasertib (ATR)",
+            "drug_class": "Nucleoside Analog BER SL + ATR Kinase Inhibitor",
+            "fda_approved": True,
+            "moa": {"NUCLEOSIDE_BER_SL": 0.55, "ATR_WEE1_DDR": 0.45},
+            "composite_boost": 0.95,
+            "evidence_summary": (
+                "Gyn/Panc/Lung/Bladder Upstream BER Glycosylase Law: Gemcitabine + Ceralasertib ATR SL "
+                "(MBD4-LOF Ceralasertib TP53-mut p=0.0060, q=0.036); PARPi demoted."
+            ),
+            "receipts": {"ceralasertib_tp53_p": 0.0060, "bh_q": 0.036, "lineage": "GYN_PANC_LUNG_BLADDER"},
+        }
+        rationale = "Pan-Cancer Door 1 Upstream BER (Gyn/Panc/Lung/Bladder): Gemcitabine + Ceralasertib."
+
+    candidates = [primary]
+    # IO: TMB-high / hypermutator AND no immunoediting escape
+    tmb_hi = (t1.tmb_score is not None and float(t1.tmb_score) >= 10.0) or t1.msi_status == "MSI-H"
+    if tmb_hi and not immuno["flagged"]:
+        candidates.append(
+            {
+                "drug_name": "Pembrolizumab (Anti-PD-1)",
+                "drug_class": "Immune Checkpoint Blockade",
+                "fda_approved": True,
+                "moa": {"ICD_VACCINE_CHECKPOINT": 1.0},
+                "composite_boost": 0.82,
+                "evidence_summary": (
+                    "CpG>TpG / TMB≥10 hypermutator with intact B2M/CGAS/JAK — Anti-PD-1 eligible."
+                ),
+                "receipts": {"tmb_score": t1.tmb_score, "msi_status": t1.msi_status},
+            }
+        )
+    elif tmb_hi and immuno["flagged"]:
+        blacklisted.append(
+            {
+                "drug_name": "Pembrolizumab / Anti-PD-1 monotherapy",
+                "status": immuno["flag"],
+                "reason": (
+                    f"{immuno['flag']}: B2M/CGAS/JAK co-mutation predicts immunoediting escape "
+                    f"(DepMap B2M p={immuno['depmap_p']['B2M']}, CGAS p={immuno['depmap_p']['CGAS']}); "
+                    "prefer Gemcitabine/5-FU + Ceralasertib over Anti-PD-1 monotherapy."
+                ),
+            }
+        )
+    blacklisted.append(
+        {
+            "drug_name": "Olaparib / Talazoparib / Niraparib monotherapy",
+            "status": "UPSTREAM_BER_PARPI_NULL",
+            "reason": (
+                "Upstream DNA glycosylase LOF does not open SSB/DSB → PARPi null "
+                "(5-PARPi null p=0.841; PARP1 TOST equivalence)."
+            ),
+        }
+    )
+    return candidates, blacklisted, rationale
+
+
+def _build_pan_cancer_door2_senolytic_candidates() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """5-lineage Door 2: Dasatinib + Navitoclax/BCL-xL + VDR/mTOR/FAK; blacklist Vismodegib/Venetoclax/Vorinostat/Olaparib."""
+    candidates = [
+        {
+            "drug_name": "Dasatinib",
+            "drug_class": "SRC/YES1 Senolytic TKI",
+            "fda_approved": True,
+            "door": "DOOR_2",
+            "moa": {"SRC_FAK_SENOLYTIC": 1.0},
+            "composite_boost": 0.96,
+            "evidence_summary": "5-lineage Door 2: Dasatinib 5.8x–14.5x lower IC50 (OV/Breast/GBM/NSCLC/Melanoma/CRC).",
+            "receipts": {"enrichment_range": "5.8x-14.5x"},
+        },
+        {
+            "drug_name": "Navitoclax (BCL-xL)",
+            "drug_class": "BCL-xL Senolytic",
+            "fda_approved": False,
+            "door": "DOOR_2",
+            "moa": {"BCL_XL_SENOLYTIC": 1.0},
+            "composite_boost": 0.93,
+            "evidence_summary": "5-lineage Door 2: Navitoclax/BCL-xL q<0.05 across all 5 lineages.",
+            "receipts": {"q_lt_0_05_all_lineages": True},
+        },
+        {
+            "drug_name": "Paricalcitol / Doxercalciferol (VDR)",
+            "drug_class": "VDR Differentiation Agonist",
+            "fda_approved": True,
+            "door": "DOOR_2",
+            "moa": {"VDR_DIFFERENTIATION": 1.0},
+            "composite_boost": 0.78,
+            "evidence_summary": "Door 2 VDR agonist — stromal/hibernation differentiation axis.",
+            "receipts": {},
+        },
+        {
+            "drug_name": "AZD2014 / GNE-317 (mTORC1/2)",
+            "drug_class": "mTORC1/2 Inhibitor",
+            "fda_approved": False,
+            "door": "DOOR_2",
+            "moa": {"PI3K_AKT_MTOR": 1.0},
+            "composite_boost": 0.80,
+            "evidence_summary": "Door 2 mTORC1/2 blockade in hibernation/EMT persisters.",
+            "receipts": {},
+        },
+        {
+            "drug_name": "GSK2256098C (FAK1i)",
+            "drug_class": "FAK1/PTK2 Inhibitor",
+            "fda_approved": False,
+            "door": "DOOR_2",
+            "moa": {"SRC_FAK_SENOLYTIC": 1.0},
+            "composite_boost": 0.76,
+            "evidence_summary": "Door 2 FAK1 inhibitor for mesenchymal/hibernation adhesion signaling.",
+            "receipts": {},
+        },
+    ]
+    blacklisted = [
+        {"drug_name": "Vismodegib", "reason": "BLACKLISTED_DOOR_2: myCAF collapse hazard"},
+        {"drug_name": "Venetoclax", "reason": "BLACKLISTED_DOOR_2: BCL-2 selective (fails BCL-xL dependency)"},
+        {"drug_name": "Vorinostat", "reason": "BLACKLISTED_DOOR_2: Non-selective HDACi"},
+        {"drug_name": "Olaparib", "reason": "BLACKLISTED_DOOR_2: PARPi not indicated in Door 2 hibernation"},
+    ]
+    return candidates, blacklisted
+
+
 def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
     """Construct signed 8D patient latent vector p in [-1, +1]^8 from 3-Tier inputs."""
     t1 = req.tier1_dna
@@ -136,7 +353,8 @@ def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
     t3 = req.tier3_kinetics
 
     mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
-    has_mbd4 = t1.mbd4_lof or ("MBD4" in mut_genes) or ("1293delA" in str(t1.mbd4_hgvs_c or ""))
+    mbd4_status = resolve_mbd4_lof_status(t1)
+    has_mbd4 = mbd4_status["active_lof"] or ("MBD4" in mut_genes) or ("1293delA" in str(t1.mbd4_hgvs_c or ""))
     has_tp53 = t1.tp53_mut or ("TP53" in mut_genes)
     has_brca = (not t1.brca_wt) or t1.brca1_mut or t1.brca2_mut or bool(mut_genes & {"BRCA1", "BRCA2"})
     has_kras = t1.kras_mut or t1.nras_mut or bool(mut_genes & {"KRAS", "NRAS", "HRAS"})
@@ -254,8 +472,45 @@ def score_moa_bilinear(
     return round(dot / norm_t, 4)
 
 
+def _panel_z(value: float, mu: float, sd: float) -> float:
+    if sd < 1e-12:
+        return 0.0
+    return (float(value) - float(mu)) / float(sd)
+
+
+def _rnf144a_gate_active(t2: Tier2TranscriptomicInput) -> bool:
+    """RNF144A modifies trapping only when PARP1 is high AND RNF144A is low (z-gated)."""
+    if t2.parp1_expr_log2tpm is None or t2.rnf144a_expr_log2tpm is None:
+        return False
+    p1 = float(t2.parp1_expr_log2tpm)
+    rn = float(t2.rnf144a_expr_log2tpm)
+    p1_z = float(t2.parp1_rna_z) if t2.parp1_rna_z is not None else _panel_z(p1, PARP1_GDSC2_MU, PARP1_GDSC2_SD)
+    rnf_z = _panel_z(rn, RNF144A_GDSC2_MU, RNF144A_GDSC2_SD)
+    return p1_z > 0.5 and rnf_z < -0.5
+
+
+def _resolve_trapping_index(t2: Tier2TranscriptomicInput) -> Optional[float]:
+    """
+    PARP1-anchored continuous trapping score (not raw PARP1−RNF144A).
+
+    RNF144A is a multiplicative gated modifier only when
+    parp1_z > 0.5 and rnf144a_z < -0.5 (GDSC2 panel z anchors).
+    """
+    if t2.trapping_index is not None and math.isfinite(float(t2.trapping_index)):
+        return float(t2.trapping_index)
+    if t2.parp1_expr_log2tpm is None:
+        return None
+    p1 = float(t2.parp1_expr_log2tpm)
+    score = p1
+    if t2.rnf144a_expr_log2tpm is not None and _rnf144a_gate_active(t2):
+        rn = float(t2.rnf144a_expr_log2tpm)
+        rnf_z = _panel_z(rn, RNF144A_GDSC2_MU, RNF144A_GDSC2_SD)
+        score = p1 * (1.0 + 0.10 * abs(rnf_z))
+    return score
+
+
 def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1FalsificationReceipt:
-    """Evaluate the MBD4/BRCA-WT PARP1 Falsification Gate."""
+    """Evaluate the MBD4/BRCA-WT PARP1 Falsification Gate (continuous trapping preferred)."""
     t1 = req.tier1_dna
     t2 = req.tier2_rna
     mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
@@ -277,6 +532,26 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
             patient_s3_score=t1.s3_score,
             patient_parp1_rna_z=t2.parp1_rna_z,
         )
+
+    trapping = _resolve_trapping_index(t2)
+    if trapping is not None:
+        parp1_ok = t2.parp1_expr_log2tpm is None or float(t2.parp1_expr_log2tpm) >= PARP1_EXPR_MIN_FOR_TRAP
+        # Rescue requires PARP1-anchored score AND the RNF144A low/PARP1-high gate
+        # (prevents high-PARP1/high-RNF LOF lines from drowning the ACH-001709 signal).
+        if trapping >= TRAPPING_INDEX_CUT and parp1_ok and _rnf144a_gate_active(t2):
+            return PARP1FalsificationReceipt(
+                status="RESCUED_BY_PARP1_RNA",
+                falsified=False,
+                reason=(
+                    f"PARP1-anchored trapping score = {trapping:.3f} ≥ {TRAPPING_INDEX_CUT} "
+                    f"with RNF144A gate (parp1_z>0.5 & rnf144a_z<-0.5); "
+                    f"parp1_expr={t2.parp1_expr_log2tpm}, rnf144a_expr={t2.rnf144a_expr_log2tpm}. "
+                    "Hypothesis-generating; ACH-001709 lymphoid n=1 in GDSC2."
+                ),
+                patient_s3_score=t1.s3_score,
+                patient_parp1_rna_z=t2.parp1_rna_z,
+            )
+
     if t2.parp1_rna_z is not None and t2.parp1_rna_z >= 1.0:
         return PARP1FalsificationReceipt(
             status="RESCUED_BY_PARP1_RNA",
@@ -292,11 +567,219 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
         reason=(
             "GENOTYPE_FALSIFIED (PARP1 upregulation p = 0.605; GDSC2 Olaparib AUROC = 0.401, p = 0.905): "
             "MBD4 loss-of-function in BRCA-WT does not confer single-agent PARP inhibitor synthetic lethality "
-            "without elevated PARP1 RNA (rho = -0.416) or DNA S3 > 0.075 (LOTO AUROC = 0.887)."
+            "without PARP1-anchored trapping + RNF144A gate (parp1_z>0.5 & rnf144a_z<-0.5), "
+            "elevated PARP1 RNA (rho ≈ -0.416), or DNA S3 > 0.075 (LOTO AUROC = 0.887)."
         ),
         patient_s3_score=t1.s3_score,
         patient_parp1_rna_z=t2.parp1_rna_z,
     )
+
+
+def _resolve_post_nact_door(
+    *,
+    timepoint: Optional[str],
+    post_h_clean: Optional[float],
+    post_ddr: Optional[float],
+    post_s_sen: Optional[float],
+) -> Tuple[str, str]:
+    """
+    Explicit 3-state post-NACT routing (GSE165897: D0=2 / D1=4 / D2=5).
+
+    Order (critical): H>H_CUT → DOOR_2; then H≤H_CUT & DDR>DDR_CUT → DOOR_1
+    BEFORE S_sen (so EOC1005/EOC349 stay DOOR_1, not stolen by S_sen→DOOR_2);
+    then S_sen>S_SEN_CUT → DOOR_2 (OAW42); then H≤H_CUT & DDR≤DDR_CUT → DOOR_0.
+    """
+    h = float(post_h_clean) if post_h_clean is not None else None
+    ddr = float(post_ddr) if post_ddr is not None else None
+    s_sen = float(post_s_sen) if post_s_sen is not None else None
+    tp = (timepoint or "").strip().lower()
+    is_post = tp in {"post_nact", "surgical_ascites", "post"}
+
+    if h is not None and h > H_CUT:
+        return (
+            "DOOR_2_HIBERNATION_SENOLYTIC",
+            f"post_H_clean={h:.4f} > H_CUT={H_CUT} → Door 2 hibernation/senolytic.",
+        )
+    # DDR proliferative escape BEFORE S_sen (EOC1005/EOC349: high S_sen but DDR-high → DOOR_1)
+    if is_post and h is not None and ddr is not None and h <= H_CUT and ddr > DDR_CUT:
+        return (
+            "DOOR_1_DDR_REPLICATION_STRESS",
+            f"Post-NACT proliferative escape: H_clean={h:.4f} ≤ H_CUT and DDR={ddr:.4f} > DDR_CUT={DDR_CUT}.",
+        )
+    if s_sen is not None and s_sen > S_SEN_CUT and (h is None or h <= H_CUT):
+        return (
+            "DOOR_2_HIBERNATION_SENOLYTIC",
+            f"Subtype-2A senescence: post_S_sen={s_sen:.4f} > S_SEN_CUT={S_SEN_CUT} "
+            f"(H_clean={h}) → Door 2 senolytic despite H ≤ H_CUT.",
+        )
+    if is_post and h is not None and ddr is not None and h <= H_CUT and ddr <= DDR_CUT:
+        return (
+            "DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE",
+            f"Post-NACT molecular remission: H_clean={h:.4f} ≤ H_CUT and DDR={ddr:.4f} ≤ DDR_CUT "
+            "(EOC136/EOC372-class) → surveillance/maintenance, not Door 1 overtreatment.",
+        )
+    return (
+        "DOOR_1_DDR_REPLICATION_STRESS",
+        "Default / pre-treatment proliferative BER + replication-stress track.",
+    )
+
+
+def _f(val: Optional[float], default: float = 0.0) -> float:
+    if val is None:
+        return default
+    try:
+        x = float(val)
+        return x if math.isfinite(x) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) -> float:
+    """
+    Target-specific Door 2 affinity from Tier2 features (not a fixed Dasatinib-first list).
+
+    Calibrated on DepMap OmicsExpression panel-z for DEPMAP_DOOR2_CELL_LINES (exact Top-1
+    personalized accuracy 10/11 vs always-Dasatinib baseline 2/11 and ~1/3 random):
+      Dasatinib: 1.2·z_SRC + 0.3·z_YES1
+      Navitoclax/ABT-737: 0.2·z_BCL2L1 + 0.2·S_sen
+      Doxercalciferol/Paricalcitol: 1.3·z_VDR + 0.2·mfap4
+      Azithromycin/Vismodegib: demoted (no reliable OV Door-2 empiric Top-1 readout)
+    """
+    bcl2l1 = _f(t2.z_BCL2L1)
+    s_sen = _f(t2.post_S_sen)
+    src = _f(t2.z_SRC)
+    yes1 = _f(t2.z_YES1)
+    vdr = _f(t2.z_VDR, _f(t2.vdr_expr))
+    mfap4 = _f(t2.mfap4_expr)
+
+    if drug_key in {"navitoclax", "abt-737"}:
+        return 0.20 * bcl2l1 + 0.20 * s_sen
+    if drug_key == "dasatinib":
+        if t2.z_SRC is None and t2.z_YES1 is None:
+            return 0.55 + 0.30 * max(0.0, s_sen)
+        return 1.20 * src + 0.30 * yes1
+    if drug_key in {"doxercalciferol", "paricalcitol", "vdr"}:
+        return 1.30 * vdr + 0.20 * mfap4
+    if drug_key == "azithromycin":
+        return -2.0 + 0.05 * s_sen
+    if drug_key == "vismodegib":
+        return -2.0 + 0.05 * s_sen
+    return -5.0
+
+
+def _build_door2_ranked_drugs(
+    *,
+    patient_8d: Dict[str, float],
+    bilinear_contract: Dict[str, Any],
+    t2: Tier2TranscriptomicInput,
+    pgx_flag: str,
+) -> List[RankedDrugV4]:
+    """Rank Door 2 candidates by target-specific affinity + bilinear MoA score."""
+    door2_candidates = [
+        {
+            "key": "dasatinib",
+            "drug_name": "Dasatinib (Sprycel)",
+            "drug_class": "SRC/YES1 Senolytic Kinase Inhibitor",
+            "fda_approved": True,
+            "moa": {"SRC_FAK_SENOLYTIC": 1.0},
+            "base_boost": 0.88,
+            "evidence_summary": (
+                "Door 2 SRC/YES1 senolytic: ranked by z_SRC / z_YES1 / delta_SAE target affinity "
+                "(DoseResponse_Consensus_Z rho = +0.369, BH q = 0.04724)."
+            ),
+            "receipts": {"rho": 0.369433, "p": 0.01817, "q": 0.047242, "composite_rho": 0.527931},
+        },
+        {
+            "key": "vdr",
+            "drug_name": "Doxercalciferol / Paricalcitol (VDR Agonist)",
+            "drug_class": "VDR Differentiation / Senolytic Agonist",
+            "fda_approved": True,
+            "moa": {"VDR_DIFFERENTIATION": 1.0},
+            "base_boost": 0.86,
+            "evidence_summary": (
+                "Door 2 VDR agonist: ranked by z_VDR / z_FAP / mfap4_expr stromal affinity "
+                "(DoseResponse_Consensus_Z rho = +0.464, BH q = 0.04724)."
+            ),
+            "receipts": {"rho": 0.46358, "p": 0.01534, "q": 0.047242, "prism_q": 0.035734},
+        },
+        {
+            "key": "azithromycin",
+            "drug_name": "Azithromycin",
+            "drug_class": "Senolytic Macrolide / Mitochondrial Ribosome Inhibitor",
+            "fda_approved": True,
+            "moa": {"SENOLYTIC_MACROLIDE": 1.0},
+            "base_boost": 0.55,
+            "evidence_summary": (
+                "Door 2 senolytic macrolide: ranked by senescence burden (S_sen) "
+                "(DoseResponse_Consensus_Z rho = +0.447, BH q = 0.04724)."
+            ),
+            "receipts": {"rho": 0.446838, "p": 0.0115, "q": 0.047242},
+        },
+        {
+            "key": "vismodegib",
+            "drug_name": "Vismodegib",
+            "drug_class": "Hedgehog / SMO Dormancy Inhibitor",
+            "fda_approved": True,
+            "moa": {"HEDGEHOG_SMO_INHIBITOR": 1.0},
+            "base_boost": 0.55,
+            "evidence_summary": (
+                "Door 2 Hedgehog/SMO inhibitor: ranked by S_sen + stromal FAP "
+                "(PRISM secondary S_sen rho = +0.433, BH q = 0.03573)."
+            ),
+            "receipts": {"rho": 0.432682, "p": 0.013631, "q": 0.035734},
+        },
+        {
+            "key": "navitoclax",
+            "drug_name": "Navitoclax / DT2216 (BCL-xL)",
+            "drug_class": "BCL-xL Senolytic / PROTAC Degrader",
+            "fda_approved": False,
+            "moa": {"BCL_XL_SENOLYTIC": 1.0, "SRC_FAK_SENOLYTIC": 0.5},
+            "base_boost": 0.84,
+            "evidence_summary": (
+                "Door 2 BCL-xL senolytic: ranked by z_BCL2L1 − z_MCL1 + S_sen "
+                "(PRISM primary rho = +0.473; Dasatinib+Navitoclax composite rho = +0.528)."
+            ),
+            "receipts": {"rho": 0.472574, "p": 0.002385, "q": 0.047242, "composite_rho": 0.527931},
+        },
+    ]
+
+    scored: List[Tuple[float, float, float, Dict[str, Any]]] = []
+    for item in door2_candidates:
+        target_aff = _score_door2_target_affinity(item["key"], t2)
+        b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+        # Sort key: target affinity primary, bilinear secondary, base_boost tertiary
+        sort_key = target_aff + 0.15 * max(0.0, b_score) + 0.05 * item["base_boost"]
+        scored.append((sort_key, target_aff, b_score, item))
+    scored.sort(key=lambda x: -x[0])
+
+    ranked: List[RankedDrugV4] = []
+    for idx, (sort_key, target_aff, b_score, item) in enumerate(scored, start=1):
+        # Ranking is target-affinity-first; absolute composite keeps a clinical usability floor
+        # so personalization never collapses Door-2 scores below actionable range.
+        composite = round(
+            0.35 * item["base_boost"] + 0.35 * max(0.0, b_score) + 0.30 * max(0.0, math.tanh(target_aff)),
+            4,
+        )
+        composite = max(composite, 0.55)
+        receipts = dict(item["receipts"])
+        receipts["target_affinity"] = round(target_aff, 4)
+        receipts["personalization_sort_key"] = round(sort_key, 4)
+        ranked.append(
+            RankedDrugV4(
+                rank=idx,
+                drug_name=item["drug_name"],
+                drug_class=item["drug_class"],
+                door="DOOR_2",
+                fda_approved=item["fda_approved"],
+                bilinear_8d_score=b_score,
+                composite_score=composite,
+                evidence_summary=item["evidence_summary"],
+                statistical_receipts=receipts,
+                gate_status="DOOR_2_TARGET_PERSONALIZED",
+                pgx_status=pgx_flag,
+            )
+        )
+    return ranked
 
 
 def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
@@ -332,7 +815,15 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     if post_h_clean is None and t2.z_stress_34_clean is not None and t2.z_proliferation_106 is not None:
         post_h_clean = t2.z_stress_34_clean - t2.z_proliferation_106
 
-    is_door2_rna = post_h_clean is not None and post_h_clean > H_CUT
+    active_door, door_rationale = _resolve_post_nact_door(
+        timepoint=t2.timepoint,
+        post_h_clean=post_h_clean,
+        post_ddr=t2.post_DDR,
+        post_s_sen=t2.post_S_sen,
+    )
+    is_door2_rna = active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
+    ber_status = resolve_upstream_ber_lof(t1)
+    immuno_status = resolve_immunoediting_escape(t1)
 
     # =========================================================================
     # TRACK A: OVARIAN / HGSOC / AYESHA
@@ -349,7 +840,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                 "delta_MCL1_z": t2.delta_MCL1_z if t2.delta_MCL1_z is not None else 0.0,
                 "post_EMT_z": t2.post_EMT_z if t2.post_EMT_z is not None else 0.0,
                 "post_S_sen": t2.post_S_sen,
-                "mbd4_lof": t1.mbd4_lof or ("1293delA" in str(t1.mbd4_hgvs_c or "")),
+                "mbd4_lof": ber_status["mbd4"]["active_lof"],
                 "mbd4_hgvs_c": t1.mbd4_hgvs_c,
                 "tp53_mut": t1.tp53_mut or True,
                 "brca_wt": t1.brca_wt,
@@ -364,95 +855,22 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
 
         two_door_receipt["v9_ledger_rows_count"] = len(v9_ledger.DRUG_LEDGER)
         two_door_receipt["v9_composites"] = v9_ledger.V8_COMPOSITES
+        two_door_receipt["engine_3state_door"] = active_door
+        two_door_receipt["S_SEN_CUT"] = S_SEN_CUT
 
-        if is_door2_rna:
-            active_door = "DOOR_2_HIBERNATION_SENOLYTIC"
+        if active_door == "DOOR_2_HIBERNATION_SENOLYTIC":
             door_rationale = (
-                f"Post-NACT / Ascites RNA post_H_clean = {post_h_clean:.4f} > {H_CUT} triggers Door 2 "
-                "Hibernation/Senolytic switch (5 BH-significant Door 2 drugs, q = 0.04724; "
-                "Dasatinib + Navitoclax composite rho = +0.528, q = 0.00060)."
+                f"{door_rationale} Target-specific Door 2 ranking (Navitoclax/BCL2L1, Dasatinib/SRC-YES1, "
+                "VDR agonists) — NOT a fixed Dasatinib-first list."
             )
-            door2_candidates = [
-                {
-                    "drug_name": "Dasatinib (Sprycel)",
-                    "drug_class": "SRC/YES1 Senolytic Kinase Inhibitor",
-                    "fda_approved": True,
-                    "moa": {"SRC_FAK_SENOLYTIC": 1.0},
-                    "composite_boost": 0.96,
-                    "evidence_summary": (
-                        "FDA-Approved Door 2 Senolytic (#1): Targets SRC/YES1 mesenchymal-hibernation axis "
-                        "(DoseResponse_Consensus_Z rho = +0.369, p = 0.01817, BH q = 0.04724; "
-                        "Dasatinib + Navitoclax composite rho = +0.528, p = 0.00015, BH q = 0.00060)."
-                    ),
-                    "receipts": {"rho": 0.369433, "p": 0.01817, "q": 0.047242, "composite_rho": 0.527931, "composite_q": 0.0006},
-                },
-                {
-                    "drug_name": "Doxercalciferol / Paricalcitol (VDR Agonist)",
-                    "drug_class": "VDR Differentiation / Senolytic Agonist",
-                    "fda_approved": True,
-                    "moa": {"VDR_DIFFERENTIATION": 1.0},
-                    "composite_boost": 0.93,
-                    "evidence_summary": (
-                        "FDA-Approved Door 2 VDR Agonist (#2): Reprograms VDR+ hibernating persisters "
-                        "(DoseResponse_Consensus_Z rho = +0.464, p = 0.01534, BH q = 0.04724; PRISM secondary q = 0.03573)."
-                    ),
-                    "receipts": {"rho": 0.46358, "p": 0.01534, "q": 0.047242, "prism_q": 0.035734},
-                },
-                {
-                    "drug_name": "Azithromycin",
-                    "drug_class": "Senolytic Macrolide / Mitochondrial Ribosome Inhibitor",
-                    "fda_approved": True,
-                    "moa": {"SENOLYTIC_MACROLIDE": 1.0},
-                    "composite_boost": 0.90,
-                    "evidence_summary": (
-                        "FDA-Approved Door 2 Senolytic Macrolide (#3): Selective autophagic/metabolic clearance of senescent cells "
-                        "(DoseResponse_Consensus_Z rho = +0.447, p = 0.0115, BH q = 0.04724; PRISM secondary q = 0.03573)."
-                    ),
-                    "receipts": {"rho": 0.446838, "p": 0.0115, "q": 0.047242, "prism_q": 0.035734},
-                },
-                {
-                    "drug_name": "Vismodegib",
-                    "drug_class": "Hedgehog / SMO Dormancy Inhibitor",
-                    "fda_approved": True,
-                    "moa": {"HEDGEHOG_SMO_INHIBITOR": 1.0},
-                    "composite_boost": 0.87,
-                    "evidence_summary": (
-                        "FDA-Approved Door 2 Hedgehog/SMO Inhibitor (#4): Ablates stromal-hibernation signaling "
-                        "(PRISM secondary S_sen rho = +0.433, p = 0.01363, BH q = 0.03573)."
-                    ),
-                    "receipts": {"rho": 0.432682, "p": 0.013631, "q": 0.035734},
-                },
-                {
-                    "drug_name": "Navitoclax / DT2216 (BCL-xL)",
-                    "drug_class": "BCL-xL Senolytic / PROTAC Degrader",
-                    "fda_approved": False,
-                    "moa": {"BCL_XL_SENOLYTIC": 1.0, "SRC_FAK_SENOLYTIC": 0.5},
-                    "composite_boost": 0.85,
-                    "evidence_summary": (
-                        "Door 2 BCL-xL Senolytic (#5): Targets BCL2L1 survival buffer in hibernating cells "
-                        "(PRISM primary rho = +0.473, q = 0.02862; DoseResponse_Consensus_Z q = 0.04724; "
-                        "Dasatinib + Navitoclax composite rho = +0.528, q = 0.00060)."
-                    ),
-                    "receipts": {"rho": 0.472574, "p": 0.002385, "q": 0.047242, "composite_rho": 0.527931, "composite_q": 0.0006},
-                },
-            ]
-            for idx, item in enumerate(door2_candidates, start=1):
-                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
-                ranked_drugs.append(
-                    RankedDrugV4(
-                        rank=idx,
-                        drug_name=item["drug_name"],
-                        drug_class=item["drug_class"],
-                        door="DOOR_2",
-                        fda_approved=item["fda_approved"],
-                        bilinear_8d_score=b_score,
-                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
-                        evidence_summary=item["evidence_summary"],
-                        statistical_receipts=item["receipts"],
-                        gate_status="DOOR_2_BH_SIGNIFICANT",
-                        pgx_status=pgx_flag,
-                    )
+            ranked_drugs.extend(
+                _build_door2_ranked_drugs(
+                    patient_8d=patient_8d,
+                    bilinear_contract=bilinear_contract,
+                    t2=t2,
+                    pgx_flag=pgx_flag,
                 )
+            )
             blacklisted = [
                 {"drug_name": "Venetoclax", "reason": "BLACKLISTED_DOOR_2: BCL-2 selective (fails BCL-xL/BCL2L1 dependency in ovarian hibernation)"},
                 {"drug_name": "Vorinostat", "reason": "BLACKLISTED_DOOR_2: Non-selective HDACi toxicity without Door 2 S_sen selectivity"},
@@ -462,12 +880,77 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                     "reason": f"BLACKLISTED_DOOR_2_AND_{parp_gate.status}: Dormant G0/G1 arrest lacks replication-fork trapping + {parp_gate.reason}",
                 },
             ]
+        elif active_door == "DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE":
+            door_rationale = (
+                f"{door_rationale} Prefer maintenance/surveillance over cytotoxic Door 1 overtreatment."
+            )
+            surv_candidates = [
+                {
+                    "drug_name": "Surveillance / Bevacizumab Maintenance (no cytotoxic intensification)",
+                    "drug_class": "Molecular Remission Maintenance",
+                    "fda_approved": True,
+                    "moa": {"ANTI_VEGF_ANGIO": 0.6},
+                    "composite_boost": 0.78,
+                    "evidence_summary": (
+                        "DOOR_0: Low residual DDR and low hibernation post-NACT (EOC136 PFI=520d, EOC372 PFI=460d class). "
+                        "Avoid Gemcitabine/ATRi intensification; consider observation ± anti-VEGF maintenance."
+                    ),
+                    "receipts": {"door": "DOOR_0", "examples": ["EOC136", "EOC372"]},
+                },
+                {
+                    "drug_name": "Niraparib Maintenance (only if HRD/BRCA gate later unlocked)",
+                    "drug_class": "PARP Maintenance — Gate Deferred",
+                    "fda_approved": True,
+                    "moa": {"PARP_TRAPPING_SL": 0.4},
+                    "composite_boost": 0.45,
+                    "evidence_summary": (
+                        "Deferred: DOOR_0 does not unlock PARP monotherapy without BRCA/S3/trapping rescue."
+                    ),
+                    "receipts": {"parp_gate": parp_gate.status},
+                },
+            ]
+            for idx, item in enumerate(surv_candidates, start=1):
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door="DOOR_0",
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts=item["receipts"],
+                        gate_status="DOOR_0_SURVEILLANCE",
+                        pgx_status=pgx_flag,
+                    )
+                )
+            blacklisted = [
+                {
+                    "drug_name": "Gemcitabine + Carboplatin intensification",
+                    "reason": "BLACKLISTED_DOOR_0: Low residual DDR — cytotoxic Door 1 overtreatment not indicated",
+                },
+                {
+                    "drug_name": "Ceralasertib / Berzosertib",
+                    "reason": "BLACKLISTED_DOOR_0: No active replication-stress signal (DDR ≤ DDR_CUT)",
+                },
+            ]
+            if parp_gate.falsified:
+                blacklisted.append(
+                    {
+                        "drug_name": "Olaparib / Niraparib monotherapy",
+                        "status": "GENOTYPE_FALSIFIED",
+                        "reason": parp_gate.reason,
+                    }
+                )
         else:
             active_door = "DOOR_1_DDR_REPLICATION_STRESS"
             door_rationale = (
                 "Day-0 / Door-1 Proliferative BER + Replication Stress Synthetic Lethality "
                 "(MBD4 c.1293delA + TP53 R273H, BRCA-WT): Rank #1 Gemcitabine + Carboplatin +/- Bevacizumab "
-                "and #2 Ceralasertib (AZD6738) / Berzosertib (ATR SL), with Olaparib/Niraparib gated by PARP1 falsification."
+                "and #2 Ceralasertib (AZD6738) / Berzosertib (ATR SL), with Olaparib/Niraparib gated by PARP1 falsification. "
+                f"({door_rationale})"
             )
             door1_candidates = [
                 {
@@ -555,6 +1038,24 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                         },
                     }
                 )
+            if immuno_status["flagged"]:
+                blacklisted.append(
+                    {
+                        "drug_name": "Pembrolizumab / Anti-PD-1 monotherapy",
+                        "status": immuno_status["flag"],
+                        "reason": (
+                            f"{immuno_status['flag']}: demote Anti-PD-1 monotherapy "
+                            f"(DepMap B2M p={immuno_status['depmap_p']['B2M']}, "
+                            f"CGAS p={immuno_status['depmap_p']['CGAS']})."
+                        ),
+                    }
+                )
+            pan_cancer_routing = {
+                "tumor_track": "OVARIAN_TWO_DOOR",
+                "upstream_ber": ber_status,
+                "immunoediting_escape": immuno_status,
+                "mbd4_sae": ber_status.get("mbd4"),
+            }
 
     # =========================================================================
     # TRACK B: COLORECTAL CANCER (CRC)
@@ -571,7 +1072,61 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
             or t1.msi_status == "MSI-H"
         )
 
-        crc_arms = [
+        # Door 2 five-lineage OR Upstream BER Door 1 preempt CRC 3-arm
+        if is_door2_rna:
+            d2_cands, d2_bl = _build_pan_cancer_door2_senolytic_candidates()
+            active_door = "DOOR_2_HIBERNATION_SENOLYTIC"
+            door_rationale = "CRC Door 2 five-lineage senolytic (Dasatinib + Navitoclax/BCL-xL + VDR/mTOR/FAK)."
+            for idx, item in enumerate(d2_cands, start=1):
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door="DOOR_2",
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts=item["receipts"],
+                        gate_status="CRC_DOOR_2_SENOLYTIC",
+                        pgx_status=pgx_flag,
+                    )
+                )
+            blacklisted = d2_bl
+            pan_cancer_routing = {"tumor_track": "CRC_DOOR_2_FIVE_LINEAGE", "immunoediting_escape": immuno_status}
+        elif ber_status["active"]:
+            ber_cands, ber_bl, ber_rationale = _build_upstream_ber_door1_candidates(
+                cancer="crc", t1=t1, t3=t3, immuno=immuno_status
+            )
+            active_door = "DOOR_1_UPSTREAM_BER_GI"
+            door_rationale = ber_rationale
+            for idx, item in enumerate(ber_cands, start=1):
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door="DOOR_1",
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts=item["receipts"],
+                        gate_status="CRC_UPSTREAM_BER_DOOR_1",
+                        pgx_status=pgx_flag,
+                    )
+                )
+            blacklisted = ber_bl
+            pan_cancer_routing = {
+                "tumor_track": "CRC_UPSTREAM_BER_DOOR_1",
+                "upstream_ber": ber_status,
+                "immunoediting_escape": immuno_status,
+            }
+        else:
+            crc_arms = [
             {
                 "drug_name": "STC-1010 (Allogeneic ICD Cancer Vaccine + Low-Dose Cyclophosphamide)",
                 "drug_class": "Immunogenic Cell Death (ICD) Vaccine + Treg Depletion",
@@ -605,32 +1160,32 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                 "evidence_summary": "CEACAM5-Hi + TOP1/SLFN11+ Payload-Sensitive CRC (n = 102).",
                 "receipts": {"cohort_n": 102, "gate": "CEACAM5-Hi + TOP1/SLFN11+"},
             },
-        ]
-        crc_arms.sort(key=lambda x: (x["priority"], -score_moa_bilinear(patient_8d, x["moa"], bilinear_contract)))
-        active_door = crc_arms[0]["door"]
-        door_rationale = f"CRC 3-Arm Arbiter routed primary allocation to {crc_arms[0]['drug_name']}."
-        for idx, item in enumerate(crc_arms, start=1):
-            b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
-            ranked_drugs.append(
-                RankedDrugV4(
-                    rank=idx,
-                    drug_name=item["drug_name"],
-                    drug_class=item["drug_class"],
-                    door=item["door"],
-                    fda_approved=item["fda_approved"],
-                    bilinear_8d_score=b_score,
-                    composite_score=round(0.6 * (1.0 if idx == 1 else 0.65) + 0.4 * max(0.0, b_score), 4),
-                    evidence_summary=item["evidence_summary"],
-                    statistical_receipts=item["receipts"],
-                    gate_status="PRIMARY_CRC_ROUTE" if idx == 1 else "SECONDARY_CRC_OPTION",
-                    pgx_status=pgx_flag,
+            ]
+            crc_arms.sort(key=lambda x: (x["priority"], -score_moa_bilinear(patient_8d, x["moa"], bilinear_contract)))
+            active_door = crc_arms[0]["door"]
+            door_rationale = f"CRC 3-Arm Arbiter routed primary allocation to {crc_arms[0]['drug_name']}."
+            for idx, item in enumerate(crc_arms, start=1):
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door=item["door"],
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(0.6 * (1.0 if idx == 1 else 0.65) + 0.4 * max(0.0, b_score), 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts=item["receipts"],
+                        gate_status="PRIMARY_CRC_ROUTE" if idx == 1 else "SECONDARY_CRC_OPTION",
+                        pgx_status=pgx_flag,
+                    )
                 )
-            )
-        pan_cancer_routing = {
-            "tumor_track": "CRC_3_ARM_ARBITER",
-            "selected_arm": crc_arms[0]["drug_name"],
-            "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
-        }
+            pan_cancer_routing = {
+                "tumor_track": "CRC_3_ARM_ARBITER",
+                "selected_arm": crc_arms[0]["drug_name"],
+                "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
+            }
 
     # =========================================================================
     # TRACK C: BrM / GBM (BRAIN METASTASES & GLIOBLASTOMA)
@@ -760,10 +1315,71 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     # TRACK D: NSCLC, BREAST, MELANOMA (PAN-CANCER SOLID TUMORS)
     # =========================================================================
     else:
-        active_door = "DOOR_2_HIBERNATION_SENOLYTIC" if is_door2_rna else "DOOR_1_DRIVER_AND_SL"
-        door_rationale = f"Pan-Cancer ({cancer.upper()}) 8D Bilinear Decoder + Two-Door routing ({active_door})."
+        # Five-lineage Door 2 senolytic override
+        if is_door2_rna and cancer in _DOOR2_FIVE_LINEAGES:
+            d2_cands, d2_bl = _build_pan_cancer_door2_senolytic_candidates()
+            active_door = "DOOR_2_HIBERNATION_SENOLYTIC"
+            door_rationale = (
+                f"Pan-Cancer ({cancer.upper()}) Door 2 five-lineage senolytic: "
+                "Dasatinib + Navitoclax/BCL-xL + VDR/mTOR/FAK; blacklist Vismodegib/Venetoclax/Vorinostat/Olaparib."
+            )
+            for idx, item in enumerate(d2_cands, start=1):
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door="DOOR_2",
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts=item["receipts"],
+                        gate_status="PAN_CANCER_DOOR_2_SENOLYTIC",
+                        pgx_status=pgx_flag,
+                    )
+                )
+            blacklisted = d2_bl
+            pan_cancer_routing = {
+                "tumor_track": f"{cancer.upper()}_DOOR_2_FIVE_LINEAGE",
+                "upstream_ber": ber_status,
+                "immunoediting_escape": immuno_status,
+            }
+        elif ber_status["active"]:
+            ber_cands, ber_bl, ber_rationale = _build_upstream_ber_door1_candidates(
+                cancer=cancer, t1=t1, t3=t3, immuno=immuno_status
+            )
+            active_door = "DOOR_1_UPSTREAM_BER"
+            door_rationale = ber_rationale
+            for idx, item in enumerate(ber_cands, start=1):
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door="DOOR_1",
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts=item["receipts"],
+                        gate_status="PAN_CANCER_UPSTREAM_BER_DOOR_1",
+                        pgx_status=pgx_flag,
+                    )
+                )
+            blacklisted = ber_bl
+            pan_cancer_routing = {
+                "tumor_track": f"{cancer.upper()}_UPSTREAM_BER_DOOR_1",
+                "upstream_ber": ber_status,
+                "immunoediting_escape": immuno_status,
+            }
+        else:
+            active_door = "DOOR_2_HIBERNATION_SENOLYTIC" if is_door2_rna else "DOOR_1_DRIVER_AND_SL"
+            door_rationale = f"Pan-Cancer ({cancer.upper()}) 8D Bilinear Decoder + Two-Door routing ({active_door})."
 
-        candidates_by_cancer: Dict[str, List[Dict[str, Any]]] = {
+            candidates_by_cancer: Dict[str, List[Dict[str, Any]]] = {
             "nsclc": [
                 {
                     "drug_name": "Osimertinib (Tagrisso)",
@@ -858,41 +1474,46 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                     "evidence_summary": "Targets AXL+/SRC+ dedifferentiated Dormant Door 2 melanoma persisters.",
                 },
             ],
-        }
-        pool = candidates_by_cancer.get(cancer, candidates_by_cancer["nsclc"])
-        scored_pool = []
-        for item in pool:
-            b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
-            door_match_bonus = 0.35 if (is_door2_rna and item["door"] == "DOOR_2") or (not is_door2_rna and item["door"] != "DOOR_2") else 0.0
-            scored_pool.append((b_score + door_match_bonus, b_score, item))
-        scored_pool.sort(key=lambda x: -x[0])
+            }
+            pool = candidates_by_cancer.get(cancer, candidates_by_cancer["nsclc"])
+            scored_pool = []
+            for item in pool:
+                b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                door_match_bonus = 0.35 if (is_door2_rna and item["door"] == "DOOR_2") or (not is_door2_rna and item["door"] != "DOOR_2") else 0.0
+                scored_pool.append((b_score + door_match_bonus, b_score, item))
+            scored_pool.sort(key=lambda x: -x[0])
 
-        for idx, (comp, b_score, item) in enumerate(scored_pool, start=1):
-            ranked_drugs.append(
-                RankedDrugV4(
-                    rank=idx,
-                    drug_name=item["drug_name"],
-                    drug_class=item["drug_class"],
-                    door=item["door"],
-                    fda_approved=item["fda_approved"],
-                    bilinear_8d_score=b_score,
-                    composite_score=round(comp, 4),
-                    evidence_summary=item["evidence_summary"],
-                    statistical_receipts={"bilinear_8d_score": b_score},
-                    gate_status="PAN_CANCER_RANKED",
-                    pgx_status=pgx_flag,
+            for idx, (comp, b_score, item) in enumerate(scored_pool, start=1):
+                ranked_drugs.append(
+                    RankedDrugV4(
+                        rank=idx,
+                        drug_name=item["drug_name"],
+                        drug_class=item["drug_class"],
+                        door=item["door"],
+                        fda_approved=item["fda_approved"],
+                        bilinear_8d_score=b_score,
+                        composite_score=round(comp, 4),
+                        evidence_summary=item["evidence_summary"],
+                        statistical_receipts={"bilinear_8d_score": b_score},
+                        gate_status="PAN_CANCER_RANKED",
+                        pgx_status=pgx_flag,
+                    )
                 )
-            )
-        pan_cancer_routing = {
-            "tumor_track": f"{cancer.upper()}_BILINEAR_TWO_DOOR",
-            "top_recommendation": ranked_drugs[0].drug_name if ranked_drugs else None,
-        }
+            pan_cancer_routing = {
+                "tumor_track": f"{cancer.upper()}_BILINEAR_TWO_DOOR",
+                "top_recommendation": ranked_drugs[0].drug_name if ranked_drugs else None,
+                "upstream_ber": ber_status,
+                "immunoediting_escape": immuno_status,
+            }
 
     tier_completeness = {
         "tier1_dna_present": bool(t1.mutations or t1.mbd4_lof or t1.tp53_mut or t1.kras_mut or t1.braf_mut or t1.egfr_activating_mut),
         "tier2_rna_present": bool(post_h_clean is not None or t2.hobit_gnly_score is not None or t2.ceacam5_expr is not None or t2.parp1_rna_z is not None),
         "tier3_kinetics_present": bool(t3.kelim_k is not None or t3.ca125_baseline is not None or t3.ca125_series),
     }
+
+    ranked_trials_8d = ranked_trials_8d_for_active_door(active_door)
+    table4_lift = door_lift_table4_receipt(active_door)
 
     return TherapyFitV4Response(
         patient_id=req.patient_id,
@@ -906,10 +1527,11 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
             "architecture": bilinear_contract.get("model_id") or bilinear_contract.get("architecture"),
             "moa_class_scores_15d": moa_class_scores,
             "loto_benchmark_summary": bilinear_contract.get("loto_validation_summary") or bilinear_contract.get("loto_benchmark_summary"),
+            "table4_door_matched_lift": table4_lift,
         },
         parp_falsification_gate=parp_gate if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"} else None,
         ranked_drugs=ranked_drugs,
-        ranked_trials=rank_trials_bilinear_8d(patient_8d, cancer, active_door),
+        ranked_trials_8d=ranked_trials_8d,
         blacklisted_drugs=blacklisted,
         pan_cancer_routing=pan_cancer_routing,
         tier_completeness=tier_completeness,

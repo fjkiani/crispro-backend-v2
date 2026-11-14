@@ -114,12 +114,13 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
         ),
         tier2_rna=Tier2TranscriptomicInput(
             timepoint="post_nact",
-            post_H_clean=1.48,
-            post_S_sen=1.32,
-            post_DDR=-0.45,
-            post_BCL2A1_z=0.4,
-            delta_MCL1_z=-0.2,
-            post_EMT_z=0.8,
+            # EOC153 post-NACT (ovarian_two_door_standalone_v3)
+            post_H_clean=3.3602410192058887,
+            post_S_sen=4.1663709675362295,
+            post_DDR=0.035789058341352986,
+            post_BCL2A1_z=-0.18181484127915193,
+            delta_MCL1_z=1.7373046656403557,
+            post_EMT_z=0.44326565209960356,
         ),
     )
     resp = score_therapy_fit_v4(req)
@@ -275,13 +276,33 @@ def test_bundle_top_level_v4_fields() -> None:
     assert len(b_day0["ranked_trials_8d"]) >= 1
     assert any("Olaparib" in item["drug_name"] for item in b_day0["contraindicated_blacklist"])
 
-    # Post-NACT Door 2 bundle
+    # Post-NACT Door 2 bundle (EOC153 post-NACT RNAzol)
+    eoc153_post_nact = {
+        "post_H_clean": 3.3602410192058887,
+        "post_S_sen": 4.1663709675362295,
+        "post_DDR": 0.035789058341352986,
+        "post_BCL2A1_z": -0.18181484127915193,
+        "delta_MCL1_z": 1.7373046656403557,
+        "post_EMT_z": 0.44326565209960356,
+    }
     r_d2 = client.post(
         "/api/ayesha/therapy-fit/bundle?level=l1&include_synthetic_lethality=false",
-        json={"post_H_clean": 1.48, "post_S_sen": 1.32, "post_DDR": -0.45},
+        json=eoc153_post_nact,
     )
     assert r_d2.status_code == 200
     b_d2 = r_d2.json()
+    # Receipt: hunter Gate5 verbatim TestClient top-level fields
+    def _gate5_receipt(bundle: dict) -> dict:
+        return {
+            "door_state": bundle["door_state"],
+            "ranked_drugs": [d["drug_name"] for d in bundle["ranked_drugs"]],
+            "ranked_trials_8d_n": len(bundle["ranked_trials_8d"]),
+            "ranked_trials_8d_ids": [t["cohort_id"] for t in bundle["ranked_trials_8d"]],
+            "contraindicated_blacklist": [d["drug_name"] for d in bundle["contraindicated_blacklist"]],
+        }
+
+    print("GATE5_BUNDLE_DAY0", _gate5_receipt(b_day0))
+    print("GATE5_BUNDLE_CASEB", _gate5_receipt(b_d2))
     assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
     assert len(b_d2["ranked_drugs"]) == 5
     assert "Dasatinib" in b_d2["ranked_drugs"][0]["drug_name"]
@@ -289,4 +310,99 @@ def test_bundle_top_level_v4_fields() -> None:
     assert {"Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= {
         item["drug_name"] for item in b_d2["contraindicated_blacklist"]
     }
+
+
+def test_pan_cancer_crc_upstream_ber_door1_5fu_atr() -> None:
+    """CRC + MBD4-LOF → 5-FU/FOLFOX + Ceralasertib; PARPi blacklisted (upstream BER null)."""
+    resp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_MBD4",
+            cancer_type="crc",
+            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    assert resp.active_door == "DOOR_1_UPSTREAM_BER_GI"
+    assert "5-FU" in resp.ranked_drugs[0].drug_name
+    assert "Ceralasertib" in resp.ranked_drugs[0].drug_name
+    assert any("PARP" in b["drug_name"] or "Olaparib" in b["drug_name"] for b in resp.blacklisted_drugs)
+
+
+def test_pan_cancer_b2m_immunoediting_demotes_pd1() -> None:
+    """TMB-high + B2M co-mut → B2M_CGAS_IMMUNOEDITING_ESCAPE demotes Anti-PD-1."""
+    resp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_B2M",
+            cancer_type="crc",
+            tier1_dna=Tier1GenomicInput(
+                mbd4_lof=True,
+                tp53_mut=True,
+                tmb_score=25.0,
+                b2m_mut=True,
+            ),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    assert any(
+        b.get("status") == "B2M_CGAS_IMMUNOEDITING_ESCAPE"
+        or "Pembrolizumab" in b.get("drug_name", "")
+        for b in resp.blacklisted_drugs
+    )
+    assert not any("Pembrolizumab" in d.drug_name for d in resp.ranked_drugs)
+
+
+def test_pan_cancer_mbd4_sae_missense_rescue_gate() -> None:
+    """peak|ΔSAE|>=1.0 activates upstream BER; peak<0.50 stays passenger (no BER Door 1)."""
+    path = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="NSCLC_SAE_PATH",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(
+                mutations=[{"gene": "MBD4", "hgvs_p": "p.K512E"}],
+                mbd4_peak_sae=1.4782,
+                tp53_mut=True,
+            ),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    assert path.active_door == "DOOR_1_UPSTREAM_BER"
+    assert "Gemcitabine" in path.ranked_drugs[0].drug_name
+
+    benign = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="NSCLC_SAE_BENIGN",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(
+                mutations=[{"gene": "MBD4", "hgvs_p": "p.I333V"}],
+                mbd4_peak_sae=0.2324,
+                egfr_activating_mut=True,
+            ),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    assert benign.active_door != "DOOR_1_UPSTREAM_BER"
+
+
+def test_pan_cancer_door2_five_lineage_senolytic_blacklist() -> None:
+    """NSCLC Door 2 hibernation → Dasatinib + Navitoclax; Vismodegib/Venetoclax/Vorinostat/Olaparib blacklisted."""
+    resp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="NSCLC_DOOR2",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(egfr_activating_mut=True),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="post_nact",
+                post_H_clean=2.5,
+                post_S_sen=3.0,
+                post_DDR=0.1,
+            ),
+        )
+    )
+    assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
+    assert "Dasatinib" in resp.ranked_drugs[0].drug_name
+    bl = {b["drug_name"] for b in resp.blacklisted_drugs}
+    assert "Vismodegib" in bl
+    assert "Venetoclax" in bl
+    assert "Vorinostat" in bl
+    assert "Olaparib" in bl
 
