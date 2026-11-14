@@ -9,6 +9,8 @@ from api.routers.ayesha_therapy_fit import router as ayesha_router, v1_therapy_f
 from api.services.therapy_fit_v4 import (
     EXPECTED_BILINEAR_SHA256,
     EXPECTED_BRM_GBM_SHA256,
+    EXPECTED_PILLAR_E_V12_MODEL_SHA256,
+    EXPECTED_PILLAR_E_V12_STANDALONE_SHA256,
     EXPECTED_V9_SHA256,
     TherapyFitV4Request,
     Tier1GenomicInput,
@@ -20,12 +22,38 @@ from api.services.therapy_fit_v4.schemas import PGxProfile
 
 
 def test_cryptographic_artifact_locks() -> None:
-    """Assert SHA-256 locks for all 3 Therapy Fit v4 artifacts."""
+    """Assert SHA-256 locks for all Therapy Fit v4 locked artifacts (incl. Pillar E v12)."""
     resp = score_therapy_fit_v4(TherapyFitV4Request())
     locks = resp.artifact_locks
     assert locks["crispro_8d_bilinear_decoder_v1.json"] == EXPECTED_BILINEAR_SHA256
     assert locks["ovarian_two_door_standalone_v9.py"] == EXPECTED_V9_SHA256
     assert locks["brm_gbm_two_door_contract_v1.json"] == EXPECTED_BRM_GBM_SHA256
+    assert locks["pillar_e_v12_model.json"] == EXPECTED_PILLAR_E_V12_MODEL_SHA256
+    assert locks["pillar_e_v12_standalone.py"] == EXPECTED_PILLAR_E_V12_STANDALONE_SHA256
+
+
+def test_pillar_e_v12_enabled_with_h_s() -> None:
+    """Ovarian post-NACT RNA enables Pillar E v12 core4/core8 heads + GSE165897 shifts."""
+    req = TherapyFitV4Request(
+        patient_id="AK_PILLAR_E",
+        cancer_type="hgsoc",
+        tier2_rna=Tier2TranscriptomicInput(
+            timepoint="post_nact",
+            post_H_clean=3.3602410192058887,
+            post_S_sen=4.1663709675362295,
+        ),
+    )
+    resp = score_therapy_fit_v4(req)
+    pe = resp.pillar_e_v12
+    assert pe is not None
+    assert pe.enabled is True
+    assert pe.skip_reason is None
+    aliases = {h.head_alias for h in pe.heads}
+    assert aliases == {"v12_sparse_core4_q75", "v12_sparse_core8_q75"}
+    assert len(pe.gse165897_compartment_shifts) == 2
+    assert {s.gene for s in pe.gse165897_compartment_shifts} == {"LEPR", "PI16"}
+    assert all(h.menu == "Door2_panel3" for h in pe.heads)
+    assert all(len(h.predictions) >= 1 for h in pe.heads)
 
 
 def test_ayesha_day0_door1_ranking_and_parp_falsification() -> None:
@@ -352,7 +380,7 @@ def test_pan_cancer_b2m_immunoediting_demotes_pd1() -> None:
 
 
 def test_pan_cancer_mbd4_sae_missense_rescue_gate() -> None:
-    """peak|ΔSAE|>=1.0 activates upstream BER; peak<0.50 stays passenger (no BER Door 1)."""
+    """Catalytic glycosylase aa425–580 + peak>=1.20 → Door1; peak<0.50 never domain-overridden."""
     path = score_therapy_fit_v4(
         TherapyFitV4Request(
             patient_id="NSCLC_SAE_PATH",
@@ -360,6 +388,8 @@ def test_pan_cancer_mbd4_sae_missense_rescue_gate() -> None:
             tier1_dna=Tier1GenomicInput(
                 mutations=[{"gene": "MBD4", "hgvs_p": "p.K512E"}],
                 mbd4_peak_sae=1.4782,
+                mbd4_nature_sae_sum=2.811,
+                mbd4_aa_pos=512,
                 tp53_mut=True,
             ),
             tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
@@ -381,6 +411,40 @@ def test_pan_cancer_mbd4_sae_missense_rescue_gate() -> None:
         )
     )
     assert benign.active_door != "DOOR_1_UPSTREAM_BER"
+
+    # Kill F143C MBD-gate override: peak 0.134 stays passenger despite MBD domain
+    f143c = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="NSCLC_F143C",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(
+                mutations=[{"gene": "MBD4", "hgvs_p": "p.F143C"}],
+                mbd4_peak_sae=0.134,
+                mbd4_nature_sae_sum=1.577,
+                mbd4_aa_pos=143,
+                egfr_activating_mut=True,
+            ),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    assert f143c.active_door != "DOOR_1_UPSTREAM_BER"
+
+    # High-peak MBD missense is CpG/IO only — NOT catalytic BER Door 1
+    mbd = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="NSCLC_MBD_S85P",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(
+                mutations=[{"gene": "MBD4", "hgvs_p": "p.S85P"}],
+                mbd4_peak_sae=2.149,
+                mbd4_nature_sae_sum=2.297,
+                mbd4_aa_pos=85,
+                egfr_activating_mut=True,
+            ),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    assert mbd.active_door != "DOOR_1_UPSTREAM_BER"
 
 
 def test_pan_cancer_door2_five_lineage_senolytic_blacklist() -> None:

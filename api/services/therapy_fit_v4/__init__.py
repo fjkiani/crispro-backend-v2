@@ -2,6 +2,8 @@
 from .engine import (
     EXPECTED_BILINEAR_SHA256,
     EXPECTED_BRM_GBM_SHA256,
+    EXPECTED_PILLAR_E_V12_MODEL_SHA256,
+    EXPECTED_PILLAR_E_V12_STANDALONE_SHA256,
     EXPECTED_V9_SHA256,
     build_patient_8d_vector,
     evaluate_parp_falsification_gate,
@@ -22,6 +24,8 @@ from .schemas import (
 __all__ = [
     "EXPECTED_BILINEAR_SHA256",
     "EXPECTED_BRM_GBM_SHA256",
+    "EXPECTED_PILLAR_E_V12_MODEL_SHA256",
+    "EXPECTED_PILLAR_E_V12_STANDALONE_SHA256",
     "EXPECTED_V9_SHA256",
     "PARP1FalsificationReceipt",
     "PGxProfile",

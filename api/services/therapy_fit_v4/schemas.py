@@ -22,7 +22,19 @@ class Tier1GenomicInput(BaseModel):
     mbd4_hgvs_c: Optional[str] = None
     mbd4_peak_sae: Optional[float] = Field(
         default=None,
-        description="H100 peak |ΔSAE| (composite_peak_delta_sum). >=1.0 activates MBD4-LOF SL; <0.50 = passenger VUS",
+        description=(
+            "H100 peak |ΔSAE| (composite_peak_delta_sum). "
+            "Door1 BER missense requires catalytic glycosylase aa425–580 + peak>=1.20 + nature>=1.40; "
+            "peak<0.50 = BENIGN_PASSENGER (never domain-overridden)."
+        ),
+    )
+    mbd4_nature_sae_sum: Optional[float] = Field(
+        default=None,
+        description="Nature-2026 peak |ΔSAE| sum (4 neurons); catalytic Door1 gate uses >=1.40",
+    )
+    mbd4_aa_pos: Optional[int] = Field(
+        default=None,
+        description="MBD4 amino-acid position for domain gate (MBD 82–147 / linker 148–424 / glycosylase 425–580)",
     )
     upstream_ber_glycosylase_lof: bool = Field(
         default=False,
@@ -105,6 +117,10 @@ class Tier2TranscriptomicInput(BaseModel):
     bace1_tmem119_high: Optional[bool] = Field(default=None, description="BrM/GBM BACE1 + TMEM119 myeloid lock")
     fak1_ptk2_high: Optional[bool] = Field(default=None, description="PTK2/FAK1 brain adaptation")
     mtor_pi3k_brain_high: Optional[bool] = Field(default=None, description="PI3K/mTOR brain met addiction")
+    pillar_e_molecular: Optional[Dict[str, float]] = Field(
+        default=None,
+        description="Optional per-gene expression overrides for Pillar E v12 (12-gene panel)",
+    )
 
 
 class Tier3KineticsInput(BaseModel):
@@ -150,6 +166,44 @@ class RankedDrugV4(BaseModel):
     pgx_status: str = "SAFE"
 
 
+class PillarEV12DrugScore(BaseModel):
+    drug: str
+    score: float
+    probability: float
+    probability_target: str  # Calibration label from artifact (e.g. q75, positive), not numeric
+
+
+class PillarEV12HeadReceipt(BaseModel):
+    head_id: str
+    head_alias: str
+    menu: str
+    predictions: List[PillarEV12DrugScore] = Field(default_factory=list)
+
+
+class GSE165897CompartmentShift(BaseModel):
+    compartment: str
+    gene: str
+    n_pairs: int
+    n_up: int
+    n_down: int
+    n_zero: int
+    median_delta: float
+    p_exact: float
+    bh_q: float
+    note: str = ""
+
+
+class PillarEV12Receipt(BaseModel):
+    enabled: bool = False
+    skip_reason: Optional[str] = None
+    model_sha256: str = ""
+    standalone_sha256: str = ""
+    heads: List[PillarEV12HeadReceipt] = Field(default_factory=list)
+    gse165897_compartment_shifts: List[GSE165897CompartmentShift] = Field(default_factory=list)
+    molecular_summary: Dict[str, float] = Field(default_factory=dict)
+    ruo_note: str = ""
+
+
 class PARP1FalsificationReceipt(BaseModel):
     drug_names: List[str] = Field(default_factory=lambda: ["Olaparib", "Niraparib", "Rucaparib"])
     status: Literal["GENOTYPE_FALSIFIED", "RESCUED_BY_PARP1_RNA", "RESCUED_BY_S3_DNA", "BRCA_MUT_ELIGIBLE", "HRD_ELIGIBLE"]
@@ -182,3 +236,4 @@ class TherapyFitV4Response(BaseModel):
     pan_cancer_routing: Optional[Dict[str, Any]] = None
     tier_completeness: Dict[str, Any]
     artifact_locks: Dict[str, str]
+    pillar_e_v12: Optional[PillarEV12Receipt] = None

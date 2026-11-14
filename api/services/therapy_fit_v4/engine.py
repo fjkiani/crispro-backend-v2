@@ -13,6 +13,7 @@ from api.services.trials.door_matched_lift import (
     door_lift_table4_receipt,
     ranked_trials_8d_for_active_door,
 )
+from .pillar_e_v12_integration import build_pillar_e_v12_receipt
 from .schemas import (
     PARP1FalsificationReceipt,
     RankedDrugV4,
@@ -39,10 +40,14 @@ _RESOURCES_DIR = Path(__file__).resolve().parent / "resources"
 _BILINEAR_JSON_PATH = _RESOURCES_DIR / "crispro_8d_bilinear_decoder_v1.json"
 _BRM_GBM_JSON_PATH = _RESOURCES_DIR / "brm_gbm_two_door_contract_v1.json"
 _V9_PY_PATH = Path(v9_ledger.__file__).resolve()
+_PILLAR_E_MODEL_JSON_PATH = _RESOURCES_DIR / "pillar_e_v12_model.json"
+_PILLAR_E_STANDALONE_PATH = _RESOURCES_DIR / "pillar_e_v12_standalone.py"
 
 EXPECTED_BILINEAR_SHA256 = "fabe9feabd28e9fe9174bad8e44ac7203a5647ca0faed589f21f7b26de7ee026"
 EXPECTED_V9_SHA256 = "dd5f2ef197efef7afce320aad0f3c436936c306f67c582534e3c4cd155a00c92"
 EXPECTED_BRM_GBM_SHA256 = "0e9ae5a65939ab4921d5965c769517389d17fca7e49f5522f3a13b588e4c9ffd"
+EXPECTED_PILLAR_E_V12_MODEL_SHA256 = "5f0a08ac501215582b446ff373978f5e4619cb638eac80a725ad99d86c9dc9c2"
+EXPECTED_PILLAR_E_V12_STANDALONE_SHA256 = "e0116296d7ed3b92cc322e2b569ad5b03b1389b3e1839c2570f4bd3f645bc3c7"
 
 _MOA_ALIAS_MAP: Dict[str, str] = {
     "SRC_FAK_SENOLYTIC": "BCLxL_Dasatinib_Senolytic",
@@ -71,12 +76,18 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
     bilinear_sha = _sha256_file(_BILINEAR_JSON_PATH)
     v9_sha = _sha256_file(_V9_PY_PATH)
     brm_sha = _sha256_file(_BRM_GBM_JSON_PATH)
+    pillar_model_sha = _sha256_file(_PILLAR_E_MODEL_JSON_PATH)
+    pillar_standalone_sha = _sha256_file(_PILLAR_E_STANDALONE_PATH)
     if bilinear_sha != EXPECTED_BILINEAR_SHA256:
         raise RuntimeError(f"Bilinear decoder SHA mismatch: {bilinear_sha}")
     if v9_sha != EXPECTED_V9_SHA256:
         raise RuntimeError(f"ovarian_two_door_standalone_v9.py SHA mismatch: {v9_sha}")
     if brm_sha != EXPECTED_BRM_GBM_SHA256:
         raise RuntimeError(f"brm_gbm_two_door_contract_v1.json SHA mismatch: {brm_sha}")
+    if pillar_model_sha != EXPECTED_PILLAR_E_V12_MODEL_SHA256:
+        raise RuntimeError(f"pillar_e_v12_model.json SHA mismatch: {pillar_model_sha}")
+    if pillar_standalone_sha != EXPECTED_PILLAR_E_V12_STANDALONE_SHA256:
+        raise RuntimeError(f"pillar_e_v12_standalone.py SHA mismatch: {pillar_standalone_sha}")
 
     bilinear_data = json.loads(_BILINEAR_JSON_PATH.read_text(encoding="utf-8"))
     brm_data = json.loads(_BRM_GBM_JSON_PATH.read_text(encoding="utf-8"))
@@ -84,6 +95,8 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
         "crispro_8d_bilinear_decoder_v1.json": bilinear_sha,
         "ovarian_two_door_standalone_v9.py": v9_sha,
         "brm_gbm_two_door_contract_v1.json": brm_sha,
+        "pillar_e_v12_model.json": pillar_model_sha,
+        "pillar_e_v12_standalone.py": pillar_standalone_sha,
     }
     return bilinear_data, brm_data, locks
 
@@ -140,34 +153,89 @@ _DOOR2_FIVE_LINEAGES = {
     "colorectal_cancer",
     "coadread",
 }
-_SAE_PATH_PEAK = 1.0
 _SAE_BENIGN_PEAK = 0.50
+_SAE_CATALYTIC_PEAK = 1.20
+_SAE_CATALYTIC_NATURE = 1.40
+_MBD4_GLYCOSYLASE = (425, 580)
+_MBD4_MBD = (82, 147)
+_MBD4_LINKER = (148, 424)
 
 
 def _mut_genes(t1) -> set:
     return {str(m.get("gene") or "").upper() for m in (t1.mutations or [])}
 
 
+def _parse_mbd4_aa(t1) -> Optional[int]:
+    if getattr(t1, "mbd4_aa_pos", None) is not None:
+        try:
+            return int(t1.mbd4_aa_pos)
+        except (TypeError, ValueError):
+            pass
+    import re
+
+    for m in t1.mutations or []:
+        if str(m.get("gene") or "").upper() != "MBD4":
+            continue
+        hit = re.search(r"p\.[A-Z\*]?\*?(\d+)", str(m.get("hgvs_p") or m.get("ProteinChange") or ""))
+        if hit:
+            return int(hit.group(1))
+    return None
+
+
 def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
-    """MBD4-LOF including live/cached H100 peak|ΔSAE| missense rescue."""
+    """MBD4-LOF: truncating OR catalytic glycosylase missense (domain-resolved SAE v2).
+
+    peak < 0.50 → BENIGN_PASSENGER (never domain-overridden; kills F143C MBD gate).
+    aa 425–580 + peak>=1.20 + nature>=1.40 → Door1 BER enzymatic LOF.
+    MBD / linker missense → NOT Door1 (intact glycosylase).
+    """
     genes = _mut_genes(t1)
     trunc = bool(t1.mbd4_lof or ("1293delA" in str(t1.mbd4_hgvs_c or "")))
     peak = t1.mbd4_peak_sae
-    sae_path = peak is not None and float(peak) >= _SAE_PATH_PEAK
-    sae_benign = peak is not None and float(peak) < _SAE_BENIGN_PEAK
+    nature = getattr(t1, "mbd4_nature_sae_sum", None)
+    aa = _parse_mbd4_aa(t1)
     gene_hit = "MBD4" in genes
-    active = trunc or sae_path or (gene_hit and peak is None and t1.mbd4_lof)
-    # Missense without SAE score stays inactive unless explicit mbd4_lof
+    sae_benign = peak is not None and float(peak) < _SAE_BENIGN_PEAK
+    catalytic = False
+    domain_class = None
+    if peak is not None and not sae_benign:
+        p = float(peak)
+        nat_ok = nature is None or float(nature) >= _SAE_CATALYTIC_NATURE
+        if aa is not None and _MBD4_GLYCOSYLASE[0] <= aa <= _MBD4_GLYCOSYLASE[1]:
+            if p >= _SAE_CATALYTIC_PEAK and nat_ok:
+                catalytic = True
+                domain_class = "GLYCOSYLASE_LOF_CANDIDATE"
+            else:
+                domain_class = "LINKER_NON_CATALYTIC_VUS"
+        elif aa is not None and _MBD4_MBD[0] <= aa <= _MBD4_MBD[1]:
+            domain_class = "MBD_CPG_BINDING_DEFECT_ONLY"
+        else:
+            domain_class = "LINKER_NON_CATALYTIC_VUS"
+    if sae_benign:
+        domain_class = "BENIGN_PASSENGER"
+    # Backward-compat: peak-only without aa (legacy callers) — require catalytic thresholds
+    if (
+        peak is not None
+        and aa is None
+        and not sae_benign
+        and float(peak) >= _SAE_CATALYTIC_PEAK
+        and (nature is None or float(nature) >= _SAE_CATALYTIC_NATURE)
+    ):
+        # Ambiguous domain → do NOT auto-Door1 without aa (prevents MBD false positives)
+        domain_class = domain_class or "LINKER_NON_CATALYTIC_VUS"
+    active = trunc or catalytic or (gene_hit and peak is None and t1.mbd4_lof)
     if gene_hit and not trunc and peak is not None and sae_benign:
         active = False
-    if gene_hit and not trunc and peak is not None and sae_path:
-        active = True
     return {
         "active_lof": bool(active or trunc),
         "truncating": trunc,
-        "sae_pathogenic_missense": sae_path,
+        "sae_pathogenic_missense": catalytic,  # Door1 catalytic only
         "sae_benign_passenger": sae_benign,
+        "domain_class": domain_class,
+        "door1_ber_eligible": bool(trunc or catalytic),
+        "aa_pos": aa,
         "peak_sae": peak,
+        "nature_sae_sum": nature,
     }
 
 
@@ -1515,6 +1583,16 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     ranked_trials_8d = ranked_trials_8d_for_active_door(active_door)
     table4_lift = door_lift_table4_receipt(active_door)
 
+    post_s_sen = t2.post_S_sen
+    pillar_e_v12 = build_pillar_e_v12_receipt(
+        cancer_type=cancer,
+        tier2=t2,
+        post_h_clean=post_h_clean,
+        post_s_sen=post_s_sen,
+        model_sha256=artifact_locks["pillar_e_v12_model.json"],
+        standalone_sha256=artifact_locks["pillar_e_v12_standalone.py"],
+    )
+
     return TherapyFitV4Response(
         patient_id=req.patient_id,
         cancer_type=cancer,
@@ -1536,4 +1614,5 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         pan_cancer_routing=pan_cancer_routing,
         tier_completeness=tier_completeness,
         artifact_locks=artifact_locks,
+        pillar_e_v12=pillar_e_v12,
     )
