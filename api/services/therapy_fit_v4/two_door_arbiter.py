@@ -75,9 +75,8 @@ def _door_for(state: str) -> dict[str, Any]:
 
 
 def _gate0(values: dict[str, float]) -> bool:
-    return values["post_BCL2A1_z"] > 2.5 and (
-        values["delta_MCL1_z"] > 2.5 or values["post_EMT_z"] > 1.0
-    )
+    """EOC3 14d escape: BCL2A1 high AND MCL1 delta high (no EMT OR shortcut)."""
+    return values["post_BCL2A1_z"] > 2.5 and values["delta_MCL1_z"] > 2.5
 
 
 def _gate1(payload: dict[str, Any]) -> dict[str, Any] | None:

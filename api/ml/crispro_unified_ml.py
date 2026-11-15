@@ -181,11 +181,16 @@ class CrisPROUnifiedMLEngine:
         summary = self.bilinear.get("loto_validation_summary") or {}
         return {
             "ranked_moa": ranked,
+            "scores_15d": [float(s) for s in scores],
             "mean_loto_auroc": summary.get("mean_loto_cohort_auroc"),
             "model_id": self.bilinear.get("model_id"),
             "ruo": True,
             "artifact_sha256": self.verified_shas.get("bilinear"),
         }
+
+    def predict_bilinear_8d(self, patient_8d: Sequence[float]) -> Dict[str, Any]:
+        """Stage-2A alias: signed 8D → 15 MoA W_MoA scoring (live inference)."""
+        return self.predict_trial_moa_scores(patient_8d)
 
     # ------------------------------------------------------------------
     # Stage-2B: ovarian Door-2 28-drug LODO model
@@ -266,6 +271,64 @@ class CrisPROUnifiedMLEngine:
         x = [float(features.get(n, 0.0)) for n in names]
         return intercept + sum(c * v for c, v in zip(coef, x))
 
+    def predict_mm_spe(
+        self,
+        mutations: Optional[List[Dict[str, Any]]] = None,
+        drug_class: str = "Proteasome Inhibitor",
+        ablation_mode: str = "SPE",
+        tumor_context: Optional[Dict[str, Any]] = None,
+        pathway_vec: Optional[Dict[str, float]] = None,
+        evidence_strength: float = 0.3,
+        clinvar_prior: float = 0.0,
+        seq_scores_dicts: Optional[List[Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Stage-2C live inference: MM-SPE-ML 7-class + GenomicCRISPRSurrogate.
+
+        Uses ``api.ml.mm_spe_ml_engine`` (canonical backend copy).
+        """
+        from api.ml.mm_spe_ml_engine import (
+            GenomicCRISPRSurrogate,
+            get_mm_spe_ml_engine,
+        )
+
+        muts = mutations or []
+        engine = get_mm_spe_ml_engine()
+        pred = engine.predict_drug_probability(
+            drug_class=drug_class,
+            mutations=muts,
+            seq_scores_dicts=seq_scores_dicts or [],
+            pathway_vec=pathway_vec or {},
+            evidence_strength=evidence_strength,
+            clinvar_prior=clinvar_prior,
+            ablation_mode=ablation_mode,
+            tumor_context=tumor_context or {},
+        )
+        # Frozen LOLO logit on engineered feature dict when available
+        feat = {}
+        if isinstance(pred, dict):
+            feat = pred.get("features") or pred.get("feature_vector") or {}
+        logit = None
+        if feat and ablation_mode.upper() in self.mm_weights:
+            try:
+                logit = self.predict_mm_logit(ablation_mode, feat)
+            except Exception:
+                logit = None
+        # Surrogate class is available for Stage-1 CRISPR dependency; inference
+        # uses predict_drug_probability which already embeds sequence disruption.
+        out = dict(pred) if isinstance(pred, dict) else {"raw": pred}
+        out.update(
+            {
+                "stage": "2C",
+                "lolo_logit": logit,
+                "genomic_crispr_surrogate_class": GenomicCRISPRSurrogate.__name__,
+                "mm_spe_engine": "api.ml.mm_spe_ml_engine",
+                "artifact_sha256": self.verified_shas.get("mm_spe"),
+                "ruo": True,
+            }
+        )
+        return out
+
     # ------------------------------------------------------------------
     # Stage-3: Diamond SAE + MBD4 next-hit trajectory receipts
     # ------------------------------------------------------------------
@@ -300,6 +363,65 @@ class CrisPROUnifiedMLEngine:
             "pdgfra_records": pdgfra[:3],
             "artifact_sha256": self.verified_shas.get("trajectory"),
             "git_commit_prefix": ARTIFACT_LOCKS["stage3_mbd4_trajectory"]["git_commit_prefix"],
+        }
+
+    def predict_sae_trajectory(
+        self,
+        diamond_features: Optional[Dict[str, float]] = None,
+        top_k: int = 4,
+        ctdna_vaf_floor: float = 0.01,
+    ) -> Dict[str, Any]:
+        """
+        Stage-3 live inference: MBD4 CpG→TpG escape hazard + ctDNA subclonal filter.
+
+        Combines frozen Diamond SAE receipt metrics with trajectory door-hazard
+        ranking. Optional ``diamond_features`` override simulates a live SAE
+        readout (feature-index → activation) for escape-hazard scoring.
+        """
+        peak = self.diamond_vus_peak_metric()
+        ranking = self.mbd4_next_hit_ranking(top_k=top_k)
+        # Escape hazard: mean |activation| over provided Diamond-9 features,
+        # else receipt peak flag (0.9961) as calibrated ceiling.
+        if diamond_features:
+            vals = [abs(float(v)) for v in diamond_features.values()]
+            escape_hazard = float(sum(vals) / max(len(vals), 1))
+            source = "live_diamond_features"
+        else:
+            escape_hazard = 0.9961 if peak.get("contains_0_9961") else 0.757
+            source = "frozen_receipt"
+        # ctDNA subclonal filter: drop variant_records below VAF floor
+        records = self.trajectory_receipt.get("variant_records") or []
+        kept, dropped = [], []
+        for r in records if isinstance(records, list) else []:
+            if not isinstance(r, dict):
+                continue
+            vaf = r.get("vaf")
+            if vaf is None:
+                vaf = r.get("ctdna_vaf") or r.get("allele_fraction")
+            try:
+                vaf_f = float(vaf) if vaf is not None else None
+            except (TypeError, ValueError):
+                vaf_f = None
+            if vaf_f is not None and vaf_f < ctdna_vaf_floor:
+                dropped.append(r)
+            else:
+                kept.append(r)
+        return {
+            "stage": "3",
+            "escape_hazard": escape_hazard,
+            "escape_hazard_source": source,
+            "cpg_tpg_trajectory": ranking.get("top") or [],
+            "pdgfra_filter": ranking.get("pdgfra_records") or [],
+            "ctdna_subclonal_filter": {
+                "vaf_floor": ctdna_vaf_floor,
+                "kept_n": len(kept),
+                "dropped_n": len(dropped),
+                "kept_preview": kept[:5],
+            },
+            "diamond": peak,
+            "artifact_sha256_diamond": self.verified_shas.get("diamond"),
+            "artifact_sha256_trajectory": self.verified_shas.get("trajectory"),
+            "ruo": True,
         }
 
     def summary_table(self) -> List[Dict[str, str]]:

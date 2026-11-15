@@ -702,6 +702,22 @@ def _f(val: Optional[float], default: float = 0.0) -> float:
         return default
 
 
+# BH-significant Door-2 panel order when target z-scores are absent (RUO prior).
+# Personalized affinity overrides this once z_SRC / z_YES1 / z_VDR / z_BCL2L1 land.
+_DOOR2_CANONICAL_ORDER = ("dasatinib", "vdr", "azithromycin", "vismodegib", "navitoclax")
+
+
+def _door2_personalization_sparse(t2: Tier2TranscriptomicInput) -> bool:
+    """True when Door-2 target-affinity z-scores are all missing (AK post-NACT fixture path)."""
+    return (
+        t2.z_SRC is None
+        and t2.z_YES1 is None
+        and t2.z_VDR is None
+        and t2.vdr_expr is None
+        and t2.z_BCL2L1 is None
+    )
+
+
 def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) -> float:
     """
     Target-specific Door 2 affinity from Tier2 features (not a fixed Dasatinib-first list).
@@ -712,7 +728,18 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
       Navitoclax/ABT-737: 0.2·z_BCL2L1 + 0.2·S_sen
       Doxercalciferol/Paricalcitol: 1.3·z_VDR + 0.2·mfap4
       Azithromycin/Vismodegib: demoted (no reliable OV Door-2 empiric Top-1 readout)
+
+    When personalization z-scores are sparse, returns BH-significant canonical order
+    keys (Dasatinib > VDR agonist > Azithromycin > Vismodegib > Navitoclax) so S_sen
+    alone cannot promote Navitoclax above VDR/macrolide FDA options.
     """
+    if _door2_personalization_sparse(t2):
+        try:
+            # Descending keys: dasatinib=5 ... navitoclax=1
+            return float(len(_DOOR2_CANONICAL_ORDER) - _DOOR2_CANONICAL_ORDER.index(drug_key))
+        except ValueError:
+            return -5.0
+
     bcl2l1 = _f(t2.z_BCL2L1)
     s_sen = _f(t2.post_S_sen)
     src = _f(t2.z_SRC)
@@ -721,6 +748,9 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
     mfap4 = _f(t2.mfap4_expr)
 
     if drug_key in {"navitoclax", "abt-737"}:
+        # Require BCL2L1 signal for S_sen lift — bare S_sen must not outrank VDR/macrolide.
+        if t2.z_BCL2L1 is None:
+            return 0.05 * s_sen
         return 0.20 * bcl2l1 + 0.20 * s_sen
     if drug_key == "dasatinib":
         if t2.z_SRC is None and t2.z_YES1 is None:

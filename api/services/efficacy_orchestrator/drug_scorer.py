@@ -141,12 +141,19 @@ def evaluate_molecular_contraindication_gate(
             }
         return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_CRBN_INTACT", "reason": "CRBN intact."}
 
-    # 6. FGFR3 & XPO1 High-Risk Gate (Erdafitinib / Selinexor)
-    if "FGFR3_AND_XPO1_HIGHRISK" in d_upper or drug_name.lower() in {"erdafitinib", "selinexor"}:
-        has_highrisk = any(g in genes_mut for g in ("FGFR3", "TP53", "XPO1", "WHSC1", "NSD2", "MMSET", "RB1", "CDKN2A", "MDM2", "CHEK2", "MCL1", "CKS1B"))
-        if has_highrisk or bool(tc.get("del_17p")) or bool(tc.get("t_4_14")):
-            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_FGFR3_OR_TP53_HIGHRISK", "reason": "FGFR3 / t(4;14) or TP53 / del(17p) / XPO1 high-risk MM alteration demonstrated."}
-        return {"gate": 0.0, "contraindicated": False, "code": "NO_FGFR3_OR_TP53_HIGHRISK_DRIVER", "reason": "No FGFR3 / t(4;14) or TP53 / XPO1 high-risk driver demonstrated."}
+    # 6. FGFR3 Inhibitor Gate (Erdafitinib)
+    if "FGFR3_INHIBITOR" in d_upper or drug_name.lower() in {"fgfr3 inhibitor", "erdafitinib"}:
+        has_fgfr3 = any(g in genes_mut for g in ("FGFR3", "WHSC1", "NSD2", "MMSET"))
+        if has_fgfr3 or bool(tc.get("t_4_14")):
+            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_FGFR3_T4_14", "reason": "FGFR3 / t(4;14) alteration demonstrated."}
+        return {"gate": 0.0, "contraindicated": False, "code": "NO_FGFR3_DRIVER", "reason": "No activating FGFR3 mutation or t(4;14) translocation demonstrated."}
+
+    # 7. XPO1 Inhibitor Gate (Selinexor)
+    if "XPO1_INHIBITOR" in d_upper or "FGFR3_AND_XPO1_HIGHRISK" in d_upper or drug_name.lower() in {"xpo1 inhibitor", "selinexor"}:
+        has_xpo1_tp53 = any(g in genes_mut for g in ("TP53", "XPO1", "RB1", "CDKN2A", "MDM2", "CHEK2"))
+        if has_xpo1_tp53 or bool(tc.get("del_17p")):
+            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_TP53_XPO1_HIGHRISK", "reason": "TP53 / del(17p) / XPO1 high-risk nuclear-export alteration demonstrated."}
+        return {"gate": 0.0, "contraindicated": False, "code": "NO_TP53_XPO1_HIGHRISK_DRIVER", "reason": "No TP53 / del(17p) / XPO1 high-risk driver demonstrated."}
 
     return {"gate": 1.0, "contraindicated": False, "code": "UNGATED", "reason": "No contraindication gate triggered."}
 
@@ -463,19 +470,28 @@ class DrugScorer:
         is_mm_context = (not d_norm_str) or ("myeloma" in d_norm_str) or (d_norm_str in {"mm", "plasma_cell_myeloma"}) or (
             drug_name in {
                 "MEK_Inhibitor", "BRAF_Monomer_Inhibitor", "BCL2_Inhibitor",
-                "Proteasome_Inhibitor", "IMiD_CELMoD", "FGFR3_And_XPO1_HighRisk"
+                "Proteasome_Inhibitor", "IMiD_CELMoD", "FGFR3_Inhibitor", "XPO1_Inhibitor", "FGFR3_And_XPO1_HighRisk"
             }
         )
 
         mm_ml_pred = None
         if is_mm_context:
             try:
-                import sys
-                from pathlib import Path
-                repo_root = str(Path(__file__).resolve().parents[5])
-                if repo_root not in sys.path:
-                    sys.path.insert(0, repo_root)
-                from src.mm_spe_ml_engine import get_mm_spe_ml_engine, compute_mm_6axis_pathway_vector
+                try:
+                    from api.ml.mm_spe_ml_engine import (
+                        get_mm_spe_ml_engine,
+                        compute_mm_6axis_pathway_vector,
+                    )
+                except ImportError:
+                    import sys
+                    from pathlib import Path
+                    repo_root = str(Path(__file__).resolve().parents[5])
+                    if repo_root not in sys.path:
+                        sys.path.insert(0, repo_root)
+                    from src.mm_spe_ml_engine import (
+                        get_mm_spe_ml_engine,
+                        compute_mm_6axis_pathway_vector,
+                    )
 
                 req_ablation = (getattr(active_req, "ablation_mode", None) if active_req else None) or "SPE"
                 use_s_in_ablation = "S" in req_ablation.upper()
@@ -542,7 +558,7 @@ class DrugScorer:
                 if getattr(confidence_config, "allow_insufficient_efficacy", False) or path_pct >= 0.25:
                     lob = min(1.0, raw_lob if path_pct >= 0.25 else raw_lob * 0.5)
                     if path_pct >= 0.25:
-                        confidence = max(float(confidence), min(0.92, 0.35 + 0.45 * path_pct + 0.15 * seq_pct))
+                        confidence = max(float(confidence), 0.35 + 0.45 * path_pct + 0.15 * seq_pct)
                 else:
                     lob = raw_lob * 0.5 if confidence_config.fusion_active else 0.0
         

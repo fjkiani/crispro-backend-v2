@@ -457,6 +457,35 @@ async def test_strike4_real_cached_modal_responses_through_diamond_bridge():
 
 
 @pytest.mark.asyncio
+async def test_strike4_disk_mode_sae_multi_variant_request_dependence():
+    """
+    Offline disk-mode contract: distinct cached Modal SAE JSON payloads must stay
+    request-dependent across MBD4 / TP53 R273H / TP53 R175H / BRCA1 without any
+    live HTTP to Modal. Use --live-modal for the network probe.
+    """
+    cache_files = [
+        ("MBD4_c1293delA", CACHE_DIR / "00ba43c853631a4f.json"),
+        ("TP53_R273H", CACHE_DIR / "010c02e75f62cb1b.json"),
+        ("TP53_R175H", CACHE_DIR / "015576b4369574d9.json"),
+    ]
+    present = [(label, p) for label, p in cache_files if p.is_file()]
+    if len(present) < 2:
+        pytest.skip(f"Need ≥2 SAE cache JSONs under {CACHE_DIR} for disk-mode")
+
+    vectors = {}
+    for label, path in present:
+        raw = json.loads(path.read_text())
+        norm = normalize_sae_feature_payload(raw)
+        assert set(norm["diamond_features"].keys()) == {str(i) for i in EXPECTED_DIAMOND_9}
+        vectors[label] = [norm["diamond_features"][str(i)] for i in EXPECTED_DIAMOND_9]
+        print(f"[DISK-MODE] {label} diamond_features={norm['diamond_features']}")
+
+    labels = list(vectors.keys())
+    assert vectors[labels[0]] != vectors[labels[1]], "disk-mode SAE vectors must be request-dependent"
+
+
+@pytest.mark.asyncio
+@pytest.mark.live_modal
 async def test_strike4_live_modal_sae_multi_variant_request_dependence():
     """
     Hit the live Modal SAE service https://crispro--sae-service-saeservice-api.modal.run/extract_features
@@ -466,6 +495,8 @@ async def test_strike4_live_modal_sae_multi_variant_request_dependence():
       - Explicit focal, delta, pre_topk, and post_topk Diamond-9 readouts
       - Request-dependence (non-constant activations across distinct genomic variants)
       - Full unmocked ResistanceProphetService.predict_resistance(..., mode="ruo") execution
+
+    Opt-in only: pytest -m live_modal --live-modal
     """
     variants = [
         {"label": "MBD4_c1293delA", "chrom": "3", "pos": 129430456, "ref": "GA", "alt": "G", "model_id": "evo2_7b_base", "assembly": "GRCh38", "window": 8192},
