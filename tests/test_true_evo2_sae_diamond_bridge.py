@@ -62,7 +62,7 @@ CACHE_DIR = BACKEND_ROOT / "scripts" / "validation" / "out" / "ov_platinum_sae_e
 
 EXPECTED_DIAMOND_9 = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
 EXPECTED_NATURE_8 = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
-EXPECTED_MODAL_URL = "https://crispro--sae-service-saeservice-api.modal.run"
+EXPECTED_MODAL_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
 
 
 def test_strike1_sae_service_ast_and_pytorch_focal_delta_execution():
@@ -488,7 +488,7 @@ async def test_strike4_disk_mode_sae_multi_variant_request_dependence():
 @pytest.mark.live_modal
 async def test_strike4_live_modal_sae_multi_variant_request_dependence():
     """
-    Hit the live Modal SAE service https://crispro--sae-service-saeservice-api.modal.run/extract_features
+    Hit the live Modal SAE service https://fjkiani--sae-service-saeservice-api.us-east.modal.run/extract_features
     across 4 distinct oncology variants (MBD4 c.1293delA, TP53 R273H, TP53 R175H, BRCA1 LOF)
     and verify:
       - HTTP 200 with weights_verified=True, sae_repo="Goodfire/Evo-2-Layer-26-Mixed", evo_model_id="evo2_7b_base"

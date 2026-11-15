@@ -306,12 +306,42 @@ class QuickIntakeResponse(BaseModel):
 class IngestNGSRequest(BaseModel):
     """
     Request for Level 2 NGS report ingestion.
-    
-    Supports both PDF upload and direct JSON (JSON preferred for speed).
+
+    Preferred: `report_json` (Foundation/Tempus-style envelope or flat tumor_context).
+    Also accepts a flat variant-list payload (somatic_mutations, CNAs, TMB/MSI/HRD).
+    PDF (`report_file`) is accepted but not parsed in v1 — send JSON instead.
     """
-    report_file: Optional[str] = Field(None, description="Base64-encoded PDF")
+    report_file: Optional[str] = Field(None, description="Base64-encoded PDF (not parsed in v1)")
     report_json: Optional[Dict[str, Any]] = Field(None, description="Pre-parsed JSON (preferred)")
-    report_source: Literal["Foundation", "Tempus"] = Field(..., description="NGS platform")
+    report_source: Literal["Foundation", "Tempus"] = Field(
+        "Foundation", description="NGS platform"
+    )
+
+    @field_validator("report_source", mode="before")
+    @classmethod
+    def _normalize_report_source(cls, v):
+        if v is None or v == "":
+            return "Foundation"
+        s = str(v).strip().lower()
+        if "tempus" in s:
+            return "Tempus"
+        if "foundation" in s or "foundationone" in s or "f1cdx" in s:
+            return "Foundation"
+        if v in ("Foundation", "Tempus"):
+            return v
+        return "Foundation"
+    # Flat Therapy Fit v4 / TumorContext fields (optional when report_json present)
+    somatic_mutations: Optional[List[Dict[str, Any]]] = Field(
+        None, description="[{gene, hgvs_p, chrom, pos, ref, alt, vaf, consequence}, ...]"
+    )
+    copy_number_alterations: Optional[Any] = Field(
+        None, description="CNA list or flag map (CCNE1_amp, ERBB2_amp, del_17p, ...)"
+    )
+    tmb: Optional[float] = Field(None, ge=0.0)
+    msi_status: Optional[Literal["MSI-H", "MSS"]] = None
+    hrd_score: Optional[float] = Field(None, ge=0.0, le=100.0)
+    expression_data: Optional[Dict[str, Any]] = None
+    ca125_history: Optional[List[Any]] = None
 
 
 class IngestNGSResponse(BaseModel):
@@ -325,6 +355,9 @@ class IngestNGSResponse(BaseModel):
             "parser_version": "v1.0",
             "confidence_version": "v1.0"
         }
+    )
+    therapy_fit_v4_payload: Optional[Dict[str, Any]] = Field(
+        None, description="Canonical tumor_context dict ready for Therapy Fit v4"
     )
 
 

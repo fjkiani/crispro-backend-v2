@@ -7,9 +7,48 @@ import os
 from typing import Dict, Any, List, Optional
 from loguru import logger
 
-DEFAULT_SAE_SERVICE_URL = "https://crispro--sae-service-saeservice-api.modal.run"
+# Live Modal app (fjkiani workspace). crispro--* host returns workspace_disabled → HTTP 404.
+DEFAULT_SAE_SERVICE_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
+# Fallback mirrors (legacy crispro workspace is disabled; kept last for explicit env override trails).
+_SAE_URL_CANDIDATES_DEFAULT = (
+    DEFAULT_SAE_SERVICE_URL,
+    "https://fjkiani--sae-service-saeservice-api.modal.run",
+    "https://crispro--sae-service-saeservice-api.us-east.modal.run",
+    "https://crispro--sae-service-saeservice-api.modal.run",
+)
 SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 SAE_TIMEOUT = 120.0
+
+
+def resolve_sae_candidate_urls(primary: Optional[str] = None) -> List[str]:
+    """Ordered unique Modal SAE base URLs to try (primary + env + regional mirrors)."""
+    urls: List[str] = []
+    for u in (
+        primary,
+        os.getenv("SAE_SERVICE_URL"),
+        os.getenv("SAE_SERVICE_URL_FALLBACK"),
+        *_SAE_URL_CANDIDATES_DEFAULT,
+    ):
+        if not u:
+            continue
+        base = str(u).rstrip("/")
+        if base and base not in urls and "your-modal-url-here" not in base:
+            urls.append(base)
+    return urls
+
+
+def classify_sae_http_failure(status_code: int, body: str) -> str:
+    """Map Modal/HTTP failures to a stable reason code for provenance."""
+    text = (body or "").lower()
+    if "workspace" in text and "disabled" in text:
+        return "workspace_disabled"
+    if status_code == 404:
+        return "route_or_app_not_found"
+    if status_code in (401, 403):
+        return "auth_forbidden"
+    if status_code >= 500:
+        return "upstream_5xx"
+    return f"http_{status_code}"
 
 DIAMOND_SAE_INDICES: List[int] = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
 NATURE_2026_SAE_INDICES: List[int] = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
@@ -320,6 +359,46 @@ class SAEModelService:
             self.configured = False
         else:
             self.configured = True
+        self.candidate_urls = resolve_sae_candidate_urls(self.service_url)
+
+    async def _post_extract_features(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """POST /extract_features against candidate Modal bases; fail with classified reason."""
+        last_error: Optional[str] = None
+        last_reason = "unknown"
+        tried: List[str] = []
+        async with httpx.AsyncClient(timeout=SAE_TIMEOUT) as client:
+            for base in self.candidate_urls:
+                url = f"{base}/extract_features"
+                tried.append(url)
+                try:
+                    response = await client.post(
+                        url,
+                        json=payload,
+                        headers={"Content-Type": "application/json"},
+                    )
+                    if response.status_code == 200:
+                        if base != self.service_url:
+                            logger.info(f"SAE extract_features succeeded via fallback URL: {base}")
+                            self.service_url = base
+                        return response.json()
+                    reason = classify_sae_http_failure(response.status_code, response.text)
+                    last_reason = reason
+                    last_error = f"{response.status_code} {response.text[:500]}"
+                    logger.error(
+                        f"SAE feature extract {response.status_code} at {url} "
+                        f"(reason={reason}): {response.text[:300]}"
+                    )
+                    # Workspace disabled / auth — no point trying mirrors on same workspace slug.
+                    if reason in {"workspace_disabled", "auth_forbidden"}:
+                        break
+                except httpx.RequestError as e:
+                    last_reason = "connection_error"
+                    last_error = str(e)
+                    logger.error(f"SAE service connection error at {url}: {e}")
+        raise RuntimeError(
+            f"SAE service error [{last_reason}]: {last_error}; "
+            f"route=/extract_features tried={tried}"
+        )
     
     async def extract_features_from_activations(
         self,
@@ -328,49 +407,17 @@ class SAEModelService:
     ) -> Dict[str, Any]:
         """
         Extract SAE features from pre-computed Evo2 layer 26 activations.
-        
-        Args:
-            activations: Layer 26 activations [batch, seq_len, 4096]
-            provenance: Optional provenance metadata to attach
-        
-        Returns:
-            {
-                "features": List[...],  # 32K-dim feature vector
-                "top_features": List[{"index": int, "value": float}],  # Top k=64
-                "layer": "blocks.26",
-                "stats": {...},
-                "provenance": {...}
-            }
         """
         if not self.configured:
             raise ValueError("SAE service not configured. Set SAE_SERVICE_URL.")
         
         payload = {"activations": activations}
-        
-        async with httpx.AsyncClient(timeout=SAE_TIMEOUT) as client:
-            try:
-                response = await client.post(
-                    f"{self.service_url}/extract_features",
-                    json=payload,
-                    headers={"Content-Type": "application/json"}
-                )
-                response.raise_for_status()
-                result = response.json()
-                
-                # Attach additional provenance if provided
-                if provenance:
-                    if "provenance" not in result:
-                        result["provenance"] = {}
-                    result["provenance"].update(provenance)
-                
-                return normalize_sae_feature_payload(result)
-            
-            except httpx.HTTPStatusError as e:
-                logger.error(f"SAE service HTTP error: {e.response.status_code} - {e.response.text}")
-                raise RuntimeError(f"SAE service error: {e.response.text}")
-            except httpx.RequestError as e:
-                logger.error(f"SAE service connection error: {e}")
-                raise RuntimeError(f"Failed to connect to SAE service: {str(e)}")
+        result = await self._post_extract_features(payload)
+        if provenance:
+            if "provenance" not in result:
+                result["provenance"] = {}
+            result["provenance"].update(provenance)
+        return normalize_sae_feature_payload(result)
     
     async def extract_features_from_variant(
         self,
@@ -385,30 +432,7 @@ class SAEModelService:
         gene: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Extract SAE features from a genomic variant.
-        The SAE service will score the variant with Evo2 and extract activations internally.
-        
-        Args:
-            chrom: Chromosome (e.g., "7", "chr7", "X")
-            pos: Position (1-based)
-            ref: Reference allele
-            alt: Alternate allele
-            model_id: Evo2 model to use (default: "evo2_7b_base")
-            assembly: Genome assembly (default: "GRCh38")
-            window: Window size for sequence context (default: 8192)
-            strand: Optional coding strand (+1 or -1)
-            gene: Optional gene symbol for strand auto-detection
-        
-        Returns:
-            {
-                "features": Dict[str, float],  # Normalized feature map including Diamond-9 + Nature-2026-8
-                "diamond_features": Dict[str, float],  # Explicit Diamond-9 readout
-                "nature_features": Dict[str, float],  # Explicit Nature 2026 8-feature readout
-                "top_features": List[{"index": int, "value": float}],  # Top k=64
-                "layer": "blocks.26",
-                "stats": {...},
-                "provenance": {...}
-            }
+        Extract SAE features from a genomic variant via Modal POST /extract_features.
         """
         if not self.configured:
             raise ValueError("SAE service not configured. Set SAE_SERVICE_URL.")
@@ -427,33 +451,11 @@ class SAEModelService:
         if gene:
             payload["gene"] = str(gene)
         
-        async with httpx.AsyncClient(timeout=SAE_TIMEOUT) as client:
-            try:
-                response = await client.post(
-                    f"{self.service_url}/extract_features",
-                    json=payload,
-                    headers={"Content-Type": "application/json"}
-                )
-                response.raise_for_status()
-                return normalize_sae_feature_payload(response.json())
-            
-            except httpx.HTTPStatusError as e:
-                logger.error(f"SAE service HTTP error: {e.response.status_code} - {e.response.text}")
-                raise RuntimeError(f"SAE service error: {e.response.text}")
-            except httpx.RequestError as e:
-                logger.error(f"SAE service connection error: {e}")
-                raise RuntimeError(f"Failed to connect to SAE service: {str(e)}")
+        return normalize_sae_feature_payload(await self._post_extract_features(payload))
     
     async def health_check(self) -> Dict[str, Any]:
         """
-        Check if SAE service is healthy and reachable.
-        
-        Returns:
-            {
-                "status": "healthy" | "unhealthy" | "not_configured",
-                "url": str,
-                ...
-            }
+        Check if SAE service is healthy and reachable (tries candidate URLs).
         """
         if not self.configured:
             return {
@@ -462,20 +464,49 @@ class SAEModelService:
                 "message": "SAE_SERVICE_URL not set"
             }
         
+        attempts: List[Dict[str, Any]] = []
+        # Modal SAE OpenAPI exposes /healthz (not /health).
+        health_paths = ("/healthz", "/health")
         async with httpx.AsyncClient(timeout=10.0) as client:
-            try:
-                response = await client.get(f"{self.service_url}/health")
-                return {
-                    "status": "healthy" if response.status_code == 200 else "unhealthy",
-                    "url": self.service_url,
-                    "response": response.json() if response.status_code == 200 else response.text
-                }
-            except Exception as e:
-                return {
-                    "status": "error",
-                    "url": self.service_url,
-                    "error": str(e)
-                }
+            for base in self.candidate_urls:
+                try:
+                    response = None
+                    for hp in health_paths:
+                        response = await client.get(f"{base}{hp}")
+                        if response.status_code == 200:
+                            break
+                    assert response is not None
+                    body = response.text
+                    reason = classify_sae_http_failure(response.status_code, body) if response.status_code != 200 else "ok"
+                    attempts.append({"url": base, "status_code": response.status_code, "reason": reason})
+                    if response.status_code == 200:
+                        self.service_url = base
+                        return {
+                            "status": "healthy",
+                            "url": base,
+                            "response": response.json(),
+                            "candidates_tried": attempts,
+                        }
+                    if reason == "workspace_disabled":
+                        return {
+                            "status": "workspace_disabled",
+                            "url": base,
+                            "response": body[:500],
+                            "candidates_tried": attempts,
+                            "message": (
+                                "Modal workspace hosting crispro--sae-service is disabled. "
+                                "Re-enable billing/workspace or redeploy sae-service under an active profile "
+                                "and set SAE_SERVICE_URL to the new *.modal.run base."
+                            ),
+                        }
+                except Exception as e:
+                    attempts.append({"url": base, "error": str(e), "reason": "connection_error"})
+        return {
+            "status": "error",
+            "url": self.service_url,
+            "candidates_tried": attempts,
+            "error": "all SAE candidate URLs failed",
+        }
 
 # Global singleton instance
 _sae_service = None

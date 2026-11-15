@@ -8,7 +8,7 @@ import os
 
 from ..config import get_feature_flags
 
-DEFAULT_SAE_SERVICE_URL = "https://crispro--sae-service-saeservice-api.modal.run"
+DEFAULT_SAE_SERVICE_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
 SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 
 router = APIRouter(prefix="/api/sae", tags=["sae"])
@@ -75,38 +75,45 @@ async def extract_features(request: Dict[str, Any]):
         # Default model_id to evo2_7b_base when omitted
         payload = dict(request)
         payload.setdefault("model_id", "evo2_7b_base")
-        
-        # Call SAE service
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            try:
-                r = await client.post(
-                    f"{SAE_SERVICE_URL}/extract_features",
-                    json=payload,
-                    headers={"Content-Type": "application/json"}
-                )
-                r.raise_for_status()
-                result = r.json()
-                from ..services.sae_model_service import normalize_sae_feature_payload
-                result = normalize_sae_feature_payload(result)
-                
-                # Add version to provenance
-                if "provenance" not in result:
-                    result["provenance"] = {}
-                result["provenance"]["sae_version"] = "v1"
-                result["provenance"]["source"] = "modal_sae_service"
-                
-                return result
-            
-            except httpx.HTTPStatusError as e:
-                raise HTTPException(
-                    status_code=e.response.status_code,
-                    detail=f"SAE service error: {e.response.text}"
-                )
-            except httpx.RequestError as e:
-                raise HTTPException(
-                    status_code=503,
-                    detail=f"Failed to connect to SAE service: {str(e)}"
-                )
+
+        from ..services.sae_model_service import (
+            SAEModelService,
+            normalize_sae_feature_payload,
+        )
+
+        try:
+            svc = SAEModelService(service_url=SAE_SERVICE_URL)
+            raw = await svc._post_extract_features(payload)
+            result = normalize_sae_feature_payload(raw)
+            if "provenance" not in result:
+                result["provenance"] = {}
+            result["provenance"]["sae_version"] = "v1"
+            result["provenance"]["source"] = "modal_sae_service"
+            result["provenance"]["service_url"] = svc.service_url
+            result["provenance"]["extract_path"] = "/extract_features"
+            return result
+        except RuntimeError as e:
+            msg = str(e)
+            reason = "upstream_error"
+            if "workspace_disabled" in msg:
+                reason = "workspace_disabled"
+            elif "route_or_app_not_found" in msg or "404" in msg:
+                reason = "route_or_app_not_found"
+            status = 503 if reason == "workspace_disabled" else 502
+            raise HTTPException(
+                status_code=status,
+                detail={
+                    "error": msg,
+                    "reason": reason,
+                    "extract_path": "/extract_features",
+                    "default_url": DEFAULT_SAE_SERVICE_URL,
+                    "hint": (
+                        "Set SAE_SERVICE_URL to the live fjkiani Modal base "
+                        "(https://fjkiani--sae-service-saeservice-api.us-east.modal.run). "
+                        "Legacy crispro--sae-service returns workspace_disabled."
+                    ),
+                },
+            )
     
     except HTTPException:
         raise
@@ -277,14 +284,20 @@ async def sae_health():
                 "message": "SAE_SERVICE_URL not set"
             }
         
-        # Check if SAE service is reachable
+        # Modal SAE exposes /healthz (legacy /health is 404).
         async with httpx.AsyncClient(timeout=10.0) as client:
             try:
-                response = await client.get(f"{SAE_SERVICE_URL}/health")
+                response = None
+                for hp in ("/healthz", "/health"):
+                    response = await client.get(f"{SAE_SERVICE_URL.rstrip('/')}{hp}")
+                    if response.status_code == 200:
+                        break
+                assert response is not None
                 return {
                     "service": "sae",
                     "status": "healthy" if response.status_code == 200 else "unhealthy",
                     "url": SAE_SERVICE_URL,
+                    "health_path": "/healthz" if response.status_code == 200 else "/health",
                     "response": response.json() if response.status_code == 200 else response.text
                 }
             except Exception as e:
