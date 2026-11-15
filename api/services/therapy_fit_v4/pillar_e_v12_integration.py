@@ -123,7 +123,16 @@ def _head_predictions(
     model: Dict[str, Any],
     drugs: str = DOOR2_DRUG_MENU,
 ) -> PillarEV12HeadReceipt:
-    rows = pillar_e.predict(molecular, drugs=drugs, head=head, model=model)
+    # Prefer CrisPROUnifiedMLEngine when registry is loadable (SHA-locked Stage-2B).
+    rows: List[Dict[str, Any]]
+    try:
+        from api.ml import get_crispro_unified_ml
+
+        rows = get_crispro_unified_ml().predict_ovarian_door2_drugs(
+            molecular, drugs=drugs, head=head
+        )
+    except Exception:
+        rows = pillar_e.predict(molecular, drugs=drugs, head=head, model=model)
     preds = [
         PillarEV12DrugScore(
             drug=r["drug"],

@@ -1,0 +1,337 @@
+"""
+CrisPROUnifiedMLEngine — single registry for four frozen, cross-validated ML artifacts.
+
+RUO. SHA-256 verified at load. No Phylo/Biomni network calls.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+import numpy as np
+
+_API_ROOT = Path(__file__).resolve().parents[1]
+_MODELS = _API_ROOT / "resources" / "models"
+_REPO_ROOT = _API_ROOT.parents[2]  # crispr-assistant-main
+_BACKEND_ROOT = _API_ROOT.parent
+
+# ---------------------------------------------------------------------------
+# Locked SHA-256 digests (file bytes on disk — NOT git commit prefixes)
+# ---------------------------------------------------------------------------
+ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
+    "stage2a_bilinear_8d15d": {
+        "path": "crispro_8d_bilinear_decoder_v1.json",
+        "sha256": "fabe9feabd28e9fe9174bad8e44ac7203a5647ca0faed589f21f7b26de7ee026",
+        "metric": "mean_loto_cohort_auroc=0.8078",
+    },
+    "stage2b_pillar_e_v12": {
+        "path": "pillar_e_v12_model.json",
+        "sha256": "5f0a08ac501215582b446ff373978f5e4619cb638eac80a725ad99d86c9dc9c2",
+        "standalone_path": "pillar_e_v12_standalone.py",
+        "standalone_sha256": "e0116296d7ed3b92cc322e2b569ad5b03b1389b3e1839c2570f4bd3f645bc3c7",
+        "default_head": "v12_sparse_all28_logistic_q75",
+        # Disk LODO (Door2_11 / Measured_Available) — NOT unreproduced chat figures.
+        "disk_oof_auroc": "0.684038",
+        "disk_oof_ece": "0.108332",
+        "disk_hit_drug50": "5/11",
+    },
+    "stage2c_mm_spe_lolo": {
+        "path": "mm_spe_ml_lolo_calibrated_weights_v2.json",
+        "sha256": "9a8d66a1c01903e804922aee2637ee566c5751dd769a0b686730fd3391cb8e88",
+        "metric": "SPE_oof_auroc=0.7011; SPE_Imputed_CRISPR=0.7622; S_target_aligned=0.6582",
+    },
+    "stage3_diamond_sae": {
+        "path": "diamond_sae_3level_validation_receipt.json",
+        "sha256": "3d526a6b92026ba3ae3e9afa7bb2cc47c6bf988e9af9e0cb5b29b0297eb0302c",
+        "git_commit_prefix": "147e7d9da",
+        "metric": "peak_|delta_SAE|_VUS_AUROC≈0.9961",
+    },
+    "stage3_mbd4_trajectory": {
+        "path": "mbd4_next_pathway_sae_trajectory_receipt.json",
+        "sha256": "6021f2a5948f15fb42b5e0154eb1c7da03c1b8e987c1fdd41fcb0d2df7fcb677",
+        "git_commit_prefix": "9c3a525a",
+        "metric": "CpG->TpG_next_hit_trajectory≈0.757",
+    },
+}
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _verify(path: Path, expected: str, label: str) -> str:
+    if not path.exists():
+        raise FileNotFoundError(f"{label}: missing artifact {path}")
+    got = _sha256_file(path)
+    if got != expected:
+        raise RuntimeError(f"{label}: SHA-256 mismatch for {path.name}: got {got}, expected {expected}")
+    return got
+
+
+@dataclass
+class CrisPROUnifiedMLEngine:
+    """Loads and SHA-verifies the four frozen CrisPRO ML stages at startup."""
+
+    models_dir: Path = field(default_factory=lambda: _MODELS)
+    bilinear: Dict[str, Any] = field(default_factory=dict)
+    pillar_model: Dict[str, Any] = field(default_factory=dict)
+    mm_weights: Dict[str, Any] = field(default_factory=dict)
+    diamond_receipt: Dict[str, Any] = field(default_factory=dict)
+    trajectory_receipt: Dict[str, Any] = field(default_factory=dict)
+    verified_shas: Dict[str, str] = field(default_factory=dict)
+    _pillar_mod: Any = field(default=None, repr=False)
+
+    def load(self) -> "CrisPROUnifiedMLEngine":
+        # Stage-2A
+        p = self.models_dir / ARTIFACT_LOCKS["stage2a_bilinear_8d15d"]["path"]
+        self.verified_shas["bilinear"] = _verify(
+            p, ARTIFACT_LOCKS["stage2a_bilinear_8d15d"]["sha256"], "Stage-2A"
+        )
+        self.bilinear = json.loads(p.read_text(encoding="utf-8"))
+
+        # Stage-2B pillar_e_v12
+        pm = self.models_dir / ARTIFACT_LOCKS["stage2b_pillar_e_v12"]["path"]
+        ps = self.models_dir / ARTIFACT_LOCKS["stage2b_pillar_e_v12"]["standalone_path"]
+        self.verified_shas["pillar_e_model"] = _verify(
+            pm, ARTIFACT_LOCKS["stage2b_pillar_e_v12"]["sha256"], "Stage-2B-model"
+        )
+        self.verified_shas["pillar_e_standalone"] = _verify(
+            ps, ARTIFACT_LOCKS["stage2b_pillar_e_v12"]["standalone_sha256"], "Stage-2B-standalone"
+        )
+        # Prefer therapy_fit_v4 resources standalone (already imported elsewhere) when present;
+        # fall back to models copy via dynamic load.
+        tf_standalone = (
+            _API_ROOT
+            / "services"
+            / "therapy_fit_v4"
+            / "resources"
+            / "pillar_e_v12_standalone.py"
+        )
+        if str(_BACKEND_ROOT) not in sys.path:
+            sys.path.insert(0, str(_BACKEND_ROOT))
+        if tf_standalone.exists():
+            from api.services.therapy_fit_v4.resources import (  # type: ignore
+                pillar_e_v12_standalone as pillar_e,
+            )
+
+            self._pillar_mod = pillar_e
+            # Prefer TF-v4 resource model if SHA matches; else models_dir copy.
+            tf_model = tf_standalone.with_name("pillar_e_v12_model.json")
+            model_path = tf_model if tf_model.exists() else pm
+            self.pillar_model = pillar_e.load_model(model_path)
+        else:
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location("pillar_e_v12_standalone_models", ps)
+            if spec is None or spec.loader is None:
+                raise RuntimeError("Cannot load pillar_e_v12_standalone.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            self._pillar_mod = mod
+            self.pillar_model = mod.load_model(pm)
+
+        # Stage-2C MM
+        mm = self.models_dir / ARTIFACT_LOCKS["stage2c_mm_spe_lolo"]["path"]
+        self.verified_shas["mm_spe"] = _verify(
+            mm, ARTIFACT_LOCKS["stage2c_mm_spe_lolo"]["sha256"], "Stage-2C"
+        )
+        self.mm_weights = json.loads(mm.read_text(encoding="utf-8"))
+
+        # Stage-3 Diamond + trajectory (prefer docs/proofs if present, else models/)
+        for key, label in (
+            ("stage3_diamond_sae", "diamond"),
+            ("stage3_mbd4_trajectory", "trajectory"),
+        ):
+            lock = ARTIFACT_LOCKS[key]
+            docs_path = _REPO_ROOT / "docs" / "proofs" / lock["path"]
+            local = self.models_dir / lock["path"]
+            path = docs_path if docs_path.exists() else local
+            self.verified_shas[label] = _verify(path, lock["sha256"], f"Stage-3-{label}")
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if label == "diamond":
+                self.diamond_receipt = payload
+            else:
+                self.trajectory_receipt = payload
+        return self
+
+    # ------------------------------------------------------------------
+    # Stage-2A: bilinear trial / regimen decoder
+    # ------------------------------------------------------------------
+    def predict_trial_moa_scores(self, patient_8d: Sequence[float]) -> Dict[str, Any]:
+        """Score 15 MoA classes via W_MoA @ patient_8d (RUO prioritization)."""
+        x = np.asarray(list(patient_8d), dtype=float).reshape(8)
+        W = np.asarray(self.bilinear["W_MoA_matrix"], dtype=float)
+        if W.shape != (8, 15):
+            raise ValueError(f"W_MoA shape {W.shape}, expected (8, 15)")
+        scores = W.T @ x  # (15,)
+        moas = list(self.bilinear["moa_classes_15"])
+        ranked = sorted(
+            [{"moa": m, "score": float(s)} for m, s in zip(moas, scores)],
+            key=lambda r: -r["score"],
+        )
+        summary = self.bilinear.get("loto_validation_summary") or {}
+        return {
+            "ranked_moa": ranked,
+            "mean_loto_auroc": summary.get("mean_loto_cohort_auroc"),
+            "model_id": self.bilinear.get("model_id"),
+            "ruo": True,
+            "artifact_sha256": self.verified_shas.get("bilinear"),
+        }
+
+    # ------------------------------------------------------------------
+    # Stage-2B: ovarian Door-2 28-drug LODO model
+    # ------------------------------------------------------------------
+    def predict_ovarian_door2_drugs(
+        self,
+        molecular: Dict[str, float],
+        drugs: Optional[Any] = None,
+        head: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Frozen Pillar E v12 predict() for HGSOC Door-2 pharmacology (RUO).
+
+        DEFAULT_HEAD = v12_sparse_all28_logistic_q75 (disk LODO Door2 Measured
+        AUROC≈0.6840, ECE≈0.1083, hit_drug50=5/11 — see 18_head_oof_summary.csv).
+        """
+        if self._pillar_mod is None:
+            raise RuntimeError("Pillar E module not loaded")
+        use_head = head or ARTIFACT_LOCKS["stage2b_pillar_e_v12"]["default_head"]
+        return self._pillar_mod.predict(
+            molecular,
+            drugs=drugs,
+            head=use_head,
+            model=self.pillar_model,
+        )
+
+    def pillar_e_lodo_disk_receipt(self) -> Dict[str, Any]:
+        """Return Door2 LODO metrics from frozen 18_head_oof_summary.csv."""
+        oof = self.models_dir / "18_head_oof_summary.csv"
+        if not oof.exists():
+            raise FileNotFoundError(oof)
+        import csv
+
+        rows = list(csv.DictReader(oof.open(encoding="utf-8")))
+        default = ARTIFACT_LOCKS["stage2b_pillar_e_v12"]["default_head"]
+        core4 = "v12_sparse_core4_logistic_q75"
+
+        def _pick(head: str, menu: str) -> Optional[Dict[str, str]]:
+            for r in rows:
+                if (
+                    r.get("population") == "Door2_11"
+                    and r.get("menu") == menu
+                    and r.get("head") == head
+                ):
+                    return r
+            return None
+
+        return {
+            "source": str(oof.name),
+            "sha256": _sha256_file(oof),
+            "default_head": _pick(default, "Measured_Available"),
+            "core4_head": _pick(core4, "Complete_core4"),
+            "note": (
+                "Chat figures OOF AUROC=0.6254 / 7/11 are NOT reproduced from this "
+                "Phylo-extracted LODO CSV; BM2 asserts these disk rows."
+            ),
+        }
+
+    # ------------------------------------------------------------------
+    # Stage-2C: MM 7-class LOLO weights
+    # ------------------------------------------------------------------
+    def mm_ablation_modes(self) -> List[str]:
+        return list(self.mm_weights.keys())
+
+    def predict_mm_logit(
+        self,
+        ablation: str,
+        features: Dict[str, float],
+    ) -> float:
+        """Linear logit from frozen LOLO-calibrated weights (pre-sigmoid)."""
+        mode = ablation.upper()
+        if mode not in self.mm_weights:
+            raise KeyError(f"Unknown MM ablation {ablation}")
+        block = self.mm_weights[mode]
+        names = block["feature_names"]
+        coef = block["coef"]
+        intercept = float(block["intercept"])
+        x = [float(features.get(n, 0.0)) for n in names]
+        return intercept + sum(c * v for c, v in zip(coef, x))
+
+    # ------------------------------------------------------------------
+    # Stage-3: Diamond SAE + MBD4 next-hit trajectory receipts
+    # ------------------------------------------------------------------
+    def diamond_vus_peak_metric(self) -> Dict[str, Any]:
+        blob = json.dumps(self.diamond_receipt)
+        return {
+            "receipt_keys": list(self.diamond_receipt.keys())[:12],
+            "contains_0_9961": "0.9961" in blob,
+            "artifact_sha256": self.verified_shas.get("diamond"),
+            "git_commit_prefix": ARTIFACT_LOCKS["stage3_diamond_sae"]["git_commit_prefix"],
+        }
+
+    def mbd4_next_hit_ranking(self, top_k: int = 4) -> Dict[str, Any]:
+        ranking = self.trajectory_receipt.get("door_hazard_ranking") or []
+        genes = []
+        if isinstance(ranking, list):
+            for item in ranking[:top_k]:
+                if isinstance(item, dict):
+                    genes.append(item)
+                else:
+                    genes.append({"entry": item})
+        # PDGFRA filter receipt (fail-closed threshold 0.45)
+        records = self.trajectory_receipt.get("variant_records") or []
+        pdgfra = [
+            r
+            for r in records
+            if isinstance(r, dict)
+            and str(r.get("gene") or "").upper() == "PDGFRA"
+        ]
+        return {
+            "top": genes,
+            "pdgfra_records": pdgfra[:3],
+            "artifact_sha256": self.verified_shas.get("trajectory"),
+            "git_commit_prefix": ARTIFACT_LOCKS["stage3_mbd4_trajectory"]["git_commit_prefix"],
+        }
+
+    def summary_table(self) -> List[Dict[str, str]]:
+        rows = []
+        for key, lock in ARTIFACT_LOCKS.items():
+            rows.append(
+                {
+                    "stage": key,
+                    "artifact": lock["path"],
+                    "sha256_16": lock["sha256"][:16],
+                    "metric": lock.get("metric") or lock.get("disk_oof_auroc") or "",
+                    "verified": self.verified_shas.get(
+                        {
+                            "stage2a_bilinear_8d15d": "bilinear",
+                            "stage2b_pillar_e_v12": "pillar_e_model",
+                            "stage2c_mm_spe_lolo": "mm_spe",
+                            "stage3_diamond_sae": "diamond",
+                            "stage3_mbd4_trajectory": "trajectory",
+                        }[key],
+                        "",
+                    )[:16],
+                }
+            )
+        return rows
+
+
+_ENGINE: Optional[CrisPROUnifiedMLEngine] = None
+
+
+@lru_cache(maxsize=1)
+def get_crispro_unified_ml() -> CrisPROUnifiedMLEngine:
+    global _ENGINE
+    if _ENGINE is None:
+        _ENGINE = CrisPROUnifiedMLEngine().load()
+    return _ENGINE

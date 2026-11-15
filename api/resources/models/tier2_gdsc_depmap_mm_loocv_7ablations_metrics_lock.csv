@@ -1,0 +1,11 @@
+ablation,canon_source,oof_auroc,oof_auprc,spearman_rho_potency,spearman_p_value,ece,n_pairs,n_cell_lines,csv_oof_iso_auroc,dual_canon_delta,notes
+S,tier2_gdsc_depmap_mm_loocv.json,0.6582,0.6152,0.362,1.022e-09,0.1623,268,17,0.310479,-0.347721,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+P,tier2_gdsc_depmap_mm_loocv.json,0.6766,0.7048,0.3568,1.819e-09,0.1205,268,17,0.643645,-0.032955,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+SP,tier2_gdsc_depmap_mm_loocv.json,0.6948,0.7219,0.3762,1.94e-10,0.1017,268,17,0.652285,-0.042515,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+SPE,tier2_gdsc_depmap_mm_loocv.json,0.7011,0.7386,0.3856,6.238e-11,0.1306,268,17,0.685842,-0.015258,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+SPE_Imputed_CRISPR,tier2_gdsc_depmap_mm_loocv.json,0.7622,0.7855,0.4942,6.499e-18,0.0794,268,17,,,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+P_Imputed_CRISPR,tier2_gdsc_depmap_mm_loocv.json,0.7369,0.7597,0.457,3.125e-15,0.0538,268,17,,,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+SP_Imputed_CRISPR,tier2_gdsc_depmap_mm_loocv.json,0.7603,0.787,0.4928,8.355e-18,0.0657,268,17,,,CANONICAL — target-aligned S / measured SPE / imputed CRISPR; 7ablations.csv OOF iso may differ (legacy dual-canon). Prefer this lock.
+E,tier2_gdsc_depmap_mm_loocv_7ablations.csv,0.642531,,,,,268,17,0.642531,0.0,ABSENT from JSON loocv_results — CSV-only ablation; ISO OOF AUROC.
+SE,tier2_gdsc_depmap_mm_loocv_7ablations.csv,0.646572,,,,,268,17,0.646572,0.0,ABSENT from JSON loocv_results — CSV-only ablation; ISO OOF AUROC.
+PE,tier2_gdsc_depmap_mm_loocv_7ablations.csv,0.678038,,,,,268,17,0.678038,0.0,ABSENT from JSON loocv_results — CSV-only ablation; ISO OOF AUROC.
