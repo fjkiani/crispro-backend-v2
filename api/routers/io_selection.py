@@ -34,6 +34,17 @@ class IOProfileRequest(BaseModel):
     cancer_type: str = Field(..., description="Cancer type for domain profiling")
 
 
+class ThreeCompartmentRequest(BaseModel):
+    expression_by_patient: Dict[str, Dict[str, float]] = Field(
+        ...,
+        description="Map patient_id -> gene expression (TPM or normalized counts); cohort z within request",
+    )
+    response_labels: Optional[Dict[str, int]] = Field(
+        default=None,
+        description="Optional responder labels (1/0) for exploratory AUROC within this cohort (RUO)",
+    )
+
+
 @router.post("/select")
 async def select_io(req: IOSelectRequest) -> Dict[str, Any]:
     return recommend_io_regimens(
@@ -51,4 +62,18 @@ async def get_io_profile_card(req: IOProfileRequest) -> Dict[str, Any]:
     return generate_io_profile_card(
         expr_data=req.expression_data,
         cancer_type=req.cancer_type
+    )
+
+
+@router.post("/three-compartment-cart-ici")
+async def three_compartment_cart_ici(req: ThreeCompartmentRequest) -> Dict[str, Any]:
+    """
+    Three-compartment composite scores (E_effector, S_triad, naive TCF7−TOX, myeloid-gated, SLC2A3).
+    Research Use Only — does not replace locked GSE168204 receipt benchmarks.
+    """
+    from api.services.io_engine.three_compartment_cart_ici_arbiter import run_three_compartment_arbiter
+
+    return run_three_compartment_arbiter(
+        expression_by_patient=req.expression_by_patient,
+        response_labels=req.response_labels,
     )
