@@ -45,6 +45,17 @@ class ThreeCompartmentRequest(BaseModel):
     )
 
 
+class UnifiedThreeCompartmentRequest(BaseModel):
+    """C1 bag + C2 blood + C3 solid biopsy in one RUO response."""
+
+    c1_payload: Optional[Dict[str, Any]] = Field(default=None)
+    c2_payload: Optional[Dict[str, Any]] = Field(default=None)
+    c2_week4_case: Optional[Dict[str, Any]] = Field(default=None)
+    c3_biopsy_payload: Optional[Dict[str, Any]] = Field(default=None)
+    c3_bulk_expression_by_patient: Optional[Dict[str, Dict[str, float]]] = Field(default=None)
+    c3_response_labels: Optional[Dict[str, int]] = Field(default=None)
+
+
 @router.post("/select")
 async def select_io(req: IOSelectRequest) -> Dict[str, Any]:
     return recommend_io_regimens(
@@ -76,4 +87,19 @@ async def three_compartment_cart_ici(req: ThreeCompartmentRequest) -> Dict[str, 
     return run_three_compartment_arbiter(
         expression_by_patient=req.expression_by_patient,
         response_labels=req.response_labels,
+    )
+
+
+@router.post("/three-compartment/score")
+async def three_compartment_score(req: UnifiedThreeCompartmentRequest) -> Dict[str, Any]:
+    """Unified three-compartment scorer (C1/C2/C3). Research Use Only."""
+    from api.services.io_engine.three_compartment_cart_ici_arbiter import run_unified_three_compartment_arbiter
+
+    return run_unified_three_compartment_arbiter(
+        c1_payload=req.c1_payload,
+        c2_payload=req.c2_payload,
+        c2_week4_case=req.c2_week4_case,
+        c3_biopsy_payload=req.c3_biopsy_payload,
+        c3_bulk_expression_by_patient=req.c3_bulk_expression_by_patient,
+        c3_response_labels=req.c3_response_labels,
     )

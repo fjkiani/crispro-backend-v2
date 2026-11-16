@@ -12,7 +12,15 @@ import pytest
 from api.services.io_engine.three_compartment_cart_ici_arbiter import (
     ALL_PANEL_GENES,
     compute_three_compartment_scores,
+    evaluate_solid_tumor_microenvironment_gates,
+    evaluate_week4_blood_gates,
+    get_metric_locks,
+    load_gse168204_receipt_summary,
     run_three_compartment_arbiter,
+    run_unified_three_compartment_arbiter,
+    score_compartment_c1,
+    score_compartment_c2,
+    score_compartment_c3,
 )
 
 
@@ -100,3 +108,124 @@ def test_router_three_compartment_endpoint():
     data = r.json()
     assert data["n_patients"] == 5
     assert data["method"] == "three_compartment_cart_ici_v1"
+
+
+def test_metric_locks_c1_c2_auroc():
+    locks = get_metric_locks()
+    assert locks["c1_cart_infusion_bag"]["Bag_Index_3_primary_CR_auroc"] == pytest.approx(0.880952380952381)
+    assert locks["c1_cart_infusion_bag"]["Bag_Index_3_primary_CR_q"] == pytest.approx(0.008307831178192)
+    assert locks["c2_cart_in_vivo_blood"]["pooled_oof_auroc"] == pytest.approx(0.782051282051282)
+    prose = locks["c2_cart_in_vivo_blood"]["coefficients_prose_reference"]
+    assert prose["intercept"] == pytest.approx(-0.223724)
+    assert prose["load_ZNF683"] == pytest.approx(0.409429)
+
+
+def test_week4_blood_gates_p8_p6():
+    g = evaluate_week4_blood_gates(
+        {"tgfb1_cxcr4_fakeout_fraction": 0.6, "top1_clone_pct": 3.0}
+    )
+    assert g["gate1_tgfb1_cxcr4_fakeout_fail"] is True
+    assert g["gate2_polyclonal_top1_lt_5pct"] is True
+
+
+def test_score_compartment_c1_warnings():
+    out = score_compartment_c1(
+        {
+            "bag_gate": "literal_CD8",
+            "n_CD8": 100,
+            "M_ratio": 0.2,
+            "M_expr": 0.1,
+            "f_cyto_marker": 0.55,
+            "n_memory": 50,
+            "n_cyto": 10,
+            "n_exhausted": 5,
+        }
+    )
+    assert "Bag_Index_3" in out["result"]
+    assert any("AACR_TGFb" in w for w in out["warnings"])
+
+
+def test_score_compartment_c2_cyto_absent_gate():
+    c2 = {
+        "log_baseline_spd": 2.0,
+        "prior_regimens": 1,
+        "prior_autologous_transplant": 0,
+        "load_ZNF683": 0.0,
+        "load_GNLY": 0.0,
+        "cyto_absent": 1,
+    }
+    out = score_compartment_c2(c2, week4_case={"top1_clone_pct": 10.0})
+    assert "ridge_logit_probability" in out["result"] or "probability" in out["result"]
+
+
+def test_score_compartment_c3_biopsy_riaz_context():
+    means = {
+        "TCF7": 3.26,
+        "ZNF683": 1.29,
+        "GNLY": 3.58,
+        "CD8A": 4.36,
+        "CD8B": 3.11,
+        "CD4": 6.42,
+        "IL7R": 3.82,
+        "FOXP3": 1.85,
+        "IL2RA": 3.43,
+    }
+    out = score_compartment_c3(
+        biopsy_payload={"mode": "bulk", "context": "Riaz_GSE91061|on_treatment", "expression": means}
+    )
+    assert out["ici_contract"]["E_effector"] is not None
+    assert out["ici_contract"]["S_triad"] is not None
+
+
+def test_solid_tumor_apcaf_treg_sink():
+    expr = {g: 5.0 for g in ALL_PANEL_GENES}
+    expr["CD80"] = 0.0
+    expr["CD86"] = 0.0
+    g = evaluate_solid_tumor_microenvironment_gates(expr)
+    assert g["apcaf_treg_sink"] is True
+
+
+def test_unified_arbiter_three_compartments():
+    uni = run_unified_three_compartment_arbiter(
+        c1_payload={
+            "bag_gate": "literal_CD8",
+            "n_CD8": 50,
+            "M_ratio": 0.3,
+            "M_expr": 0.2,
+            "f_cyto_marker": 0.1,
+            "n_memory": 20,
+            "n_cyto": 5,
+            "n_exhausted": 2,
+        },
+        c2_payload={
+            "log_baseline_spd": 3.0,
+            "prior_regimens": 0,
+            "prior_autologous_transplant": 1,
+            "load_ZNF683": 0.5,
+            "load_GNLY": 0.4,
+            "cyto_absent": 0,
+        },
+        c3_bulk_expression_by_patient=_synthetic_panel(4),
+    )
+    assert set(uni["compartments"].keys()) == {"C1", "C2", "C3"}
+
+
+def test_load_gse168204_receipt_summary_optional():
+    summary = load_gse168204_receipt_summary()
+    if summary is not None:
+        assert "scores" in summary or "n_patients_mapped" in summary
+
+
+def test_router_unified_score_endpoint():
+    from fastapi.testclient import TestClient
+    from main_minimal import app
+
+    client = TestClient(app)
+    r = client.post(
+        "/api/io/three-compartment/score",
+        json={
+            "expression_by_patient": _synthetic_panel(3),
+            "unified": False,
+        },
+    )
+    assert r.status_code == 200, r.text

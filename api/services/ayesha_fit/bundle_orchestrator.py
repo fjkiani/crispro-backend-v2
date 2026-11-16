@@ -30,6 +30,37 @@ from api.services.ayesha_fit.utils import _infer_effective_assembly
 logger = logging.getLogger(__name__)
 
 
+def _build_three_compartment_from_body(body: BundleRequest) -> Optional[Dict[str, Any]]:
+    """Attach unified arbiter when requested and at least one compartment payload is present."""
+    if not body.include_three_compartment:
+        return None
+    has_any = any(
+        getattr(body, f, None) is not None
+        for f in (
+            "three_compartment_c1_payload",
+            "three_compartment_c2_payload",
+            "three_compartment_c3_biopsy_payload",
+            "three_compartment_c3_bulk_expression_by_patient",
+        )
+    )
+    if not has_any:
+        return {
+            "ruo": True,
+            "skipped": True,
+            "reason": "include_three_compartment=true but no compartment payloads supplied",
+        }
+    from api.services.io_engine.three_compartment_cart_ici_arbiter import run_unified_three_compartment_arbiter
+
+    return run_unified_three_compartment_arbiter(
+        c1_payload=body.three_compartment_c1_payload,
+        c2_payload=body.three_compartment_c2_payload,
+        c2_week4_case=body.three_compartment_c2_week4_case,
+        c3_biopsy_payload=body.three_compartment_c3_biopsy_payload,
+        c3_bulk_expression_by_patient=body.three_compartment_c3_bulk_expression_by_patient,
+        c3_response_labels=body.three_compartment_c3_response_labels,
+    )
+
+
 def _load_sae_next_hit_trajectory() -> Dict[str, Any]:
     """Attach MBD4 CpG→TpG escape raytracer + ctDNA interceptor summary for Therapy Fit.
 
@@ -493,7 +524,8 @@ async def build_therapy_fit_bundle_response(
 
     tf_v4 = _compute_bundle_therapy_fit_v4(body, l1_data)
     sae_next_hit = _load_sae_next_hit_trajectory()
-    return {
+    three_compartment = _build_three_compartment_from_body(body)
+    payload: Dict[str, Any] = {
         "contract_version": "v2.0",
         "therapy_fit_v4": tf_v4,
         "door_state": tf_v4.get("active_door"),
@@ -518,3 +550,6 @@ async def build_therapy_fit_bundle_response(
         # MBD4 CpG→TpG forward trajectory + ctDNA subclonal interceptor (RUO)
         "sae_next_hit_trajectory": sae_next_hit,
     }
+    if three_compartment is not None:
+        payload["three_compartment"] = three_compartment
+    return payload
