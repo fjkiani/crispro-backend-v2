@@ -552,4 +552,17 @@ async def build_therapy_fit_bundle_response(
     }
     if three_compartment is not None:
         payload["three_compartment"] = three_compartment
+
+    from api.ml.unified_ml_bundle_stages import build_unified_ml_bundle_stages
+
+    cn_segments = getattr(body, "cn_segments", None) if body else None
+    cn_timing = getattr(body, "cn_specimen_timing", None) if body else None
+    include_tc = bool(getattr(body, "include_three_compartment", False)) if body else False
+    payload["unified_ml"] = build_unified_ml_bundle_stages(
+        cn_segments=cn_segments,
+        cn_specimen_timing=cn_timing,
+        therapy_fit_v4=tf_v4,
+        three_compartment=three_compartment,
+        include_three_compartment=include_tc,
+    )
     return payload

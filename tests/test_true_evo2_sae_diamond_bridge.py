@@ -62,7 +62,8 @@ CACHE_DIR = BACKEND_ROOT / "scripts" / "validation" / "out" / "ov_platinum_sae_e
 
 EXPECTED_DIAMOND_9 = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
 EXPECTED_NATURE_8 = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
-EXPECTED_MODAL_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
+EXPECTED_MODAL_URL = "https://crispro--sae-service-saeservice-api.us-east.modal.run"
+EXPECTED_SAE_FALLBACK_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
 
 
 def test_strike1_sae_service_ast_and_pytorch_focal_delta_execution():
@@ -165,6 +166,11 @@ def test_strike2_urls_and_evo2_7b_base_defaults():
     svc = SAEModelService()
     assert svc.configured is True
     assert svc.service_url == EXPECTED_MODAL_URL
+    from api.services.sae_model_service import resolve_sae_candidate_urls
+
+    urls = resolve_sae_candidate_urls()
+    assert urls[0] == EXPECTED_MODAL_URL
+    assert EXPECTED_SAE_FALLBACK_URL in urls
 
     import inspect
     sig = inspect.signature(svc.extract_features_from_variant)

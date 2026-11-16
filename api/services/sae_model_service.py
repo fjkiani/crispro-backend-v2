@@ -7,14 +7,13 @@ import os
 from typing import Dict, Any, List, Optional
 from loguru import logger
 
-# Live Modal app (fjkiani workspace). crispro--* host returns workspace_disabled → HTTP 404.
-DEFAULT_SAE_SERVICE_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
-# Fallback mirrors (legacy crispro workspace is disabled; kept last for explicit env override trails).
+# Primary: crispro workspace SAE Modal app (health_check auto-heals to first 200).
+DEFAULT_SAE_SERVICE_URL = "https://crispro--sae-service-saeservice-api.us-east.modal.run"
 _SAE_URL_CANDIDATES_DEFAULT = (
     DEFAULT_SAE_SERVICE_URL,
-    "https://fjkiani--sae-service-saeservice-api.modal.run",
-    "https://crispro--sae-service-saeservice-api.us-east.modal.run",
     "https://crispro--sae-service-saeservice-api.modal.run",
+    "https://fjkiani--sae-service-saeservice-api.us-east.modal.run",
+    "https://fjkiani--sae-service-saeservice-api.modal.run",
 )
 SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 SAE_TIMEOUT = 120.0

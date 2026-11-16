@@ -2,6 +2,7 @@ import logging
 import pytest
 from unittest.mock import patch, AsyncMock, MagicMock
 from api.routers.ayesha_therapy_fit import ayesha_analysis_bundle
+from api.schemas.ayesha_therapy_fit_bundle import BundleRequest
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -12,7 +13,7 @@ async def test_bundle_contract_strict():
     """
     Acceptance Test for Ayesha Bundle Contract.
     Asserts:
-    1. L1 inputs used excludes filtered somatic mutations (e.g. TP53 IHC default)
+    1. L1 inputs_used reflects scorable mutations (germline + IHC-proxy TP53 with HGVS)
     2. L2/L3 are flagged specifically as previews
     3. tests_needed is derived from L1 completeness
     """
@@ -45,19 +46,23 @@ async def test_bundle_contract_strict():
             response = await ayesha_analysis_bundle(
                 level="all",
                 scenario_id=None,
-                l3_scenario_id=None, 
-                include_synthetic_lethality=False
+                l3_scenario_id=None,
+                include_synthetic_lethality=False,
+                ctdna_status_override=None,
+                efficacy_mode="fast",
+                body=BundleRequest(),
             )
             
             # --- Check 1: L1 Inputs Purity ---
             l1 = response["levels"]["L1"]
             muts = l1["inputs_used"]["mutations"]
             
-            # Check for TP53 (Somatic without HGVSp should be filtered out)
-            tp53_present = any(m["gene"] == "TP53" for m in muts)
-            assert not tp53_present, f"L1 Inputs should NOT include TP53. Found: {[m['gene'] for m in muts]}"
-            
-            # Check for Germline (MBD4)
+            # Base L1 profile: TP53 IHC proxy ships with canonical p.R175H + GRCh38 (scorable)
+            tp53 = next((m for m in muts if m.get("gene") == "TP53"), None)
+            assert tp53 is not None, "L1 must include TP53 IHC-proxy with HGVS for Evo2 wiring"
+            assert tp53.get("hgvs_p"), "TP53 proxy must carry hgvs_p"
+            assert str(tp53.get("origin") or "").lower() == "somatic"
+
             mbd4_present = any(m["gene"] == "MBD4" for m in muts)
             assert mbd4_present, "L1 Inputs MUST include MBD4 (Germline has HGVS_P)"
 
@@ -81,7 +86,7 @@ async def test_bundle_contract_strict():
             
             print("\n✅ CONTRACT VERIFIED:")
             print(f"  - Version: {response.get('contract_version')}")
-            print("  - L1 Clean (No TP53 Ghost)")
+            print("  - L1 inputs include scorable TP53 proxy")
             print("  - Preview Flags Correct")
             print("  - Tests Needed correctly derived from Baseline (L1)")
             
