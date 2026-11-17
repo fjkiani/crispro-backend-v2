@@ -68,6 +68,14 @@ class Tier1GenomicInput(BaseModel):
     pten_loss: bool = False
     nf1_loss: bool = False
     arid1a_lof: bool = False
+    crebbp_lof: bool = Field(
+        default=False,
+        description="CREBBP loss-of-function (chromatin acetyltransferase; AACR six-cross EP300 SL)",
+    )
+    mtap_9p21_codel: bool = Field(
+        default=False,
+        description="9p21 co-deletion MTAP+CDKN2A+CAAP1 (PRMT5/MAT2A synthetic lethality)",
+    )
     msi_status: Literal["MSS", "MSI-H", "MSI-L", "Unknown"] = "MSS"
     tmb_score: Optional[float] = None
     pgx: PGxProfile = Field(default_factory=PGxProfile)

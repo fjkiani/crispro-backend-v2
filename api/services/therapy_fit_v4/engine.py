@@ -258,6 +258,141 @@ def resolve_upstream_ber_lof(t1) -> Dict[str, Any]:
     }
 
 
+def resolve_crebbp_lof_status(t1) -> Dict[str, Any]:
+    """CREBBP LOF → EP300/p300 degrader synthetic lethality (AACR six-cross receipt)."""
+    genes = _mut_genes(t1)
+    cna = t1.cna or {}
+    crebbp_cna = cna.get("CREBBP")
+    cna_loss = False
+    if isinstance(crebbp_cna, (int, float)) and float(crebbp_cna) < 0.5:
+        cna_loss = True
+    elif str(crebbp_cna or "").lower() in {"deep_deletion", "loss", "homozygous_deletion"}:
+        cna_loss = True
+    flagged = bool(getattr(t1, "crebbp_lof", False)) or ("CREBBP" in genes) or cna_loss
+    return {
+        "active": flagged,
+        "crebbp_mut": "CREBBP" in genes,
+        "crebbp_cna_loss": cna_loss,
+        "six_cross_receipt": {
+            "test": "CREBBP_LOF_vs_EP300_Chronos",
+            "n_lof": 8,
+            "n_wt": 1170,
+            "p_value": 0.0005359147299646613,
+            "cohen_d": -1.3760761584462136,
+            "source": "aacr2026/six_cross_test_stats.json",
+        },
+    }
+
+
+def resolve_mtap_caap1_9p21_codel(t1) -> Dict[str, Any]:
+    """MTAP+CDKN2A+CAAP1 9p21 co-del → PRMT5/MAT2A axis (AACR six-cross receipt)."""
+    genes = _mut_genes(t1)
+    cna = t1.cna or {}
+
+    def _cna_loss(g: str) -> bool:
+        v = cna.get(g)
+        if isinstance(v, (int, float)) and float(v) < 0.15:
+            return True
+        return str(v or "").lower() in {"deep_deletion", "loss", "homozygous_deletion"}
+
+    codel = bool(getattr(t1, "mtap_9p21_codel", False))
+    if not codel:
+        codel = _cna_loss("MTAP") and (_cna_loss("CDKN2A") or "CDKN2A" in genes)
+        if "CAAP1" in genes or _cna_loss("CAAP1"):
+            pass
+        elif codel and "MTAP" in genes:
+            codel = True
+    if not codel and "MTAP" in genes and "CDKN2A" in genes:
+        codel = True
+    return {
+        "active": codel,
+        "mtap_hit": "MTAP" in genes or _cna_loss("MTAP"),
+        "cdkn2a_hit": "CDKN2A" in genes or _cna_loss("CDKN2A"),
+        "six_cross_receipt": {
+            "gene": "PRMT5",
+            "metric": "mannwhitney_MTAP_loss_vs_WT",
+            "n_loss": 344,
+            "n_wt": 834,
+            "p_value": 1.8868294277934805e-13,
+            "cohen_d": -0.5061653861565705,
+            "source": "aacr2026/six_cross_test_stats.json",
+        },
+    }
+
+
+def _append_aacr2026_mechanistic_sl_drugs(
+    ranked_drugs: List[RankedDrugV4],
+    t1,
+    patient_8d: Dict[str, float],
+    bilinear_contract: Dict[str, Any],
+    pgx_flag: Optional[str],
+) -> Tuple[List[RankedDrugV4], Dict[str, Any]]:
+    """Inject CREBBP→EP300 and MTAP→PRMT5/MAT2A candidates when genomic gates fire."""
+    crebbp = resolve_crebbp_lof_status(t1)
+    mtap = resolve_mtap_caap1_9p21_codel(t1)
+    notes: Dict[str, Any] = {"crebbp_sl": crebbp, "mtap_sl": mtap}
+    inserts: List[RankedDrugV4] = []
+    if crebbp["active"]:
+        moa = {"EP300_DEGRADER_SL": 1.0, "CHROMATIN_DDR": 0.35}
+        b_score = score_moa_bilinear(patient_8d, moa, bilinear_contract)
+        inserts.append(
+            RankedDrugV4(
+                rank=0,
+                drug_name="JZY3032 (EP300/p300 degrader)",
+                drug_class="EP300/p300 Degrader (CREBBP SL)",
+                door="DOOR_1",
+                fda_approved=False,
+                bilinear_8d_score=b_score,
+                composite_score=round(max(0.82, b_score), 4),
+                evidence_summary=(
+                    "CREBBP LOF synthetic lethality: EP300 Chronos dependency "
+                    f"(six-cross n_lof=8, p={crebbp['six_cross_receipt']['p_value']:.3e}, "
+                    f"d={crebbp['six_cross_receipt']['cohen_d']:.2f})."
+                ),
+                statistical_receipts=crebbp["six_cross_receipt"],
+                gate_status="AACR_CREBBP_EP300_SL",
+                pgx_status=pgx_flag,
+            )
+        )
+    append_tail: List[RankedDrugV4] = []
+    if mtap["active"]:
+        for drug_name, drug_class, moa in (
+            (
+                "Pemigatinib-PRMT5 / AZD3470 / TNG456",
+                "PRMT5 Inhibitor (MTAP-del SL)",
+                {"PRMT5_SL": 1.0},
+            ),
+            (
+                "IDE397 (MAT2A inhibitor)",
+                "MAT2A Inhibitor (MTAP-del SL)",
+                {"MAT2A_SL": 1.0},
+            ),
+        ):
+            b_score = score_moa_bilinear(patient_8d, moa, bilinear_contract)
+            append_tail.append(
+                RankedDrugV4(
+                    rank=0,
+                    drug_name=drug_name,
+                    drug_class=drug_class,
+                    door="DOOR_1",
+                    fda_approved=False,
+                    bilinear_8d_score=b_score,
+                    composite_score=round(max(0.78, b_score), 4),
+                    evidence_summary=(
+                        "MTAP 9p21 co-deletion PRMT5/MAT2A synthetic lethality "
+                        f"(six-cross PRMT5 p={mtap['six_cross_receipt']['p_value']:.2e})."
+                    ),
+                    statistical_receipts=mtap["six_cross_receipt"],
+                    gate_status="AACR_MTAP_9P21_SL",
+                    pgx_status=pgx_flag,
+                )
+            )
+    merged = inserts + ranked_drugs + append_tail
+    for idx, drug in enumerate(merged, start=1):
+        drug.rank = idx
+    return merged, notes
+
+
 def resolve_immunoediting_escape(t1) -> Dict[str, Any]:
     """B2M/CGAS/JAK1/JAK2 co-mutation → demote Anti-PD-1 monotherapy."""
     genes = _mut_genes(t1)
@@ -1631,6 +1766,13 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         adc_surface=adc_surface,
         strict_molecular=bool(t2.pillar_e_molecular),
     )
+
+    ranked_drugs, aacr_sl_notes = _append_aacr2026_mechanistic_sl_drugs(
+        ranked_drugs, t1, patient_8d, bilinear_contract, pgx_flag
+    )
+    if pan_cancer_routing is None:
+        pan_cancer_routing = {}
+    pan_cancer_routing["aacr2026_mechanistic_sl"] = aacr_sl_notes
 
     return TherapyFitV4Response(
         patient_id=req.patient_id,

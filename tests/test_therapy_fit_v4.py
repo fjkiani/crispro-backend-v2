@@ -449,6 +449,41 @@ def test_pan_cancer_mbd4_sae_missense_rescue_gate() -> None:
     assert mbd.active_door != "DOOR_1_UPSTREAM_BER"
 
 
+def test_aacr_crebbp_lof_injects_ep300_degrader() -> None:
+    resp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CREBBP_SL",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(crebbp_lof=True, mutations=[{"gene": "CREBBP"}]),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    names = [d.drug_name for d in resp.ranked_drugs]
+    assert any("JZY3032" in n for n in names)
+    jzy = next(d for d in resp.ranked_drugs if "JZY3032" in d.drug_name)
+    assert jzy.statistical_receipts.get("p_value") == pytest.approx(0.0005359147299646613, rel=1e-6)
+    assert jzy.gate_status == "AACR_CREBBP_EP300_SL"
+
+
+def test_aacr_mtap_9p21_codel_injects_prmt5_mat2a() -> None:
+    resp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="MTAP_CODEL",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(
+                mtap_9p21_codel=True,
+                mutations=[{"gene": "MTAP"}, {"gene": "CDKN2A"}],
+            ),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment"),
+        )
+    )
+    names = [d.drug_name for d in resp.ranked_drugs]
+    assert any("PRMT5" in n or "AZD3470" in n for n in names)
+    assert any("IDE397" in n or "MAT2A" in n for n in names)
+    prmt5 = next(d for d in resp.ranked_drugs if "PRMT5" in d.drug_name or "AZD3470" in d.drug_name)
+    assert prmt5.statistical_receipts.get("p_value") == pytest.approx(1.8868294277934805e-13, rel=1e-3)
+
+
 def test_pan_cancer_door2_five_lineage_senolytic_blacklist() -> None:
     """NSCLC Door 2 hibernation → Dasatinib + Navitoclax; Vismodegib/Venetoclax/Vorinostat/Olaparib blacklisted."""
     resp = score_therapy_fit_v4(
