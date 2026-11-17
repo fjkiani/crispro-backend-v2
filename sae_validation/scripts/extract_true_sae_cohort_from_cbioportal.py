@@ -189,7 +189,7 @@ async def _preflight(
     """Preflight the service cheaply.
 
     We try:
-    1) GET /health (nice-to-have; some Modal deployments may not expose it)
+    1) GET /healthz then /health via SAEModelService.health_check() (Modal SAE exposes /healthz)
     2) One real variant POST /extract_features (must pass)
 
     If we see "Reference allele mismatch" repeatedly, we auto-try the alternate

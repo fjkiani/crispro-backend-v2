@@ -36,6 +36,11 @@ services:
         sync: false
       - key: SL_BRIDGE_TIMEOUT_SECONDS
         value: "45"
+      # Optional: override Modal SAE base (health: GET /healthz, extract: POST /extract_features)
+      - key: SAE_SERVICE_URL
+        sync: false
+      - key: SAE_SERVICE_URL_FALLBACK
+        sync: false
 
 # ── Cron job: keep crispro-backend-v2 warm ───────────────────────────────────
 # Render free-tier services sleep after 15 min of no inbound traffic.

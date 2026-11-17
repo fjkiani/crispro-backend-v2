@@ -7,32 +7,64 @@ import os
 from typing import Dict, Any, List, Optional
 from loguru import logger
 
-# Primary: crispro workspace SAE Modal app (health_check auto-heals to first 200).
-DEFAULT_SAE_SERVICE_URL = "https://crispro--sae-service-saeservice-api.us-east.modal.run"
+# Primary: crispro-test workspace (Modal app `sae-service`, ASGI cls SAEService → *-saeservice-api).
+DEFAULT_SAE_SERVICE_URL = (
+    "https://crispro-test--sae-service-saeservice-api.us-east.modal.run"
+)
 _SAE_URL_CANDIDATES_DEFAULT = (
     DEFAULT_SAE_SERVICE_URL,
-    "https://crispro--sae-service-saeservice-api.modal.run",
+    "https://crispro-test--sae-service-saeservice-api.modal.run",
     "https://fjkiani--sae-service-saeservice-api.us-east.modal.run",
     "https://fjkiani--sae-service-saeservice-api.modal.run",
 )
-SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
 SAE_TIMEOUT = 120.0
+_LEGACY_DISABLED_SAE_PREFIX = "https://crispro--sae-service"
+
+
+def is_legacy_disabled_sae_workspace_url(url: Optional[str]) -> bool:
+    """True for the disabled `crispro--` Modal workspace (404 workspace_disabled)."""
+    if not url:
+        return False
+    return str(url).rstrip("/").lower().startswith(_LEGACY_DISABLED_SAE_PREFIX)
+
+
+def normalize_sae_service_url(url: Optional[str]) -> Optional[str]:
+    """Strip placeholders and remap legacy crispro-- URLs to the live crispro-test default."""
+    if not url or url == "https://your-modal-url-here.modal.run":
+        return None
+    base = str(url).rstrip("/")
+    if is_legacy_disabled_sae_workspace_url(base):
+        logger.warning(
+            "SAE_SERVICE_URL targets disabled crispro-- workspace; "
+            f"falling back to {DEFAULT_SAE_SERVICE_URL}"
+        )
+        return DEFAULT_SAE_SERVICE_URL
+    return base
+
+
+SAE_SERVICE_URL = (
+    normalize_sae_service_url(os.getenv("SAE_SERVICE_URL")) or DEFAULT_SAE_SERVICE_URL
+)
 
 
 def resolve_sae_candidate_urls(primary: Optional[str] = None) -> List[str]:
     """Ordered unique Modal SAE base URLs to try (primary + env + regional mirrors)."""
     urls: List[str] = []
     for u in (
-        primary,
-        os.getenv("SAE_SERVICE_URL"),
-        os.getenv("SAE_SERVICE_URL_FALLBACK"),
+        normalize_sae_service_url(primary),
+        normalize_sae_service_url(os.getenv("SAE_SERVICE_URL")),
+        normalize_sae_service_url(os.getenv("SAE_SERVICE_URL_FALLBACK")),
         *_SAE_URL_CANDIDATES_DEFAULT,
     ):
         if not u:
             continue
         base = str(u).rstrip("/")
+        if is_legacy_disabled_sae_workspace_url(base):
+            continue
         if base and base not in urls and "your-modal-url-here" not in base:
             urls.append(base)
+    if not urls:
+        urls = list(_SAE_URL_CANDIDATES_DEFAULT)
     return urls
 
 
@@ -352,7 +384,12 @@ class SAEModelService:
         Args:
             service_url: Optional custom SAE service URL. Defaults to SAE_SERVICE_URL env var.
         """
-        self.service_url = service_url if service_url is not None else os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
+        raw = (
+            service_url
+            if service_url is not None
+            else os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
+        )
+        self.service_url = normalize_sae_service_url(raw) or DEFAULT_SAE_SERVICE_URL
         if not self.service_url or self.service_url == "https://your-modal-url-here.modal.run":
             logger.warning("SAE service URL not configured. Set SAE_SERVICE_URL environment variable.")
             self.configured = False
@@ -387,8 +424,9 @@ class SAEModelService:
                         f"SAE feature extract {response.status_code} at {url} "
                         f"(reason={reason}): {response.text[:300]}"
                     )
-                    # Workspace disabled / auth — no point trying mirrors on same workspace slug.
-                    if reason in {"workspace_disabled", "auth_forbidden"}:
+                    if reason in ("workspace_disabled", "route_or_app_not_found"):
+                        continue
+                    if reason == "auth_forbidden":
                         break
                 except httpx.RequestError as e:
                     last_reason = "connection_error"
@@ -486,18 +524,10 @@ class SAEModelService:
                             "response": response.json(),
                             "candidates_tried": attempts,
                         }
-                    if reason == "workspace_disabled":
-                        return {
-                            "status": "workspace_disabled",
-                            "url": base,
-                            "response": body[:500],
-                            "candidates_tried": attempts,
-                            "message": (
-                                "Modal workspace hosting crispro--sae-service is disabled. "
-                                "Re-enable billing/workspace or redeploy sae-service under an active profile "
-                                "and set SAE_SERVICE_URL to the new *.modal.run base."
-                            ),
-                        }
+                    if reason in ("workspace_disabled", "route_or_app_not_found"):
+                        continue
+                    if reason == "auth_forbidden":
+                        break
                 except Exception as e:
                     attempts.append({"url": base, "error": str(e), "reason": "connection_error"})
         return {

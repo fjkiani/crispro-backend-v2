@@ -62,7 +62,9 @@ CACHE_DIR = BACKEND_ROOT / "scripts" / "validation" / "out" / "ov_platinum_sae_e
 
 EXPECTED_DIAMOND_9 = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]
 EXPECTED_NATURE_8 = [24278, 15680, 1050, 25666, 28339, 28741, 22326, 9449]
-EXPECTED_MODAL_URL = "https://crispro--sae-service-saeservice-api.us-east.modal.run"
+EXPECTED_MODAL_URL = (
+    "https://crispro-test--sae-service-saeservice-api.us-east.modal.run"
+)
 EXPECTED_SAE_FALLBACK_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
 
 
@@ -180,6 +182,19 @@ def test_strike2_urls_and_evo2_7b_base_defaults():
     script2 = (BACKEND_ROOT / "sae_validation" / "scripts" / "extract_true_sae_cohort_from_cbioportal.py").read_text()
     assert 'default="evo2_7b_base"' in script1
     assert 'default="evo2_7b_base"' in script2
+
+
+def test_resolve_sae_candidate_urls_skips_legacy_disabled_workspace(monkeypatch):
+    """Legacy crispro-- env must not block fallback to crispro-test candidates."""
+    legacy = "https://crispro--sae-service-saeservice-api.us-east.modal.run"
+    monkeypatch.setenv("SAE_SERVICE_URL", legacy)
+    from api.services import sae_model_service as sms
+
+    monkeypatch.setattr(sms, "SAE_SERVICE_URL", sms.normalize_sae_service_url(legacy))
+    urls = sms.resolve_sae_candidate_urls()
+    assert legacy not in urls
+    assert urls[0] == EXPECTED_MODAL_URL
+    assert sms.normalize_sae_service_url(legacy) == EXPECTED_MODAL_URL
 
 
 @pytest.mark.asyncio

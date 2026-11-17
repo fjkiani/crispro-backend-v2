@@ -3,13 +3,18 @@ SAE (Sparse Autoencoder) endpoints for Evo2 mechanistic interpretability
 """
 from fastapi import APIRouter, HTTPException
 from typing import Dict, Any, List, Optional
-import httpx
 import os
 
 from ..config import get_feature_flags
+from ..services.sae_model_service import (
+    DEFAULT_SAE_SERVICE_URL,
+    get_sae_service,
+    normalize_sae_service_url,
+)
 
-DEFAULT_SAE_SERVICE_URL = "https://fjkiani--sae-service-saeservice-api.us-east.modal.run"
-SAE_SERVICE_URL = os.getenv("SAE_SERVICE_URL", DEFAULT_SAE_SERVICE_URL)
+SAE_SERVICE_URL = (
+    normalize_sae_service_url(os.getenv("SAE_SERVICE_URL")) or DEFAULT_SAE_SERVICE_URL
+)
 
 router = APIRouter(prefix="/api/sae", tags=["sae"])
 
@@ -76,13 +81,10 @@ async def extract_features(request: Dict[str, Any]):
         payload = dict(request)
         payload.setdefault("model_id", "evo2_7b_base")
 
-        from ..services.sae_model_service import (
-            SAEModelService,
-            normalize_sae_feature_payload,
-        )
+        from ..services.sae_model_service import normalize_sae_feature_payload
 
         try:
-            svc = SAEModelService(service_url=SAE_SERVICE_URL)
+            svc = get_sae_service()
             raw = await svc._post_extract_features(payload)
             result = normalize_sae_feature_payload(raw)
             if "provenance" not in result:
@@ -108,9 +110,9 @@ async def extract_features(request: Dict[str, Any]):
                     "extract_path": "/extract_features",
                     "default_url": DEFAULT_SAE_SERVICE_URL,
                     "hint": (
-                        "Set SAE_SERVICE_URL to the live fjkiani Modal base "
-                        "(https://fjkiani--sae-service-saeservice-api.us-east.modal.run). "
-                        "Legacy crispro--sae-service returns workspace_disabled."
+                        "Set SAE_SERVICE_URL to the live crispro-test base "
+                        "(https://crispro-test--sae-service-saeservice-api.us-east.modal.run) "
+                        "or fjkiani mirror. Legacy crispro-- workspace returns workspace_disabled."
                     ),
                 },
             )
@@ -274,40 +276,10 @@ async def get_biomarker_summary():
 
 @router.get("/health")
 async def sae_health():
-    """Check health of SAE service."""
+    """Check health of SAE service (candidate URL fallbacks + /healthz)."""
     try:
-        # Check if SAE service is configured
-        if not SAE_SERVICE_URL or SAE_SERVICE_URL == "https://your-modal-url-here.modal.run":
-            return {
-                "service": "sae",
-                "status": "not_configured",
-                "message": "SAE_SERVICE_URL not set"
-            }
-        
-        # Modal SAE exposes /healthz (legacy /health is 404).
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            try:
-                response = None
-                for hp in ("/healthz", "/health"):
-                    response = await client.get(f"{SAE_SERVICE_URL.rstrip('/')}{hp}")
-                    if response.status_code == 200:
-                        break
-                assert response is not None
-                return {
-                    "service": "sae",
-                    "status": "healthy" if response.status_code == 200 else "unhealthy",
-                    "url": SAE_SERVICE_URL,
-                    "health_path": "/healthz" if response.status_code == 200 else "/health",
-                    "response": response.json() if response.status_code == 200 else response.text
-                }
-            except Exception as e:
-                return {
-                    "service": "sae",
-                    "status": "error",
-                    "url": SAE_SERVICE_URL,
-                    "error": str(e)
-                }
-    
+        result = await get_sae_service().health_check()
+        return {"service": "sae", **result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"SAE health check failed: {str(e)}")
 
