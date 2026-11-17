@@ -90,14 +90,14 @@ from api.services.resistance_prophet.synthetic_data_quarantine import (  # noqa:
 
 QUARANTINE_SYNTH = quarantine_dir(BACKEND_ROOT)
 
-ARIEL2_SEARCH_PATHS = filter_ingest_candidate_paths(
-    [
-        QUARANTINE_SYNTH / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-        HIBERNATION / "hibernation_v7_ariel2_parp_output" / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-        REPO_ROOT
-        / "data/validation/ovarian_hibernation/hibernation_v7_ariel2_parp_output/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-    ]
-)
+ARIEL2_CANDIDATE_PATHS = [
+    QUARANTINE_SYNTH / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
+    HIBERNATION / "hibernation_v7_ariel2_parp_output" / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
+    REPO_ROOT
+    / "data/validation/ovarian_hibernation/hibernation_v7_ariel2_parp_output/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
+]
+# Ingest-eligible paths only (quarantine basename excluded from Prophet ML load).
+ARIEL2_SEARCH_PATHS = filter_ingest_candidate_paths(ARIEL2_CANDIDATE_PATHS)
 
 
 def _find_ariel2() -> Optional[Path]:
@@ -708,7 +708,7 @@ def test_benchmark4_ariel2_fail_loud_if_absent_after_extract():
         assert len(ariel_df) > 0
         return
 
-    searched_paths = [str(p) for p in ARIEL2_SEARCH_PATHS]
+    searched_paths = [str(p) for p in ARIEL2_CANDIDATE_PATHS]
     hib_hits: list[str] = []
     if HIBERNATION.exists():
         for p in HIBERNATION.rglob("*"):
