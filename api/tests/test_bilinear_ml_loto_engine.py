@@ -7,8 +7,8 @@ from pathlib import Path
 
 from api.services.mechanism_fit_ranker import AXES_8D, PATHWAYS_7D, PATHWAYS_8D
 from api.services.trials.bilinear_ml_loto import (
-    ENGINE_ID,
     SIGNED_AXES_8D,
+    load_bilinear_contract,
     score_bilinear_ml_loto,
 )
 
@@ -31,17 +31,24 @@ def test_pathways_8d_alias_keeps_rss_and_is_not_signed() -> None:
 
 
 def test_bilinear_scores_json_door2_fixture() -> None:
-    data = json.loads(_JSON.read_text())
-    cohort = next(c for c in data["loto_patient_cohorts"] if c["cohort_id"] == "GSE165897_Door2_n11")
+    data = load_bilinear_contract(_JSON)
+    cohort = next(
+        c
+        for c in json.loads(_JSON.read_text())["loto_patient_cohorts"]
+        if c["cohort_id"] == "GSE165897_Door2_n11"
+    )
     p = cohort["learned_loto_vector_8d"]
+    axes = data["signed_axes_8d"]
+    patient = {ax: float(p[i]) for i, ax in enumerate(axes)}
     body = score_bilinear_ml_loto(
-        {"p_signed_8d": p, "moa_weights": {"BCLxL_Dasatinib_Senolytic": 1.0}}
+        patient,
+        {"BCLxL_Dasatinib_Senolytic": 1.0},
+        contract=data,
     )
     col = data["moa_classes_15"].index("BCLxL_Dasatinib_Senolytic")
     trial = [float(row[col]) for row in data["W_MoA_matrix"]]
     norm = math.sqrt(sum(x * x for x in trial))
-    expected = sum(a * b for a, b in zip(p, trial)) / norm
-    assert body["engine"] == ENGINE_ID
-    assert body["refit_on_query"] is False
-    assert body["distinct_from_pathways_8d"] is True
-    assert abs(body["score"] - expected) < 1e-9
+    raw = sum(a * b for a, b in zip(p, trial))
+    assert body["moa_width"] == 15
+    assert abs(body["score_raw"] - raw) < 1e-9
+    assert abs(body["rank_score"] - (1.0 / (1.0 + math.exp(-raw)))) < 1e-9

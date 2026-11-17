@@ -167,26 +167,34 @@ class CrisPROUnifiedMLEngine:
     # Stage-2A: bilinear trial / regimen decoder
     # ------------------------------------------------------------------
     def predict_trial_moa_scores(self, patient_8d: Sequence[float]) -> Dict[str, Any]:
-        """Score 15 MoA classes via W_MoA @ patient_8d (RUO prioritization)."""
+        """Score MoA classes via W_MoA @ patient_8d (8×15 v1 or 8×24 v2 when shipped)."""
+        from api.services.trials.bilinear_ml_loto import resolve_moa_class_list, resolve_w_moa_matrix
+
         x = np.asarray(list(patient_8d), dtype=float).reshape(8)
-        W = np.asarray(self.bilinear["W_MoA_matrix"], dtype=float)
-        if W.shape != (8, 15):
-            raise ValueError(f"W_MoA shape {W.shape}, expected (8, 15)")
-        scores = W.T @ x  # (15,)
-        moas = list(self.bilinear["moa_classes_15"])
+        W = resolve_w_moa_matrix(self.bilinear)
+        moas = resolve_moa_class_list(self.bilinear)
+        width = W.shape[1]
+        scores = W.T @ x
         ranked = sorted(
             [{"moa": m, "score": float(s)} for m, s in zip(moas, scores)],
             key=lambda r: -r["score"],
         )
         summary = self.bilinear.get("loto_validation_summary") or {}
-        return {
+        out: Dict[str, Any] = {
             "ranked_moa": ranked,
-            "scores_15d": [float(s) for s in scores],
+            "scores_moa": [float(s) for s in scores],
+            "moa_width": width,
             "mean_loto_auroc": summary.get("mean_loto_cohort_auroc"),
             "model_id": self.bilinear.get("model_id"),
             "ruo": True,
             "artifact_sha256": self.verified_shas.get("bilinear"),
         }
+        if width == 15:
+            out["scores_15d"] = [float(s) for s in scores]
+        else:
+            out["scores_15d"] = [float(s) for s in scores[:15]]
+            out["scores_24d"] = [float(s) for s in scores]
+        return out
 
     def predict_bilinear_8d(self, patient_8d: Sequence[float]) -> Dict[str, Any]:
         """Stage-2A alias: signed 8D → 15 MoA W_MoA scoring (live inference)."""
@@ -457,3 +465,7 @@ def get_crispro_unified_ml() -> CrisPROUnifiedMLEngine:
     if _ENGINE is None:
         _ENGINE = CrisPROUnifiedMLEngine().load()
     return _ENGINE
+
+
+# Test / bundle alias (same frozen SHA-locked loader as get_crispro_unified_ml).
+get_unified_ml_engine = get_crispro_unified_ml
