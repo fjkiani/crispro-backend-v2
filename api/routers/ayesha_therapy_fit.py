@@ -325,15 +325,18 @@ async def ayesha_analysis_bundle(
     _require_ayesha_fit_legacy()
     from api.services.ayesha_fit.bundle_orchestrator import build_therapy_fit_bundle_response
 
-    return await build_therapy_fit_bundle_response(
-        level=lvl,
-        scenario_id=scenario_id,
-        l3_scenario_id=l3_scenario_id,
-        include_synthetic_lethality=include_synthetic_lethality,
-        ctdna_status_override=ctdna_status_override,
-        efficacy_mode=mode,
-        body=body or BundleRequest(),
-    )
+    try:
+        return await build_therapy_fit_bundle_response(
+            level=lvl,
+            scenario_id=scenario_id,
+            l3_scenario_id=l3_scenario_id,
+            include_synthetic_lethality=include_synthetic_lethality,
+            ctdna_status_override=ctdna_status_override,
+            efficacy_mode=mode,
+            body=body or BundleRequest(),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/analyze")

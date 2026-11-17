@@ -153,21 +153,22 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(resp.ranked_drugs) == 5
+    # Vismodegib removed from recommendable panel (BLACKLISTED_DOOR_2 myCAF collapse).
+    assert len(resp.ranked_drugs) == 4
 
     names = [d.drug_name for d in resp.ranked_drugs]
     assert "Dasatinib" in names[0]
     assert "Doxercalciferol / Paricalcitol" in names[1]
     assert "Azithromycin" in names[2]
-    assert "Vismodegib" in names[3]
-    assert "Navitoclax / DT2216" in names[4]
+    assert "Navitoclax / DT2216" in names[3]
+    assert not any("Vismodegib" in n for n in names)
 
-    for i in range(4):
+    for i in range(3):
         assert resp.ranked_drugs[i].fda_approved is True
-    assert resp.ranked_drugs[4].fda_approved is False
+    assert resp.ranked_drugs[3].fda_approved is False
 
     blacklisted_names = {b["drug_name"] for b in resp.blacklisted_drugs}
-    assert {"Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= blacklisted_names
+    assert {"Vismodegib", "Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= blacklisted_names
 
 
 def test_pan_cancer_crc_3_arm_routing() -> None:
@@ -332,10 +333,11 @@ def test_bundle_top_level_v4_fields() -> None:
     print("GATE5_BUNDLE_DAY0", _gate5_receipt(b_day0))
     print("GATE5_BUNDLE_CASEB", _gate5_receipt(b_d2))
     assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(b_d2["ranked_drugs"]) == 5
+    assert len(b_d2["ranked_drugs"]) == 4  # Vismodegib blacklisted (myCAF), not ranked
     assert "Dasatinib" in b_d2["ranked_drugs"][0]["drug_name"]
+    assert not any("Vismodegib" in d["drug_name"] for d in b_d2["ranked_drugs"])
     assert len(b_d2["ranked_trials_8d"]) >= 1
-    assert {"Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= {
+    assert {"Vismodegib", "Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= {
         item["drug_name"] for item in b_d2["contraindicated_blacklist"]
     }
 

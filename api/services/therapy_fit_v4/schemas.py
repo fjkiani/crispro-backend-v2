@@ -204,6 +204,52 @@ class PillarEV12Receipt(BaseModel):
     ruo_note: str = ""
 
 
+class PillarEV14DrugPrediction(BaseModel):
+    drug: str
+    score: float
+    probability: float
+    probability_target: str = ""
+    active_mechanistic_gate: Optional[str] = None
+    warnings: List[str] = Field(default_factory=list)
+    feature_contributions: Optional[Dict[str, Any]] = None
+    adc_surface_payload_recommendations: Optional[List[Dict[str, Any]]] = None
+
+
+class PillarEV14HeadReceipt(BaseModel):
+    head_id: str
+    menu: str
+    explain: bool = False
+    predictions: List[PillarEV14DrugPrediction] = Field(default_factory=list)
+
+
+class PillarEV14PanelRow(BaseModel):
+    drug: str
+    q_value: float
+    bh_method: str
+    passes_q05: bool
+    passes_q10: bool
+    assay: Optional[str] = None
+    target_gene: Optional[str] = None
+
+
+class PillarEV14Receipt(BaseModel):
+    enabled: bool = False
+    skip_reason: Optional[str] = None
+    model_sha256: str = ""
+    standalone_sha256: str = ""
+    transforms_sha256: str = ""
+    heads: List[PillarEV14HeadReceipt] = Field(default_factory=list)
+    molecular_summary: Dict[str, float] = Field(default_factory=dict)
+    door2_pharmacogenomic_panel: List[PillarEV14PanelRow] = Field(default_factory=list)
+    door1_pharmacogenomic_panel: List[PillarEV14PanelRow] = Field(default_factory=list)
+    door2_panel_summary: Dict[str, Any] = Field(default_factory=dict)
+    door1_panel_summary: Dict[str, Any] = Field(default_factory=dict)
+    selective_bh_receipt: Dict[str, Any] = Field(default_factory=dict)
+    adc_2gate_flags: List[Dict[str, Any]] = Field(default_factory=list)
+    biomni_selective_claim_refuted: Dict[str, Any] = Field(default_factory=dict)
+    ruo_note: str = ""
+
+
 class PARP1FalsificationReceipt(BaseModel):
     drug_names: List[str] = Field(default_factory=lambda: ["Olaparib", "Niraparib", "Rucaparib"])
     status: Literal["GENOTYPE_FALSIFIED", "RESCUED_BY_PARP1_RNA", "RESCUED_BY_S3_DNA", "BRCA_MUT_ELIGIBLE", "HRD_ELIGIBLE"]
@@ -237,3 +283,4 @@ class TherapyFitV4Response(BaseModel):
     tier_completeness: Dict[str, Any]
     artifact_locks: Dict[str, str]
     pillar_e_v12: Optional[PillarEV12Receipt] = None
+    pillar_e_v14: Optional[PillarEV14Receipt] = None

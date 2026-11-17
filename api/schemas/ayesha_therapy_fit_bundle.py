@@ -73,6 +73,9 @@ class BundleRequest(BaseModel):
     post_H_clean: Optional[float] = Field(default=None, description="Post-NACT / Ascites Hibernation score H_clean (>1.01654 = Door 2)")
     post_S_sen: Optional[float] = Field(default=None, description="Senolytic sensitivity index S_sen")
     post_DDR: Optional[float] = Field(default=None, description="Post-NACT DDR proliferation score")
+    post_BCL2A1_z: Optional[float] = Field(default=None, description="EOC153 post-NACT BCL2A1 RNA z")
+    delta_MCL1_z: Optional[float] = Field(default=None, description="EOC153 post-NACT delta MCL1 z")
+    post_EMT_z: Optional[float] = Field(default=None, description="EOC153 post-NACT EMT z")
     s3_score: Optional[float] = Field(default=None, description="SBS3/S3 HRD DNA signature (>0.075 rescues PARPi)")
     parp1_rna_z: Optional[float] = Field(default=None, description="PARP1 RNA z-score (rho=-0.416 with Olaparib IC50)")
     kelim_k: Optional[float] = Field(default=None, description="CA-125 KELIM elimination rate constant K")
@@ -80,4 +83,45 @@ class BundleRequest(BaseModel):
     ceacam5_expr: Optional[float] = Field(default=None, description="CEACAM5 expression z-score")
     top1_slfn11_score: Optional[float] = Field(default=None, description="TOP1/SLFN11 payload sensitivity score")
     therapy_fit_v4_request: Optional[Dict[str, Any]] = Field(default=None, description="Full TherapyFitV4Request payload override")
+
+  # Three-compartment CAR-T / ICI arbiter (C1 bag, C2 blood, C3 solid biopsy) — RUO
+    include_three_compartment: bool = Field(
+        default=False,
+        description="Attach three_compartment arbiter block when payloads provided.",
+    )
+    three_compartment_c1_payload: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="C1 infusion bag payload for score_infusion_bag.",
+    )
+    three_compartment_c2_payload: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="C2 in-vivo blood Ridge payload for score_in_vivo_blood.",
+    )
+    three_compartment_c2_week4_case: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Week-4 pharmacodynamic gate fields (P8/P6).",
+    )
+    three_compartment_c3_biopsy_payload: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="C3 ICI biopsy contract payload for score_ici_biopsy.",
+    )
+    three_compartment_c3_bulk_expression_by_patient: Optional[Dict[str, Dict[str, float]]] = Field(
+        default=None,
+        description="C3 bulk cohort: patient_id -> gene expression.",
+    )
+    three_compartment_c3_response_labels: Optional[Dict[str, int]] = Field(
+        default=None,
+        description="Optional 1/0 responder labels keyed by patient_id for exploratory AUROC.",
+    )
+    cn_segments: Optional[List[Dict[str, Any]]] = Field(
+        default=None,
+        description=(
+            "Copy-number segments for Macintyre S3 (Stage1): "
+            "sample_id, chromosome, start, end, seg_value."
+        ),
+    )
+    cn_specimen_timing: Optional[str] = Field(
+        default="diagnosis",
+        description="S3 specimen timing label (diagnosis | post_nact | recurrence).",
+    )
 

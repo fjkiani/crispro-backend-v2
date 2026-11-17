@@ -14,6 +14,11 @@ from api.services.trials.door_matched_lift import (
     ranked_trials_8d_for_active_door,
 )
 from .pillar_e_v12_integration import build_pillar_e_v12_receipt
+from .pillar_e_v14_integration import (
+    build_adc_surface_from_tier2,
+    build_pillar_e_v14_receipt,
+    verify_pillar_e_v14_artifact_locks,
+)
 from .schemas import (
     PARP1FalsificationReceipt,
     RankedDrugV4,
@@ -44,7 +49,7 @@ _PILLAR_E_MODEL_JSON_PATH = _RESOURCES_DIR / "pillar_e_v12_model.json"
 _PILLAR_E_STANDALONE_PATH = _RESOURCES_DIR / "pillar_e_v12_standalone.py"
 
 EXPECTED_BILINEAR_SHA256 = "fabe9feabd28e9fe9174bad8e44ac7203a5647ca0faed589f21f7b26de7ee026"
-EXPECTED_V9_SHA256 = "dd5f2ef197efef7afce320aad0f3c436936c306f67c582534e3c4cd155a00c92"
+EXPECTED_V9_SHA256 = "de2f87346654a834cc542f31632a52eda430e8de32f3cfebaca1f68ee6bdbe92"
 EXPECTED_BRM_GBM_SHA256 = "0e9ae5a65939ab4921d5965c769517389d17fca7e49f5522f3a13b588e4c9ffd"
 EXPECTED_PILLAR_E_V12_MODEL_SHA256 = "5f0a08ac501215582b446ff373978f5e4619cb638eac80a725ad99d86c9dc9c2"
 EXPECTED_PILLAR_E_V12_STANDALONE_SHA256 = "e0116296d7ed3b92cc322e2b569ad5b03b1389b3e1839c2570f4bd3f645bc3c7"
@@ -98,6 +103,7 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
         "pillar_e_v12_model.json": pillar_model_sha,
         "pillar_e_v12_standalone.py": pillar_standalone_sha,
     }
+    locks.update(verify_pillar_e_v14_artifact_locks())
     return bilinear_data, brm_data, locks
 
 
@@ -704,7 +710,8 @@ def _f(val: Optional[float], default: float = 0.0) -> float:
 
 # BH-significant Door-2 panel order when target z-scores are absent (RUO prior).
 # Personalized affinity overrides this once z_SRC / z_YES1 / z_VDR / z_BCL2L1 land.
-_DOOR2_CANONICAL_ORDER = ("dasatinib", "vdr", "azithromycin", "vismodegib", "navitoclax")
+# Vismodegib removed from recommendable Door-2 panel (BLACKLISTED: myCAF collapse hazard).
+_DOOR2_CANONICAL_ORDER = ("dasatinib", "vdr", "azithromycin", "navitoclax")
 
 
 def _door2_personalization_sparse(t2: Tier2TranscriptomicInput) -> bool:
@@ -730,12 +737,16 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
       Azithromycin/Vismodegib: demoted (no reliable OV Door-2 empiric Top-1 readout)
 
     When personalization z-scores are sparse, returns BH-significant canonical order
-    keys (Dasatinib > VDR agonist > Azithromycin > Vismodegib > Navitoclax) so S_sen
+    keys (Dasatinib > VDR agonist > Azithromycin > Navitoclax) so S_sen
     alone cannot promote Navitoclax above VDR/macrolide FDA options.
+    Vismodegib is blacklisted (myCAF collapse) — never scored as recommendable.
     """
+    if drug_key == "vismodegib":
+        return -99.0  # blacklisted; should not appear in candidates
+
     if _door2_personalization_sparse(t2):
         try:
-            # Descending keys: dasatinib=5 ... navitoclax=1
+            # Descending keys: dasatinib=4 ... navitoclax=1
             return float(len(_DOOR2_CANONICAL_ORDER) - _DOOR2_CANONICAL_ORDER.index(drug_key))
         except ValueError:
             return -5.0
@@ -759,8 +770,6 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
     if drug_key in {"doxercalciferol", "paricalcitol", "vdr"}:
         return 1.30 * vdr + 0.20 * mfap4
     if drug_key == "azithromycin":
-        return -2.0 + 0.05 * s_sen
-    if drug_key == "vismodegib":
         return -2.0 + 0.05 * s_sen
     return -5.0
 
@@ -813,19 +822,7 @@ def _build_door2_ranked_drugs(
             ),
             "receipts": {"rho": 0.446838, "p": 0.0115, "q": 0.047242},
         },
-        {
-            "key": "vismodegib",
-            "drug_name": "Vismodegib",
-            "drug_class": "Hedgehog / SMO Dormancy Inhibitor",
-            "fda_approved": True,
-            "moa": {"HEDGEHOG_SMO_INHIBITOR": 1.0},
-            "base_boost": 0.55,
-            "evidence_summary": (
-                "Door 2 Hedgehog/SMO inhibitor: ranked by S_sen + stromal FAP "
-                "(PRISM secondary S_sen rho = +0.433, BH q = 0.03573)."
-            ),
-            "receipts": {"rho": 0.432682, "p": 0.013631, "q": 0.035734},
-        },
+        # Vismodegib intentionally omitted — BLACKLISTED_DOOR_2 myCAF collapse hazard.
         {
             "key": "navitoclax",
             "drug_name": "Navitoclax / DT2216 (BCL-xL)",
@@ -970,6 +967,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                 )
             )
             blacklisted = [
+                {"drug_name": "Vismodegib", "reason": "BLACKLISTED_DOOR_2: myCAF collapse hazard"},
                 {"drug_name": "Venetoclax", "reason": "BLACKLISTED_DOOR_2: BCL-2 selective (fails BCL-xL/BCL2L1 dependency in ovarian hibernation)"},
                 {"drug_name": "Vorinostat", "reason": "BLACKLISTED_DOOR_2: Non-selective HDACi toxicity without Door 2 S_sen selectivity"},
                 {"drug_name": "Atorvastatin", "reason": "BLACKLISTED_DOOR_2: Fails dose-response consensus in Door 2 persister panel"},
@@ -1623,6 +1621,17 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         standalone_sha256=artifact_locks["pillar_e_v12_standalone.py"],
     )
 
+    adc_surface = build_adc_surface_from_tier2(t2) if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"} else None
+    pillar_e_v14 = build_pillar_e_v14_receipt(
+        cancer_type=cancer,
+        tier2=t2,
+        post_h_clean=post_h_clean,
+        post_s_sen=post_s_sen,
+        artifact_locks=artifact_locks,
+        adc_surface=adc_surface,
+        strict_molecular=bool(t2.pillar_e_molecular),
+    )
+
     return TherapyFitV4Response(
         patient_id=req.patient_id,
         cancer_type=cancer,
@@ -1645,4 +1654,5 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         tier_completeness=tier_completeness,
         artifact_locks=artifact_locks,
         pillar_e_v12=pillar_e_v12,
+        pillar_e_v14=pillar_e_v14,
     )
