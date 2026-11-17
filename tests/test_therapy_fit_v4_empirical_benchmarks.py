@@ -80,26 +80,30 @@ ICON7_VERIFICATION_JSON = (
     REPO_ROOT
     / "external/Brenus/engagements/brenus/escape_map/ov/gse140082_verification.json"
 )
-ARIEL2_SEARCH_PATHS = [
-    HIBERNATION / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-    HIBERNATION / "hibernation_v7_ariel2_parp_output" / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-    REPO_ROOT / "data/validation/ovarian_hibernation/hibernation_v7_ariel2_parp_output/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-    REPO_ROOT / "data/external/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-    REPO_ROOT / "data/cache/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-    Path.home() / "Downloads/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
-]
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+from api.services.resistance_prophet.synthetic_data_quarantine import (  # noqa: E402
+    SYNTHETIC_QUARANTINED_BASENAMES,
+    filter_ingest_candidate_paths,
+    is_quarantined_synthetic_basename,
+    quarantine_dir,
+)
+
+QUARANTINE_SYNTH = quarantine_dir(BACKEND_ROOT)
+
+ARIEL2_SEARCH_PATHS = filter_ingest_candidate_paths(
+    [
+        QUARANTINE_SYNTH / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
+        HIBERNATION / "hibernation_v7_ariel2_parp_output" / "GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
+        REPO_ROOT
+        / "data/validation/ovarian_hibernation/hibernation_v7_ariel2_parp_output/GSE131978_ARIEL2_PARP_Dormancy_Table.csv",
+    ]
+)
 
 
 def _find_ariel2() -> Optional[Path]:
     for p in ARIEL2_SEARCH_PATHS:
-        if p.is_file():
+        if p.is_file() and not is_quarantined_synthetic_basename(p.name):
             return p
-    # Recursive hibernation hunt
-    if HIBERNATION.exists():
-        for p in HIBERNATION.rglob("*"):
-            name = p.name.lower()
-            if p.is_file() and ("ariel2" in name or "gse131978" in name):
-                return p
     return None
 
 

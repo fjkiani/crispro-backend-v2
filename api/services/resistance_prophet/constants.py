@@ -816,6 +816,24 @@ def prophet_ml_contract_path():
     return Path(__file__).resolve().parents[2] / "contracts" / "prophet_learned_ml_weights_v1.json"
 
 
+class ProphetMLHeadQuarantinedError(RuntimeError):
+    """Head is quarantined; must not emit ML probability."""
+
+
+def _normalize_promotion_status(spec: dict) -> str:
+    return str((spec or {}).get("promotion_status") or "").strip().upper()
+
+
+def _promotion_is_quarantined(promotion: str) -> bool:
+    return promotion.startswith("QUARANTINED")
+
+
+def _promotion_allows_ml_probability(promotion: str) -> bool:
+    if not promotion:
+        return False
+    return promotion == "PROMOTED" or promotion.startswith("PROMOTED_")
+
+
 def prophet_ml_head_decision(head: str) -> dict:
     """Learned probability only on LEARNED_PASS. Otherwise no fake probability."""
     import json
@@ -825,8 +843,26 @@ def prophet_ml_head_decision(head: str) -> dict:
     payload = json.loads(path.read_text())
     spec = (payload.get("heads") or {}).get(head) or {"status": "NOT_TRAINED"}
     status = spec.get("status") or "NOT_TRAINED"
+    promotion = _normalize_promotion_status(spec)
     if status == "LEARNED_PASS":
-        return {"head": head, "status": status, "mode": "learned", "spec": spec}
+        if _promotion_is_quarantined(promotion):
+            return {
+                "head": head,
+                "status": status,
+                "mode": "quarantined",
+                "ml_probability": None,
+                "reason": spec.get("reason") or promotion,
+                "promotion_status": promotion,
+            }
+        if promotion == "RANKING_ONLY" or not _promotion_allows_ml_probability(promotion):
+            return {
+                "head": head,
+                "status": status,
+                "mode": "ranking_only" if promotion == "RANKING_ONLY" else "not_promoted_for_probability",
+                "ml_probability": None,
+                "promotion_status": promotion,
+            }
+        return {"head": head, "status": status, "mode": "learned", "spec": spec, "promotion_status": promotion}
     mode = "heuristic_fallback_only" if spec.get("heuristic_fallback") else "fail_closed"
     return {
         "head": head,
@@ -869,6 +905,7 @@ def predict_prophet_ml_head(head: str, feature_dict: dict) -> dict:
         }
     spec = (payload.get("heads") or {}).get(head) or {}
     status = spec.get("status") or "NOT_TRAINED"
+    promotion = _normalize_promotion_status(spec)
     if status != "LEARNED_PASS":
         return {
             "head": head,
@@ -877,6 +914,21 @@ def predict_prophet_ml_head(head: str, feature_dict: dict) -> dict:
             "ml_probability": None,
             "reason": spec.get("reason") or "head is not LEARNED_PASS",
             "heuristic_fallback": True,
+            "promotion_status": promotion,
+        }
+    if _promotion_is_quarantined(promotion):
+        raise ProphetMLHeadQuarantinedError(
+            f"Head {head!r} has status LEARNED_PASS but promotion {promotion!r} is quarantined."
+        )
+    if promotion == "RANKING_ONLY" or not _promotion_allows_ml_probability(promotion):
+        return {
+            "head": head,
+            "status": status,
+            "mode": "ranking_only" if promotion == "RANKING_ONLY" else "not_promoted_for_probability",
+            "ml_probability": None,
+            "reason": spec.get("reason") or f"promotion_status={promotion or 'missing'}",
+            "heuristic_fallback": True,
+            "promotion_status": promotion,
         }
     inference = spec.get("inference") or {}
     columns = inference.get("columns") or spec.get("columns_used") or []
