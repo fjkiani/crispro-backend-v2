@@ -19,6 +19,7 @@ from .pillar_e_v14_integration import (
     build_pillar_e_v14_receipt,
     verify_pillar_e_v14_artifact_locks,
 )
+from api.services.trials.bilinear_ml_loto import resolve_moa_class_list, resolve_w_moa_matrix
 from .schemas import (
     PARP1FalsificationReceipt,
     RankedDrugV4,
@@ -42,24 +43,24 @@ RNF144A_GDSC2_MU = 2.0445250886886943
 RNF144A_GDSC2_SD = 1.4280615104856431
 
 _RESOURCES_DIR = Path(__file__).resolve().parent / "resources"
-_BILINEAR_JSON_PATH = _RESOURCES_DIR / "crispro_8d_bilinear_decoder_v1.json"
+_BILINEAR_JSON_PATH = _RESOURCES_DIR / "crispro_8d_bilinear_decoder_v2.json"
 _BRM_GBM_JSON_PATH = _RESOURCES_DIR / "brm_gbm_two_door_contract_v1.json"
 _V9_PY_PATH = Path(v9_ledger.__file__).resolve()
 _PILLAR_E_MODEL_JSON_PATH = _RESOURCES_DIR / "pillar_e_v12_model.json"
 _PILLAR_E_STANDALONE_PATH = _RESOURCES_DIR / "pillar_e_v12_standalone.py"
 
-EXPECTED_BILINEAR_SHA256 = "fabe9feabd28e9fe9174bad8e44ac7203a5647ca0faed589f21f7b26de7ee026"
+EXPECTED_BILINEAR_SHA256 = "50a21f74468d11c4085102d4e5730f58ef0510618193878bba3b04ec0a982d35"
 EXPECTED_V9_SHA256 = "de2f87346654a834cc542f31632a52eda430e8de32f3cfebaca1f68ee6bdbe92"
 EXPECTED_BRM_GBM_SHA256 = "0e9ae5a65939ab4921d5965c769517389d17fca7e49f5522f3a13b588e4c9ffd"
 EXPECTED_PILLAR_E_V12_MODEL_SHA256 = "5f0a08ac501215582b446ff373978f5e4619cb638eac80a725ad99d86c9dc9c2"
 EXPECTED_PILLAR_E_V12_STANDALONE_SHA256 = "e0116296d7ed3b92cc322e2b569ad5b03b1389b3e1839c2570f4bd3f645bc3c7"
 
 _MOA_ALIAS_MAP: Dict[str, str] = {
-    "SRC_FAK_SENOLYTIC": "BCLxL_Dasatinib_Senolytic",
+    "SRC_FAK_SENOLYTIC": "FAK_ROCK_Inhibitor",
     "BCL_XL_SENOLYTIC": "BCLxL_Dasatinib_Senolytic",
-    "VDR_DIFFERENTIATION": "BCLxL_Dasatinib_Senolytic",
+    "VDR_DIFFERENTIATION": "VDR_Paricalcitol",
     "SENOLYTIC_MACROLIDE": "BCLxL_Dasatinib_Senolytic",
-    "HEDGEHOG_SMO_INHIBITOR": "BCLxL_Dasatinib_Senolytic",
+    "HEDGEHOG_SMO_INHIBITOR": "BACE1_GBM_Targeted",
     "NUCLEOSIDE_BER_SL": "FOLFOX_Oxaliplatin",
     "ANTI_VEGF_ANGIO": "Anti_VEGF_Bev",
     "ATR_WEE1_DDR": "ATR_WEE1_Inhibitor",
@@ -67,7 +68,7 @@ _MOA_ALIAS_MAP: Dict[str, str] = {
     "ICD_VACCINE_CHECKPOINT": "Vaccine_STC1010",
     "PAN_RAS_RAF_MAPK": "Pan_RAS_Daraxonrasib",
     "ADC_SURFACE_TOP1": "CEACAM5_TOP1_ADC",
-    "PI3K_AKT_MTOR": "BCLxL_Dasatinib_Senolytic",
+    "PI3K_AKT_MTOR": "mTORC2_Inhibitor",
     "BACE1_MYELOID_REPROGRAM": "BACE1_GBM_Targeted",
     "EGFR_HER2_RTK": "Anti_EGFR",
 }
@@ -97,7 +98,7 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
     bilinear_data = json.loads(_BILINEAR_JSON_PATH.read_text(encoding="utf-8"))
     brm_data = json.loads(_BRM_GBM_JSON_PATH.read_text(encoding="utf-8"))
     locks = {
-        "crispro_8d_bilinear_decoder_v1.json": bilinear_sha,
+        "crispro_8d_bilinear_decoder_v2.json": bilinear_sha,
         "ovarian_two_door_standalone_v9.py": v9_sha,
         "brm_gbm_two_door_contract_v1.json": brm_sha,
         "pillar_e_v12_model.json": pillar_model_sha,
@@ -659,8 +660,8 @@ def score_moa_bilinear(
 ) -> float:
     """Compute signed bilinear score s(p, m) = (p^T W_MoA m) / ||W_MoA m||_2."""
     axes = bilinear_contract.get("signed_axes_8d") or bilinear_contract["latent_axes_8d"]
-    classes = bilinear_contract.get("moa_classes_15") or bilinear_contract["moa_classes_15d"]
-    w_mat = bilinear_contract.get("W_MoA_matrix") or bilinear_contract["W_MoA_matrix_8x15"]
+    classes = resolve_moa_class_list(bilinear_contract)
+    w_mat = resolve_w_moa_matrix(bilinear_contract).tolist()
 
     normalized_weights: Dict[str, float] = {}
     for k, val in moa_weights.items():
@@ -1027,11 +1028,11 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     elif t1.pgx.ugt1a1 in {"*28/*28", "PM", "DEFICIENT"}:
         pgx_flag = "UGT1A1_HIGH_RISK_REDUCE_TOP1_DOSE"
 
-    # Compute bilinear class scores across all 15 MoA classes
-    classes_15 = bilinear_contract.get("moa_classes_15") or bilinear_contract["moa_classes_15d"]
+    # Compute bilinear class scores across all MoA columns (15 v1, up to 24 v2)
+    moa_classes_active = resolve_moa_class_list(bilinear_contract)
     moa_class_scores = {
         cls_name: score_moa_bilinear(patient_8d, {cls_name: 1.0}, bilinear_contract)
-        for cls_name in classes_15
+        for cls_name in moa_classes_active
     }
 
     parp_gate = evaluate_parp_falsification_gate(req)

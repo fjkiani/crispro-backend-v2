@@ -523,6 +523,35 @@ async def build_therapy_fit_bundle_response(
     )
 
     tf_v4 = _compute_bundle_therapy_fit_v4(body, l1_data)
+    v4_ranked = tf_v4.get("ranked_drugs") or []
+    if v4_ranked and out.get("L1"):
+        eff = out["L1"].setdefault("efficacy", {})
+        eff_drugs: List[Dict[str, Any]] = []
+        for row in v4_ranked:
+            if not isinstance(row, dict):
+                continue
+            name = row.get("drug") or row.get("name") or row.get("compound")
+            if not name:
+                continue
+            eff_drugs.append(
+                {
+                    "name": str(name),
+                    "efficacy_score": float(row.get("score") or row.get("efficacy_score") or 0.0),
+                    "confidence": float(row.get("confidence") or row.get("q_value") or 0.0),
+                    "evidence_tier": row.get("evidence_tier") or row.get("tier"),
+                    "badges": row.get("badges") or [],
+                    "provenance": {
+                        "source": "therapy_fit_v4.pillar_e_v14",
+                        **(row.get("provenance") if isinstance(row.get("provenance"), dict) else {}),
+                    },
+                }
+            )
+        if eff_drugs:
+            eff["drugs"] = eff_drugs
+            prov = eff.setdefault("provenance", {})
+            if isinstance(prov, dict):
+                prov["drugs_source"] = "therapy_fit_v4.ranked_drugs"
+                prov["pillar_e_v14"] = True
     sae_next_hit = _load_sae_next_hit_trajectory()
     three_compartment = _build_three_compartment_from_body(body)
     payload: Dict[str, Any] = {
