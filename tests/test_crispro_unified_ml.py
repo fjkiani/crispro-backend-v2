@@ -21,7 +21,7 @@ def engine():
 def test_stage2a_predict_bilinear_8d(engine):
     out = engine.predict_bilinear_8d([0.1, 0.2, 0.0, 0.3, 0.05, 0.0, 0.15, 0.25])
     assert out["ruo"] is True
-    assert len(out["ranked_moa"]) == 15
+    assert len(out["ranked_moa"]) == 24
     assert len(out["scores_15d"]) == 15
     assert out["ranked_moa"][0]["score"] >= out["ranked_moa"][-1]["score"]
     assert out.get("artifact_sha256")
@@ -86,6 +86,15 @@ def test_stage3_predict_sae_trajectory(engine):
     assert out.get("artifact_sha256_diamond") or out.get("artifact_sha256_trajectory")
 
 
+def test_sl_s2_supervision_contract_honest_stub(engine):
+    c = engine.sl_s2_supervision_contract()
+    assert c["runtime_joblib_inference"] == "blocked"
+    assert c["production_ranker"] == "M3_monotonic_gbdt_ranker"
+    assert "XGBRanker" in c["ranker_family"]
+    assert float(c["ensemble_loao_global_auroc"]) > 0.9
+    assert c.get("artifact_sha256_joblib")
+
+
 def test_fastapi_ml_router_wiring():
     """Unified engine must be importable the same way FastAPI routers load it."""
     from api.ml import CrisPROUnifiedMLEngine, get_crispro_unified_ml
@@ -96,6 +105,7 @@ def test_fastapi_ml_router_wiring():
     assert hasattr(eng, "predict_ovarian_door2_drugs")
     assert hasattr(eng, "predict_mm_spe")
     assert hasattr(eng, "predict_sae_trajectory")
+    assert hasattr(eng, "sl_s2_supervision_contract")
 
 
 def test_mm_spe_engine_lives_in_api_ml():

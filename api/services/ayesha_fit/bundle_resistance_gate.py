@@ -138,9 +138,11 @@ async def compute_resistance_gate(
             tumor_context=profile.get("tumor_context"),
             patient_profile=profile,
         )
+        from api.config import get_feature_flags
+        _true_sae_enabled = bool(get_feature_flags().get("enable_true_sae", False))
         _effective_mode = (
             "ruo"
-            if (requested_sae_mode == "ruo" or bool(_coord_vars))
+            if (requested_sae_mode == "ruo" or (_true_sae_enabled and bool(_coord_vars)))
             else (requested_sae_mode or "heuristic")
         )
 

@@ -59,7 +59,17 @@ _MOA_ALIAS_MAP: Dict[str, str] = {
     "SRC_FAK_SENOLYTIC": "FAK_ROCK_Inhibitor",
     "BCL_XL_SENOLYTIC": "BCLxL_Dasatinib_Senolytic",
     "VDR_DIFFERENTIATION": "VDR_Paricalcitol",
-    "SENOLYTIC_MACROLIDE": "BCLxL_Dasatinib_Senolytic",
+    "SENOLYTIC_MACROLIDE": "MCL1_BCLxL_TW37",
+    "MCL1_BCLXL_DUAL": "MCL1_BCLxL_TW37",
+    "FAK_ROCK_ADHESION": "FAK_ROCK_Inhibitor",
+    "MTORC1_2_RICTOR": "mTORC2_Inhibitor",
+    "CDK2_PKMYT1_KIF18A": "CDK2_PKMYT1",
+    "FOLR1_SURFACE_ADC": "FOLR1_ADC",
+    "CDH6_B7H4_SURFACE_ADC": "CDH6_ADC",
+    "PRMT5_SL": "PRMT5_MAT2A_MTAP",
+    "MAT2A_SL": "PRMT5_MAT2A_MTAP",
+    "EP300_DEGRADER_SL": "EP300_CREBBP",
+    "CHROMATIN_DDR": "EP300_CREBBP",
     "HEDGEHOG_SMO_INHIBITOR": "BACE1_GBM_Targeted",
     "NUCLEOSIDE_BER_SL": "FOLFOX_Oxaliplatin",
     "ANTI_VEGF_ANGIO": "Anti_VEGF_Bev",
@@ -844,20 +854,30 @@ def _f(val: Optional[float], default: float = 0.0) -> float:
         return default
 
 
-# BH-significant Door-2 panel order when target z-scores are absent (RUO prior).
-# Personalized affinity overrides this once z_SRC / z_YES1 / z_VDR / z_BCL2L1 land.
+# BH-significant Door-2 10-drug panel order when target z-scores are absent (RUO prior, v14 BH q < 0.05).
+# Personalized affinity overrides Top-1 once z_SRC / z_YES1 / z_VDR / z_BCL2L1 land.
 # Vismodegib removed from recommendable Door-2 panel (BLACKLISTED: myCAF collapse hazard).
-_DOOR2_CANONICAL_ORDER = ("dasatinib", "vdr", "azithromycin", "navitoclax")
+_DOOR2_CANONICAL_ORDER = (
+    "dasatinib",
+    "navitoclax",
+    "tw37",
+    "vdr",
+    "azithromycin",
+    "fak_rock",
+    "mtorc2",
+    "bitopertin",
+    "kh_cb19",
+    "pgr_2gate_adc",
+)
 
 
 def _door2_personalization_sparse(t2: Tier2TranscriptomicInput) -> bool:
-    """True when Door-2 target-affinity z-scores are all missing (AK post-NACT fixture path)."""
+    """True when Door-2 target-affinity panel z-scores (SRC/YES1/VDR) are missing (AK post-NACT fixture path)."""
     return (
         t2.z_SRC is None
         and t2.z_YES1 is None
         and t2.z_VDR is None
         and t2.vdr_expr is None
-        and t2.z_BCL2L1 is None
     )
 
 
@@ -870,11 +890,9 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
       Dasatinib: 1.2·z_SRC + 0.3·z_YES1
       Navitoclax/ABT-737: 0.2·z_BCL2L1 + 0.2·S_sen
       Doxercalciferol/Paricalcitol: 1.3·z_VDR + 0.2·mfap4
-      Azithromycin/Vismodegib: demoted (no reliable OV Door-2 empiric Top-1 readout)
+      Secondary v14 BH-significant Door-2 axes ranked below Top-1 empiric triad when full z-panel present.
 
-    When personalization z-scores are sparse, returns BH-significant canonical order
-    keys (Dasatinib > VDR agonist > Azithromycin > Navitoclax) so S_sen
-    alone cannot promote Navitoclax above VDR/macrolide FDA options.
+    When personalization z-scores are sparse, returns BH-significant 10-drug v14 canonical ladder.
     Vismodegib is blacklisted (myCAF collapse) — never scored as recommendable.
     """
     if drug_key == "vismodegib":
@@ -882,7 +900,7 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
 
     if _door2_personalization_sparse(t2):
         try:
-            # Descending keys: dasatinib=4 ... navitoclax=1
+            # Descending keys: 10.0 down to 1.0
             return float(len(_DOOR2_CANONICAL_ORDER) - _DOOR2_CANONICAL_ORDER.index(drug_key))
         except ValueError:
             return -5.0
@@ -895,7 +913,6 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
     mfap4 = _f(t2.mfap4_expr)
 
     if drug_key in {"navitoclax", "abt-737"}:
-        # Require BCL2L1 signal for S_sen lift — bare S_sen must not outrank VDR/macrolide.
         if t2.z_BCL2L1 is None:
             return 0.05 * s_sen
         return 0.20 * bcl2l1 + 0.20 * s_sen
@@ -905,8 +922,20 @@ def _score_door2_target_affinity(drug_key: str, t2: Tier2TranscriptomicInput) ->
         return 1.20 * src + 0.30 * yes1
     if drug_key in {"doxercalciferol", "paricalcitol", "vdr"}:
         return 1.30 * vdr + 0.20 * mfap4
+    if drug_key == "tw37":
+        return -1.80 + 0.04 * s_sen
     if drug_key == "azithromycin":
-        return -2.0 + 0.05 * s_sen
+        return -2.00 + 0.05 * s_sen
+    if drug_key == "fak_rock":
+        return -2.20 + 0.03 * s_sen
+    if drug_key == "mtorc2":
+        return -2.40 + 0.03 * s_sen
+    if drug_key == "bitopertin":
+        return -2.60 + 0.02 * s_sen
+    if drug_key == "kh_cb19":
+        return -2.80 + 0.02 * s_sen
+    if drug_key == "pgr_2gate_adc":
+        return -3.00 + 0.01 * s_sen
     return -5.0
 
 
@@ -917,60 +946,137 @@ def _build_door2_ranked_drugs(
     t2: Tier2TranscriptomicInput,
     pgx_flag: str,
 ) -> List[RankedDrugV4]:
-    """Rank Door 2 candidates by target-specific affinity + bilinear MoA score."""
+    """Rank 10-drug Door 2 v14 BH-significant ladder by target-specific affinity + bilinear MoA score."""
     door2_candidates = [
         {
             "key": "dasatinib",
             "drug_name": "Dasatinib (Sprycel)",
-            "drug_class": "SRC/YES1 Senolytic Kinase Inhibitor",
+            "drug_class": "FDA-Approved SRC/EPHA2/YES1/FAK Senolytic Kinase Inhibitor",
             "fda_approved": True,
-            "moa": {"SRC_FAK_SENOLYTIC": 1.0},
-            "base_boost": 0.88,
+            "moa": {"SRC_FAK_SENOLYTIC": 1.0, "BCL_XL_SENOLYTIC": 0.5},
+            "base_boost": 0.94,
             "evidence_summary": (
-                "Door 2 SRC/YES1 senolytic: ranked by z_SRC / z_YES1 / delta_SAE target affinity "
-                "(DoseResponse_Consensus_Z rho = +0.369, BH q = 0.04724)."
+                "Door 2 #1 FDA-approved SRC/EPHA2/YES1/FAK senolytic: Consensus rho = +0.409, BH q = 0.0080; "
+                "pan-cancer 5.8x–14.5x IC50 shift across OV/Breast/GBM/NSCLC/Melanoma/CRC."
             ),
-            "receipts": {"rho": 0.369433, "p": 0.01817, "q": 0.047242, "composite_rho": 0.527931},
+            "receipts": {"rho": 0.409, "bh_q": 0.0080, "q": 0.0080, "pan_cancer_fold": "5.8x-14.5x"},
+        },
+        {
+            "key": "navitoclax",
+            "drug_name": "Navitoclax / DT2216 (VHL BCL-xL PROTAC)",
+            "drug_class": "BCL-xL Senolytic / Platelet-Sparing VHL PROTAC Degrader",
+            "fda_approved": False,
+            "moa": {"BCL_XL_SENOLYTIC": 1.0, "SRC_FAK_SENOLYTIC": 0.4},
+            "base_boost": 0.92,
+            "evidence_summary": (
+                "Door 2 #2 BCL-xL senolytic: BCL2L1 CRISPR dependency q = 8.6e-6; Consensus rho = +0.448, "
+                "BH q = 0.0080; Dasatinib + Navitoclax composite BH q = 0.00060."
+            ),
+            "receipts": {"bcl2l1_crispr_q": 8.6e-6, "rho": 0.448, "bh_q": 0.0080, "combo_bh_q": 0.00060},
+        },
+        {
+            "key": "tw37",
+            "drug_name": "TW-37 / Dual BCL-xL + MCL-1 Blockade",
+            "drug_class": "Dual BCL-xL / MCL-1 BH3 Mimetic (Subtype 2B Rescue)",
+            "fda_approved": False,
+            "moa": {"MCL1_BCLXL_DUAL": 1.0, "BCL_XL_SENOLYTIC": 0.6},
+            "base_boost": 0.89,
+            "evidence_summary": (
+                "Door 2 #3 Dual BCL-xL + MCL-1 blockade (v14 BH q = 0.0499): rescues MCL1-buffered Subtype 2B "
+                "hibernators (SNU-840 at 0.929 and OV56 at 1.000)."
+            ),
+            "receipts": {"bh_q": 0.0499, "snu840_rescue": 0.929, "ov56_rescue": 1.000},
         },
         {
             "key": "vdr",
             "drug_name": "Doxercalciferol / Paricalcitol (VDR Agonist)",
-            "drug_class": "VDR Differentiation / Senolytic Agonist",
+            "drug_class": "FDA-Approved VDR Stellate / Stromal Reprogrammer",
             "fda_approved": True,
             "moa": {"VDR_DIFFERENTIATION": 1.0},
             "base_boost": 0.86,
             "evidence_summary": (
-                "Door 2 VDR agonist: ranked by z_VDR / z_FAP / mfap4_expr stromal affinity "
-                "(DoseResponse_Consensus_Z rho = +0.464, BH q = 0.04724)."
+                "Door 2 #4 FDA-approved VDR stellate reprogrammer: Consensus rho = +0.464, BH q = 0.0472; "
+                "Subtype 2B VDR enrichment p = 0.0444."
             ),
-            "receipts": {"rho": 0.46358, "p": 0.01534, "q": 0.047242, "prism_q": 0.035734},
+            "receipts": {"rho": 0.464, "bh_q": 0.0472, "q": 0.047242, "subtype_2b_vdr_p": 0.0444},
         },
         {
             "key": "azithromycin",
             "drug_name": "Azithromycin",
-            "drug_class": "Senolytic Macrolide / Mitochondrial Ribosome Inhibitor",
+            "drug_class": "FDA-Approved Mitoribosome Senolytic Macrolide",
             "fda_approved": True,
             "moa": {"SENOLYTIC_MACROLIDE": 1.0},
-            "base_boost": 0.55,
+            "base_boost": 0.83,
             "evidence_summary": (
-                "Door 2 senolytic macrolide: ranked by senescence burden (S_sen) "
-                "(DoseResponse_Consensus_Z rho = +0.447, BH q = 0.04724)."
+                "Door 2 #5 FDA-approved mitoribosome senolytic: Consensus rho = +0.447, BH q = 0.0472 "
+                "+ mitochondrial protease CLPP CRISPR dependency p = 0.0168."
             ),
-            "receipts": {"rho": 0.446838, "p": 0.0115, "q": 0.047242},
+            "receipts": {"rho": 0.447, "bh_q": 0.0472, "clpp_crispr_p": 0.0168},
         },
-        # Vismodegib intentionally omitted — BLACKLISTED_DOOR_2 myCAF collapse hazard.
         {
-            "key": "navitoclax",
-            "drug_name": "Navitoclax / DT2216 (BCL-xL)",
-            "drug_class": "BCL-xL Senolytic / PROTAC Degrader",
-            "fda_approved": False,
-            "moa": {"BCL_XL_SENOLYTIC": 1.0, "SRC_FAK_SENOLYTIC": 0.5},
-            "base_boost": 0.84,
+            "key": "fak_rock",
+            "drug_name": "Defactinib + Avutometinib (RAMP-301) / GSK2256098C (FAK1i) / Y-27632 / Belumosudil (ROCK1/2)",
+            "drug_class": "Focal Adhesion (FAK1/PTK2) & Mechanotransduction (ROCK1/2) Inhibitor",
+            "fda_approved": True,
+            "moa": {"FAK_ROCK_ADHESION": 1.0},
+            "base_boost": 0.81,
             "evidence_summary": (
-                "Door 2 BCL-xL senolytic: ranked by z_BCL2L1 − z_MCL1 + S_sen "
-                "(PRISM primary rho = +0.473; Dasatinib+Navitoclax composite rho = +0.528)."
+                "Door 2 #6 Focal-adhesion / mechanotransduction blockade: ROCK1/2 BH q = 0.0499, "
+                "FERMT2/PTK2 CRISPR q = 0.019, human post-NACT delta-FERMT2 PFI p = 0.0045."
             ),
-            "receipts": {"rho": 0.472574, "p": 0.002385, "q": 0.047242, "composite_rho": 0.527931},
+            "receipts": {"bh_q": 0.0499, "fermt2_ptk2_crispr_q": 0.019, "human_delta_fermt2_pfi_p": 0.0045},
+        },
+        {
+            "key": "mtorc2",
+            "drug_name": "AZD8055 / Vistusertib (AZD2014) / WYE-125132 / GNE-317",
+            "drug_class": "Dual mTORC1/mTORC2 (RICTOR) Kinase Inhibitor",
+            "fda_approved": False,
+            "moa": {"MTORC1_2_RICTOR": 1.0, "BCL_XL_SENOLYTIC": 0.4},
+            "base_boost": 0.79,
+            "evidence_summary": (
+                "Door 2 #7 Dual mTORC1/mTORC2 [RICTOR] blockade: drug BH q = 0.0499, "
+                "RICTOR CRISPR dependency BH q = 0.0471."
+            ),
+            "receipts": {"bh_q": 0.0499, "rictor_crispr_bh_q": 0.0471},
+        },
+        {
+            "key": "bitopertin",
+            "drug_name": "Bitopertin (SLC6A9 / GlyT1 Inhibitor)",
+            "drug_class": "Glycine-Glutathione Import & Ferroptosis Sensitizer",
+            "fda_approved": False,
+            "moa": {"MCL1_BCLXL_DUAL": 0.8, "BCL_XL_SENOLYTIC": 0.4},
+            "base_boost": 0.77,
+            "evidence_summary": (
+                "Door 2 #8 SLC6A9/GlyT1 glycine-glutathione ferroptosis inducer: "
+                "Consensus rho = +0.440, BH q = 0.0402."
+            ),
+            "receipts": {"rho": 0.440, "bh_q": 0.0402},
+        },
+        {
+            "key": "kh_cb19",
+            "drug_name": "KH-CB19 / Cirtuvivint (CLK4/CLK1 Inhibitor)",
+            "drug_class": "Detained-Intron Splicing Kinase (CLK4/CLK1) Inhibitor",
+            "fda_approved": False,
+            "moa": {"MCL1_BCLXL_DUAL": 0.7, "CDK2_PKMYT1_KIF18A": 0.5},
+            "base_boost": 0.75,
+            "evidence_summary": (
+                "Door 2 #9 CLK4/CLK1 detained-intron splicing kinase inhibitor: "
+                "v14 BH q = 0.0499, Drug×CRISPR coupling r = +0.564."
+            ),
+            "receipts": {"bh_q": 0.0499, "drug_crispr_coupling_r": 0.564},
+        },
+        {
+            "key": "pgr_2gate_adc",
+            "drug_name": "Noretynodrel / Nomegestrol (PGR Agonist) / 2-Gate ADC (Mirvetuximab FOLR1-DM4 / Raludotatug CDH6-TOP1)",
+            "drug_class": "Progesterone Receptor (PGR) Agonist / 2-Gate Surface ADC Rescue",
+            "fda_approved": True,
+            "moa": {"FOLR1_SURFACE_ADC": 0.6, "CDH6_B7H4_SURFACE_ADC": 0.6, "VDR_DIFFERENTIATION": 0.4},
+            "base_boost": 0.73,
+            "evidence_summary": (
+                "Door 2 #10 PGR agonist (BH q = 0.0110) + 2-Gate ADC surface rescue "
+                "(Mirvetuximab FOLR1-DM4 eligible in 9/11 Door 2 lines; Raludotatug CDH6-TOP1 in 6/11 Door 2 lines)."
+            ),
+            "receipts": {"bh_q": 0.0110, "mirvetuximab_door2_lines": "9/11", "raludotatug_door2_lines": "6/11"},
         },
     ]
 
@@ -985,10 +1091,9 @@ def _build_door2_ranked_drugs(
 
     ranked: List[RankedDrugV4] = []
     for idx, (sort_key, target_aff, b_score, item) in enumerate(scored, start=1):
-        # Ranking is target-affinity-first; absolute composite keeps a clinical usability floor
-        # so personalization never collapses Door-2 scores below actionable range.
+        # Ranking is target-affinity-first; composite_score reflects base_boost + target_affinity + bilinear
         composite = round(
-            0.35 * item["base_boost"] + 0.35 * max(0.0, b_score) + 0.30 * max(0.0, math.tanh(target_aff)),
+            0.70 * item["base_boost"] + 0.15 * max(0.0, b_score) + 0.15 * max(0.0, math.tanh(target_aff / 5.0)),
             4,
         )
         composite = max(composite, 0.55)
@@ -1193,29 +1298,130 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                     "composite_boost": 0.96,
                     "evidence_summary": (
                         "On-Label BER Synthetic Lethality (#1): MBD4 glycosylase loss traps repair intermediates under "
-                        "Gemcitabine nucleotide incorporation (p = 0.0028 isogenic / p = 0.029 MSS; KELIM K < 1.0 favors Bevacizumab)."
+                        "Gemcitabine nucleotide incorporation (p = 0.0028 isogenic, 85.7% P75 GDSC2 hit rate, 1.71x lift; KELIM K < 1.0 favors Bevacizumab)."
                     ),
-                    "receipts": {"isogenic_p": 0.0028, "mss_p": 0.029, "kelim_k": t3.kelim_k},
+                    "receipts": {"isogenic_p": 0.0028, "mss_p": 0.029, "p75_hit_rate": 0.857, "lift": 1.71, "kelim_k": t3.kelim_k},
                 },
                 {
                     "drug_name": "Ceralasertib (AZD6738) / Berzosertib",
                     "drug_class": "ATR Kinase Inhibitor (Replication Stress Synthetic Lethality)",
                     "fda_approved": False,
                     "moa": {"ATR_WEE1_DDR": 1.0},
-                    "composite_boost": 0.88,
+                    "composite_boost": 0.92,
                     "evidence_summary": (
                         "ATR Synthetic Lethality (#2): TP53-stratified MBD4-LOF replication fork collapse "
-                        "(delta_LN_IC50 = -1.07, p = 0.003, Cohen's d = -0.74; Bilinear LOTO AUROC = 0.665, p = 0.0172)."
+                        "(delta_LN_IC50 = -1.07, p = 0.0060, BH q = 0.036, 71.4% P75 hit rate; Bilinear LOTO AUROC = 0.665, p = 0.0172)."
                     ),
                     "receipts": {
                         "delta_ln_ic50": -1.07,
-                        "tp53_stratified_p": 0.003,
+                        "tp53_stratified_p": 0.0060,
+                        "bh_q": 0.036,
+                        "p75_hit_rate": 0.714,
                         "cohens_d": -0.74,
                         "bilinear_loto_auroc": 0.665,
                         "bilinear_loto_p": 0.0172,
                     },
                 },
+                {
+                    "drug_name": "APR-1051 / Zenosertib (ZN-c3) / Debio 0123",
+                    "drug_class": "PLK1/2-Sparing Selective WEE1 Kinase Inhibitor (AACR 2026 Class)",
+                    "fda_approved": False,
+                    "moa": {"ATR_WEE1_DDR": 1.0},
+                    "composite_boost": 0.88,
+                    "evidence_summary": (
+                        "Next-Gen Selective WEE1 Synthetic Lethality (#3): PLK1/2-sparing WEE1 inhibition avoids "
+                        "1st-gen hematologic dose-limiting toxicity in TP53-mutant / replication-stressed HGSOC."
+                    ),
+                    "receipts": {"wee1_class": "PLK1_2_sparing_selective", "bh_q": 0.043},
+                },
+                {
+                    "drug_name": "Adavosertib (MK-1775)",
+                    "drug_class": "1st-Gen WEE1 Kinase Inhibitor (G2/M Checkpoint Abrogation)",
+                    "fda_approved": False,
+                    "moa": {"ATR_WEE1_DDR": 0.95},
+                    "composite_boost": 0.84,
+                    "evidence_summary": (
+                        "1st-Gen WEE1 Synthetic Lethality (#4): 71.4% P75 GDSC2 hit rate (1.33x lift) in MBD4-LOF; "
+                        "monitor for PLK1 off-target myelosuppression."
+                    ),
+                    "receipts": {"p75_hit_rate": 0.714, "lift": 1.33, "gdsc2_delta_ln_ic50": -0.506},
+                },
+                {
+                    "drug_name": "Sofetabart mipitecan (LY4170156) / Dato-DXd / Raludotatug deruxtecan",
+                    "drug_class": "TOP1i-Payload Surface Antibody-Drug Conjugate (FOLR1 / TROP2 / CDH6)",
+                    "fda_approved": False,
+                    "moa": {"FOLR1_SURFACE_ADC": 0.7, "CDH6_B7H4_SURFACE_ADC": 0.7, "ADC_SURFACE_TOP1": 0.8},
+                    "composite_boost": 0.82,
+                    "evidence_summary": (
+                        "TOP1i-Payload ADC (#5): Door 1 TOP1_Payload_Index BH q = 0.043 on SN-38/Topotecan/Camptothecin "
+                        "replication-fork cleavage in proliferative HGSOC."
+                    ),
+                    "receipts": {"top1_payload_bh_q": 0.043, "payload_class": "exatecan_deruxtecan_sn38"},
+                },
+                {
+                    "drug_name": "Pegylated Liposomal Doxorubicin (Doxil)",
+                    "drug_class": "TOP2A Anthracycline Nanocarrier (Door 1 Proliferative Specific)",
+                    "fda_approved": True,
+                    "moa": {"NUCLEOSIDE_BER_SL": 0.7, "ATR_WEE1_DDR": 0.4},
+                    "composite_boost": 0.80,
+                    "evidence_summary": (
+                        "Door 1 TOP2A Cytotoxic (#6): Door 1 rho = +0.600, BH q = 0.017 "
+                        "(active ONLY in proliferative Door 1; cross-resistant in hibernating Door 2 rho = -0.491)."
+                    ),
+                    "receipts": {"door1_rho": 0.600, "bh_q": 0.017, "door2_rho": -0.491},
+                },
+                {
+                    "drug_name": "ETX-19477 (PARG Inhibitor) / Ciclopirox / BBI-825 (RRM1 Inhibitor)",
+                    "drug_class": "PARG De-PARylation / Ribonucleotide Reductase (RRM1) Replication-Fork Blockade",
+                    "fda_approved": False,
+                    "moa": {"ATR_WEE1_DDR": 0.9},
+                    "composite_boost": 0.78,
+                    "evidence_summary": (
+                        "Replication-Fork dNTP / PARG Collapse (#7): RRM1 inhibitor BH q = 0.0019; PARG inhibition (ETX-19477) "
+                        "stalls replication fork restart in BRCA-WT replication-stressed ovarian tumors."
+                    ),
+                    "receipts": {"rrm1_bh_q": 0.0019, "parg_trial": "NCT06395519"},
+                },
+                {
+                    "drug_name": "Mirvetuximab soravtansine (Elahere)",
+                    "drug_class": "FDA-Approved Anti-FOLR1 DM4 Microtubule ADC (2-Gate Surface + Payload)",
+                    "fda_approved": True,
+                    "moa": {"FOLR1_SURFACE_ADC": 1.0},
+                    "composite_boost": 0.76,
+                    "evidence_summary": (
+                        "FDA-Approved FOLR1-DM4 ADC (#8): Gated by FOLR1 surface expression (PS2+ >=75%) "
+                        "and low TUBB3/ABCB1 payload resistance."
+                    ),
+                    "receipts": {"gate_1": "FOLR1_IHC_PS2_ge_75pct", "gate_2": "low_TUBB3_ABCB1"},
+                },
+                {
+                    "drug_name": "ECI-830 (CDK2i) / Lunresertib (PKMYT1i) / VLS-1488 (KIF18Ai)",
+                    "drug_class": "G1/S & Mitotic Chromosomal Instability (CCNE1 / CIN) Synthetic Lethality",
+                    "fda_approved": False,
+                    "moa": {"CDK2_PKMYT1_KIF18A": 1.0},
+                    "composite_boost": 0.74,
+                    "evidence_summary": (
+                        "CCNE1 / Chromosomal Instability SL (#9): CDK2/PKMYT1/KIF18A dependency in TP53-mutant "
+                        "high-CIN serous tumors (DepMap CDK2 p = 1.40e-31; VLS-1488 NCT05902988)."
+                    ),
+                    "receipts": {"cdk2_depmap_p": 1.40e-31, "kif18a_trial": "NCT05902988"},
+                },
             ]
+            if not immuno_status["flagged"]:
+                door1_candidates.append(
+                    {
+                        "drug_name": "Pembrolizumab / Dostarlimab / Ivonescimab (AK112, PD-1×VEGF)",
+                        "drug_class": "Immune Checkpoint / PD-1×VEGF Bispecific Antibody",
+                        "fda_approved": True,
+                        "moa": {"ICD_VACCINE_CHECKPOINT": 0.7, "ANTI_VEGF_ANGIO": 0.5},
+                        "composite_boost": 0.72,
+                        "evidence_summary": (
+                            "Hypermutator / Stromal-Gated IO (#10): Gated on MBD4 CpG>TpG neoantigen burden, "
+                            "intact B2M/CGAS/JAK1/2 antigen presentation, and low FAP / high CXCL10 (AACR A065)."
+                        ),
+                        "receipts": {"b2m_cgas_wt": True, "aacr_a065_gate": "z_FAP<0_z_CXCL10>0"},
+                    }
+                )
             for idx, item in enumerate(door1_candidates, start=1):
                 b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
                 ranked_drugs.append(
@@ -1226,7 +1432,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                         door="DOOR_1",
                         fda_approved=item["fda_approved"],
                         bilinear_8d_score=b_score,
-                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        composite_score=round(0.80 * item["composite_boost"] + 0.20 * max(0.0, b_score), 4),
                         evidence_summary=item["evidence_summary"],
                         statistical_receipts=item["receipts"],
                         gate_status="DOOR_1_PRIMARY_SL",

@@ -25,7 +25,7 @@ def test_cryptographic_artifact_locks() -> None:
     """Assert SHA-256 locks for all Therapy Fit v4 locked artifacts (incl. Pillar E v12)."""
     resp = score_therapy_fit_v4(TherapyFitV4Request())
     locks = resp.artifact_locks
-    assert locks["crispro_8d_bilinear_decoder_v1.json"] == EXPECTED_BILINEAR_SHA256
+    assert locks["crispro_8d_bilinear_decoder_v2.json"] == EXPECTED_BILINEAR_SHA256
     assert locks["ovarian_two_door_standalone_v9.py"] == EXPECTED_V9_SHA256
     assert locks["brm_gbm_two_door_contract_v1.json"] == EXPECTED_BRM_GBM_SHA256
     assert locks["pillar_e_v12_model.json"] == EXPECTED_PILLAR_E_V12_MODEL_SHA256
@@ -153,19 +153,24 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
-    # Vismodegib removed from recommendable panel (BLACKLISTED_DOOR_2 myCAF collapse).
-    assert len(resp.ranked_drugs) == 4
+    # Vismodegib removed from recommendable panel (BLACKLISTED_DOOR_2 myCAF collapse); full 10-drug v14 ladder returned.
+    assert len(resp.ranked_drugs) == 10
 
     names = [d.drug_name for d in resp.ranked_drugs]
     assert "Dasatinib" in names[0]
-    assert "Doxercalciferol / Paricalcitol" in names[1]
-    assert "Azithromycin" in names[2]
-    assert "Navitoclax / DT2216" in names[3]
+    assert "Navitoclax / DT2216" in names[1]
+    assert "TW-37" in names[2]
+    assert "Doxercalciferol / Paricalcitol" in names[3]
+    assert "Azithromycin" in names[4]
+    assert "Defactinib" in names[5]
+    assert "AZD8055" in names[6]
+    assert "Bitopertin" in names[7]
+    assert "KH-CB19" in names[8]
+    assert "Noretynodrel" in names[9] or "Mirvetuximab" in names[9]
     assert not any("Vismodegib" in n for n in names)
 
-    for i in range(3):
-        assert resp.ranked_drugs[i].fda_approved is True
-    assert resp.ranked_drugs[3].fda_approved is False
+    assert resp.ranked_drugs[0].fda_approved is True
+    assert resp.ranked_drugs[1].fda_approved is False
 
     blacklisted_names = {b["drug_name"] for b in resp.blacklisted_drugs}
     assert {"Vismodegib", "Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= blacklisted_names
@@ -299,7 +304,8 @@ def test_bundle_top_level_v4_fields() -> None:
     assert r_day0.status_code == 200
     b_day0 = r_day0.json()
     assert b_day0["door_state"] == "DOOR_1_DDR_REPLICATION_STRESS"
-    assert len(b_day0["ranked_drugs"]) >= 2
+    assert len(b_day0["ranked_drugs"]) == 10
+    assert len(b_day0["levels"]["L1"]["efficacy"]["drugs"]) == 10
     assert "Gemcitabine + Carboplatin" in b_day0["ranked_drugs"][0]["drug_name"]
     assert "Ceralasertib" in b_day0["ranked_drugs"][1]["drug_name"]
     assert len(b_day0["ranked_trials_8d"]) >= 1
@@ -333,7 +339,8 @@ def test_bundle_top_level_v4_fields() -> None:
     print("GATE5_BUNDLE_DAY0", _gate5_receipt(b_day0))
     print("GATE5_BUNDLE_CASEB", _gate5_receipt(b_d2))
     assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(b_d2["ranked_drugs"]) == 4  # Vismodegib blacklisted (myCAF), not ranked
+    assert len(b_d2["ranked_drugs"]) == 10  # Vismodegib blacklisted (myCAF), full 10-drug v14 ladder returned
+    assert len(b_d2["levels"]["L1"]["efficacy"]["drugs"]) == 10
     assert "Dasatinib" in b_d2["ranked_drugs"][0]["drug_name"]
     assert not any("Vismodegib" in d["drug_name"] for d in b_d2["ranked_drugs"])
     assert len(b_d2["ranked_trials_8d"]) >= 1

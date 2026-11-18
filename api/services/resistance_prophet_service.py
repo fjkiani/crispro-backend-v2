@@ -635,7 +635,7 @@ class ResistanceProphetService:
             patient_profile=current_sae_features if isinstance(current_sae_features, dict) else None,
         )
         requested_mode = str(sae_mode or mode or "heuristic").strip().lower()
-        should_run_ruo = requested_mode in ("ruo", "true_goodfire_32k_ruo") or bool(coord_variants)
+        should_run_ruo = requested_mode in ("ruo", "true_goodfire_32k_ruo")
 
         effective_sae_features = dict(current_sae_features) if isinstance(current_sae_features, dict) else current_sae_features
         resolved_sae_mode = "heuristic"

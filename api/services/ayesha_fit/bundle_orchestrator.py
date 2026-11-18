@@ -530,16 +530,31 @@ async def build_therapy_fit_bundle_response(
         for row in v4_ranked:
             if not isinstance(row, dict):
                 continue
-            name = row.get("drug") or row.get("name") or row.get("compound")
+            name = row.get("drug_name") or row.get("drug") or row.get("name") or row.get("compound")
             if not name:
                 continue
+            receipts = row.get("statistical_receipts") if isinstance(row.get("statistical_receipts"), dict) else {}
+            q_val = receipts.get("bh_q") or receipts.get("q") or row.get("q_value")
             eff_drugs.append(
                 {
                     "name": str(name),
-                    "efficacy_score": float(row.get("score") or row.get("efficacy_score") or 0.0),
-                    "confidence": float(row.get("confidence") or row.get("q_value") or 0.0),
-                    "evidence_tier": row.get("evidence_tier") or row.get("tier"),
-                    "badges": row.get("badges") or [],
+                    "drug_name": str(name),
+                    "drug_class": row.get("drug_class"),
+                    "door": row.get("door"),
+                    "fda_approved": row.get("fda_approved"),
+                    "efficacy_score": float(
+                        row.get("composite_score") or row.get("score") or row.get("efficacy_score") or 0.0
+                    ),
+                    "bilinear_8d_score": float(row.get("bilinear_8d_score") or 0.0),
+                    "confidence": float(
+                        row.get("confidence")
+                        or ((1.0 - float(q_val)) if q_val is not None and float(q_val) <= 1.0 else 0.85)
+                    ),
+                    "bh_q": q_val,
+                    "evidence_tier": row.get("gate_status") or row.get("evidence_tier") or row.get("tier") or "pillar_e_v14",
+                    "evidence_summary": row.get("evidence_summary"),
+                    "badges": row.get("badges") or [row.get("door") or "DOOR_1", row.get("gate_status") or "PILLAR_E_V14"],
+                    "statistical_receipts": receipts,
                     "provenance": {
                         "source": "therapy_fit_v4.pillar_e_v14",
                         **(row.get("provenance") if isinstance(row.get("provenance"), dict) else {}),

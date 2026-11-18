@@ -61,21 +61,36 @@ def _stage2a_bilinear(patient_8d: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "status": "ok",
             "patient_8d_ordered": dict(zip(SIGNED_AXIS_ORDER, ordered)),
             "moa_scores_15": moa,
-            "decoder": "crispro_8d_bilinear_decoder_v1",
+            "decoder": "crispro_8d_bilinear_decoder_v2",
             "ruo": True,
         }
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "error": str(exc), "ruo": True}
 
 
-def _stage2a_trials_609(patient_8d: Optional[Dict[str, Any]], top_k: int = 10) -> Dict[str, Any]:
+def _stage2a_trials_609(
+    patient_8d: Optional[Dict[str, Any]],
+    top_k: int = 10,
+    *,
+    disease_query: Optional[str] = "ovarian cancer hgsoc",
+    active_door: Optional[str] = None,
+    contraindicated_blacklist: Optional[List[Dict[str, Any]]] = None,
+    parp_falsified: bool = False,
+) -> Dict[str, Any]:
     if not patient_8d:
         return {
             "status": "skipped",
             "reason": "patient 8D vector unavailable",
             "ruo": True,
         }
-    payload = rank_trials_609_signed8d(patient_8d, top_k=top_k)
+    payload = rank_trials_609_signed8d(
+        patient_8d,
+        top_k=top_k,
+        disease_query=disease_query,
+        active_door=active_door,
+        contraindicated_blacklist=contraindicated_blacklist,
+        parp_falsified=parp_falsified,
+    )
     if payload.get("status") == "ok":
         return payload
     return {**payload, "status": payload.get("status", "degraded")}
@@ -91,6 +106,10 @@ def build_unified_ml_bundle_stages(
     trials_609_top_k: int = 10,
 ) -> Dict[str, Any]:
     patient_8d = _patient_8d_dict(therapy_fit_v4)
+    active_door = (therapy_fit_v4 or {}).get("active_door") if isinstance(therapy_fit_v4, dict) else None
+    blacklist = (therapy_fit_v4 or {}).get("blacklisted_drugs") if isinstance(therapy_fit_v4, dict) else None
+    parp_gate = (therapy_fit_v4 or {}).get("parp_falsification_gate") if isinstance(therapy_fit_v4, dict) else None
+    parp_falsified = bool(isinstance(parp_gate, dict) and parp_gate.get("falsified"))
     stage2d: Dict[str, Any]
     if not include_three_compartment:
         stage2d = {
@@ -117,8 +136,27 @@ def build_unified_ml_bundle_stages(
         "stages": {
             "stage1_s3_macintyre": _stage1_s3(cn_segments, cn_specimen_timing or "diagnosis"),
             "stage2a_bilinear_8d_moa": _stage2a_bilinear(patient_8d),
-            "stage2a_trials_609_bilinear": _stage2a_trials_609(patient_8d, top_k=trials_609_top_k),
+            "stage2a_trials_609_bilinear": _stage2a_trials_609(
+                patient_8d,
+                top_k=trials_609_top_k,
+                active_door=active_door,
+                contraindicated_blacklist=blacklist,
+                parp_falsified=parp_falsified,
+            ),
+            "stage2_s2_sl_loao": _stage2_s2_sl(),
             "stage2d_cart_ici_v3": stage2d,
         },
         "patient_8d_vector": patient_8d or {k: 0.0 for k in SIGNED_AXIS_ORDER},
     }
+
+
+def _stage2_s2_sl() -> Dict[str, Any]:
+    """SL S2 LOAO supervision receipt for Therapy Fit bundle (joblib inference blocked)."""
+    try:
+        ml = get_crispro_unified_ml()
+        contract = ml.sl_s2_supervision_contract()
+        if contract.get("status") != "receipt_verified":
+            return {"status": "error", "error": "receipt_not_verified", "ruo": True}
+        return {"status": "receipt_verified", **contract}
+    except Exception as exc:  # noqa: BLE001
+        return {"status": "error", "error": str(exc), "ruo": True}
