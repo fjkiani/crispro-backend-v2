@@ -26,7 +26,7 @@ _BACKEND_ROOT = _API_ROOT.parent
 ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
     "stage2a_bilinear_8d15d": {
         "path": "crispro_8d_bilinear_decoder_v2.json",
-        "sha256": "75262495d88d4cc0b22a72399f208d55e10c6404cb5a1791026b90c4cd81ed92",
+        "sha256": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
         "metric": "W_MoA_8x24_v2_locked",
     },
     "stage2b_pillar_e_v12": {
