@@ -54,7 +54,7 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
     },
     "stage3_diamond_sae": {
         "path": "diamond_sae_3level_validation_receipt.json",
-        "sha256": "52db8d760ad703d569183136e295af8be8b0c7a6fa6fc41947c9692bda14273e",
+        "sha256": "3d526a6b92026ba3ae3e9afa7bb2cc47c6bf988e9af9e0cb5b29b0297eb0302c",
         "git_commit_prefix": "147e7d9da",
         "metric": "peak_|delta_SAE|_VUS_AUROC≈0.9961",
     },

@@ -1,7 +1,7 @@
 {
   "benchmark_id": "diamond_sae_3level_validation_v1",
   "generated_at_utc": "2026-11-06T05:10:17.522621+00:00",
-  "modal_service_url": "https://crispro-test--sae-service-saeservice-api.us-east.modal.run",
+  "modal_service_url": "https://crispro--sae-service-saeservice-api.modal.run",
   "sae_repo": "Goodfire/Evo-2-Layer-26-Mixed",
   "sae_checkpoint": "sae-layer26-mixed-expansion_8-k_64.pt",
   "evo_model_id": "evo2_7b_base",
