@@ -76,6 +76,7 @@ def _stage2a_trials_609(
     active_door: Optional[str] = None,
     contraindicated_blacklist: Optional[List[Dict[str, Any]]] = None,
     parp_falsified: bool = False,
+    v14_subgates: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     if not patient_8d:
         return {
@@ -90,6 +91,7 @@ def _stage2a_trials_609(
         active_door=active_door,
         contraindicated_blacklist=contraindicated_blacklist,
         parp_falsified=parp_falsified,
+        v14_subgates=v14_subgates,
     )
     if payload.get("status") == "ok":
         return payload
@@ -110,6 +112,11 @@ def build_unified_ml_bundle_stages(
     blacklist = (therapy_fit_v4 or {}).get("blacklisted_drugs") if isinstance(therapy_fit_v4, dict) else None
     parp_gate = (therapy_fit_v4 or {}).get("parp_falsification_gate") if isinstance(therapy_fit_v4, dict) else None
     parp_falsified = bool(isinstance(parp_gate, dict) and parp_gate.get("falsified"))
+    v14_subgates = (
+        ((therapy_fit_v4 or {}).get("two_door_arbiter_receipt") or {}).get("v14_orthogonal_subgates")
+        if isinstance(therapy_fit_v4, dict)
+        else None
+    )
     stage2d: Dict[str, Any]
     if not include_three_compartment:
         stage2d = {
@@ -142,6 +149,7 @@ def build_unified_ml_bundle_stages(
                 active_door=active_door,
                 contraindicated_blacklist=blacklist,
                 parp_falsified=parp_falsified,
+                v14_subgates=v14_subgates,
             ),
             "stage2_s2_sl_loao": _stage2_s2_sl(),
             "stage2d_cart_ici_v3": stage2d,

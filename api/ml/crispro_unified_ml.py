@@ -17,7 +17,7 @@ import numpy as np
 
 _API_ROOT = Path(__file__).resolve().parents[1]
 _MODELS = _API_ROOT / "resources" / "models"
-_REPO_ROOT = _API_ROOT.parents[2]  # crispr-assistant-main
+_REPO_ROOT = Path(__file__).resolve().parents[4]  # crispr-assistant-main (ml → api → backend-minimal → coPilot → repo)
 _BACKEND_ROOT = _API_ROOT.parent
 
 # ---------------------------------------------------------------------------
@@ -25,9 +25,9 @@ _BACKEND_ROOT = _API_ROOT.parent
 # ---------------------------------------------------------------------------
 ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
     "stage2a_bilinear_8d15d": {
-        "path": "crispro_8d_bilinear_decoder_v1.json",
-        "sha256": "fabe9feabd28e9fe9174bad8e44ac7203a5647ca0faed589f21f7b26de7ee026",
-        "metric": "mean_loto_cohort_auroc=0.8078",
+        "path": "crispro_8d_bilinear_decoder_v2.json",
+        "sha256": "75262495d88d4cc0b22a72399f208d55e10c6404cb5a1791026b90c4cd81ed92",
+        "metric": "W_MoA_8x24_v2_locked",
     },
     "stage2b_pillar_e_v12": {
         "path": "pillar_e_v12_model.json",
@@ -45,9 +45,16 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
         "sha256": "9a8d66a1c01903e804922aee2637ee566c5751dd769a0b686730fd3391cb8e88",
         "metric": "SPE_oof_auroc=0.7011; SPE_Imputed_CRISPR=0.7622; S_target_aligned=0.6582",
     },
+    "stage2_s2_sl_loao_receipt": {
+        "path": "models/sl_ml_engine/s2_evaluation_metrics.json",
+        "sha256": "9d9238d2569998c5da42afd43b416a4c43362f6718f99f0459a5bb6989c51902",
+        "joblib_path": "models/crispro_sl_ml_v1.joblib",
+        "joblib_sha256": "1afc6247d570734fb6b0778d40648ec9164cadf9beefe922bdcd2912ccbe145e",
+        "metric": "SL_Ensemble_LOAO_auroc=0.9716; ranker=M3_monotonic_gbdt_ranker",
+    },
     "stage3_diamond_sae": {
         "path": "diamond_sae_3level_validation_receipt.json",
-        "sha256": "3d526a6b92026ba3ae3e9afa7bb2cc47c6bf988e9af9e0cb5b29b0297eb0302c",
+        "sha256": "52db8d760ad703d569183136e295af8be8b0c7a6fa6fc41947c9692bda14273e",
         "git_commit_prefix": "147e7d9da",
         "metric": "peak_|delta_SAE|_VUS_AUROC≈0.9961",
     },
@@ -87,6 +94,7 @@ class CrisPROUnifiedMLEngine:
     mm_weights: Dict[str, Any] = field(default_factory=dict)
     diamond_receipt: Dict[str, Any] = field(default_factory=dict)
     trajectory_receipt: Dict[str, Any] = field(default_factory=dict)
+    sl_s2_receipt: Dict[str, Any] = field(default_factory=dict)
     verified_shas: Dict[str, str] = field(default_factory=dict)
     _pillar_mod: Any = field(default=None, repr=False)
 
@@ -145,6 +153,18 @@ class CrisPROUnifiedMLEngine:
             mm, ARTIFACT_LOCKS["stage2c_mm_spe_lolo"]["sha256"], "Stage-2C"
         )
         self.mm_weights = json.loads(mm.read_text(encoding="utf-8"))
+
+        # Stage-2 S2 SL: frozen LOAO receipt + joblib SHA (inference blocked — see contract)
+        s2_lock = ARTIFACT_LOCKS["stage2_s2_sl_loao_receipt"]
+        s2_path = _REPO_ROOT / s2_lock["path"]
+        self.verified_shas["sl_s2_receipt"] = _verify(
+            s2_path, s2_lock["sha256"], "Stage-2-S2-SL-receipt"
+        )
+        self.sl_s2_receipt = json.loads(s2_path.read_text(encoding="utf-8"))
+        jpath = _REPO_ROOT / s2_lock["joblib_path"]
+        self.verified_shas["sl_s2_joblib"] = _verify(
+            jpath, s2_lock["joblib_sha256"], "Stage-2-S2-SL-joblib"
+        )
 
         # Stage-3 Diamond + trajectory (prefer docs/proofs if present, else models/)
         for key, label in (
@@ -432,6 +452,32 @@ class CrisPROUnifiedMLEngine:
             "ruo": True,
         }
 
+    # ------------------------------------------------------------------
+    # Stage-2 S2: SL ranker supervision (receipt-backed; joblib not served at runtime)
+    # ------------------------------------------------------------------
+    def sl_s2_supervision_contract(self) -> Dict[str, Any]:
+        """Therapy Fit ↔ SL supervision receipt. GBDT ranker (M3), not XGBRanker."""
+        metrics = (self.sl_s2_receipt or {}).get("s2_leave_one_anchor_out_metrics") or {}
+        ens = metrics.get("Ensemble_M2_M3_ranker") or {}
+        m3 = metrics.get("M3_monotonic_gbdt_ranker") or {}
+        lock = ARTIFACT_LOCKS["stage2_s2_sl_loao_receipt"]
+        return {
+            "stage": "2_s2",
+            "status": "receipt_verified",
+            "production_ranker": "M3_monotonic_gbdt_ranker",
+            "ranker_family": "HistGradientBoosting (sklearn); not XGBRanker",
+            "ensemble_loao_global_auroc": ens.get("global_auroc"),
+            "ensemble_loao_global_auprc": ens.get("global_auprc"),
+            "m3_loao_global_auroc": m3.get("global_auroc"),
+            "artifact_receipt": lock["path"],
+            "artifact_joblib": lock["joblib_path"],
+            "artifact_sha256_receipt": self.verified_shas.get("sl_s2_receipt"),
+            "artifact_sha256_joblib": self.verified_shas.get("sl_s2_joblib"),
+            "runtime_joblib_inference": "blocked",
+            "live_supervision_path": "sl_therapy_bridge / Ayesha SL v3 bundle",
+            "ruo": True,
+        }
+
     def summary_table(self) -> List[Dict[str, str]]:
         rows = []
         for key, lock in ARTIFACT_LOCKS.items():
@@ -446,9 +492,10 @@ class CrisPROUnifiedMLEngine:
                             "stage2a_bilinear_8d15d": "bilinear",
                             "stage2b_pillar_e_v12": "pillar_e_model",
                             "stage2c_mm_spe_lolo": "mm_spe",
+                            "stage2_s2_sl_loao_receipt": "sl_s2_receipt",
                             "stage3_diamond_sae": "diamond",
                             "stage3_mbd4_trajectory": "trajectory",
-                        }[key],
+                        }.get(key, ""),
                         "",
                     )[:16],
                 }

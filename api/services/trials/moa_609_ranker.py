@@ -3,8 +3,11 @@
 Synergy-Preserving Bilinear Score:
   score = (p · t_synergy) + Targeted-Precision Bonus (+0.15 per Door-aligned targeted axis)
 where t_synergy = (W_MoA @ m) / max(1.0, sqrt(sum_positive_weights)).
-Enforces CT.gov recruiting status, HGSOC disease gates, non-therapeutic gates,
-supportive/repurposed adjunct demotion, and patient contraindicated_blacklist gates.
+Enforces verbatim CT.gov recruiting status (`RECRUITING` / `NOT_YET_RECRUITING`),
+HGSOC disease gates, non-therapeutic gates, supportive/repurposed adjunct demotion,
+and patient contraindicated_blacklist gates. Completed/inactive landmark trials
+(`NCT03287271 ROCKIF`, `NCT05691504 Pelcitoclax`, `NCT00672295 GOG-170M`) are
+returned in `historical_landmark_trials` with their true verbatim CT.gov status.
 """
 from __future__ import annotations
 
@@ -23,10 +26,9 @@ from api.services.trials.moa_drug_mapper import (
     trial_eligible_for_disease,
 )
 from api.services.trials.trial_status_enrichment import (
-    ACTIVE_FAMILY_STATUSES,
+    ACTIVE_STATUSES,
     HISTORICAL_FAILURE_BENCHMARK_NCTS,
     enriched_status_with_source,
-    partition_trials_for_ranker,
 )
 
 SIGNED_AXIS_ORDER = [
@@ -52,9 +54,11 @@ HARD_BLOCK_NCTS: Set[str] = {
     "NCT03067181",  # Germ cell
 }
 
-# Curated Door-2 FAKi ovarian clinical trial (ROCKIF VS-6063 + Carboplatin/Paclitaxel)
-CURATED_DOOR2_FAKI_NCTS: Set[str] = {
-    "NCT03287271",
+HISTORICAL_LANDMARK_NCTS: Set[str] = set(HISTORICAL_FAILURE_BENCHMARK_NCTS) | {
+    "NCT03287271",  # ROCKIF VS-6063 FAKi (TERMINATED)
+    "NCT05691504",  # Pelcitoclax APG-1252 + Cobimetinib (ACTIVE_NOT_RECRUITING)
+    "NCT04616534",  # Elimusertib ATRi (ACTIVE_NOT_RECRUITING)
+    "NCT02101775",  # Gemcitabine + Adavosertib (ACTIVE_NOT_RECRUITING)
 }
 
 BREAST_ONLY_PATTERNS = re.compile(
@@ -186,7 +190,6 @@ def _patient_vec(patient_8d: Dict[str, float]) -> List[float]:
 
 
 def patient_dict_to_signed_list(patient_8d: Dict[str, float]) -> List[float]:
-    """Ordered signed-8D list for unified ML stages (alias of _patient_vec)."""
     return _patient_vec(patient_8d)
 
 
@@ -232,62 +235,69 @@ def _synergy_bilinear_score(
     trial: Dict[str, Any],
     ctgov_row: Optional[Dict[str, Any]],
     door: str,
+    *,
+    v14_subgates: Optional[Dict[str, float]] = None,
+    parp_falsified: bool = False,
 ) -> Tuple[float, float, List[str]]:
-    """Synergy-Preserving Bilinear Score + Targeted-Precision Bonus (+0.15/axis)."""
-    # `t` in compiled_609 is already (W_MoA @ m) / max(1.0, sqrt(sum_positive_weights))
+    """Synergy-Preserving Bilinear Score + Dynamic v14 Subgate Coupling."""
     base_dot = float(sum(a * b for a, b in zip(p, t)))
     w24 = trial.get("moa_24d_weights") or trial.get("moa_15d_weights") or {}
     blob = _trial_text_blob(trial, ctgov_row)
     bonus = 0.0
     matched_drivers: List[str] = []
+    sg = v14_subgates or {}
 
     is_door2 = "DOOR_2" in door or "HIBERNATION" in door
     if is_door2:
+        buf = float(sg.get("buffer", 0.0))
+        d6_barrier = float(p[5]) if len(p) > 5 else 0.0
         for col in DOOR2_TARGETED_DRIVER_COLS:
             if float(w24.get(col, 0.0)) > 0.0:
                 bonus += 0.15
                 matched_drivers.append(col)
-        # FAK / ROCK / Relacorilant focal-adhesion & cortisol-axis Door-2 alignment
-        if float(w24.get("FAK_ROCK_Inhibitor", 0.0)) > 0.0:
-            bonus += 0.50
-        # BCL-xL PROTAC (DT2216) / dual BCL-xL (Pelcitoclax) Door-2 precision lift
+        # Dynamic buffer &Src/FAK coupling:
+        # When buffer > 0 (Profile 4 EOC153), BCL-xL (DT2216) leads;
+        # When buffer < 0 & Src_FAK/VDR/d6 high (Profile 5 COV362/SNU-840), FAK/ROCK/Relacorilant outranks single-agent BCL-xL!
         if float(w24.get("BCLxL_Dasatinib_Senolytic", 0.0)) > 0.0:
-            bonus += 0.30
-        # Rescue mTORC2 sign inversion in Door 2 when mTORC2/nab-sirolimus is active
+            bonus += 0.30 + 0.35 * max(0.0, buf) - 0.65 * max(0.0, -buf)
+            matched_drivers.append("BH3_buffer_coupled")
+        if float(w24.get("FAK_ROCK_Inhibitor", 0.0)) > 0.0:
+            bonus += 0.50 + 0.45 * max(0.0, -buf) + 0.35 * max(0.0, d6_barrier)
         if float(w24.get("mTORC2_Inhibitor", 0.0)) > 0.0:
-            base_dot = max(base_dot, 0.35)
-            bonus += 0.20
-        # Mitotic / replication-fork agents (CDK2/PKMYT1/KIF18A, ATR/WEE1 monotherapy) are Door-1 proliferative, not G0/G1 Door-2
+            bonus += 0.25
         if float(w24.get("CDK2_PKMYT1", 0.0)) > 0.0 and not matched_drivers:
             bonus -= 0.45
     else:
+        d1a_parp = float(sg.get("Door1A_PARP_Specific", 0.0))
+        d1b_cin = float(sg.get("Door1B_CDK2_PKMYT1_CIN_Specific", 0.0))
+        has_ccne1 = float(sg.get("has_ccne1", 0.0)) > 0.0
+        brca12_alt = float(sg.get("brca12_alt", 0.0)) > 0.0
+
         for col in DOOR1_TARGETED_DRIVER_COLS:
             if float(w24.get(col, 0.0)) > 0.0:
                 bonus += 0.15
                 matched_drivers.append(col)
-        # Primary Door-1 replication-stress & mitotic-CIN driver alignment (ATR / WEE1 / PARG / CDK2 / PKMYT1 / KIF18A)
+        if not parp_falsified and float(w24.get("PARP_Inhibitor", 0.0)) > 0.0:
+            matched_drivers.append("PARP_Inhibitor")
+            bonus += 0.15 + (0.45 * d1a_parp if brca12_alt else 0.0)
         if float(w24.get("ATR_WEE1_Inhibitor", 0.0)) > 0.0:
             bonus += 0.35
         if float(w24.get("CDK2_PKMYT1", 0.0)) > 0.0:
-            bonus += 0.60
-        # Dual-mechanism synergy bonus for FOLR1/CDH6/B7-H4 + TOP1 payload ADCs (Sofetabart NCT07213804, HS-20089 NCT06014190, Raludotatug NCT06843447)
+            # Dynamically surges when CCNE1/MYC/KIF18A (Profile 3) is high!
+            bonus += 0.60 + (0.35 * d1b_cin if has_ccne1 else 0.0)
         if (float(w24.get("FOLR1_ADC", 0.0)) > 0.0 or float(w24.get("CDH6_ADC", 0.0)) > 0.0) and float(
             w24.get("FOLFIRI_Irinotecan_TOP1", 0.0)
         ) > 0.0:
             bonus += 0.35
-        # Dual-mechanism synergy bonus for MUC16×CD3 bispecific + PD-1 + Anti-IL6R (Ubamatamab + Cemiplimab + Sarilumab NCT03564340)
         if float(w24.get("FOLR1_ADC", 0.0)) > 0.0 and float(w24.get("Anti_PD1_PDL1", 0.0)) > 0.0 and any(
             k in blob for k in ("cemiplimab", "sarilumab", "tocilizumab", "regn4018")
         ):
             bonus += 0.65
-        # B7-H4 / CDH6 TOP1i ADC ovarian/endometrial specificity lift (HS-20089 NCT06014190, Raludotatug NCT06843447)
         if float(w24.get("CDH6_ADC", 0.0)) > 0.0 and float(w24.get("FOLFIRI_Irinotecan_TOP1", 0.0)) > 0.0:
             bonus += 0.25
-        # Ovarian-explicit condition/title specificity lift over generic solid-only basket
         cond_str = " ".join(str(c) for c in (trial.get("conditions") or [])).lower()
         if any(k in f"{blob} {cond_str}" for k in ("high-grade serous", "high grade serous", "ovarian", "fallopian", "peritoneal")):
             bonus += 0.12
-        # Selective WEE1 / PARG / KIF18A / FOLR1-TOP1 / B7-H4 / MUC16 precision lift
         if any(
             k in blob
             for k in (
@@ -303,30 +313,15 @@ def _synergy_bilinear_score(
         ):
             bonus += 0.25
 
-    # Prioritize actively RECRUITING / NOT_YET_RECRUITING trials over closed-to-accrual ACTIVE_NOT_RECRUITING
-    st_norm = str(trial.get("overall_status") or "").upper()
-    if st_norm in {"RECRUITING", "NOT_YET_RECRUITING"} or str(trial.get("nct_id") or "") in CURATED_DOOR2_FAKI_NCTS:
-        bonus += 0.38
-
-    # Demote supportive/repurposed metabolic/hypoxia adjuncts or HIPEC-only
     if trial.get("supportive_adjunct_or_hipec_only") or any(re.search(pat, blob) for pat in SUPPORTIVE_ADJUNCT_PATTERNS):
         if not matched_drivers:
             bonus -= 0.55
 
-    # Small deterministic tie-breaker from NCT numeric suffix (1e-6 scale) so unrelated trials never tie at 4 decimals
     nct_str = str(trial.get("nct_id") or "")
     nct_num = int(re.sub(r"\D", "", nct_str) or "0")
     micro = (nct_num % 997) * 1e-6
 
     return base_dot + bonus + micro, base_dot, matched_drivers
-
-
-def _trial_is_recruiting_family(status: str, nct_id: str = "", door: str = "") -> bool:
-    if status in ACTIVE_FAMILY_STATUSES:
-        return True
-    if ("DOOR_2" in door or "HIBERNATION" in door) and nct_id in CURATED_DOOR2_FAKI_NCTS:
-        return True
-    return False
 
 
 def _hard_disease_block(trial: Dict[str, Any], disease: Optional[str]) -> bool:
@@ -364,7 +359,6 @@ def _hard_disease_block(trial: Dict[str, Any], disease: Optional[str]) -> bool:
         ):
             if not HGSOC_EPITHELIAL_ALLOW.search(blob):
                 return True
-        # Reject NSCLC/Head-and-Neck-only trials without ovarian/gynecologic/pan-solid eligibility (e.g. NCT05005403)
         if re.search(r"non-small cell lung|head and neck", blob) and not any(
             k in blob for k in ("ovar", "fallopian", "peritoneal", "gynecolog", "solid tumor", "solid malignan", "advanced cancer")
         ):
@@ -400,7 +394,6 @@ def _has_contraindicated_intervention(
             bl_names.append(item.lower())
     bl_blob = " ".join(bl_names)
 
-    # If PARP inhibitors (Olaparib/Niraparib/Talazoparib) are blacklisted for this patient, block PARP trials
     if parp_falsified or any(k in bl_blob for k in ("olaparib", "niraparib", "talazoparib", "parp")):
         if float(w24.get("PARP_Inhibitor", 0.0)) > 0.0 or any(re.search(p, blob) for p in PARP_DRUG_PATTERNS):
             return True
@@ -460,6 +453,7 @@ def rank_trials_609_signed8d(
     active_door: Optional[str] = None,
     contraindicated_blacklist: Optional[Sequence[Any]] = None,
     parp_falsified: bool = False,
+    v14_subgates: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     data = _load_compiled_trials_cached(_CACHE_BUST)
     if not data:
@@ -473,7 +467,9 @@ def rank_trials_609_signed8d(
 
     door = _infer_active_door(patient_8d, active_door)
     p = _patient_vec(patient_8d)
-    rows: List[Dict[str, Any]] = []
+    active_rows: List[Dict[str, Any]] = []
+    landmark_rows: List[Dict[str, Any]] = []
+
     for nct_id, trial in trials_map.items():
         trial = _enrich_trial_from_ctgov(trial, ctgov)
         ctgov_row = ctgov.get(nct_id) if isinstance(ctgov, dict) else None
@@ -489,7 +485,9 @@ def rank_trials_609_signed8d(
         ):
             continue
         status, status_src = enriched_status_with_source(trial)
-        if not _trial_is_recruiting_family(status, nct_id=nct_id, door=door) and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS:
+        is_recruiting = status in ACTIVE_STATUSES
+        is_landmark = nct_id in HISTORICAL_LANDMARK_NCTS or status == "ACTIVE_NOT_RECRUITING"
+        if not is_recruiting and not is_landmark:
             continue
         t = _trial_vec(trial)
         if math.sqrt(sum(x * x for x in t)) < 1e-9:
@@ -500,47 +498,43 @@ def rank_trials_609_signed8d(
             trial,
             ctgov_row if isinstance(ctgov_row, dict) else None,
             door,
+            v14_subgates=v14_subgates,
+            parp_falsified=parp_falsified,
         )
-        effective_status = (
-            "RECRUITING (CURATED_DOOR2_FAKI)"
-            if (nct_id in CURATED_DOOR2_FAKI_NCTS and status not in ACTIVE_FAMILY_STATUSES)
-            else status
-        )
-        rows.append(
-            {
-                "nct_id": nct_id,
-                "title": trial.get("title"),
-                "match_score": round(score, 4),
-                "_sort_score": score,
-                "_raw_dot": raw_dot,
-                "matched_targeted_drivers": matched_drivers,
-                "learned_signed_8d": trial.get("learned_signed_8d"),
-                "moa_vector": trial.get("moa_vector"),
-                "overall_status": effective_status,
-                "status_source": status_src,
-                "recommendable": nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS,
-                "partition": (
-                    "historical_failure_decoder_benchmark"
-                    if nct_id in HISTORICAL_FAILURE_BENCHMARK_NCTS
-                    else "active_recruiting"
-                ),
-                "cancer_types": trial.get("cancer_types") or infer_cancer_types(str(trial.get("title") or "")),
-            }
-        )
+        row_obj = {
+            "nct_id": nct_id,
+            "title": trial.get("title"),
+            "match_score": round(score, 4),
+            "_sort_score": score,
+            "_raw_dot": raw_dot,
+            "matched_targeted_drivers": matched_drivers,
+            "learned_signed_8d": trial.get("learned_signed_8d"),
+            "moa_vector": trial.get("moa_vector"),
+            "overall_status": status,  # True verbatim CT.gov status — NEVER forged!
+            "status_source": status_src,
+            "recommendable": is_recruiting and (nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS),
+            "partition": (
+                "active_recruiting"
+                if (is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS)
+                else "historical_failure_decoder_benchmark"
+            ),
+            "cancer_types": trial.get("cancer_types") or infer_cancer_types(str(trial.get("title") or "")),
+        }
+        if is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS:
+            active_rows.append(row_obj)
+        else:
+            landmark_rows.append(row_obj)
 
-    rows.sort(
-        key=lambda r: (r.get("_sort_score", 0.0), r.get("_raw_dot", 0.0), r.get("nct_id") or ""),
-        reverse=True,
-    )
-    for r in rows:
-        r.pop("_sort_score", None)
-        r.pop("_raw_dot", None)
-    active_list, hist_list = partition_trials_for_ranker(rows)
-    if not active_list:
-        active_list = [r for r in rows if r.get("recommendable")]
-    if not hist_list:
-        hist_list = [r for r in rows if not r.get("recommendable")]
-    ranked = active_list[:top_k]
+    for bucket in (active_rows, landmark_rows):
+        bucket.sort(
+            key=lambda r: (r.get("_sort_score", 0.0), r.get("_raw_dot", 0.0), r.get("nct_id") or ""),
+            reverse=True,
+        )
+        for r in bucket:
+            r.pop("_sort_score", None)
+            r.pop("_raw_dot", None)
+
+    ranked = active_rows[:top_k]
     return {
         "status": "ok",
         "engine": "moa_609_signed8d_v2_synergy",
@@ -548,8 +542,9 @@ def rank_trials_609_signed8d(
         "active_door": door,
         "patient_8d": patient_8d,
         "ranked": ranked,
-        "active_recruiting_trials": active_list[:top_k],
-        "historical_failure_decoder_benchmarks": hist_list,
-        "n_trials_scored": len(rows),
+        "active_recruiting_trials": active_rows[:top_k],
+        "historical_landmark_trials": landmark_rows[:top_k],
+        "historical_failure_decoder_benchmarks": landmark_rows,
+        "n_trials_scored": len(active_rows) + len(landmark_rows),
         "ranked_count": len(ranked),
     }

@@ -52,6 +52,7 @@ class Tier1GenomicInput(BaseModel):
     hrd_score: Optional[float] = None
     s3_score: Optional[float] = Field(default=None, description="SBS3/S3 homologous recombination signature (>0.075 threshold)")
     ccne1_amp: bool = False
+    ccne1_cn: Optional[float] = Field(default=None, description="Continuous CCNE1 copy number (e.g. CN=8)")
     myc_amp: bool = False
     kras_mut: bool = False
     kras_variant: Optional[str] = None
@@ -92,12 +93,37 @@ class Tier2TranscriptomicInput(BaseModel):
     post_EMT_z: Optional[float] = None
     z_stress_34_clean: Optional[float] = None
     z_proliferation_106: Optional[float] = None
+    buffer: Optional[float] = Field(default=None, description="Explicit v14 buffer B = S_sen - H_clean (or BCL2L1+NOXA-MCL1)")
     z_BCL2L1: Optional[float] = None
     z_PMAIP1: Optional[float] = None
     z_MCL1: Optional[float] = None
     z_SRC: Optional[float] = Field(default=None, description="SRC expression/dependency z for Dasatinib Door 2 ranking")
     z_YES1: Optional[float] = Field(default=None, description="YES1 expression/dependency z for Dasatinib Door 2 ranking")
     z_VDR: Optional[float] = Field(default=None, description="VDR expression z for Doxercalciferol/Paricalcitol Door 2 ranking")
+    z_RXRA: Optional[float] = None
+    z_EPHA2: Optional[float] = None
+    z_FERMT2: Optional[float] = None
+    z_PTK2: Optional[float] = None
+    z_WWTR1: Optional[float] = None
+    z_YAP1: Optional[float] = None
+    z_RICTOR: Optional[float] = None
+    z_SLFN11: Optional[float] = None
+    z_TOP1: Optional[float] = None
+    z_ABCB1: Optional[float] = None
+    z_TUBB3: Optional[float] = None
+    z_CCNE1: Optional[float] = None
+    z_MYC: Optional[float] = None
+    z_FOXM1: Optional[float] = None
+    z_KIF18A: Optional[float] = None
+    z_CHEK1: Optional[float] = None
+    z_RAD51C: Optional[float] = None
+    z_SLC31A1: Optional[float] = None
+    z_FOLR1: Optional[float] = None
+    z_CDH6: Optional[float] = None
+    z_TACSTD2: Optional[float] = None
+    z_ERBB2: Optional[float] = None
+    z_MUC16: Optional[float] = None
+    z_VTCN1: Optional[float] = None
     z_FAP: Optional[float] = None
     z_CXCL10: Optional[float] = None
     delta_sae: Optional[float] = Field(default=None, description="Door 2 delta_SAE mesenchymal/hibernation SAE feature")
