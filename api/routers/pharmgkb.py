@@ -80,14 +80,22 @@ CYP2C19_PHENOTYPES = {
 
 # DPYD metabolizer phenotype mapping (CPIC guidelines - Oncology Critical)
 DPYD_PHENOTYPES = {
-    "*1/*1": {"status": "Normal Metabolizer", "activity_score": 1.0, "adjustment_factor": 1.0},
-    "*1/*2A": {"status": "Intermediate Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.5},
+    "*1/*1": {"status": "Normal Metabolizer", "activity_score": 2.0, "adjustment_factor": 1.0},
+    "*1/*2A": {"status": "Intermediate Metabolizer", "activity_score": 1.0, "adjustment_factor": 0.5},
     "*2A/*2A": {"status": "Poor Metabolizer", "activity_score": 0.0, "adjustment_factor": 0.0},  # AVOID
-    "*1/*13": {"status": "Intermediate Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.5},
+    "*1/*13": {"status": "Intermediate Metabolizer", "activity_score": 1.0, "adjustment_factor": 0.5},
     "*13/*13": {"status": "Poor Metabolizer", "activity_score": 0.0, "adjustment_factor": 0.0},  # AVOID
-    "*1/*D949V": {"status": "Intermediate Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.5},
+    "*1/*D949V": {"status": "Intermediate Metabolizer", "activity_score": 1.5, "adjustment_factor": 0.5},
+    "*1/D949V": {"status": "Intermediate Metabolizer", "activity_score": 1.5, "adjustment_factor": 0.5},
+    "*1/c.2846A>T": {"status": "Intermediate Metabolizer", "activity_score": 1.5, "adjustment_factor": 0.5},
+    "*1/HapB3": {"status": "Intermediate Metabolizer", "activity_score": 1.5, "adjustment_factor": 0.5},
+    "*1/c.1129-5923C>G": {"status": "Intermediate Metabolizer", "activity_score": 1.5, "adjustment_factor": 0.5},
+    "HapB3/HapB3": {"status": "Poor Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.0},
+    "D949V/D949V": {"status": "Poor Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.0},
     # rs3918290 (IVS14+1G>A) = *2A
-    # rs55886062 (D949V) = intermediate
+    # rs55886062 = *13
+    # rs67376798 (c.2846A>T, D949V) = intermediate
+    # rs56038477 / rs75017182 (c.1129-5923C>G / c.1236G>A, HapB3) = intermediate
 }
 
 # TPMT metabolizer phenotype mapping (CPIC guidelines - Oncology Critical)
@@ -101,6 +109,16 @@ TPMT_PHENOTYPES = {
     "*3C/*3C": {"status": "Poor Metabolizer", "activity_score": 0.0, "adjustment_factor": 0.1},  # 10% dose
 }
 
+# NUDT15 metabolizer phenotype mapping (CPIC guidelines - Thiopurine Critical)
+NUDT15_PHENOTYPES = {
+    "*1/*1": {"status": "Normal Metabolizer", "activity_score": 1.0, "adjustment_factor": 1.0},
+    "*1/*2": {"status": "Intermediate Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.5},
+    "*1/*3": {"status": "Intermediate Metabolizer", "activity_score": 0.5, "adjustment_factor": 0.5},
+    "*3/*3": {"status": "Poor Metabolizer", "activity_score": 0.0, "adjustment_factor": 0.1},
+    "*2/*2": {"status": "Poor Metabolizer", "activity_score": 0.0, "adjustment_factor": 0.1},
+    "*2/*3": {"status": "Poor Metabolizer", "activity_score": 0.0, "adjustment_factor": 0.1},
+}
+
 # UGT1A1 metabolizer phenotype mapping (CPIC guidelines - Oncology Critical)
 UGT1A1_PHENOTYPES = {
     "*1/*1": {"status": "Normal Metabolizer", "activity_score": 1.0, "adjustment_factor": 1.0},
@@ -109,6 +127,14 @@ UGT1A1_PHENOTYPES = {
     "*1/*6": {"status": "Intermediate Metabolizer", "activity_score": 0.7, "adjustment_factor": 0.85},
     "*6/*6": {"status": "Poor Metabolizer", "activity_score": 0.3, "adjustment_factor": 0.7},  # 30% reduction
     "*28/*6": {"status": "Poor Metabolizer", "activity_score": 0.3, "adjustment_factor": 0.7},  # 30% reduction
+}
+
+# RAD51C / Niraparib individualized starting dose (200 mg vs 300 mg; ENGOT-OV16/NOVA & TOPACIO thrombocytopenia rule)
+RAD51C_PHENOTYPES = {
+    "WT/WT": {"status": "Normal Hematologic Reserve", "activity_score": 1.0, "adjustment_factor": 1.0},
+    "methylated": {"status": "HRD / Thrombocytopenia Risk (200 mg Starting Dose)", "activity_score": 0.67, "adjustment_factor": 0.67},
+    "pathogenic_LOF": {"status": "HRD / Thrombocytopenia Risk (200 mg Starting Dose)", "activity_score": 0.67, "adjustment_factor": 0.67},
+    "wt_lt77kg_or_plt_lt150k": {"status": "Thrombocytopenia Risk (200 mg Starting Dose)", "activity_score": 0.67, "adjustment_factor": 0.67},
 }
 
 # Drug-gene pairs with known interactions
@@ -207,14 +233,37 @@ def get_metabolizer_status(gene: str, diplotype: Optional[str]) -> Dict:
     # for safety gating (RUO). Full diplotype support remains preferred.
     if gene == "DPYD" and diplotype and "/" not in diplotype:
         allele = diplotype.strip()
-        decreased = {"*2A", "*13", "HapB3", "c.2846A>T"}
+        decreased = {"*2A", "*13", "HapB3", "c.2846A>T", "D949V", "*D949V", "c.1129-5923C>G", "c.1236G>A"}
         if allele in decreased:
             return {
                 "status": "Intermediate Metabolizer",
                 "activity_score": 1.0,
                 "adjustment_factor": 0.5,
-                "confidence": 0.85,
+                "confidence": 0.90,
             }
+
+    if gene == "NUDT15" and diplotype and "/" not in diplotype:
+        allele = diplotype.strip()
+        if allele in {"*2", "*3"}:
+            return {
+                "status": "Intermediate Metabolizer",
+                "activity_score": 0.5,
+                "adjustment_factor": 0.5,
+                "confidence": 0.90,
+            }
+
+    if gene == "RAD51C" and diplotype:
+        key = diplotype.strip()
+        if key in RAD51C_PHENOTYPES:
+            res = RAD51C_PHENOTYPES[key].copy()
+            res["confidence"] = 0.90
+            return res
+        return {
+            "status": "HRD / Thrombocytopenia Risk (200 mg Starting Dose)",
+            "activity_score": 0.67,
+            "adjustment_factor": 0.67,
+            "confidence": 0.85,
+        }
 
     # Select phenotype mapping based on gene
     phenotype_map = {}
@@ -226,8 +275,12 @@ def get_metabolizer_status(gene: str, diplotype: Optional[str]) -> Dict:
         phenotype_map = DPYD_PHENOTYPES
     elif gene == "TPMT":
         phenotype_map = TPMT_PHENOTYPES
+    elif gene == "NUDT15":
+        phenotype_map = NUDT15_PHENOTYPES
     elif gene == "UGT1A1":
         phenotype_map = UGT1A1_PHENOTYPES
+    elif gene == "RAD51C":
+        phenotype_map = RAD51C_PHENOTYPES
     else:
         return {
             "status": "Unsupported Gene",
@@ -343,14 +396,39 @@ def get_dose_adjustments(gene: str, metabolizer_status: str) -> List[Dict[str, s
         if "Poor" in metabolizer_status:
             adjustments.append({
                 "drug": "Irinotecan",
-                "adjustment": "Reduce starting dose by 30% for *28/*28 homozygotes",
-                "rationale": "UGT1A1*28 reduces glucuronidation of SN-38, increasing toxicity"
+                "adjustment": "Reduce starting dose by 30% for *28/*28 or *6/*6 or *28/*6 genotypes",
+                "rationale": "UGT1A1 deficiency reduces SN-38 glucuronidation, increasing severe neutropenia/diarrhea risk"
             })
         elif "Intermediate" in metabolizer_status:
             adjustments.append({
                 "drug": "Irinotecan",
-                "adjustment": "Standard dose acceptable, monitor closely for toxicity",
-                "rationale": "Heterozygous *28 has modest effect"
+                "adjustment": "Reduce starting dose by 15% or monitor closely for neutropenia/diarrhea",
+                "rationale": "Heterozygous *28 or *6 moderately reduces SN-38 clearance"
+            })
+    elif gene == "NUDT15":
+        if "Poor" in metabolizer_status:
+            adjustments.append({
+                "drug": "6-Mercaptopurine",
+                "adjustment": "Reduce to 10% of standard dose (10 mg/m2/day) or use non-thiopurine alternative",
+                "rationale": "NUDT15 deficiency causes severe leukopenia and myelosuppression (CPIC Level A)"
+            })
+            adjustments.append({
+                "drug": "Azathioprine",
+                "adjustment": "Consider alternative non-thiopurine therapy or reduce to 10% of standard dose",
+                "rationale": "NUDT15 deficiency causes severe myelosuppression (CPIC Level A)"
+            })
+        elif "Intermediate" in metabolizer_status:
+            adjustments.append({
+                "drug": "6-Mercaptopurine",
+                "adjustment": "Reduce starting dose by 30-50% (start at 30-80% of normal dose) and titrate based on blood counts",
+                "rationale": "Intermediate NUDT15 activity increases thiopurine myelosuppression risk (CPIC Level A)"
+            })
+    elif gene == "RAD51C":
+        if "200 mg" in metabolizer_status or "Risk" in metabolizer_status:
+            adjustments.append({
+                "drug": "Niraparib",
+                "adjustment": "Individualize starting dose to 200 mg PO once daily (33% reduction from 300 mg standard; TOPACIO/NOVA thrombocytopenia rule)",
+                "rationale": "RAD51C HRD / baseline weight <77 kg or platelets <150,000/uL increases Grade >=3 thrombocytopenia risk at 300 mg; 200 mg preserves PARP efficacy while reducing hematologic toxicity"
             })
     
     return adjustments

@@ -258,3 +258,49 @@ class TestConvenienceWrapper:
             assert "mechanism_fit_score" in results[0]
             assert "mechanism_alignment" in results[0]
             assert "vector_version" in results[0]
+            assert results[0].get("moa_vector_status") == "real"
+
+
+class TestMissingMoaHonesty:
+    """Manager 27dd7e11: missing MoA must not silently score as alignment."""
+
+    def setup_method(self):
+        self.ranker = MechanismFitRanker()
+
+    def test_known_missing_nct_excluded_even_with_low_fit_threshold(self):
+        trials = [
+            {
+                "nct_id": "NCT_KNOWN_MISSING_MOA",
+                "title": "Missing MoA",
+                "eligibility_score": 0.95,
+            }
+        ]
+        results = self.ranker.rank_trials(
+            trials, PATIENT_7D_DICT, min_mechanism_fit=0.0, min_eligibility=0.0
+        )
+        assert results == []
+
+    def test_enrichment_style_placeholder_not_scored_as_fit(self):
+        zero_placeholder = {p: 0.0 for p in PATHWAYS_7D}
+        trials = [
+            {
+                "nct_id": "NCT_SYNTHETIC_NONE",
+                "title": "Synthetic zero from enrichment",
+                "eligibility_score": 0.95,
+                "moa_vector": zero_placeholder,
+                "moa_source": "none",
+                "moa_confidence": 0.0,
+                "moa_vector_status": "missing",
+            }
+        ]
+        results = self.ranker.rank_trials(
+            trials, PATIENT_7D_DICT, min_mechanism_fit=0.0, min_eligibility=0.0
+        )
+        assert results == []
+
+    def test_real_trial_still_ranks_with_moa_vector_status(self):
+        trials = [_make_trial("NCT_REAL", TRIAL_7D_VECTOR)]
+        results = self.ranker.rank_trials(trials, PATIENT_7D_DICT, min_mechanism_fit=0.0)
+        assert len(results) == 1
+        assert results[0].moa_vector_status == "real"
+        assert results[0].mechanism_fit_score > 0.0

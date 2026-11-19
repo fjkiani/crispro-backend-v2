@@ -79,3 +79,51 @@ AYESHA_BASE_PROFILE = {
         },
     }
 }
+
+# ---------------------------------------------------------------------------
+# AACR 2026 — verified next-gen drugs & resistance/escape gates (RUO metadata)
+# Receipt: docs/proofs/aacr_2026_18session_actionable_signals_receipt_v3.json
+# ---------------------------------------------------------------------------
+AACR_2026_DRUGS_AND_ESCAPE = {
+    "next_gen_wee1": [
+        {
+            "compound": "APR-1051",
+            "class": "PLK1/2-sparing selective WEE1 inhibitor",
+            "replaces": "adavosertib (1st-gen WEE1; deprioritized)",
+        },
+        {
+            "compound": "Debio 0123",
+            "class": "PLK1/2-sparing selective WEE1 inhibitor",
+            "replaces": "adavosertib (1st-gen WEE1; deprioritized)",
+        },
+    ],
+    "cdk2_ccne1": {
+        "compound": "ECI-830",
+        "sponsor": "Novartis",
+        "class": "selective CDK2 inhibitor",
+        "gate": "CCNE1-amplified tumors",
+    },
+    "cyclin_rxl": {
+        "compound": "CID-078",
+        "sponsor": "Circle Pharma",
+        "phase": "Phase 1",
+        "class": "oral macrocycle Cyclin A/B RxL inhibitor",
+        "gate": "RB1-deficient / E2F-high tumors",
+    },
+    "rnr_ecdna": {
+        "compound": "BBI-825",
+        "sponsor": "Boundless Bio",
+        "class": "oral RNR / ecDNA replication-stress inhibitor",
+        "gate": "blocks KRAS/MET ecDNA amplification in MSS CRC",
+    },
+    "ras_adaptive_escape": {
+        "from_drug": "RMC-6236 (Daraxonrasib)",
+        "escape": "HER2/HER3 (ERBB3) adaptive upregulation",
+        "nominated_combo": "Daraxonrasib + T-DXd (Enhertu)",
+    },
+    "top1i_adc_payload_resistance": {
+        "gates": ["TOP1 p.R364H", "ABCB1 (MDR1)"],
+        "applies_to_adcs": ["SGN-CEACAM5C", "T-DXd", "Sacituzumab"],
+        "mechanism": "acquired payload resistance for TOP1i ADCs",
+    },
+}

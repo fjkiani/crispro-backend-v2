@@ -389,7 +389,7 @@ async def advanced_trial_query(request: AdvancedTrialQueryRequest = Body(...)):
         
         if request.enable_mechanism_fit and mechanism_vector and not mechanism_fit_disabled and not request.show_all_trials:
             try:
-                from api.services.mechanism_fit_ranker import MechanismFitRanker
+                from api.services.mechanism_fit_ranker import MechanismFitRanker, resolve_moa_vector_status
                 from api.services.trial_data_enricher import extract_moa_vector_for_trial
                 from api.services.pathway_to_mechanism_vector import convert_moa_dict_to_vector
                 
@@ -424,32 +424,45 @@ async def advanced_trial_query(request: AdvancedTrialQueryRequest = Body(...)):
                             })
                         
                         if not moa_vector:
-                            # Default to neutral vector
-                            moa_vector = [0.0] * len(mechanism_vector)
                             provenance.setdefault("moa_vector_sources", []).append({
                                 "nct_id": trial.get('nct_id', 'UNKNOWN'),
-                                "source": "neutral_vector"
+                                "source": "missing",
                             })
-                    
-                    # Ensure moa_vector matches mechanism_vector dimension
-                    if len(moa_vector) != len(mechanism_vector):
-                        if len(moa_vector) == 7 and len(mechanism_vector) == 6:
-                            # Drop HER2 dimension (index 4) for 6D
-                            moa_vector = moa_vector[:4] + moa_vector[5:]
-                        elif len(moa_vector) == 6 and len(mechanism_vector) == 7:
-                            # Add HER2 dimension (index 4) for 7D
-                            moa_vector = moa_vector[:4] + [0.0] + moa_vector[4:]
-                        else:
-                            # Pad or truncate to match
-                            if len(moa_vector) < len(mechanism_vector):
-                                moa_vector.extend([0.0] * (len(mechanism_vector) - len(moa_vector)))
-                            else:
-                                moa_vector = moa_vector[:len(mechanism_vector)]
-                    
-                    # Create trial dict with required fields
+
                     prepared_trial = trial.copy()
                     prepared_trial['eligibility_score'] = float(eligibility_score)
-                    prepared_trial['moa_vector'] = moa_vector
+
+                    if moa_vector:
+                        dimension_padded = False
+                        # Ensure moa_vector matches mechanism_vector dimension
+                        if len(moa_vector) != len(mechanism_vector):
+                            if len(moa_vector) == 7 and len(mechanism_vector) == 6:
+                                # Drop HER2 dimension (index 4) for 6D
+                                moa_vector = moa_vector[:4] + moa_vector[5:]
+                                dimension_padded = True
+                            elif len(moa_vector) == 6 and len(mechanism_vector) == 7:
+                                # Add HER2 dimension (index 4) for 7D
+                                moa_vector = moa_vector[:4] + [0.0] + moa_vector[4:]
+                                dimension_padded = True
+                            else:
+                                # Pad or truncate to match
+                                if len(moa_vector) < len(mechanism_vector):
+                                    moa_vector.extend(
+                                        [0.0] * (len(mechanism_vector) - len(moa_vector))
+                                    )
+                                    dimension_padded = True
+                                else:
+                                    moa_vector = moa_vector[:len(mechanism_vector)]
+                        prepared_trial['moa_vector'] = moa_vector
+                        prepared_trial['moa_vector_status'] = resolve_moa_vector_status(
+                            prepared_trial, dimension_padded=dimension_padded
+                        )
+                    else:
+                        prepared_trial.pop('moa_vector', None)
+                        prepared_trial['moa_confidence'] = 0.0
+                        prepared_trial['moa_source'] = 'none'
+                        prepared_trial['moa_vector_status'] = 'missing'
+
                     prepared_trials.append(prepared_trial)
                 
                 # Rank trials

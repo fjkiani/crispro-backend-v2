@@ -19,10 +19,13 @@ from .gene_panels import (
     ALL_PANEL_GENES,
     AMPK_OUTPUT_GENES,
     IGF1_SIGNAL_GENES,
+    M2_EXPLORATORY_PLATINUM_AUROC,
+    M2_PRODUCT_LABEL,
     M2_RISK_GENES_NEG,
     M2_RISK_GENES_POS,
     METFORMIN_WEIGHTS,
     MTOR_OUTPUT_GENES,
+    PRODUCT_FORBIDDEN_M2_PLATINUM_AS_IO,
     SPE_COMPOSITE_WEIGHTS,
     TRANSPORT_NEG_GENES,
     TRANSPORT_POS_GENES,
@@ -61,6 +64,10 @@ class SPEResult:
         "thresholds_source": "hgsoc_tcga_gdc (frozen, not refit)",
         "scoring_version": "1.0.0",
         "status": "RUO",
+        # Hard gate: M2 exploratory platinum AUROC must never be sold as IO hot/cold
+        "PRODUCT_FORBIDDEN_M2_PLATINUM_AS_IO": str(PRODUCT_FORBIDDEN_M2_PLATINUM_AS_IO),
+        "m2_product_label": M2_PRODUCT_LABEL,
+        "m2_exploratory_platinum_auroc": str(M2_EXPLORATORY_PLATINUM_AUROC),
     })
 
 
@@ -87,6 +94,10 @@ def compute_m2_risk_score(expr: Dict[str, float]) -> float:
     """
     M2 macrophage immunosuppression score.
     Formula: mean(POS genes) - mean(NEG genes)
+
+    PRODUCT_FORBIDDEN: Do not interpret this score as IO/pembro hot-cold.
+    Exploratory M2-on-platinum (GSE63885) AUROC≈0.54 is NOT an IO product metric
+    (see PRODUCT_FORBIDDEN_M2_PLATINUM_AS_IO / M2_PRODUCT_LABEL).
     """
     pos = _signature_mean(expr, M2_RISK_GENES_POS)
     neg = _signature_mean(expr, M2_RISK_GENES_NEG)

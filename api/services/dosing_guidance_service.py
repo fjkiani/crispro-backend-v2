@@ -44,6 +44,7 @@ def get_standard_dose(drug: str) -> Optional[str]:
         "tamoxifen": "20 mg PO daily",
         "carboplatin": "AUC 5-6 IV every 3 weeks",
         "cisplatin": "75 mg/m² IV every 3 weeks",
+        "niraparib": "300 mg PO once daily",
     }
     
     drug_lower = drug.lower().replace("-", "").replace("_", "")

@@ -83,17 +83,19 @@ def enrich_trial_with_moa(trial: Dict[str, Any]) -> Dict[str, Any]:
         trial["moa_vector"] = vector
         trial["moa_confidence"] = metadata.get("confidence", 0.7 if metadata.get("source") == "runtime_keyword_matching" else 0.95)
         trial["moa_source"] = metadata.get("source", "unknown")
+        src = str(trial["moa_source"]).lower()
+        trial["moa_vector_status"] = "proxy" if src in ("runtime_keyword_matching", "keyword", "heuristic") else "real"
         
         # If manually reviewed, bump confidence
         if "manual_intelligence_report" in str(metadata):
              trial["moa_confidence"] = 0.99
     else:
-        # Final fallback — should rarely happen with runtime keyword fallback enabled.
-        # Uses PATHWAYS_7D constant so this dict stays in sync with the ranker's canonical order.
-        trial["moa_vector"] = {p: 0.0 for p in PATHWAYS_7D}
+        # Honest missing MoA — do NOT inject all-zero vectors (Manager 27dd7e11).
+        trial.pop("moa_vector", None)
         trial["moa_confidence"] = 0.0
         trial["moa_source"] = "none"
-        
+        trial["moa_vector_status"] = "missing"
+
     return trial
 
 

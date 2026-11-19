@@ -26,6 +26,10 @@ def test_build_unified_ml_bundle_stages_keys():
     stages = out["stages"]
     assert "stage2a_bilinear_8d_moa" in stages
     assert "stage2a_trials_609_bilinear" in stages
+    assert "stage2_s2_sl_loao" in stages
+    s2 = stages["stage2_s2_sl_loao"]
+    assert s2.get("status") == "receipt_verified"
+    assert s2.get("runtime_joblib_inference") == "blocked"
     s609 = stages["stage2a_trials_609_bilinear"]
     assert s609.get("status") in ("ok", "skipped")
     if s609.get("status") == "ok":

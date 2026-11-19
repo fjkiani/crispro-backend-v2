@@ -298,12 +298,17 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
             modality=Modality.CLINICAL,
             status=ModalityStatus.MIXED,
             summary=(
-                "Exceptional IO responses reported in MBD4-germline-LOF uveal melanoma "
-                "and colorectal cancer cases. Pan-cancer TMB-high FDA approval supports "
-                "IO use. Not a direct SL axis; relies on hypermutator → TMB mechanism. "
-                "Small n — case reports, not controlled trial data."
+                "UM Axis B (NOT ovarian): Rodrigues 2018 PMID 29760383 — exceptional "
+                "anti-PD1 response with MBD4 germline LOF + somatic inactivation + "
+                "outlier CpG>TpG TMB. Saint-Ghislain 2022 PMID 35863105 — mUM ICI cohort "
+                "n=300; MBD4m 5/131 sequenced (3.8%); responders 3/5 MBD4m; median PFS "
+                "22.3 vs 4.0 mo (p=0.01); OS HR 0.11. Status stays MIXED: UM-positive "
+                "signal, tiny MBD4m n, no controlled trial; ovarian MBD4-stratified ICB "
+                "series NOT FOUND (TCGA-OV MBD4 LOF n=0). Separate ovarian IO cold/hot "
+                "proxy exists (GSE227666 NeoPembrOV LOO AUROC 0.822, n=29) without MBD4/"
+                "TMB columns. Not a direct SL axis — hypermutator → MEASURE_TMB path."
             ),
-            pmids=["35428381"],
+            pmids=["29760383", "35863105", "35428381"],
         ),
     },
 }

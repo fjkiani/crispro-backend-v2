@@ -111,6 +111,61 @@ def infer_vector_version(v: Union[Dict[str, float], List[float]]) -> str:
     raise TypeError(f"infer_vector_version: expected dict or list, got {type(v)!r}")
 
 
+def _moa_vector_absent(trial: Dict[str, Any]) -> bool:
+    """True when trial has no MoA vector payload (not a legitimate all-zero tag)."""
+    raw = trial.get("moa_vector")
+    if raw is None or raw is False or raw == "":
+        return True
+    if isinstance(raw, (dict, list)) and len(raw) == 0:
+        return True
+    return False
+
+
+def _is_synthetic_zero_moa_placeholder(trial: Dict[str, Any]) -> bool:
+    """
+  Placeholder MoA from enrichment (moa_source=none, confidence 0, all-zero dict).
+  Must not be scored as real mechanism alignment.
+    """
+    if trial.get("moa_vector_status") == "missing":
+        return True
+    source = str(trial.get("moa_source") or trial.get("moa_vector_source") or "").lower()
+    if source not in ("none", "missing", "unavailable", "unknown"):
+        return False
+    conf = float(trial.get("moa_confidence") or 0.0)
+    if conf > 0:
+        return False
+    raw = trial.get("moa_vector")
+    if raw is None:
+        return True
+    try:
+        ver = infer_vector_version(raw)
+        ordered = dict_to_ordered_vector(raw, version=ver)
+    except (TypeError, ValueError):
+        return True
+    return all(v == 0.0 for v in ordered)
+
+
+def resolve_moa_vector_status(
+    trial: Dict[str, Any], *, dimension_padded: bool = False
+) -> str:
+    """
+    Classify MoA vector honesty for provenance/UI.
+
+    Returns: missing | real | proxy
+    """
+    explicit = trial.get("moa_vector_status")
+    if explicit in ("missing", "real", "proxy"):
+        return explicit
+    if _moa_vector_absent(trial) or _is_synthetic_zero_moa_placeholder(trial):
+        return "missing"
+    if dimension_padded:
+        return "proxy"
+    source = str(trial.get("moa_source") or trial.get("moa_vector_source") or "").lower()
+    if source in ("runtime_keyword_matching", "keyword", "heuristic"):
+        return "proxy"
+    return "real"
+
+
 def check_dimension_compatibility(patient_ver: str, trial_ver: str) -> None:
     """
     Hard-fail when patient and trial vectors have different versions.
@@ -144,6 +199,7 @@ class TrialMechanismScore:
     boost_applied: bool             # True if mechanism fit ≥ threshold
     provenance: Dict[str, Any]
     vector_version: str = VECTOR_VERSION_7D  # "7D.v1" or "8D.v1"
+    moa_vector_status: str = "real"  # missing | real | proxy
 
 
 # ── Ranker ────────────────────────────────────────────────────────────────────
@@ -213,46 +269,49 @@ class MechanismFitRanker:
                 )
                 continue
 
-            # ── 3. Normalise trial moa_vector ─────────────────────────────────
+            # ── 3. MoA honesty gate (no silent zero-fill) ──────────────────────
+            moa_status = resolve_moa_vector_status(trial)
+            if moa_status == "missing":
+                self.logger.warning(
+                    f"[Ranker] {nct_id}: missing/unavailable moa_vector — "
+                    f"excluded from mechanism ranking"
+                )
+                continue
+
             raw_trial_vec = trial.get("moa_vector")
-            if not raw_trial_vec:
-                self.logger.warning(f"[Ranker] {nct_id}: missing moa_vector — using zero vector")
-                trial_list = [0.0] * len(patient_list)
-                trial_version = patient_version
-            else:
-                trial_version = infer_vector_version(raw_trial_vec)
-                # ── Hard-fail on dimension mismatch (spec requirement) ─────────
-                try:
-                    check_dimension_compatibility(patient_version, trial_version)
-                except ValueError:
-                    # 8D trial vs 7D patient: project trial down to 7D silently only if
-                    # patient is 7D and trial has 8D; log as INFO (not error) since
-                    # this is the expected transition state while MoA vectors are being backfilled.
-                    if patient_version == VECTOR_VERSION_7D and trial_version == VECTOR_VERSION_8D:
-                        self.logger.info(
-                            f"[Ranker] {nct_id}: 8D trial vs 7D patient — "
-                            f"projecting trial to 7D (dropping rss axis)"
-                        )
-                        trial_list = dict_to_ordered_vector(raw_trial_vec, version=VECTOR_VERSION_7D)
-                        if isinstance(raw_trial_vec, list):
-                            trial_list = raw_trial_vec[:7]
-                        trial_version = VECTOR_VERSION_7D
-                    elif patient_version == VECTOR_VERSION_8D and trial_version == VECTOR_VERSION_7D:
-                        # 8D patient vs 7D trial: pad trial with rss=0.0
-                        self.logger.info(
-                            f"[Ranker] {nct_id}: 7D trial vs 8D patient — "
-                            f"padding trial rss=0.0"
-                        )
-                        trial_list = dict_to_ordered_vector(raw_trial_vec, version=VECTOR_VERSION_7D) + [0.0]
-                        trial_version = VECTOR_VERSION_8D
-                    else:
-                        self.logger.error(
-                            f"[Ranker] {nct_id}: unresolvable dimension mismatch "
-                            f"({patient_version} vs {trial_version}) — skipping"
-                        )
-                        continue
+            dimension_padded = False
+            trial_version = infer_vector_version(raw_trial_vec)
+            # ── Hard-fail on dimension mismatch (spec requirement) ─────────
+            try:
+                check_dimension_compatibility(patient_version, trial_version)
+            except ValueError:
+                if patient_version == VECTOR_VERSION_7D and trial_version == VECTOR_VERSION_8D:
+                    self.logger.info(
+                        f"[Ranker] {nct_id}: 8D trial vs 7D patient — "
+                        f"projecting trial to 7D (dropping rss axis)"
+                    )
+                    trial_list = dict_to_ordered_vector(raw_trial_vec, version=VECTOR_VERSION_7D)
+                    if isinstance(raw_trial_vec, list):
+                        trial_list = raw_trial_vec[:7]
+                    trial_version = VECTOR_VERSION_7D
+                elif patient_version == VECTOR_VERSION_8D and trial_version == VECTOR_VERSION_7D:
+                    self.logger.info(
+                        f"[Ranker] {nct_id}: 7D trial vs 8D patient — "
+                        f"padding trial rss=0.0 (proxy)"
+                    )
+                    trial_list = dict_to_ordered_vector(raw_trial_vec, version=VECTOR_VERSION_7D) + [0.0]
+                    trial_version = VECTOR_VERSION_8D
+                    dimension_padded = True
                 else:
-                    trial_list = dict_to_ordered_vector(raw_trial_vec, version=trial_version)
+                    self.logger.error(
+                        f"[Ranker] {nct_id}: unresolvable dimension mismatch "
+                        f"({patient_version} vs {trial_version}) — skipping"
+                    )
+                    continue
+            else:
+                trial_list = dict_to_ordered_vector(raw_trial_vec, version=trial_version)
+
+            moa_status = resolve_moa_vector_status(trial, dimension_padded=dimension_padded)
 
             # ── 4. Magnitude-weighted mechanism fit (Zeta Protocol) ───────────
             mechanism_fit_score = self._calculate_weighted_fit(patient_list, trial_list)
@@ -281,6 +340,7 @@ class MechanismFitRanker:
                 "combined_score": combined_score,
                 "sae_vector": patient_list,
                 "trial_moa_vector": trial_list,
+                "moa_vector_status": moa_status,
                 "thresholds": {
                     "min_eligibility": min_eligibility,
                     "min_mechanism_fit": min_mechanism_fit,
@@ -299,6 +359,7 @@ class MechanismFitRanker:
                 boost_applied=mechanism_fit_score >= min_mechanism_fit,
                 provenance=provenance,
                 vector_version=patient_version,
+                moa_vector_status=moa_status,
             ))
 
         # Sort and assign ranks

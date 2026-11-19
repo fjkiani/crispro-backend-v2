@@ -119,9 +119,13 @@ def get_pathway_weights_for_gene(gene_symbol: str, hgvs_p: str = "") -> Dict[str
         # CRBN LOF/pocket mutation confers IMiD resistance -> route to Proteasome Inhibitor
         return {"P4_Proteasome_UPR": 0.90, "P5_CRBN_IKZF_IRF4": 0.05}
 
-    # FGFR3 / t(4;14) / XPO1 High-Risk MM axis -> P6_TP53_XPO1_FGFR3
-    if g in {"FGFR3", "WHSC1", "NSD2", "MMSET", "XPO1", "MAF", "MAFB"}:
-        return {"P6_TP53_XPO1_FGFR3": 1.0, "tp53": 0.8}
+    # FGFR3 / t(4;14) MM axis -> P6_FGFR3_t4_14
+    if g in {"FGFR3", "WHSC1", "NSD2", "MMSET"}:
+        return {"P6_FGFR3_t4_14": 1.0, "P6_TP53_XPO1_FGFR3": 1.0, "P1_MAPK_ERK": 0.25, "ras_mapk": 0.25}
+
+    # XPO1 / MAF High-Risk MM axis -> P7_TP53_XPO1_del17p
+    if g in {"XPO1", "MAF", "MAFB"}:
+        return {"P7_TP53_XPO1_del17p": 1.0, "P6_TP53_XPO1_FGFR3": 1.0, "tp53": 0.8}
 
     # DDR (DNA Damage Response) pathway - separate from TP53
     # Includes BER (Base Excision Repair) genes like MBD4
@@ -131,9 +135,9 @@ def get_pathway_weights_for_gene(gene_symbol: str, hgvs_p: str = "") -> Dict[str
     }:
         return {"ddr": 1.0}
 
-    # TP53 pathway (tumor suppressor, separate from DDR; maps to P6_TP53_XPO1_FGFR3 in MM)
+    # TP53 pathway (tumor suppressor, separate from DDR; maps to P7_TP53_XPO1_del17p in MM)
     if g in {"TP53", "MDM2", "CHEK2", "RB1", "CDKN2A"}:
-        return {"tp53": 1.0, "P6_TP53_XPO1_FGFR3": 1.0}
+        return {"tp53": 1.0, "P7_TP53_XPO1_del17p": 1.0, "P6_TP53_XPO1_FGFR3": 1.0}
 
     # PI3K pathway
     if g in {"PTEN", "PIK3CA", "PIK3CB", "PIK3CD", "AKT1", "AKT2", "AKT3", "MTOR"}:

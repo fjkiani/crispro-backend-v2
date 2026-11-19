@@ -471,6 +471,12 @@ _MM_PANEL_SIGNATURE = (
     "IMiD",
     "Proteasome inhibitor",
     "Anti-CD38",
+    "MEK_Inhibitor",
+    "BRAF_Monomer_Inhibitor",
+    "BCL2_Inhibitor",
+    "Proteasome_Inhibitor",
+    "IMiD_CELMoD",
+    "FGFR3_And_XPO1_HighRisk",
 )
 
 _CRC_PANEL_SIGNATURE = (
@@ -589,7 +595,10 @@ def resolve_panel_disease_guard(requested_disease, panel, withheld=None, biomark
                 "The served classes are multiple myeloma classes."
             )
             out["off_indication_classes"] = [
-                n for n in names if n in ("IMiD", "Proteasome inhibitor", "Anti-CD38")
+                n for n in names if n in (
+                    "IMiD", "Proteasome inhibitor", "Anti-CD38",
+                    "BCL2_Inhibitor", "Proteasome_Inhibitor", "IMiD_CELMoD", "FGFR3_And_XPO1_HighRisk"
+                )
             ]
             out["required_fix"] = (
                 "Add a clinically sourced panel branch in "

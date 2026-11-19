@@ -16,7 +16,13 @@ from enum import Enum
 import logging
 
 from ..autonomous_trial_agent import AutonomousTrialAgent
-from ..mechanism_fit_ranker import MechanismFitRanker, TrialMechanismScore
+from ..mechanism_fit_ranker import (
+    MechanismFitRanker,
+    TrialMechanismScore,
+    dict_to_ordered_vector,
+    infer_vector_version,
+    resolve_moa_vector_status,
+)
 from ..trial_data_enricher import (
     extract_moa_vector_for_trial,
     extract_pi_information,
@@ -213,9 +219,15 @@ class TrialMatchingAgent:
                     if moa_vector_dict:
                         from ..pathway_to_mechanism_vector import convert_moa_dict_to_vector
                         moa_vector = convert_moa_dict_to_vector(moa_vector_dict, use_7d=True)
+                        trial["moa_vector"] = moa_vector
+                        trial["moa_source"] = moa_metadata.get("source", "unknown")
+                        trial["moa_confidence"] = float(moa_metadata.get("confidence", 0.7))
                     else:
-                        moa_vector = [0.0] * 7
-                    
+                        trial.pop("moa_vector", None)
+                        trial["moa_source"] = "none"
+                        trial["moa_confidence"] = 0.0
+                        trial["moa_vector_status"] = "missing"
+
                     # Estimate eligibility score (simplified - would use full eligibility checker)
                     eligibility_score = self._estimate_eligibility_score(
                         trial,
@@ -223,8 +235,6 @@ class TrialMatchingAgent:
                         biomarker_profile
                     )
                     
-                    # Add to trial dict
-                    trial['moa_vector'] = moa_vector
                     trial['eligibility_score'] = eligibility_score
                     
                     trials_with_scores.append(trial)
@@ -252,6 +262,7 @@ class TrialMatchingAgent:
                         trial['combined_score'] = score.combined_score
                         trial['mechanism_alignment'] = score.mechanism_alignment
                         trial['boost_applied'] = score.boost_applied
+                        trial['moa_vector_status'] = score.moa_vector_status
                         ranked_trials.append(trial)
             else:
                 # No mechanism vector - rank by eligibility only
@@ -365,21 +376,35 @@ class TrialMatchingAgent:
         """Build TrialMatch object from trial data."""
         nct_id = trial.get('nct_id') or trial.get('nctId', 'UNKNOWN')
         
-        # Extract MoA vector
-        moa_vector = trial.get('moa_vector', [0.0] * 7)
-        trial_moa = TrialMoA.from_vector(moa_vector)
-        
-        # Extract mechanism alignment
-        mechanism_alignment = trial.get('mechanism_alignment', {})
-        if not mechanism_alignment:
-            # Compute alignment from vectors
-            pathway_names = ['DDR', 'MAPK', 'PI3K', 'VEGF', 'HER2', 'IO', 'Efflux']
-            mechanism_alignment = {}
-            for i, name in enumerate(pathway_names):
-                if i < len(mechanism_vector) and i < len(moa_vector):
-                    patient_val = mechanism_vector[i]
-                    trial_val = moa_vector[i]
-                    mechanism_alignment[name] = min(patient_val, trial_val)
+        moa_status = resolve_moa_vector_status(trial)
+        if moa_status == "missing":
+            trial.setdefault("moa_vector_status", "missing")
+            trial_moa = TrialMoA()
+            mechanism_alignment = trial.get("mechanism_alignment") or {}
+        else:
+            raw_moa = trial.get("moa_vector")
+            try:
+                if isinstance(raw_moa, list):
+                    moa_list = raw_moa
+                elif isinstance(raw_moa, dict):
+                    ver = infer_vector_version(raw_moa)
+                    moa_list = dict_to_ordered_vector(raw_moa, version=ver)
+                else:
+                    raise TypeError("unsupported moa_vector type")
+                trial_moa = TrialMoA.from_vector(moa_list)
+                mechanism_alignment = trial.get('mechanism_alignment', {})
+                if not mechanism_alignment:
+                    pathway_names = ['DDR', 'MAPK', 'PI3K', 'VEGF', 'HER2', 'IO', 'Efflux']
+                    mechanism_alignment = {}
+                    for i, name in enumerate(pathway_names):
+                        if i < len(mechanism_vector) and i < len(moa_list):
+                            patient_val = mechanism_vector[i]
+                            trial_val = moa_list[i]
+                            mechanism_alignment[name] = min(patient_val, trial_val)
+            except (TypeError, ValueError):
+                trial.setdefault("moa_vector_status", "missing")
+                trial_moa = TrialMoA()
+                mechanism_alignment = trial.get("mechanism_alignment") or {}
         
         # Extract eligibility criteria
         eligibility = self._build_eligibility_criteria(

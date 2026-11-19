@@ -12,6 +12,12 @@ from typing import Dict, List
 # M2 Macrophage Immunosuppression Signature
 # Published ovarian cancer macrophage-risk signature (Cheng et al.)
 # --------------------------------------------------------------------------
+# PRODUCT_FORBIDDEN: exploratory M2-on-platinum (GSE63885) AUROC≈0.54 is NOT an
+# IO hot/cold product metric. Do not market or wire as pembro/IO response.
+PRODUCT_FORBIDDEN_M2_PLATINUM_AS_IO: bool = True
+M2_EXPLORATORY_PLATINUM_AUROC: float = 0.5359
+M2_PRODUCT_LABEL: str = "NOT_IO_PRODUCT"
+
 M2_RISK_GENES_POS: List[str] = [
     "APOC1", "FOLR2", "MRC1", "MS4A4A", "RBPJ",
     "SEPP1", "CD163", "CCL18", "LGMN", "TREM2",

@@ -41,6 +41,16 @@ PHARMACOGENES = {
         "entrez_id": 1557,
         "drugs": ["clopidogrel", "omeprazole", "voriconazole"],
         "description": "Cytochrome P450 family 2 subfamily C member 19"
+    },
+    "NUDT15": {
+        "entrez_id": 55270,
+        "drugs": ["mercaptopurine", "6-MP", "6-mercaptopurine", "azathioprine", "thioguanine"],
+        "description": "Nudix hydrolase 15 (CPIC thiopurine dosing)"
+    },
+    "RAD51C": {
+        "entrez_id": 5889,
+        "drugs": ["niraparib", "olaparib", "rucaparib", "talazoparib"],
+        "description": "RAD51 paralog C (HRD synthetic lethality + niraparib hematologic/thrombocytopenia individualization)"
     }
 }
 

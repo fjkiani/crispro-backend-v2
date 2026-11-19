@@ -127,7 +127,7 @@ def compute_kelim_from_measurements(
         "time_span_days": time_span,
         "ca125_normalized_by_cycle3": _check_normalization(parsed, cycle_days=63),
         "ca125_time_to_50pct_reduction_days": _calc_halftime(k_value),
-        "modeling_approach": "local_log_linear_blq_censored",
+        "modeling_approach": "local_log_linear_shim",
     }
 
 

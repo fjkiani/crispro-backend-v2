@@ -48,6 +48,15 @@ api/services/trials/
 
 ---
 
+## 609 CT.gov status + ranker (RUO anchor)
+
+- **Anchor:** `docs/proofs/609_TRIAL_OPS_ANCHOR.md` (machine: `609_TRIAL_OPS_ANCHOR.json`)
+- **Modules:** `trial_status_enrichment.py` (status), `moa_609_ranker.py` (cosine rank + partition)
+- **Sprint receipt:** `docs/proofs/ctgov_ingest_sprint_receipt.json` — 609/609 status coverage after ingest
+- **Rule:** Do not surface `historical_failure_decoder_benchmarks` as live patient recommendations
+
+---
+
 ## 🚀 Core Components
 
 ### **TrialMatchingAgent** (`trial_matching_agent.py`)

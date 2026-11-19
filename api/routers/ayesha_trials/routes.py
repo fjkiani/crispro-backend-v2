@@ -203,16 +203,14 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             
             trials_for_ranking = []
             for trial in ranked_trials:
-                # Ensure we have a vector (even if zeroed)
-                vec = trial.get("moa_vector")
-                if not vec:
-                     vec = {"ddr": 0, "mapk": 0, "pi3k": 0, "vegf": 0, "her2": 0, "io": 0, "efflux": 0}
-                
                 trials_for_ranking.append({
                     "nct_id": trial.get("nct_id"),
                     "title": trial.get("title", ""),
-                    "eligibility_score": trial.get("match_score", 0.7), # Default match score if not yet computed
-                    "moa_vector": vec
+                    "eligibility_score": trial.get("match_score", 0.7),
+                    "moa_vector": trial.get("moa_vector"),
+                    "moa_source": trial.get("moa_source"),
+                    "moa_confidence": trial.get("moa_confidence"),
+                    "moa_vector_status": trial.get("moa_vector_status"),
                 })
             
             try:
@@ -230,18 +228,26 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
                         "mechanism_fit_score": t["mechanism_fit_score"],
                         "combined_score": t["combined_score"],
                         "alignment_breakdown": t["mechanism_alignment"],
-                        "boost_applied": t["boost_applied"]
+                        "boost_applied": t["boost_applied"],
+                        "moa_vector_status": t.get("moa_vector_status", "real"),
                     }
                     for t in ranked_by_mechanism
                 }
-                
+
+                from api.services.mechanism_fit_ranker import resolve_moa_vector_status
+
                 for trial in ranked_trials:
                     nct_id = trial.get("nct_id")
                     if nct_id in mechanism_scores:
                         trial["mechanism_alignment"] = mechanism_scores[nct_id]
-                        # Update match_score to reflect the sophisticated ranking
                         trial["match_score"] = mechanism_scores[nct_id]["combined_score"]
                         trial["mechanism_fit_score"] = mechanism_scores[nct_id]["mechanism_fit_score"]
+                        trial["moa_vector_status"] = mechanism_scores[nct_id]["moa_vector_status"]
+                    else:
+                        trial.setdefault(
+                            "moa_vector_status",
+                            resolve_moa_vector_status(trial),
+                        )
                 
                 # Re-sort based on new scores
                 ranked_trials.sort(key=lambda t: t.get("match_score", 0), reverse=True)
