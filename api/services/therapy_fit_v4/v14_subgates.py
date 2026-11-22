@@ -204,14 +204,26 @@ def evaluate_bevacizumab_add_on_gate(
     t2: Tier2TranscriptomicInput,
     t3: Tier3KineticsInput,
     h_clean: float,
+    s_sen: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Deterministic Phase 3 ICON7 (GSE140082, N=380) Bevacizumab Add-On Gate (kills '± Bevacizumab' hedge).
+    """Deterministic Phase 3 ICON7 (GSE140082, N=380) Multivariable-Adjusted PFS Bevacizumab Add-On Gate.
 
-    ICON7 empirical validation (docs/proofs/standard_backbone_icon7_folfox_folfiri_receipt.json):
-      - ADD_BEVACIZUMAB stratum (n=196/380, 51.6%): PFS HR=0.6888 (p=0.0353), OS HR=0.5449 (p=0.01893; RMST60 +8.77 mo)
-      - WITHHOLD_BEVACIZUMAB stratum (n=184/380, 48.4%): PFS HR=0.7328 (p=0.1104), OS HR=1.0435 (p=0.9021; RMST60 -5.56 mo)
-      - Door 2 H_clean × Bevacizumab PFS interaction HR=1.3553 (p=0.0165); S_sen × Bev PFS interaction HR=1.4367 (p=0.0070)
-      - Bevacizumab-arm ZEB1 OS HR=1.5742 (p=0.00616) & HIF1A OS HR=1.4023 (p=0.0301) -> co-flag mesenchymal escape watch.
+    Falsification-hardened ICON7 empirical rule (docs/proofs/standard_backbone_icon7_folfox_folfiri_receipt.json):
+      - Molecular eligibility uses ONLY the un-tuned median (`0.00`, ICON7 empirical median S_sen = -0.0254,
+        H_clean = -0.0807) and locked external GSE165897 Door-2 cutpoint (`+1.0165`) on S_sen & H_clean,
+        excluding immunoreactive tumors (`tcga_subtype == "immunoreactive"` or CXCL10-high/FAP-low proxy).
+      - `Angio_VEGF_Index` is COMPLETELY REMOVED (empirically null interaction: PFS p_int = 0.9072, OS p_int = 0.4014).
+      - `OR high_risk_clinical` is REMOVED from the molecular interaction rule (`high_risk_clinical` is tracked
+        strictly as a clinical risk stratification covariate, NOT an override of Door-2 hibernation escape).
+      - Multivariable-adjusted PFS interactions (controlling for `high_risk_clinical`):
+          * bev * S_sen: HR = 1.5813 [1.2013-2.0815], p = 0.00108 (unadjusted HR = 1.4367, p = 0.00701)
+          * bev * H_clean: HR = 1.4132 [1.0935-1.8263], p = 0.00822 (unadjusted HR = 1.3553, p = 0.0165)
+      - Stratified ICON7 benefit within clinical risk strata:
+          * Standard-Risk (n=253): S_sen <= median PFS HR = 0.5365 (p = 0.0119, p_int = 0.0358)
+          * High-Risk (n=127): S_sen <= median PFS HR = 0.4124 (p = 0.0016);
+            H_clean <= median PFS HR = 0.4086 (p = 0.0030), OS HR = 0.3818 (p = 0.0166)
+      - Overall-cohort OS interaction is NULL after controlling for `high_risk_clinical`
+        (S_sen p_int = 0.17792; H_clean p_int = 0.08563).
     """
     stg = str(stage or "").strip().upper()
     is_stage_iv = stg.startswith("IV") or ("IV" in stg and not stg.startswith("III"))
@@ -226,28 +238,21 @@ def evaluate_bevacizumab_add_on_gate(
     )
     high_risk_clinical = bool(is_stage_iv or has_unfav_kelim or has_high_ca125_ascites)
 
-    angio_genes = [
-        getattr(t2, g, None)
-        for g in ("z_VEGFA", "z_KDR", "z_FLT1", "z_ANGPT2", "z_ESM1")
-    ]
-    angio_present = [float(x) for x in angio_genes if x is not None]
-    if getattr(t2, "angio_vegf_index", None) is not None:
-        angio_idx = float(t2.angio_vegf_index)
-    elif angio_present:
-        angio_idx = sum(angio_present) / len(angio_present)
-    else:
-        angio_idx = 0.30 if high_risk_clinical else 0.0
-
-    z_prolif = _f(t2.z_proliferation_106, -h_clean if h_clean < 0 else 0.0)
+    s_sen_val = (
+        float(s_sen)
+        if s_sen is not None
+        else _f(t2.post_S_sen, -0.40 if t2.timepoint == "pre_treatment" else 0.0)
+    )
+    h_clean_val = float(h_clean)
+    z_prolif = _f(t2.z_proliferation_106, -h_clean_val if h_clean_val < 0 else 0.0)
     z_zeb1 = _f(getattr(t2, "z_ZEB1", None), _f(t2.post_EMT_z, 0.0))
     z_hif1a = _f(getattr(t2, "z_HIF1A", None), 0.0)
     z_fap = _f(t2.z_FAP, 0.0)
-    z_cxcl10 = _f(t2.z_CXCL10, 0.0)
 
     # Unified immunoreactive branch rule (identical across benchmark & production v14_subgates.py):
     #   - If 4-class Tothill/TCGA molecular subtype (`tcga_subtype` / ICON7 `t1_cluster_name`) is provided,
     #     use exact `tcga_subtype == "immunoreactive"` (380/380 ICON7 benchmark parity).
-    #   - Otherwise fall back to the CXCL10-high / FAP-low / non-angiogenic gene-panel proxy in low-risk disease.
+    #   - Otherwise fall back to the CXCL10-high / FAP-low gene-panel proxy in standard-risk disease.
     raw_subtype = getattr(t2, "tcga_subtype", None)
     if raw_subtype is not None and str(raw_subtype).strip():
         is_immunoreactive = str(raw_subtype).strip().lower() == "immunoreactive"
@@ -256,30 +261,38 @@ def evaluate_bevacizumab_add_on_gate(
         is_immunoreactive = bool(
             (not high_risk_clinical)
             and (t2.z_CXCL10 is not None and float(t2.z_CXCL10) >= 0.8 and z_fap <= 0.0)
-            and angio_idx < 0.25
         )
         immunoreactive_branch_source = "cxcl10_fap_gene_proxy_fallback"
 
-    # Dormant/Mesenchymal Door-2 escape without high-risk clinical ascites/Stage IV burden
-    # (100% identical to exploit_standard_backbones_icon7_and_folfox.py: H_clean > 0.5 & z_ZEB1 > 0.5 & not high_risk_clinical)
-    hibernating_zeb1_escape = bool(
-        (not high_risk_clinical)
-        and (h_clean > 0.50 and z_zeb1 > 0.50)
+    # Un-tuned cohort-centered median (0.00; ICON7 median S_sen = -0.0254, H_clean = -0.0807)
+    # and locked external GSE165897 Door-2 escape cutpoint (+1.0165).
+    # No in-sample +0.50 cutpoint, no Angio_VEGF_Index, and no `OR high_risk_clinical` override.
+    untuned_median_threshold = 0.0
+    external_gse165897_threshold = 1.0165
+    s_sen_low_median = bool(s_sen_val <= untuned_median_threshold)
+    h_clean_low_median = bool(h_clean_val <= untuned_median_threshold)
+    gse165897_door2_escape = bool(
+        s_sen_val > external_gse165897_threshold or h_clean_val > external_gse165897_threshold
     )
+    door2_hibernation_high = bool((not s_sen_low_median) or gse165897_door2_escape)
 
-    add_bev = bool(
-        (high_risk_clinical or z_prolif > 0.0 or angio_idx > 0.25)
-        and not is_immunoreactive
-        and not hibernating_zeb1_escape
-    )
+    add_bev = bool((not is_immunoreactive) and (not door2_hibernation_high))
     mesenchymal_rebound_watch = bool(add_bev and (z_zeb1 >= 0.50 or z_hif1a >= 0.50))
     decision = "ADD_BEVACIZUMAB" if add_bev else "WITHHOLD_BEVACIZUMAB"
 
     return {
-        "gate_name": "BEVACIZUMAB_ADD_ON_GATE_V1",
+        "gate_name": "BEVACIZUMAB_ADD_ON_GATE_V2_MULTIVARIABLE_PFS",
         "decision": decision,
-        "derivation_status": "IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL",
-        "primary_evidence_hierarchy": "PRESPECIFIED_CONTINUOUS_DOOR2_INTERACTIONS_PRIMARY__BINARY_GATE_EXPLORATORY",
+        "derivation_status": "ICON7_MULTIVARIABLE_PFS_UNTUNED_MEDIAN_AND_EXTERNAL_GSE165897",
+        "primary_evidence_hierarchy": "MULTIVARIABLE_ADJUSTED_PFS_INTERACTION_PRIMARY__OVERALL_OS_INTERACTION_NULL",
+        "angio_vegf_index_interaction_status": "EMPIRICALLY_NULL_REMOVED_FROM_RULE",
+        "molecular_threshold_policy": {
+            "untuned_median_z": untuned_median_threshold,
+            "icon7_empirical_median_s_sen": -0.0254,
+            "icon7_empirical_median_h_clean": -0.0807,
+            "external_gse165897_cutpoint": external_gse165897_threshold,
+            "or_high_risk_clinical_in_molecular_rule": False,
+        },
         "prespecified_continuous_interactions": {
             "s_sen_x_bevacizumab_pfs": {
                 "biomarker": "S_sen (Door 2 BCL-xL/NOXA)",
@@ -287,6 +300,9 @@ def evaluate_bevacizumab_add_on_gate(
                 "n": 380,
                 "hr_interaction": 1.4367,
                 "p_interaction": 0.00701,
+                "hr_interaction_adj_high_risk_clinical": 1.5813,
+                "ci95_adj_high_risk_clinical": [1.2013, 2.0815],
+                "p_interaction_adj_high_risk_clinical": 0.00108,
                 "hr_bev_vs_chemo_low": 0.5142,
                 "p_bev_vs_chemo_low": 0.000286,
                 "hr_bev_vs_chemo_high": 0.9875,
@@ -298,42 +314,75 @@ def evaluate_bevacizumab_add_on_gate(
                 "n": 380,
                 "hr_interaction": 1.3553,
                 "p_interaction": 0.0165,
+                "hr_interaction_adj_high_risk_clinical": 1.4132,
+                "ci95_adj_high_risk_clinical": [1.0935, 1.8263],
+                "p_interaction_adj_high_risk_clinical": 0.00822,
                 "hr_bev_vs_chemo_low": 0.5849,
                 "p_bev_vs_chemo_low": 0.00383,
                 "hr_bev_vs_chemo_high": 0.8832,
                 "p_bev_vs_chemo_high": 0.5061,
             },
         },
+        "stratified_clinical_risk_pfs_os": {
+            "standard_risk_n253": {
+                "s_sen_le_median_pfs_hr": 0.5365,
+                "s_sen_le_median_pfs_p": 0.0119,
+                "s_sen_pfs_p_interaction": 0.0358,
+            },
+            "high_risk_n127": {
+                "s_sen_le_median_pfs_hr": 0.4124,
+                "s_sen_le_median_pfs_p": 0.0016,
+                "h_clean_le_median_pfs_hr": 0.4086,
+                "h_clean_le_median_pfs_p": 0.0030,
+                "h_clean_le_median_os_hr": 0.3818,
+                "h_clean_le_median_os_p": 0.0166,
+            },
+        },
+        "multivariable_confounder_audit": {
+            "overall_cohort_os_interaction_note": (
+                "Overall-cohort OS interaction is NULL after controlling for high_risk_clinical "
+                "(S_sen p_int = 0.17792; H_clean p_int = 0.08563)."
+            ),
+            "s_sen_x_bev_os_adj_high_risk": {"hr_interaction": 1.3609, "p_interaction": 0.17792, "status": "NULL"},
+            "h_clean_x_bev_os_adj_high_risk": {"hr_interaction": 1.4298, "p_interaction": 0.08563, "status": "NULL"},
+            "angio_vegf_index_x_bev_pfs": {"hr_interaction": 0.9845, "p_interaction": 0.9072, "status": "NULL"},
+            "angio_vegf_index_x_bev_os": {"hr_interaction": 1.1912, "p_interaction": 0.4014, "status": "NULL"},
+        },
         "high_risk_clinical": high_risk_clinical,
+        "clinical_risk_stratum": "HIGH_RISK" if high_risk_clinical else "STANDARD_RISK",
         "is_immunoreactive": is_immunoreactive,
         "immunoreactive_branch_source": immunoreactive_branch_source,
-        "hibernating_zeb1_escape": hibernating_zeb1_escape,
-        "angio_vegf_index": round(angio_idx, 4),
+        "s_sen": round(s_sen_val, 4),
+        "h_clean": round(h_clean_val, 4),
+        "s_sen_low_median": s_sen_low_median,
+        "h_clean_low_median": h_clean_low_median,
+        "gse165897_door2_escape": gse165897_door2_escape,
+        "door2_hibernation_high": door2_hibernation_high,
         "z_proliferation_106": round(z_prolif, 4),
         "z_ZEB1": round(z_zeb1, 4),
         "z_HIF1A": round(z_hif1a, 4),
         "mesenchymal_rebound_watch": mesenchymal_rebound_watch,
         "icon7_validation": {
             "cohort": "GSE140082 Phase 3 ICON7 (N=380: 199 Bev + 181 Chemo)",
-            "add_bevacizumab_n": 196,
-            "add_bevacizumab_pfs_hr": 0.6888,
-            "add_bevacizumab_pfs_p": 0.0353,
-            "add_bevacizumab_os_hr": 0.5449,
-            "add_bevacizumab_os_p": 0.01893,
-            "withhold_bevacizumab_n": 184,
-            "withhold_bevacizumab_pfs_hr": 0.7328,
-            "withhold_bevacizumab_os_hr": 1.0435,
-            "withhold_bevacizumab_os_p": 0.9021,
-            "h_clean_x_bev_pfs_interaction_hr": 1.3553,
-            "h_clean_x_bev_pfs_interaction_p": 0.0165,
-            "s_sen_x_bev_pfs_interaction_hr": 1.4367,
-            "s_sen_x_bev_pfs_interaction_p": 0.00701,
-            "gate_by_arm_pfs_interaction_hr": 0.9308,
-            "gate_by_arm_pfs_interaction_p": 0.7841,
-            "gate_by_arm_os_interaction_hr": 0.5339,
-            "gate_by_arm_os_interaction_p": 0.1409,
+            "s_sen_x_bev_pfs_interaction_hr_adj": 1.5813,
+            "s_sen_x_bev_pfs_interaction_ci95_adj": [1.2013, 2.0815],
+            "s_sen_x_bev_pfs_interaction_p_adj": 0.00108,
+            "h_clean_x_bev_pfs_interaction_hr_adj": 1.4132,
+            "h_clean_x_bev_pfs_interaction_p_adj": 0.00822,
+            "standard_risk_s_sen_low_pfs_hr": 0.5365,
+            "standard_risk_s_sen_low_pfs_p": 0.0119,
+            "standard_risk_s_sen_pfs_p_int": 0.0358,
+            "high_risk_s_sen_low_pfs_hr": 0.4124,
+            "high_risk_s_sen_low_pfs_p": 0.0016,
+            "high_risk_h_clean_low_pfs_hr": 0.4086,
+            "high_risk_h_clean_low_pfs_p": 0.0030,
+            "high_risk_h_clean_low_os_hr": 0.3818,
+            "high_risk_h_clean_low_os_p": 0.0166,
+            "overall_os_interaction_s_sen_p_adj": 0.17792,
+            "overall_os_interaction_h_clean_p_adj": 0.08563,
+            "overall_os_interaction_status": "NULL_AFTER_CONTROLLING_FOR_HIGH_RISK_CLINICAL",
             "kelim_measured_in_icon7": False,
-            "derivation_status": "IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL",
+            "derivation_status": "ICON7_MULTIVARIABLE_PFS_UNTUNED_MEDIAN_AND_EXTERNAL_GSE165897",
         },
     }
 
@@ -363,7 +412,11 @@ def build_door1_dynamic_ranked_drugs(
     dm4_idx = sg["DM4_Taxane_Index"]
 
     bev_gate = evaluate_bevacizumab_add_on_gate(
-        stage=stage, t2=t2, t3=t3, h_clean=float(sg["H_clean"])
+        stage=stage,
+        t2=t2,
+        t3=t3,
+        h_clean=float(sg["H_clean"]),
+        s_sen=float(sg["S_sen"]),
     )
     sg["bevacizumab_add_on_gate"] = bev_gate
     add_bev = bev_gate["decision"] == "ADD_BEVACIZUMAB"
@@ -390,7 +443,7 @@ def build_door1_dynamic_ranked_drugs(
             "drug_class": gem_carbo_class,
             "fda_approved": True,
             "moa": gem_carbo_moa,
-            # Empirical v14/GDSC2 priors: E3_in_range=0.857, lift=1.71, isogenic_p=0.0028 + Phase 3 ICON7 gate
+            # Empirical v14/GDSC2 priors: E3_in_range=0.857, lift=1.71, isogenic_p=0.0028 + Phase 3 ICON7 multivariable PFS gate
             "subgate_raw": (
                 0.88 * d1c_ber
                 + 0.25 * backbone
@@ -399,10 +452,14 @@ def build_door1_dynamic_ranked_drugs(
                 - 0.40 * max(0.0, d1b_cin - 1.5)
             ),
             "evidence_summary": (
-                f"On-Label BER Synthetic Lethality + Deterministic ICON7 Gate ({bev_gate['decision']}): "
+                f"On-Label BER Synthetic Lethality + Clean ICON7 Multivariable PFS Gate ({bev_gate['decision']}): "
                 "MBD4 glycosylase loss traps repair intermediates under Gemcitabine nucleotide incorporation "
                 "(p = 0.0028 isogenic, 85.7% P75 GDSC2 hit rate, 1.71x lift; "
-                f"Phase 3 ICON7 N=380 ADD_BEVACIZUMAB OS HR=0.5449, p=0.01893 vs WITHHOLD OS HR=1.0435, p=0.9021)."
+                "Phase 3 ICON7 N=380 multivariable-adjusted PFS interaction: "
+                "bev*S_sen HR=1.5813 [1.2013-2.0815], p=0.00108; bev*H_clean HR=1.4132, p=0.00822; "
+                "Standard-Risk S_sen<=median PFS HR=0.5365, p=0.0119, p_int=0.0358; "
+                "High-Risk S_sen<=median PFS HR=0.4124, p=0.0016 & H_clean<=median PFS HR=0.4086, p=0.0030, OS HR=0.3818, p=0.0166; "
+                "overall-cohort OS interaction null after controlling for high_risk_clinical, p_int=0.1779/0.0856)."
             ),
             "receipts": {
                 "subgate": "Door1C_Platinum_Taxane_Specific",
@@ -412,9 +469,15 @@ def build_door1_dynamic_ranked_drugs(
                 "lift": 1.71,
                 "kelim_k": t3.kelim_k,
                 "bevacizumab_gate_decision": bev_gate["decision"],
-                "icon7_add_bev_os_hr": 0.5449,
-                "icon7_add_bev_os_p": 0.01893,
-                "icon7_withhold_bev_os_hr": 1.0435,
+                "icon7_s_sen_x_bev_pfs_hr_adj": 1.5813,
+                "icon7_s_sen_x_bev_pfs_p_adj": 0.00108,
+                "icon7_h_clean_x_bev_pfs_hr_adj": 1.4132,
+                "icon7_h_clean_x_bev_pfs_p_adj": 0.00822,
+                "icon7_std_risk_s_sen_low_pfs_hr": 0.5365,
+                "icon7_high_risk_s_sen_low_pfs_hr": 0.4124,
+                "icon7_high_risk_h_clean_low_pfs_hr": 0.4086,
+                "icon7_high_risk_h_clean_low_os_hr": 0.3818,
+                "icon7_overall_os_interaction_status": "NULL_AFTER_CONTROLLING_FOR_HIGH_RISK_CLINICAL",
                 "mesenchymal_rebound_watch": bev_gate["mesenchymal_rebound_watch"],
             },
         },

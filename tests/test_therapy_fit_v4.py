@@ -513,7 +513,7 @@ def test_pan_cancer_door2_five_lineage_senolytic_blacklist() -> None:
 
 
 def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
-    """Ayesha Stage IVB deterministically receives ADD_BEVACIZUMAB (no '± Bevacizumab'); low-risk immunoreactive gets WITHHOLD."""
+    """Clean ICON7 (N=380) multivariable PFS rule: un-tuned median / GSE165897 cutpoint, no Angio_VEGF_Index, no OR high_risk_clinical."""
     ak = score_therapy_fit_v4(
         TherapyFitV4Request(
             patient_id="AK",
@@ -526,8 +526,17 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
     )
     assert all("± Bevacizumab" not in d.drug_name for d in ak.ranked_drugs)
     assert ak.ranked_drugs[0].drug_name == "Gemcitabine + Carboplatin + Bevacizumab"
-    assert ak.pan_cancer_routing["bevacizumab_add_on_gate"]["decision"] == "ADD_BEVACIZUMAB"
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_add_bev_os_hr"] == pytest.approx(0.5449, rel=1e-4)
+    ak_gate = ak.pan_cancer_routing["bevacizumab_add_on_gate"]
+    assert ak_gate["decision"] == "ADD_BEVACIZUMAB"
+    assert ak_gate["molecular_threshold_policy"]["or_high_risk_clinical_in_molecular_rule"] is False
+    assert ak_gate["molecular_threshold_policy"]["external_gse165897_cutpoint"] == pytest.approx(1.0165, abs=1e-4)
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_s_sen_x_bev_pfs_hr_adj"] == pytest.approx(1.5813, rel=1e-4)
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_s_sen_x_bev_pfs_p_adj"] == pytest.approx(0.00108, rel=1e-4)
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_h_clean_x_bev_pfs_hr_adj"] == pytest.approx(1.4132, rel=1e-4)
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_std_risk_s_sen_low_pfs_hr"] == pytest.approx(0.5365, rel=1e-4)
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_high_risk_s_sen_low_pfs_hr"] == pytest.approx(0.4124, rel=1e-4)
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_high_risk_h_clean_low_os_hr"] == pytest.approx(0.3818, rel=1e-4)
+    assert "icon7_add_bev_os_hr" not in ak.ranked_drugs[0].statistical_receipts
 
     low_risk = score_therapy_fit_v4(
         TherapyFitV4Request(
@@ -540,7 +549,6 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
                 z_proliferation_106=-0.40,
                 z_CXCL10=1.25,
                 z_FAP=-0.65,
-                angio_vegf_index=-0.35,
             ),
             tier3_kinetics=Tier3KineticsInput(kelim_k=1.25, kelim_category="favorable", ca125_baseline=220.0),
         )
@@ -549,8 +557,8 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
     gem_drug = next(d for d in low_risk.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
     assert "Bevacizumab Withheld" in gem_drug.drug_name
 
-    # OPEN-2 verification: explicit tcga_subtype='immunoreactive' overrides even high-risk Stage IVB (matching ICON7 t1_cluster_name=='immunoreactive'),
-    # keeps derivation_status="IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL", and foregrounds continuous S_sen & H_clean × Bevacizumab interactions.
+    # Immunoreactive TCGA/Tothill subtype overrides even high-risk Stage IVB, foregrounds multivariable PFS interactions,
+    # and explicitly records that overall-cohort OS interaction is NULL after controlling for high_risk_clinical.
     immuno_cluster = score_therapy_fit_v4(
         TherapyFitV4Request(
             patient_id="OV_ICON7_IMMUNOREACTIVE_HIGH_RISK",
@@ -570,81 +578,72 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
     assert bev_gate["decision"] == "WITHHOLD_BEVACIZUMAB"
     assert bev_gate["is_immunoreactive"] is True
     assert bev_gate["immunoreactive_branch_source"] == "tcga_tothill_cluster"
-    assert bev_gate["derivation_status"] == "IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL"
+    assert bev_gate["derivation_status"] == "ICON7_MULTIVARIABLE_PFS_UNTUNED_MEDIAN_AND_EXTERNAL_GSE165897"
+    assert bev_gate["angio_vegf_index_interaction_status"] == "EMPIRICALLY_NULL_REMOVED_FROM_RULE"
+    assert "angio_vegf_index" not in bev_gate
     cont = bev_gate["prespecified_continuous_interactions"]
-    assert cont["s_sen_x_bevacizumab_pfs"]["hr_interaction"] == pytest.approx(1.4367, abs=1e-4)
-    assert cont["s_sen_x_bevacizumab_pfs"]["p_interaction"] == pytest.approx(0.00701, abs=1e-5)
-    assert cont["h_clean_x_bevacizumab_pfs"]["hr_interaction"] == pytest.approx(1.3553, abs=1e-4)
-    assert cont["h_clean_x_bevacizumab_pfs"]["p_interaction"] == pytest.approx(0.0165, abs=1e-4)
+    assert cont["s_sen_x_bevacizumab_pfs"]["hr_interaction_adj_high_risk_clinical"] == pytest.approx(1.5813, abs=1e-4)
+    assert cont["s_sen_x_bevacizumab_pfs"]["p_interaction_adj_high_risk_clinical"] == pytest.approx(0.00108, abs=1e-5)
+    assert cont["h_clean_x_bevacizumab_pfs"]["hr_interaction_adj_high_risk_clinical"] == pytest.approx(1.4132, abs=1e-4)
+    assert cont["h_clean_x_bevacizumab_pfs"]["p_interaction_adj_high_risk_clinical"] == pytest.approx(0.00822, abs=1e-5)
+    strat = bev_gate["stratified_clinical_risk_pfs_os"]
+    assert strat["standard_risk_n253"]["s_sen_le_median_pfs_hr"] == pytest.approx(0.5365, abs=1e-4)
+    assert strat["standard_risk_n253"]["s_sen_pfs_p_interaction"] == pytest.approx(0.0358, abs=1e-4)
+    assert strat["high_risk_n127"]["s_sen_le_median_pfs_hr"] == pytest.approx(0.4124, abs=1e-4)
+    assert strat["high_risk_n127"]["h_clean_le_median_pfs_hr"] == pytest.approx(0.4086, abs=1e-4)
+    assert strat["high_risk_n127"]["h_clean_le_median_os_hr"] == pytest.approx(0.3818, abs=1e-4)
+    assert bev_gate["multivariable_confounder_audit"]["s_sen_x_bev_os_adj_high_risk"]["status"] == "NULL"
+    assert bev_gate["multivariable_confounder_audit"]["h_clean_x_bev_os_adj_high_risk"]["status"] == "NULL"
 
-
-def test_crc_standard_backbone_router_mfolfox6_vs_folfiri() -> None:
-    """CRC Gate-2 Hot patient with high ERCC1/TYMS/XRCC1 + high TOP1/SLFN11 switches from mFOLFOX6 to FOLFIRI."""
-    folfiri_pt = score_therapy_fit_v4(
+    # Falsification lock: Stage IV high-risk + high Angio_VEGF_Index CANNOT override Door-2 high S_sen (>0.00 median).
+    angio_high_ssen = score_therapy_fit_v4(
         TherapyFitV4Request(
-            patient_id="CRC_OXALI_RES_TOP1_HI",
+            patient_id="OV_STAGE4_HIGH_SSEN_HIGH_ANGIO",
+            cancer_type="hgsoc",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(tp53_mut=True, brca_wt=True),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="pre_treatment",
+                post_S_sen=0.35,
+                post_H_clean=0.25,
+                angio_vegf_index=1.50,
+            ),
+            tier3_kinetics=Tier3KineticsInput(kelim_k=0.80, kelim_category="unfavorable", ca125_baseline=2200.0),
+        )
+    )
+    assert angio_high_ssen.pan_cancer_routing["bevacizumab_add_on_gate"]["decision"] == "WITHHOLD_BEVACIZUMAB"
+    assert angio_high_ssen.pan_cancer_routing["bevacizumab_add_on_gate"]["high_risk_clinical"] is True
+    assert angio_high_ssen.pan_cancer_routing["bevacizumab_add_on_gate"]["door2_hibernation_high"] is True
+
+
+def test_crc_unvalidated_backbone_router_stripped_and_pgx_retained() -> None:
+    """Falsification Test 2c lock: unvalidated FOLFOX vs FOLFIRI RNA heuristic router is stripped; PGx guardrails remain."""
+    import api.services.therapy_fit_v4.pan_cancer_tracks as pct
+    from api.services.therapy_fit_v4.schemas import PGxProfile
+
+    assert not hasattr(pct, "evaluate_crc_standard_backbone_router")
+
+    crc_pt = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_PGX_CHECK",
             cancer_type="crc",
             stage="IV",
-            tier1_dna=Tier1GenomicInput(kras_mut=True, msi_status="MSS", mutations=[{"gene": "KRAS", "hgvs_p": "p.G12D"}]),
+            tier1_dna=Tier1GenomicInput(
+                kras_mut=True,
+                msi_status="MSS",
+                mutations=[{"gene": "KRAS", "hgvs_p": "p.G12D"}],
+                pgx=PGxProfile(dpyd="*2A", ugt1a1="*28/*28"),
+            ),
             tier2_rna=Tier2TranscriptomicInput(
                 timepoint="pre_treatment",
                 hobit_gnly_score=0.85,
-                z_proliferation_106=-0.30,
-                z_ERCC1=1.20,
-                z_XRCC1=1.10,
-                z_TYMS=1.05,
-                z_TOP1=1.35,
-                z_SLFN11=1.20,
-                z_ABCB1=-0.40,
-                z_ABCG2=-0.30,
             ),
         )
     )
-    bb = folfiri_pt.pan_cancer_routing["standard_backbone_router"]
-    assert bb["decision"] == "SWITCH_FOLFIRI_TOP1_SLFN11_BACKBONE"
-    assert "FOLFIRI" in bb["recommended_backbone"]
-
-
-def test_tcga_coadread_485_exact_parity_with_router() -> None:
-    """Anti-sandbagging lock: production evaluate_crc_standard_backbone_router matches 485/485 TCGA-COADREAD rows."""
-    import csv
-    from pathlib import Path
-    from api.services.therapy_fit_v4.pan_cancer_tracks import evaluate_crc_standard_backbone_router
-
-    csv_path = (
-        Path(__file__).resolve().parents[3]
-        / "publications/18-stc1010-mss-crc-two-door/tables/tcga_coadread_485_backbone_routing.csv"
-    )
-    if not csv_path.exists():
-        pytest.skip("Monorepo Pub 18 routing CSV not present in standalone backend checkout")
-
-    with csv_path.open("r", encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-    assert len(rows) == 485
-
-    mismatches = []
-    for r in rows:
-        ras_status = r["ras_raf_status"]
-        dna = Tier1GenomicInput(
-            msi_status="MSS",
-            kras_mut=("KRAS" in ras_status or "RAS" in ras_status),
-            braf_v600e=("BRAF" in ras_status),
-        )
-        # H_clean = z(stress_34_clean - proliferation_106) with TCGA-COADREAD SD = 1.5858534
-        rna = Tier2TranscriptomicInput(
-            timepoint="pre_treatment",
-            post_H_clean=float(r["H_clean"]),
-            post_S_sen=float(r["S_sen"]),
-            z_YAP1=float(r["YAP_TEAD_3"]),
-            z_STAT3=float(r["z_STAT3"]),
-            folfox_index_z=float(r["FOLFOX_Oxaliplatin_5FU_Index"]),
-            folfiri_index_z=float(r["FOLFIRI_Irinotecan_TOP1_Index"]),
-        )
-        got = evaluate_crc_standard_backbone_router(dna, rna, is_door2_rna=False)
-        if got["decision"] != r["standard_backbone_route"]:
-            mismatches.append((r["patient_id"], got["decision"], r["standard_backbone_route"]))
-
-    assert mismatches == [], f"Found {len(mismatches)} / 485 router mismatches: {mismatches[:5]}"
+    assert "standard_backbone_router" not in crc_pt.pan_cancer_routing
+    assert crc_pt.pan_cancer_routing["standard_backbone_router_status"] == "STRIPPED_UNVALIDATED_HEURISTIC"
+    assert crc_pt.pan_cancer_routing["pgx_backbone_flags"]["dpyd_5fu_dose_reduction_required"] is True
+    assert crc_pt.pan_cancer_routing["pgx_backbone_flags"]["ugt1a1_irinotecan_dose_reduction_required"] is True
 
 
 
