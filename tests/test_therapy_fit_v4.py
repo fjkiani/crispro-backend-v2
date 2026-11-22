@@ -577,3 +577,46 @@ def test_crc_standard_backbone_router_mfolfox6_vs_folfiri() -> None:
     assert "FOLFIRI" in bb["recommended_backbone"]
 
 
+def test_tcga_coadread_485_exact_parity_with_router() -> None:
+    """Anti-sandbagging lock: production evaluate_crc_standard_backbone_router matches 485/485 TCGA-COADREAD rows."""
+    import csv
+    from pathlib import Path
+    from api.services.therapy_fit_v4.pan_cancer_tracks import evaluate_crc_standard_backbone_router
+
+    csv_path = (
+        Path(__file__).resolve().parents[3]
+        / "publications/18-stc1010-mss-crc-two-door/tables/tcga_coadread_485_backbone_routing.csv"
+    )
+    if not csv_path.exists():
+        pytest.skip("Monorepo Pub 18 routing CSV not present in standalone backend checkout")
+
+    with csv_path.open("r", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 485
+
+    mismatches = []
+    for r in rows:
+        ras_status = r["ras_raf_status"]
+        dna = Tier1GenomicInput(
+            msi_status="MSS",
+            kras_mut=("KRAS" in ras_status or "RAS" in ras_status),
+            braf_v600e=("BRAF" in ras_status),
+        )
+        # H_clean = z(stress_34_clean - proliferation_106) with TCGA-COADREAD SD = 1.5858534
+        rna = Tier2TranscriptomicInput(
+            timepoint="pre_treatment",
+            post_H_clean=float(r["H_clean"]),
+            post_S_sen=float(r["S_sen"]),
+            z_YAP1=float(r["YAP_TEAD_3"]),
+            z_STAT3=float(r["z_STAT3"]),
+            folfox_index_z=float(r["FOLFOX_Oxaliplatin_5FU_Index"]),
+            folfiri_index_z=float(r["FOLFIRI_Irinotecan_TOP1_Index"]),
+        )
+        got = evaluate_crc_standard_backbone_router(dna, rna, is_door2_rna=False)
+        if got["decision"] != r["standard_backbone_route"]:
+            mismatches.append((r["patient_id"], got["decision"], r["standard_backbone_route"]))
+
+    assert mismatches == [], f"Found {len(mismatches)} / 485 router mismatches: {mismatches[:5]}"
+
+
+

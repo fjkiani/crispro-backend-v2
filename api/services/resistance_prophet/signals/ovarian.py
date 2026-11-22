@@ -820,9 +820,7 @@ async def detect_transcriptomic_risk(
     for marker, meta in OV_TRANSCRIPTOMIC_MARKERS.items():
         val = expression_data.get(marker)
         if val is not None and float(val) >= meta["threshold"]:
-             # Detected
-             # Map AUROC to prob? AUROC 0.763 is strong but not 1.0.
-             # Let's map high expression to High Risk Prob (0.75+)
+             # Detected (honest GSE63885 n=75 AUROC = 0.6836 per constants.py; 0.763 retracted)
              prob = 0.80 # Strong signal
              max_prob = max(max_prob, prob)
              

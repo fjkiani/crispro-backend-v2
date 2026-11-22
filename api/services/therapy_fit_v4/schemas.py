@@ -141,6 +141,9 @@ class Tier2TranscriptomicInput(BaseModel):
     z_NFE2L2: Optional[float] = None
     z_ABCG2: Optional[float] = None
     z_TEAD1: Optional[float] = None
+    z_STAT3: Optional[float] = None
+    folfox_index_z: Optional[float] = Field(default=None, description="Optional cohort-z-scored FOLFOX_Oxaliplatin_5FU_Index")
+    folfiri_index_z: Optional[float] = Field(default=None, description="Optional cohort-z-scored FOLFIRI_Irinotecan_TOP1_Index")
     suboptimal_debulking_or_ascites: Optional[bool] = Field(default=None, description="ICON7 High-Risk clinical criterion (Stage IV, suboptimal >1cm residual, or malignant ascites)")
     delta_sae: Optional[float] = Field(default=None, description="Door 2 delta_SAE mesenchymal/hibernation SAE feature")
     mfap4_expr: Optional[float] = Field(default=None, description="MFAP4 stroma expression")

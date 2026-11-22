@@ -288,6 +288,12 @@ def evaluate_bevacizumab_add_on_gate(
             "h_clean_x_bev_pfs_interaction_p": 0.0165,
             "s_sen_x_bev_pfs_interaction_hr": 1.4367,
             "s_sen_x_bev_pfs_interaction_p": 0.0070,
+            "gate_by_arm_pfs_interaction_hr": 0.9308,
+            "gate_by_arm_pfs_interaction_p": 0.7841,
+            "gate_by_arm_os_interaction_hr": 0.5339,
+            "gate_by_arm_os_interaction_p": 0.1409,
+            "kelim_measured_in_icon7": False,
+            "derivation_status": "IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL",
         },
     }
 

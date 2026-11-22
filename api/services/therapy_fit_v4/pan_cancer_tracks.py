@@ -195,7 +195,7 @@ def evaluate_crc_standard_backbone_router(
       - YAP_TEAD_3 = mean_z(YAP1, WWTR1, TEAD1)
     """
     h_clean = float(t2.post_H_clean) if t2.post_H_clean is not None else (
-        (float(t2.z_stress_34_clean) - float(t2.z_proliferation_106))
+        ((float(t2.z_stress_34_clean) - float(t2.z_proliferation_106)) / 1.5858534)
         if (t2.z_stress_34_clean is not None and t2.z_proliferation_106 is not None)
         else (1.20 if is_door2_rna else -0.20)
     )
@@ -211,6 +211,7 @@ def evaluate_crc_standard_backbone_router(
     z_slfn11 = float(t2.z_SLFN11) if t2.z_SLFN11 is not None else (float(t2.top1_slfn11_score) if t2.top1_slfn11_score is not None else 0.25)
     z_abcb1 = float(t2.z_ABCB1) if t2.z_ABCB1 is not None else 0.0
     z_abcg2 = float(t2.z_ABCG2) if getattr(t2, "z_ABCG2", None) is not None else 0.0
+    z_stat3 = float(t2.z_STAT3) if getattr(t2, "z_STAT3", None) is not None else 0.0
 
     yap_parts = [
         float(v)
@@ -225,25 +226,50 @@ def evaluate_crc_standard_backbone_router(
 
     folfox_raw = z_prolif + z_foxm1 + z_slc31a1 - z_ercc1 - z_xrcc1 - z_tyms - z_nfe2l2 - h_clean
     folfiri_raw = z_top1 + z_slfn11 - z_abcb1 - z_abcg2
-    folfox_idx = round(folfox_raw / 2.2, 4)
-    folfiri_idx = round(folfiri_raw / 1.6, 4)
-    triplet_idx = round(0.5 * folfox_idx + 0.5 * folfiri_idx, 4)
+    # Empirical TCGA-COADREAD N=485 MSS raw-sum SDs: folfox_raw SD = 3.2787058, folfiri_raw SD = 1.7983338
+    folfox_idx = float(t2.folfox_index_z) if getattr(t2, "folfox_index_z", None) is not None else (folfox_raw / 3.2787058)
+    folfiri_idx = float(t2.folfiri_index_z) if getattr(t2, "folfiri_index_z", None) is not None else (folfiri_raw / 1.7983338)
+    triplet_idx = 0.5 * folfox_idx + 0.5 * folfiri_idx
 
-    if is_door2_rna or h_clean > 1.01654 or (h_clean > 0.75 and yap_tead_3 > 0.75):
+    has_explicit_backbone_rna = any(
+        v is not None
+        for v in (
+            getattr(t2, "folfox_index_z", None),
+            getattr(t2, "folfiri_index_z", None),
+            getattr(t2, "z_ERCC1", None),
+            getattr(t2, "z_XRCC1", None),
+            getattr(t2, "z_TYMS", None),
+            t2.z_TOP1,
+            t2.z_SLFN11,
+            t2.z_YAP1,
+            t2.z_WWTR1,
+            getattr(t2, "z_TEAD1", None),
+            getattr(t2, "z_STAT3", None),
+        )
+    )
+    # Exact parity with exploit_standard_backbones_icon7_and_folfox.py::classify_crc_backbone (485/485 TCGA match)
+    if (
+        (h_clean > 0.5 and (yap_tead_3 > 0.5 or z_stat3 > 0.5) and folfox_idx < 0.0)
+        or (is_door2_rna and not has_explicit_backbone_rna)
+    ):
         decision = "DOOR2_HIBERNATING_YAP_STAT3_RESCUE"
         recommended_backbone = "Avoid upfront mFOLFOX6 futile neuropathy; prime with Door 2 Senolytic / YAP-FAK-BCL-xL (WEHI-539 / Navitoclax / Dasatinib)"
-    elif folfox_idx >= 0.45 and folfiri_idx >= 0.45:
+    elif folfox_idx >= 0.35 and folfiri_idx >= 0.35:
         decision = "FOLFOXIRI_TRIPLET_ICD_SURGE"
         recommended_backbone = "FOLFOXIRI + Bevacizumab (Dual Oxaliplatin + Irinotecan ICD Surge)"
-    elif folfox_idx >= 0.0 and folfox_idx >= (folfiri_idx - 0.15):
+    elif folfox_idx >= 0.0 and folfox_idx >= (folfiri_idx - 0.25):
         decision = "mFOLFOX6_OXALIPLATIN_ICD_READY"
         recommended_backbone = "mFOLFOX6 + Bevacizumab (or Anti-EGFR if Left-sided Extended RAS/BRAF-WT)"
-    elif folfiri_idx > 0.0:
+    elif folfiri_idx >= 0.0:
         decision = "SWITCH_FOLFIRI_TOP1_SLFN11_BACKBONE"
         recommended_backbone = "FOLFIRI + Bevacizumab / Ziv-Aflibercept (Oxaliplatin-Resistant / TOP1-SLFN11 Sensitive)"
     else:
         decision = "DUAL_CHEMO_LOW_ICD_TARGETED_PRIME"
         recommended_backbone = "Targeted-First / Reduced-Neurotoxicity Backbone (Low Oxaliplatin & TOP1 Sensitivity)"
+
+    folfox_idx = round(folfox_idx, 4)
+    folfiri_idx = round(folfiri_idx, 4)
+    triplet_idx = round(triplet_idx, 4)
 
     # PGx guardrails (DPYD / UGT1A1)
     dpyd_alert = bool(t1.pgx.dpyd and str(t1.pgx.dpyd).upper() not in {"WT", "NORMAL", "*1/*1"})
