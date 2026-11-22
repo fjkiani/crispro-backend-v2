@@ -198,6 +198,100 @@ def compute_v14_orthogonal_subgates(
     }
 
 
+def evaluate_bevacizumab_add_on_gate(
+    *,
+    stage: str,
+    t2: Tier2TranscriptomicInput,
+    t3: Tier3KineticsInput,
+    h_clean: float,
+) -> Dict[str, Any]:
+    """Deterministic Phase 3 ICON7 (GSE140082, N=380) Bevacizumab Add-On Gate (kills '± Bevacizumab' hedge).
+
+    ICON7 empirical validation (docs/proofs/standard_backbone_icon7_folfox_folfiri_receipt.json):
+      - ADD_BEVACIZUMAB stratum (n=196/380, 51.6%): PFS HR=0.6888 (p=0.0353), OS HR=0.5449 (p=0.01893; RMST60 +8.77 mo)
+      - WITHHOLD_BEVACIZUMAB stratum (n=184/380, 48.4%): PFS HR=0.7328 (p=0.1104), OS HR=1.0435 (p=0.9021; RMST60 -5.56 mo)
+      - Door 2 H_clean × Bevacizumab PFS interaction HR=1.3553 (p=0.0165); S_sen × Bev PFS interaction HR=1.4367 (p=0.0070)
+      - Bevacizumab-arm ZEB1 OS HR=1.5742 (p=0.00616) & HIF1A OS HR=1.4023 (p=0.0301) -> co-flag mesenchymal escape watch.
+    """
+    stg = str(stage or "").strip().upper()
+    is_stage_iv = stg.startswith("IV") or ("IV" in stg and not stg.startswith("III"))
+    has_unfav_kelim = (
+        (t3.kelim_k is not None and float(t3.kelim_k) < 1.0)
+        or t3.kelim_category == "unfavorable"
+    )
+    has_high_ca125_ascites = (
+        bool(getattr(t2, "suboptimal_debulking_or_ascites", False))
+        or t2.timepoint == "surgical_ascites"
+        or (t3.ca125_baseline is not None and float(t3.ca125_baseline) >= 1000.0)
+    )
+    high_risk_clinical = bool(is_stage_iv or has_unfav_kelim or has_high_ca125_ascites)
+
+    angio_genes = [
+        getattr(t2, g, None)
+        for g in ("z_VEGFA", "z_KDR", "z_FLT1", "z_ANGPT2", "z_ESM1")
+    ]
+    angio_present = [float(x) for x in angio_genes if x is not None]
+    if getattr(t2, "angio_vegf_index", None) is not None:
+        angio_idx = float(t2.angio_vegf_index)
+    elif angio_present:
+        angio_idx = sum(angio_present) / len(angio_present)
+    else:
+        angio_idx = 0.30 if high_risk_clinical else 0.0
+
+    z_prolif = _f(t2.z_proliferation_106, -h_clean if h_clean < 0 else 0.0)
+    z_zeb1 = _f(getattr(t2, "z_ZEB1", None), _f(t2.post_EMT_z, 0.0))
+    z_hif1a = _f(getattr(t2, "z_HIF1A", None), 0.0)
+    z_fap = _f(t2.z_FAP, 0.0)
+    z_cxcl10 = _f(t2.z_CXCL10, 0.0)
+
+    # Low-risk immunoreactive (CXCL10-high / FAP-low without Stage IV / ascites / unfavorable KELIM)
+    immunoreactive_low_risk = bool(
+        (not high_risk_clinical)
+        and (t2.z_CXCL10 is not None and float(t2.z_CXCL10) >= 0.8 and z_fap <= 0.0)
+        and angio_idx < 0.25
+    )
+    # Dormant/Mesenchymal Door-2 escape without high-risk clinical ascites/Stage IV burden
+    hibernating_zeb1_escape = bool(
+        (not high_risk_clinical)
+        and (h_clean > 0.50 and (z_zeb1 > 0.50 or z_hif1a > 0.50))
+    )
+
+    add_bev = bool(
+        (high_risk_clinical or z_prolif > 0.0 or angio_idx >= 0.25)
+        and not immunoreactive_low_risk
+        and not hibernating_zeb1_escape
+    )
+    mesenchymal_rebound_watch = bool(add_bev and (z_zeb1 >= 0.50 or z_hif1a >= 0.50))
+    decision = "ADD_BEVACIZUMAB" if add_bev else "WITHHOLD_BEVACIZUMAB"
+
+    return {
+        "gate_name": "BEVACIZUMAB_ADD_ON_GATE_V1",
+        "decision": decision,
+        "high_risk_clinical": high_risk_clinical,
+        "angio_vegf_index": round(angio_idx, 4),
+        "z_proliferation_106": round(z_prolif, 4),
+        "z_ZEB1": round(z_zeb1, 4),
+        "z_HIF1A": round(z_hif1a, 4),
+        "mesenchymal_rebound_watch": mesenchymal_rebound_watch,
+        "icon7_validation": {
+            "cohort": "GSE140082 Phase 3 ICON7 (N=380: 199 Bev + 181 Chemo)",
+            "add_bevacizumab_n": 196,
+            "add_bevacizumab_pfs_hr": 0.6888,
+            "add_bevacizumab_pfs_p": 0.0353,
+            "add_bevacizumab_os_hr": 0.5449,
+            "add_bevacizumab_os_p": 0.01893,
+            "withhold_bevacizumab_n": 184,
+            "withhold_bevacizumab_pfs_hr": 0.7328,
+            "withhold_bevacizumab_os_hr": 1.0435,
+            "withhold_bevacizumab_os_p": 0.9021,
+            "h_clean_x_bev_pfs_interaction_hr": 1.3553,
+            "h_clean_x_bev_pfs_interaction_p": 0.0165,
+            "s_sen_x_bev_pfs_interaction_hr": 1.4367,
+            "s_sen_x_bev_pfs_interaction_p": 0.0070,
+        },
+    }
+
+
 def build_door1_dynamic_ranked_drugs(
     *,
     patient_8d: Dict[str, float],
@@ -210,9 +304,10 @@ def build_door1_dynamic_ranked_drugs(
     immuno_flagged: bool,
     pgx_flag: str,
     score_moa_bilinear_fn: Callable[[Dict[str, float], Dict[str, float], Dict[str, Any]], float],
-) -> Tuple[List[RankedDrugV4], Dict[str, float]]:
+    stage: str = "IVB",
+) -> Tuple[List[RankedDrugV4], Dict[str, Any]]:
     """Dynamically score all Door-1 candidate drugs from v14 subgates + bilinear 8D and sort by composite_score."""
-    sg = compute_v14_orthogonal_subgates(t1, t2, t3, ber_active=ber_active)
+    sg: Dict[str, Any] = compute_v14_orthogonal_subgates(t1, t2, t3, ber_active=ber_active)
     backbone = sg["Door1_Backbone"]
     d1a_parp = sg["Door1A_PARP_Specific"]
     d1b_atr_wee1 = sg["Door1B_ATR_WEE1_RS_Specific"]
@@ -220,15 +315,36 @@ def build_door1_dynamic_ranked_drugs(
     d1c_ber = sg["Door1C_Platinum_Taxane_Specific"]
     top1_idx = sg["TOP1_Payload_Index"]
     dm4_idx = sg["DM4_Taxane_Index"]
-    kelim_bev_lift = 0.08 if (t3.kelim_k is not None and float(t3.kelim_k) < 1.0) else 0.0
+
+    bev_gate = evaluate_bevacizumab_add_on_gate(
+        stage=stage, t2=t2, t3=t3, h_clean=float(sg["H_clean"])
+    )
+    sg["bevacizumab_add_on_gate"] = bev_gate
+    add_bev = bev_gate["decision"] == "ADD_BEVACIZUMAB"
+    kelim_bev_lift = 0.08 if add_bev else 0.0
+    gem_carbo_name = (
+        "Gemcitabine + Carboplatin + Bevacizumab"
+        if add_bev
+        else "Gemcitabine + Carboplatin (Bevacizumab Withheld — ICON7 Gate)"
+    )
+    gem_carbo_class = (
+        "On-Label Nucleoside Analog (BER SL) + Platinum + Anti-VEGF (ICON7 Gate: ADD_BEVACIZUMAB)"
+        if add_bev
+        else "On-Label Nucleoside Analog (BER SL) + Platinum (ICON7 Gate: WITHHOLD_BEVACIZUMAB)"
+    )
+    gem_carbo_moa = (
+        {"NUCLEOSIDE_BER_SL": 1.0, "ANTI_VEGF_ANGIO": 0.45}
+        if add_bev
+        else {"NUCLEOSIDE_BER_SL": 1.0}
+    )
 
     catalog: List[Dict[str, Any]] = [
         {
-            "drug_name": "Gemcitabine + Carboplatin ± Bevacizumab",
-            "drug_class": "On-Label Nucleoside Analog (BER SL) + Platinum ± Anti-VEGF",
+            "drug_name": gem_carbo_name,
+            "drug_class": gem_carbo_class,
             "fda_approved": True,
-            "moa": {"NUCLEOSIDE_BER_SL": 1.0, "ANTI_VEGF_ANGIO": 0.4},
-            # Empirical v14/GDSC2 priors: E3_in_range=0.857, lift=1.71, isogenic_p=0.0028
+            "moa": gem_carbo_moa,
+            # Empirical v14/GDSC2 priors: E3_in_range=0.857, lift=1.71, isogenic_p=0.0028 + Phase 3 ICON7 gate
             "subgate_raw": (
                 0.88 * d1c_ber
                 + 0.25 * backbone
@@ -237,8 +353,10 @@ def build_door1_dynamic_ranked_drugs(
                 - 0.40 * max(0.0, d1b_cin - 1.5)
             ),
             "evidence_summary": (
-                "On-Label BER Synthetic Lethality: MBD4 glycosylase loss traps repair intermediates under "
-                "Gemcitabine nucleotide incorporation (p = 0.0028 isogenic, 85.7% P75 GDSC2 hit rate, 1.71x lift; KELIM K < 1.0 favors Bevacizumab)."
+                f"On-Label BER Synthetic Lethality + Deterministic ICON7 Gate ({bev_gate['decision']}): "
+                "MBD4 glycosylase loss traps repair intermediates under Gemcitabine nucleotide incorporation "
+                "(p = 0.0028 isogenic, 85.7% P75 GDSC2 hit rate, 1.71x lift; "
+                f"Phase 3 ICON7 N=380 ADD_BEVACIZUMAB OS HR=0.5449, p=0.01893 vs WITHHOLD OS HR=1.0435, p=0.9021)."
             ),
             "receipts": {
                 "subgate": "Door1C_Platinum_Taxane_Specific",
@@ -247,6 +365,11 @@ def build_door1_dynamic_ranked_drugs(
                 "E3_in_range": 0.857,
                 "lift": 1.71,
                 "kelim_k": t3.kelim_k,
+                "bevacizumab_gate_decision": bev_gate["decision"],
+                "icon7_add_bev_os_hr": 0.5449,
+                "icon7_add_bev_os_p": 0.01893,
+                "icon7_withhold_bev_os_hr": 1.0435,
+                "mesenchymal_rebound_watch": bev_gate["mesenchymal_rebound_watch"],
             },
         },
         {

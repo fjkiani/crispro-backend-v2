@@ -511,3 +511,69 @@ def test_pan_cancer_door2_five_lineage_senolytic_blacklist() -> None:
     assert "Vorinostat" in bl
     assert "Olaparib" in bl
 
+
+def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
+    """Ayesha Stage IVB deterministically receives ADD_BEVACIZUMAB (no '± Bevacizumab'); low-risk immunoreactive gets WITHHOLD."""
+    ak = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="AK",
+            cancer_type="hgsoc",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=22.0),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment", z_FAP=-0.6, z_CXCL10=0.9),
+            tier3_kinetics=Tier3KineticsInput(ca125_baseline=2842.0, kelim_k=0.87, kelim_category="unfavorable"),
+        )
+    )
+    assert all("± Bevacizumab" not in d.drug_name for d in ak.ranked_drugs)
+    assert ak.ranked_drugs[0].drug_name == "Gemcitabine + Carboplatin + Bevacizumab"
+    assert ak.pan_cancer_routing["bevacizumab_add_on_gate"]["decision"] == "ADD_BEVACIZUMAB"
+    assert ak.ranked_drugs[0].statistical_receipts["icon7_add_bev_os_hr"] == pytest.approx(0.5449, rel=1e-4)
+
+    low_risk = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="OV_LOW_RISK_IMMUNO",
+            cancer_type="ovarian_hgsoc",
+            stage="IIIA",
+            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, mutations=[{"gene": "MBD4"}, {"gene": "TP53"}]),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="pre_treatment",
+                z_proliferation_106=-0.40,
+                z_CXCL10=1.25,
+                z_FAP=-0.65,
+                angio_vegf_index=-0.35,
+            ),
+            tier3_kinetics=Tier3KineticsInput(kelim_k=1.25, kelim_category="favorable", ca125_baseline=220.0),
+        )
+    )
+    assert low_risk.pan_cancer_routing["bevacizumab_add_on_gate"]["decision"] == "WITHHOLD_BEVACIZUMAB"
+    gem_drug = next(d for d in low_risk.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
+    assert "Bevacizumab Withheld" in gem_drug.drug_name
+
+
+def test_crc_standard_backbone_router_mfolfox6_vs_folfiri() -> None:
+    """CRC Gate-2 Hot patient with high ERCC1/TYMS/XRCC1 + high TOP1/SLFN11 switches from mFOLFOX6 to FOLFIRI."""
+    folfiri_pt = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_OXALI_RES_TOP1_HI",
+            cancer_type="crc",
+            stage="IV",
+            tier1_dna=Tier1GenomicInput(kras_mut=True, msi_status="MSS", mutations=[{"gene": "KRAS", "hgvs_p": "p.G12D"}]),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="pre_treatment",
+                hobit_gnly_score=0.85,
+                z_proliferation_106=-0.30,
+                z_ERCC1=1.20,
+                z_XRCC1=1.10,
+                z_TYMS=1.05,
+                z_TOP1=1.35,
+                z_SLFN11=1.20,
+                z_ABCB1=-0.40,
+                z_ABCG2=-0.30,
+            ),
+        )
+    )
+    bb = folfiri_pt.pan_cancer_routing["standard_backbone_router"]
+    assert bb["decision"] == "SWITCH_FOLFIRI_TOP1_SLFN11_BACKBONE"
+    assert "FOLFIRI" in bb["recommended_backbone"]
+
+

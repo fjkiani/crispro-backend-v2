@@ -663,7 +663,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     ber_status = resolve_upstream_ber_lof(t1)
     immuno_status = resolve_immunoediting_escape(t1)
 
-    if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"}:
+    if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs", "ovarian_hgsoc"}:
         try:
             arb_payload = {
                 "patient_id": req.patient_id,
@@ -791,6 +791,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                 immuno_flagged=immuno_status["flagged"],
                 pgx_flag=pgx_flag,
                 score_moa_bilinear_fn=score_moa_bilinear,
+                stage=req.stage,
             )
             ranked_drugs.extend(d1_drugs)
             two_door_receipt["v14_orthogonal_subgates"] = sg_d1
@@ -831,6 +832,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                 "immunoediting_escape": immuno_status,
                 "mbd4_sae": ber_status.get("mbd4"),
                 "v14_orthogonal_subgates": sg_d1,
+                "bevacizumab_add_on_gate": sg_d1.get("bevacizumab_add_on_gate"),
             }
     else:
         (

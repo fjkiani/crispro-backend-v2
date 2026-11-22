@@ -180,6 +180,104 @@ def build_pan_cancer_door2_senolytic_candidates() -> Tuple[List[Dict[str, Any]],
     return candidates, blacklisted
 
 
+def evaluate_crc_standard_backbone_router(
+    t1: Tier1GenomicInput,
+    t2: Tier2TranscriptomicInput,
+    is_door2_rna: bool = False,
+) -> Dict[str, Any]:
+    """Deterministic CRC Standard-Backbone Router: mFOLFOX6 vs FOLFIRI vs FOLFOXIRI vs Door 2.
+
+    Validated on N=58 DepMap Bowel lines + N=939 Pan-Solid GDSC1/2 lines + N=485 TCGA-COADREAD MSS CRC
+    + 7 Phase 3 human CRC trials (N=10,585; docs/proofs/standard_backbone_icon7_folfox_folfiri_receipt.json):
+      - FOLFOX_Oxaliplatin_5FU_Index = z_proliferation_106 + z_FOXM1 + z_SLC31A1 - z_ERCC1 - z_XRCC1 - z_TYMS - z_NFE2L2 - H_clean
+      - FOLFIRI_Irinotecan_TOP1_Index = z_TOP1 + z_SLFN11 - z_ABCB1 - z_ABCG2
+      - Triplet_FOLFOXIRI_ICD_Index = 0.5 * FOLFOX_Oxaliplatin_5FU_Index + 0.5 * FOLFIRI_Irinotecan_TOP1_Index
+      - YAP_TEAD_3 = mean_z(YAP1, WWTR1, TEAD1)
+    """
+    h_clean = float(t2.post_H_clean) if t2.post_H_clean is not None else (
+        (float(t2.z_stress_34_clean) - float(t2.z_proliferation_106))
+        if (t2.z_stress_34_clean is not None and t2.z_proliferation_106 is not None)
+        else (1.20 if is_door2_rna else -0.20)
+    )
+    z_prolif = float(t2.z_proliferation_106) if t2.z_proliferation_106 is not None else (-h_clean if h_clean < 0 else 0.0)
+    z_foxm1 = float(t2.z_FOXM1) if t2.z_FOXM1 is not None else 0.0
+    z_slc31a1 = float(t2.z_SLC31A1) if t2.z_SLC31A1 is not None else 0.20
+    z_ercc1 = float(t2.z_ERCC1) if getattr(t2, "z_ERCC1", None) is not None else 0.0
+    z_xrcc1 = float(t2.z_XRCC1) if getattr(t2, "z_XRCC1", None) is not None else 0.0
+    z_tyms = float(t2.z_TYMS) if getattr(t2, "z_TYMS", None) is not None else 0.0
+    z_nfe2l2 = float(t2.z_NFE2L2) if getattr(t2, "z_NFE2L2", None) is not None else 0.0
+
+    z_top1 = float(t2.z_TOP1) if t2.z_TOP1 is not None else (float(t2.top1_slfn11_score) if t2.top1_slfn11_score is not None else 0.25)
+    z_slfn11 = float(t2.z_SLFN11) if t2.z_SLFN11 is not None else (float(t2.top1_slfn11_score) if t2.top1_slfn11_score is not None else 0.25)
+    z_abcb1 = float(t2.z_ABCB1) if t2.z_ABCB1 is not None else 0.0
+    z_abcg2 = float(t2.z_ABCG2) if getattr(t2, "z_ABCG2", None) is not None else 0.0
+
+    yap_parts = [
+        float(v)
+        for v in (t2.z_YAP1, t2.z_WWTR1, getattr(t2, "z_TEAD1", None))
+        if v is not None
+    ]
+    yap_tead_3 = sum(yap_parts) / len(yap_parts) if yap_parts else (0.85 if is_door2_rna else 0.0)
+    bcl2l1 = float(t2.z_BCL2L1) if t2.z_BCL2L1 is not None else 0.0
+    noxa = float(t2.z_PMAIP1) if t2.z_PMAIP1 is not None else 0.0
+    mcl1 = float(t2.z_MCL1) if t2.z_MCL1 is not None else 0.0
+    s_sen = float(t2.post_S_sen) if t2.post_S_sen is not None else (h_clean + bcl2l1 + noxa - mcl1)
+
+    folfox_raw = z_prolif + z_foxm1 + z_slc31a1 - z_ercc1 - z_xrcc1 - z_tyms - z_nfe2l2 - h_clean
+    folfiri_raw = z_top1 + z_slfn11 - z_abcb1 - z_abcg2
+    folfox_idx = round(folfox_raw / 2.2, 4)
+    folfiri_idx = round(folfiri_raw / 1.6, 4)
+    triplet_idx = round(0.5 * folfox_idx + 0.5 * folfiri_idx, 4)
+
+    if is_door2_rna or h_clean > 1.01654 or (h_clean > 0.75 and yap_tead_3 > 0.75):
+        decision = "DOOR2_HIBERNATING_YAP_STAT3_RESCUE"
+        recommended_backbone = "Avoid upfront mFOLFOX6 futile neuropathy; prime with Door 2 Senolytic / YAP-FAK-BCL-xL (WEHI-539 / Navitoclax / Dasatinib)"
+    elif folfox_idx >= 0.45 and folfiri_idx >= 0.45:
+        decision = "FOLFOXIRI_TRIPLET_ICD_SURGE"
+        recommended_backbone = "FOLFOXIRI + Bevacizumab (Dual Oxaliplatin + Irinotecan ICD Surge)"
+    elif folfox_idx >= 0.0 and folfox_idx >= (folfiri_idx - 0.15):
+        decision = "mFOLFOX6_OXALIPLATIN_ICD_READY"
+        recommended_backbone = "mFOLFOX6 + Bevacizumab (or Anti-EGFR if Left-sided Extended RAS/BRAF-WT)"
+    elif folfiri_idx > 0.0:
+        decision = "SWITCH_FOLFIRI_TOP1_SLFN11_BACKBONE"
+        recommended_backbone = "FOLFIRI + Bevacizumab / Ziv-Aflibercept (Oxaliplatin-Resistant / TOP1-SLFN11 Sensitive)"
+    else:
+        decision = "DUAL_CHEMO_LOW_ICD_TARGETED_PRIME"
+        recommended_backbone = "Targeted-First / Reduced-Neurotoxicity Backbone (Low Oxaliplatin & TOP1 Sensitivity)"
+
+    # PGx guardrails (DPYD / UGT1A1)
+    dpyd_alert = bool(t1.pgx.dpyd and str(t1.pgx.dpyd).upper() not in {"WT", "NORMAL", "*1/*1"})
+    ugt1a1_alert = bool(t1.pgx.ugt1a1 and "*28" in str(t1.pgx.ugt1a1))
+
+    return {
+        "router_version": "CRC_STANDARD_BACKBONE_ROUTER_V1",
+        "decision": decision,
+        "recommended_backbone": recommended_backbone,
+        "FOLFOX_Oxaliplatin_5FU_Index": folfox_idx,
+        "FOLFIRI_Irinotecan_TOP1_Index": folfiri_idx,
+        "Triplet_FOLFOXIRI_ICD_Index": triplet_idx,
+        "H_clean_34g": round(h_clean, 4),
+        "S_sen": round(s_sen, 4),
+        "YAP_TEAD_3": round(yap_tead_3, 4),
+        "pgx_backbone_flags": {
+            "dpyd_5fu_dose_reduction_required": dpyd_alert,
+            "ugt1a1_irinotecan_dose_reduction_required": ugt1a1_alert,
+        },
+        "tcga_485_priors": {
+            "stc1010_156_split": {
+                "mFOLFOX6_or_FOLFOXIRI_ICD_Ready_pct": 35.3,
+                "Switch_to_FOLFIRI_pct": 19.2,
+                "Door2_Hibernating_or_Dual_Low_ICD_pct": 45.5,
+            },
+            "daraxonrasib_117_split": {
+                "mFOLFOX6_or_FOLFOXIRI_ICD_Ready_pct": 43.6,
+                "Switch_to_FOLFIRI_pct": 23.9,
+                "Door2_Hibernating_or_Dual_Low_ICD_pct": 32.5,
+            },
+        },
+    }
+
+
 def score_non_ovarian_pan_cancer_track(
     *,
     cancer: str,
@@ -204,6 +302,7 @@ def score_non_ovarian_pan_cancer_track(
     if cancer in {"crc", "colorectal", "colorectal_cancer", "coadread"}:
         mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
         has_ras = t1.kras_mut or t1.nras_mut or bool(mut_genes & {"KRAS", "NRAS"})
+        backbone_router = evaluate_crc_standard_backbone_router(t1, t2, is_door2_rna=is_door2_rna)
         is_ceacam5_adc = bool(
             t2.ceacam5_top1_high
             or (t2.ceacam5_expr is not None and t2.ceacam5_expr >= 1.0 and (t2.top1_slfn11_score is None or t2.top1_slfn11_score >= 0.5))
@@ -237,7 +336,11 @@ def score_non_ovarian_pan_cancer_track(
             for idx, d in enumerate(ranked_drugs, 1):
                 d.rank = idx
             blacklisted = d2_bl
-            pan_cancer_routing = {"tumor_track": "CRC_DOOR_2_FIVE_LINEAGE", "immunoediting_escape": immuno_status}
+            pan_cancer_routing = {
+                "tumor_track": "CRC_DOOR_2_FIVE_LINEAGE",
+                "immunoediting_escape": immuno_status,
+                "standard_backbone_router": backbone_router,
+            }
         elif ber_status["active"]:
             ber_cands, ber_bl, ber_rationale = build_upstream_ber_door1_candidates(
                 cancer="crc", t1=t1, t3=t3, immuno=immuno_status
@@ -269,28 +372,51 @@ def score_non_ovarian_pan_cancer_track(
                 "tumor_track": "CRC_UPSTREAM_BER_DOOR_1",
                 "upstream_ber": ber_status,
                 "immunoediting_escape": immuno_status,
+                "standard_backbone_router": backbone_router,
             }
         else:
+            bb_dec = backbone_router["decision"]
+            bb_rec = backbone_router["recommended_backbone"]
             crc_arms = [
                 {
                     "drug_name": "STC-1010 (Allogeneic ICD Cancer Vaccine + Low-Dose Cyclophosphamide)",
-                    "drug_class": "Immunogenic Cell Death (ICD) Vaccine + Treg Depletion",
+                    "drug_class": f"Immunogenic Cell Death (ICD) Vaccine + Treg Depletion [{bb_dec}]",
                     "door": "GATE_2_IO",
                     "fda_approved": False,
                     "moa": {"ICD_VACCINE_CHECKPOINT": 1.0},
                     "priority": 1 if (is_gate2_hot and not is_ceacam5_adc) else 2,
-                    "evidence_summary": "Gate-2 Hot Effector-Competent CRC (n = 146; HOBIT/GNLY+ effector niche).",
-                    "receipts": {"cohort_n": 146, "gate": "Gate-2 Hot", "signature": "HOBIT_GNLY"},
+                    "evidence_summary": (
+                        f"Gate-2 Hot Effector-Competent CRC (n = 156 two-door / 146 3-arm; HOBIT/GNLY+ effector niche). "
+                        f"Standard-Backbone Router ({bb_dec}): {bb_rec}."
+                    ),
+                    "receipts": {
+                        "cohort_n": 146,
+                        "two_door_gate2_hot_n": 156,
+                        "gate": "Gate-2 Hot",
+                        "signature": "HOBIT_GNLY",
+                        "standard_backbone_decision": bb_dec,
+                        "recommended_backbone": bb_rec,
+                    },
                 },
                 {
                     "drug_name": "Daraxonrasib (RMC-6236)",
-                    "drug_class": "Pan-RAS(ON) Multi-Selective Tri-Complex Inhibitor",
+                    "drug_class": f"Pan-RAS(ON) Multi-Selective Tri-Complex Inhibitor [{bb_dec}]",
                     "door": "GATE_2_KRAS",
                     "fda_approved": False,
                     "moa": {"PAN_RAS_RAF_MAPK": 1.0},
                     "priority": 1 if (has_ras and not is_gate2_hot and not is_ceacam5_adc) else 2,
-                    "evidence_summary": "Gate-2 Cold RAS-Mutant CRC (n = 151; 19/19 Stage IV KRAS G12D/V routed to Pan-RAS(ON)).",
-                    "receipts": {"cohort_n": 151, "stage_iv_g12dv_routed": "19/19", "gate": "Gate-2 Cold RAS-mut"},
+                    "evidence_summary": (
+                        f"Gate-2 Cold RAS-Mutant CRC (n = 151 3-arm / 117 two-door; 19/19 Stage IV KRAS G12D/V routed to Pan-RAS(ON)). "
+                        f"Standard-Backbone Router ({bb_dec}): {bb_rec}."
+                    ),
+                    "receipts": {
+                        "cohort_n": 151,
+                        "two_door_gate2_cold_n": 117,
+                        "stage_iv_g12dv_routed": "19/19",
+                        "gate": "Gate-2 Cold RAS-mut",
+                        "standard_backbone_decision": bb_dec,
+                        "recommended_backbone": bb_rec,
+                    },
                 },
                 {
                     "drug_name": "SGN-CEACAM5C (Precemtabart tocentecan / M9140)",
@@ -299,13 +425,22 @@ def score_non_ovarian_pan_cancer_track(
                     "fda_approved": False,
                     "moa": {"ADC_SURFACE_TOP1": 1.0},
                     "priority": 1 if is_ceacam5_adc else 3,
-                    "evidence_summary": "CEACAM5-Hi + TOP1/SLFN11+ Payload-Sensitive CRC (n = 102).",
-                    "receipts": {"cohort_n": 102, "gate": "CEACAM5-Hi + TOP1/SLFN11+"},
+                    "evidence_summary": (
+                        f"CEACAM5-Hi + TOP1/SLFN11+ Payload-Sensitive CRC (n = 102; FOLFIRI_Irinotecan_TOP1_Index={backbone_router['FOLFIRI_Irinotecan_TOP1_Index']})."
+                    ),
+                    "receipts": {
+                        "cohort_n": 102,
+                        "gate": "CEACAM5-Hi + TOP1/SLFN11+",
+                        "FOLFIRI_Irinotecan_TOP1_Index": backbone_router["FOLFIRI_Irinotecan_TOP1_Index"],
+                    },
                 },
             ]
             crc_arms.sort(key=lambda x: (x["priority"], -score_moa_bilinear_fn(patient_8d, x["moa"], bilinear_contract)))
             active_door = crc_arms[0]["door"]
-            door_rationale = f"CRC 3-Arm Arbiter routed primary allocation to {crc_arms[0]['drug_name']}."
+            door_rationale = (
+                f"CRC 3-Arm Arbiter routed primary allocation to {crc_arms[0]['drug_name']}; "
+                f"Standard-Backbone Router ({bb_dec}) -> {bb_rec}."
+            )
             for idx, item in enumerate(crc_arms, start=1):
                 b_score = score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract)
                 ranked_drugs.append(
@@ -327,6 +462,7 @@ def score_non_ovarian_pan_cancer_track(
                 "tumor_track": "CRC_3_ARM_ARBITER",
                 "selected_arm": crc_arms[0]["drug_name"],
                 "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
+                "standard_backbone_router": backbone_router,
             }
         return active_door, door_rationale, ranked_drugs, blacklisted, two_door_receipt, pan_cancer_routing
 

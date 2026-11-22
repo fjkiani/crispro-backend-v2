@@ -126,6 +126,22 @@ class Tier2TranscriptomicInput(BaseModel):
     z_VTCN1: Optional[float] = None
     z_FAP: Optional[float] = None
     z_CXCL10: Optional[float] = None
+    z_VEGFA: Optional[float] = None
+    z_KDR: Optional[float] = None
+    z_FLT1: Optional[float] = None
+    z_ANGPT2: Optional[float] = None
+    z_ESM1: Optional[float] = None
+    z_ZEB1: Optional[float] = None
+    z_HIF1A: Optional[float] = None
+    z_LRRC15: Optional[float] = None
+    angio_vegf_index: Optional[float] = Field(default=None, description="ICON7 5-gene Angio_VEGF_Index = mean_z(VEGFA, KDR, FLT1, ANGPT2, ESM1)")
+    z_ERCC1: Optional[float] = None
+    z_XRCC1: Optional[float] = None
+    z_TYMS: Optional[float] = None
+    z_NFE2L2: Optional[float] = None
+    z_ABCG2: Optional[float] = None
+    z_TEAD1: Optional[float] = None
+    suboptimal_debulking_or_ascites: Optional[bool] = Field(default=None, description="ICON7 High-Risk clinical criterion (Stage IV, suboptimal >1cm residual, or malignant ascites)")
     delta_sae: Optional[float] = Field(default=None, description="Door 2 delta_SAE mesenchymal/hibernation SAE feature")
     mfap4_expr: Optional[float] = Field(default=None, description="MFAP4 stroma expression")
     aacr_a065_positive: Optional[bool] = Field(default=None, description="AACR A065 z(FAP)<0 & z(CXCL10)>0")
