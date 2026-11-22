@@ -244,21 +244,32 @@ def evaluate_bevacizumab_add_on_gate(
     z_fap = _f(t2.z_FAP, 0.0)
     z_cxcl10 = _f(t2.z_CXCL10, 0.0)
 
-    # Low-risk immunoreactive (CXCL10-high / FAP-low without Stage IV / ascites / unfavorable KELIM)
-    immunoreactive_low_risk = bool(
-        (not high_risk_clinical)
-        and (t2.z_CXCL10 is not None and float(t2.z_CXCL10) >= 0.8 and z_fap <= 0.0)
-        and angio_idx < 0.25
-    )
+    # Unified immunoreactive branch rule (identical across benchmark & production v14_subgates.py):
+    #   - If 4-class Tothill/TCGA molecular subtype (`tcga_subtype` / ICON7 `t1_cluster_name`) is provided,
+    #     use exact `tcga_subtype == "immunoreactive"` (380/380 ICON7 benchmark parity).
+    #   - Otherwise fall back to the CXCL10-high / FAP-low / non-angiogenic gene-panel proxy in low-risk disease.
+    raw_subtype = getattr(t2, "tcga_subtype", None)
+    if raw_subtype is not None and str(raw_subtype).strip():
+        is_immunoreactive = str(raw_subtype).strip().lower() == "immunoreactive"
+        immunoreactive_branch_source = "tcga_tothill_cluster"
+    else:
+        is_immunoreactive = bool(
+            (not high_risk_clinical)
+            and (t2.z_CXCL10 is not None and float(t2.z_CXCL10) >= 0.8 and z_fap <= 0.0)
+            and angio_idx < 0.25
+        )
+        immunoreactive_branch_source = "cxcl10_fap_gene_proxy_fallback"
+
     # Dormant/Mesenchymal Door-2 escape without high-risk clinical ascites/Stage IV burden
+    # (100% identical to exploit_standard_backbones_icon7_and_folfox.py: H_clean > 0.5 & z_ZEB1 > 0.5 & not high_risk_clinical)
     hibernating_zeb1_escape = bool(
         (not high_risk_clinical)
-        and (h_clean > 0.50 and (z_zeb1 > 0.50 or z_hif1a > 0.50))
+        and (h_clean > 0.50 and z_zeb1 > 0.50)
     )
 
     add_bev = bool(
-        (high_risk_clinical or z_prolif > 0.0 or angio_idx >= 0.25)
-        and not immunoreactive_low_risk
+        (high_risk_clinical or z_prolif > 0.0 or angio_idx > 0.25)
+        and not is_immunoreactive
         and not hibernating_zeb1_escape
     )
     mesenchymal_rebound_watch = bool(add_bev and (z_zeb1 >= 0.50 or z_hif1a >= 0.50))
@@ -267,7 +278,36 @@ def evaluate_bevacizumab_add_on_gate(
     return {
         "gate_name": "BEVACIZUMAB_ADD_ON_GATE_V1",
         "decision": decision,
+        "derivation_status": "IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL",
+        "primary_evidence_hierarchy": "PRESPECIFIED_CONTINUOUS_DOOR2_INTERACTIONS_PRIMARY__BINARY_GATE_EXPLORATORY",
+        "prespecified_continuous_interactions": {
+            "s_sen_x_bevacizumab_pfs": {
+                "biomarker": "S_sen (Door 2 BCL-xL/NOXA)",
+                "endpoint": "PFS",
+                "n": 380,
+                "hr_interaction": 1.4367,
+                "p_interaction": 0.00701,
+                "hr_bev_vs_chemo_low": 0.5142,
+                "p_bev_vs_chemo_low": 0.000286,
+                "hr_bev_vs_chemo_high": 0.9875,
+                "p_bev_vs_chemo_high": 0.9471,
+            },
+            "h_clean_x_bevacizumab_pfs": {
+                "biomarker": "H_clean (Door 2 Hibernation)",
+                "endpoint": "PFS",
+                "n": 380,
+                "hr_interaction": 1.3553,
+                "p_interaction": 0.0165,
+                "hr_bev_vs_chemo_low": 0.5849,
+                "p_bev_vs_chemo_low": 0.00383,
+                "hr_bev_vs_chemo_high": 0.8832,
+                "p_bev_vs_chemo_high": 0.5061,
+            },
+        },
         "high_risk_clinical": high_risk_clinical,
+        "is_immunoreactive": is_immunoreactive,
+        "immunoreactive_branch_source": immunoreactive_branch_source,
+        "hibernating_zeb1_escape": hibernating_zeb1_escape,
         "angio_vegf_index": round(angio_idx, 4),
         "z_proliferation_106": round(z_prolif, 4),
         "z_ZEB1": round(z_zeb1, 4),
@@ -287,7 +327,7 @@ def evaluate_bevacizumab_add_on_gate(
             "h_clean_x_bev_pfs_interaction_hr": 1.3553,
             "h_clean_x_bev_pfs_interaction_p": 0.0165,
             "s_sen_x_bev_pfs_interaction_hr": 1.4367,
-            "s_sen_x_bev_pfs_interaction_p": 0.0070,
+            "s_sen_x_bev_pfs_interaction_p": 0.00701,
             "gate_by_arm_pfs_interaction_hr": 0.9308,
             "gate_by_arm_pfs_interaction_p": 0.7841,
             "gate_by_arm_os_interaction_hr": 0.5339,

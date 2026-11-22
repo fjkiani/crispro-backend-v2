@@ -549,6 +549,34 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
     gem_drug = next(d for d in low_risk.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
     assert "Bevacizumab Withheld" in gem_drug.drug_name
 
+    # OPEN-2 verification: explicit tcga_subtype='immunoreactive' overrides even high-risk Stage IVB (matching ICON7 t1_cluster_name=='immunoreactive'),
+    # keeps derivation_status="IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL", and foregrounds continuous S_sen & H_clean × Bevacizumab interactions.
+    immuno_cluster = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="OV_ICON7_IMMUNOREACTIVE_HIGH_RISK",
+            cancer_type="hgsoc",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=22.0),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="pre_treatment",
+                tcga_subtype="immunoreactive",
+                z_proliferation_106=0.80,
+                angio_vegf_index=0.60,
+            ),
+            tier3_kinetics=Tier3KineticsInput(ca125_baseline=1800.0, kelim_k=0.85, kelim_category="unfavorable"),
+        )
+    )
+    bev_gate = immuno_cluster.pan_cancer_routing["bevacizumab_add_on_gate"]
+    assert bev_gate["decision"] == "WITHHOLD_BEVACIZUMAB"
+    assert bev_gate["is_immunoreactive"] is True
+    assert bev_gate["immunoreactive_branch_source"] == "tcga_tothill_cluster"
+    assert bev_gate["derivation_status"] == "IN_SAMPLE_ICON7_HEURISTIC_UNVALIDATED_EXTERNAL"
+    cont = bev_gate["prespecified_continuous_interactions"]
+    assert cont["s_sen_x_bevacizumab_pfs"]["hr_interaction"] == pytest.approx(1.4367, abs=1e-4)
+    assert cont["s_sen_x_bevacizumab_pfs"]["p_interaction"] == pytest.approx(0.00701, abs=1e-5)
+    assert cont["h_clean_x_bevacizumab_pfs"]["hr_interaction"] == pytest.approx(1.3553, abs=1e-4)
+    assert cont["h_clean_x_bevacizumab_pfs"]["p_interaction"] == pytest.approx(0.0165, abs=1e-4)
+
 
 def test_crc_standard_backbone_router_mfolfox6_vs_folfiri() -> None:
     """CRC Gate-2 Hot patient with high ERCC1/TYMS/XRCC1 + high TOP1/SLFN11 switches from mFOLFOX6 to FOLFIRI."""

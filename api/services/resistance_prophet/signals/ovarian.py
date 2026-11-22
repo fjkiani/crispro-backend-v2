@@ -7,7 +7,10 @@ Encapsulates Ovarian-specific resistance logic:
 Refactored from monolithic ResistanceProphetService.
 """
 
-from typing import Dict, List, Optional
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+import json
 import logging
 
 from api.services.resistance_prophet.schemas import (
@@ -783,6 +786,14 @@ async def detect_diamond_features(
     )
 
 
+@lru_cache(maxsize=1)
+def _load_mfap4_logreg_calibration() -> Dict[str, Any]:
+    """Load deterministic empirical logistic + PPV calibration from GSE63885 (n=75, AUROC=0.6836)."""
+    model_path = Path(__file__).resolve().parents[3] / "resources" / "models" / "ovarian_mfap4_logreg_v1.json"
+    with open(model_path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 async def detect_transcriptomic_risk(
     current_sae: Dict
 ) -> ResistanceSignalData:
@@ -813,40 +824,63 @@ async def detect_transcriptomic_risk(
         )
 
     from api.services.resistance_prophet.constants import OV_TRANSCRIPTOMIC_MARKERS
-    
+
+    cal = _load_mfap4_logreg_calibration()
+    b0 = float(cal["logistic_intercept"])
+    b1 = float(cal["logistic_slope"])
+    clamp_lo, clamp_hi = cal.get("probability_clamp", [0.05, 0.95])
+    cal_source = str(cal["calibration_source"])
+    emp_ppv_1_5 = float(cal["empirical_ppv_at_z_ge_1_5"])
+
     detected_markers = []
     max_prob = 0.0
-    
+
     for marker, meta in OV_TRANSCRIPTOMIC_MARKERS.items():
         val = expression_data.get(marker)
         if val is not None and float(val) >= meta["threshold"]:
-             # Detected (honest GSE63885 n=75 AUROC = 0.6836 per constants.py; 0.763 retracted)
-             prob = 0.80 # Strong signal
-             max_prob = max(max_prob, prob)
-             
-             detected_markers.append({
-                 "marker": marker,
-                 "value": val,
-                 "mechanism": meta["mechanism"],
-                 "rationale": meta["rationale"]
-             })
-             
+            z_val = float(val)
+            raw_logit_p = 1.0 / (1.0 + math.exp(-(b0 + b1 * z_val)))
+            prob = round(min(float(clamp_hi), max(float(clamp_lo), raw_logit_p)), 4)
+            max_prob = max(max_prob, prob)
+
+            detected_markers.append({
+                "marker": marker,
+                "value": val,
+                "calibrated_probability": prob,
+                "empirical_ppv_at_threshold": emp_ppv_1_5,
+                "mechanism": meta["mechanism"],
+                "rationale": meta["rationale"],
+            })
+
     detected = len(detected_markers) > 0
-    
+
     if detected:
-        descriptions = [f"{m['marker']} (Val: {m['value']})" for m in detected_markers]
-        rationale = f"Intrinsic Resistance (Layer 1): Detected {', '.join(descriptions)}. {detected_markers[0]['rationale']}"
+        descriptions = [
+            f"{m['marker']} (Val: {m['value']}, Calibrated P={m['calibrated_probability']:.4f})"
+            for m in detected_markers
+        ]
+        rationale = (
+            f"Intrinsic Resistance (Layer 1): Detected {', '.join(descriptions)}. "
+            f"{detected_markers[0]['rationale']}"
+        )
     else:
         rationale = "No transcriptomic resistance markers detected."
-        
+
     return ResistanceSignalData(
         signal_type=ResistanceSignal.TRANSCRIPTOMIC_RESISTANCE,  # RES-OV-P0-004: correct signal type
         detected=detected,
         probability=float(max_prob),
-        confidence=0.85 if detected else 0.0, # High confidence (validated)
+        confidence=round(float(cal["auroc"]), 4) if detected else 0.0,
         rationale=rationale,
         provenance={
             "source": "GSE63885 Validation",
+            "calibration_source": cal_source,
+            "model_id": cal["model_id"],
+            "n_evaluable": cal["n_evaluable"],
+            "auroc": cal["auroc"],
+            "logistic_intercept": b0,
+            "logistic_slope": b1,
+            "empirical_ppv_at_z_ge_1_5": emp_ppv_1_5,
             "markers": detected_markers,
             "expression_unit": "log2fc_proxy_or_zscore",
         },

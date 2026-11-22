@@ -1,0 +1,100 @@
+{
+  "model_id": "ovarian_mfap4_logreg_v1",
+  "calibration_source": "GSE63885_n75_empirical_logistic_auroc_0.6836",
+  "marker": "MFAP4",
+  "cohort": "GSE63885",
+  "platform": "GPL570 (Affymetrix Human Genome U133 Plus 2.0, probe 212713_at)",
+  "endpoint": "Primary platinum resistance (author platinium sensitivity = resistant; 26 NA arrays excluded)",
+  "n_evaluable": 75,
+  "n_resistant": 34,
+  "n_sensitive": 41,
+  "base_rate_resistant": 0.453333,
+  "auroc": 0.6836,
+  "auroc_exact": 0.683644,
+  "auroc_ci_95_bootstrap": [
+    0.5574,
+    0.8049
+  ],
+  "prauc": 0.6453,
+  "logistic_intercept": -0.18780427,
+  "logistic_slope": 0.64979224,
+  "odds_ratio_per_sd": 1.9151,
+  "odds_ratio_ci_95": [
+    1.1336,
+    3.2355
+  ],
+  "wald_p": 0.015156,
+  "mann_whitney_p_two_sided": 0.006544,
+  "detection_threshold_z": 1.5,
+  "calibrated_prob_at_z_1_5": 0.6872,
+  "calibrated_prob_at_z_2_1": 0.7644,
+  "empirical_ppv_at_z_ge_1_5": 0.6667,
+  "empirical_ppv_at_z_ge_1_5_counts": "4/6",
+  "empirical_ppv_at_z_ge_1_5_wilson_95ci": [
+    0.3,
+    0.9032
+  ],
+  "probability_clamp": [
+    0.05,
+    0.95
+  ],
+  "ppv_curve": [
+    {
+      "z_threshold": 0.0,
+      "n_at_or_above": 31,
+      "n_resistant": 20,
+      "empirical_ppv": 0.6452,
+      "empirical_ppv_wilson_95ci": [
+        0.4695,
+        0.7888
+      ],
+      "calibrated_logistic_prob": 0.4532
+    },
+    {
+      "z_threshold": 0.5,
+      "n_at_or_above": 18,
+      "n_resistant": 10,
+      "empirical_ppv": 0.5556,
+      "empirical_ppv_wilson_95ci": [
+        0.3372,
+        0.7544
+      ],
+      "calibrated_logistic_prob": 0.5342
+    },
+    {
+      "z_threshold": 1.0,
+      "n_at_or_above": 13,
+      "n_resistant": 9,
+      "empirical_ppv": 0.6923,
+      "empirical_ppv_wilson_95ci": [
+        0.4237,
+        0.8732
+      ],
+      "calibrated_logistic_prob": 0.6135
+    },
+    {
+      "z_threshold": 1.5,
+      "n_at_or_above": 6,
+      "n_resistant": 4,
+      "empirical_ppv": 0.6667,
+      "empirical_ppv_wilson_95ci": [
+        0.3,
+        0.9032
+      ],
+      "calibrated_logistic_prob": 0.6872
+    },
+    {
+      "z_threshold": 2.0,
+      "n_at_or_above": 2,
+      "n_resistant": 2,
+      "empirical_ppv": 1.0,
+      "empirical_ppv_wilson_95ci": [
+        0.3424,
+        1.0
+      ],
+      "calibrated_logistic_prob": 0.7525
+    }
+  ],
+  "source_matrix_relpath": "artifacts/spe_mfap4_stroma_20261106/mfap4_unified_feature_matrix_gpl570_core.csv",
+  "source_matrix_sha256": "ef590d29bdc45a402543dd6e25fa12f90df77dffb41b79c06d9458459d6985c9"
+}

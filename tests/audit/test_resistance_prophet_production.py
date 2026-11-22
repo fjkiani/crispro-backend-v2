@@ -283,12 +283,16 @@ async def test_harness_b_rna_seq_transcriptomic_resistance():
             f"This conflates RNA-seq signals with genomic gene-level signals."
         )
 
-    # provenance must carry expression_unit key (FAILING before PATCH 4)
+    # provenance must carry expression_unit key + empirical GSE63885 logistic calibration (OPEN-6)
     detected_result = results[0][0]  # MFAP4=2.1 case
     assert "expression_unit" in detected_result.provenance, (
         f"MISSING PROVENANCE KEY: detect_transcriptomic_risk provenance must carry 'expression_unit'. "
         f"Got: {detected_result.provenance}"
     )
+    assert detected_result.provenance.get("calibration_source") == "GSE63885_n75_empirical_logistic_auroc_0.6836"
+    assert detected_result.probability != 0.80, "Hardcoded prob = 0.80 must be retired in favor of empirical GSE63885 logistic calibration"
+    assert detected_result.probability == pytest.approx(0.7644, abs=1e-3)
+    assert detected_result.confidence == pytest.approx(0.6836, abs=1e-4)
 
     print("="*80)
 
@@ -642,6 +646,9 @@ async def test_res_ov_p0_004_transcriptomic_signal_type_fixed():
     assert "expression_unit" in result.provenance, (
         f"After PATCH 4: provenance must contain 'expression_unit'. Got: {result.provenance}"
     )
+    assert result.provenance.get("calibration_source") == "GSE63885_n75_empirical_logistic_auroc_0.6836"
+    assert result.probability == pytest.approx(0.7644, abs=1e-3)
+    assert result.probability != 0.80
 
 
 @pytest.mark.asyncio
