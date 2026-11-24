@@ -30,6 +30,19 @@ from .schemas import (
     Tier3KineticsInput,
 )
 
+# Assay discordance: pre-specified Door 2B subgate vs CTRPv2 DDR off-target toxicity (do not flip to Door 1).
+ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR = (
+    "ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR"
+)
+ASSAY_DISCORDANT_DRUGS: frozenset[str] = frozenset({"tw37", "tw-37"})
+
+
+def assay_discordance_flag_for_drug_key(drug_key: str) -> str | None:
+    k = (drug_key or "").lower().strip()
+    if k in ASSAY_DISCORDANT_DRUGS or k.replace("-", "") == "tw37":
+        return ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR
+    return None
+
 
 def _f(val: Optional[float], default: float = 0.0) -> float:
     if val is None:
@@ -858,7 +871,17 @@ def build_door2_dynamic_ranked_drugs(
                 "Door 2 Dual BCL-xL + MCL-1 blockade (v14 BH q = 0.0499): rescues MCL1-buffered Subtype 2B "
                 "hibernators (SNU-840 at 0.929 and OV56 at 1.000)."
             ),
-            "receipts": {"subgate": "BH3_MCL1_Dual", "bh_q": 0.0499, "snu840_rescue": 0.929, "ov56_rescue": 1.000},
+            "receipts": {
+                "subgate": "BH3_MCL1_Dual",
+                "bh_q": 0.0499,
+                "snu840_rescue": 0.929,
+                "ov56_rescue": 1.000,
+                "assay_discordance_flag": ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR,
+                "prism_secondary_rho_s_sen": 0.417,
+                "ctrpv2_rho_s_sen": -0.4697,
+                "prism_secondary_top15_door1_rho_ddr_proxy_4": 0.5915,
+                "pooled_consensus_n42_door2b_rho": -0.37185,
+            },
         },
         {
             "key": "vdr",
