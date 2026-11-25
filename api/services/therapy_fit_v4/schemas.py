@@ -117,6 +117,9 @@ class Tier2TranscriptomicInput(BaseModel):
     z_KIF18A: Optional[float] = None
     z_CHEK1: Optional[float] = None
     z_RAD51C: Optional[float] = None
+    z_RAD51: Optional[float] = None
+    z_FANCI: Optional[float] = None
+    z_PCNA: Optional[float] = None
     z_SLC31A1: Optional[float] = None
     z_FOLR1: Optional[float] = None
     z_CDH6: Optional[float] = None
@@ -213,6 +216,7 @@ class RankedDrugV4(BaseModel):
         "GATE_2_ADC",
         "PAN_CANCER",
         "CONTRAINDICATED",
+        "NOT_ASSESSABLE_MISSING_INPUT",
     ]
     fda_approved: bool = False
     bilinear_8d_score: float
@@ -221,6 +225,9 @@ class RankedDrugV4(BaseModel):
     statistical_receipts: Dict[str, Any] = Field(default_factory=dict)
     gate_status: str = "ELIGIBLE"
     pgx_status: str = "SAFE"
+    calibrated_response_prob: Optional[float] = None
+    oof_head_auroc: Optional[float] = None
+    scoring_engine_source: Optional[str] = None
 
 
 class PillarEV12DrugScore(BaseModel):

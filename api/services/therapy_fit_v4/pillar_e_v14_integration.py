@@ -153,11 +153,28 @@ def _tier2_gene_value(gene: str, tier2: Tier2TranscriptomicInput, transforms: Di
         return center + float(tier2.z_SLC31A1) * scale
     elif gene == "TUBB3" and getattr(tier2, "z_TUBB3", None) is not None:
         return center + float(tier2.z_TUBB3) * scale
+    elif gene == "MCL1" and getattr(tier2, "z_MCL1", None) is not None:
+        return center + float(tier2.z_MCL1) * scale
+    elif gene == "PMAIP1" and getattr(tier2, "z_PMAIP1", None) is not None:
+        return center + float(tier2.z_PMAIP1) * scale
+    elif gene == "BCL2L1" and getattr(tier2, "z_BCL2L1", None) is not None:
+        return center + float(tier2.z_BCL2L1) * scale
+    elif gene == "YAP1" and getattr(tier2, "z_YAP1", None) is not None:
+        return center + float(tier2.z_YAP1) * scale
+    elif gene == "RAD51" and getattr(tier2, "z_RAD51", None) is not None:
+        return center + float(tier2.z_RAD51) * scale
+    elif gene == "FANCI" and getattr(tier2, "z_FANCI", None) is not None:
+        return center + float(tier2.z_FANCI) * scale
+    elif gene == "PCNA" and getattr(tier2, "z_PCNA", None) is not None:
+        return center + float(tier2.z_PCNA) * scale
     elif gene == "PARP1":
         if tier2.parp1_expr_log2tpm is not None:
             return float(tier2.parp1_expr_log2tpm)
         if tier2.parp1_rna_z is not None:
             return center + float(tier2.parp1_rna_z) * scale
+    z_attr = getattr(tier2, f"z_{gene}", None)
+    if z_attr is not None:
+        return center + float(z_attr) * scale
     return None
 
 
@@ -239,6 +256,8 @@ def build_adc_surface_from_tier2(tier2: Tier2TranscriptomicInput) -> Dict[str, f
     z_payload_map = {
         "TOP1": tier2.z_TOP1,
         "SLFN11": tier2.z_SLFN11,
+        "ABCB1": tier2.z_ABCB1,
+        "TUBB3": tier2.z_TUBB3,
     }
     for i, gene in enumerate(payload_genes):
         if gene in overrides and overrides[gene] is not None:

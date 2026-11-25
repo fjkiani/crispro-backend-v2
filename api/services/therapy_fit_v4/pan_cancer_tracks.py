@@ -131,14 +131,22 @@ def build_pan_cancer_door2_senolytic_candidates() -> Tuple[List[Dict[str, Any]],
             "receipts": {"enrichment_range": "5.8x-14.5x"},
         },
         {
-            "drug_name": "Navitoclax (BCL-xL)",
+            "drug_name": "ABT-737 / Navitoclax (BCL-xL)",
             "drug_class": "BCL-xL Senolytic",
             "fda_approved": False,
             "door": "DOOR_2",
             "moa": {"BCL_XL_SENOLYTIC": 1.0},
             "composite_boost": 0.93,
-            "evidence_summary": "5-lineage Door 2: Navitoclax/BCL-xL q<0.05 across all 5 lineages.",
-            "receipts": {"q_lt_0_05_all_lineages": True},
+            "evidence_summary": (
+                "Door 2 BCL-xL axis: ABT-737 35-drug Family 1 BH q=0.0402; "
+                "Navitoclax Family 1 BH q=0.133 (PRISM vs Venetoclax q=0.0075); "
+                "BCL2L1 CRISPR dependency BH q=8.63e-6."
+            ),
+            "receipts": {
+                "abt737_family1_35drug_bh_q": 0.0402,
+                "navitoclax_family1_35drug_bh_q": 0.133,
+                "bcl2l1_crispr_bh_q": 8.63e-6,
+            },
         },
         {
             "drug_name": "Paricalcitol / Doxercalciferol (VDR)",
@@ -351,33 +359,73 @@ def score_non_ovarian_pan_cancer_track(
                     },
                 },
             ]
-            crc_arms.sort(key=lambda x: (x["priority"], -score_moa_bilinear_fn(patient_8d, x["moa"], bilinear_contract)))
-            active_door = crc_arms[0]["door"]
-            door_rationale = f"CRC 3-Arm Arbiter routed primary allocation to {crc_arms[0]['drug_name']}."
-            for idx, item in enumerate(crc_arms, start=1):
-                b_score = score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract)
-                ranked_drugs.append(
-                    RankedDrugV4(
-                        rank=idx,
-                        drug_name=item["drug_name"],
-                        drug_class=item["drug_class"],
-                        door=item["door"],
-                        fda_approved=item["fda_approved"],
-                        bilinear_8d_score=b_score,
-                        composite_score=round(0.6 * (1.0 if idx == 1 else 0.65) + 0.4 * max(0.0, b_score), 4),
-                        evidence_summary=item["evidence_summary"],
-                        statistical_receipts=item["receipts"],
-                        gate_status="PRIMARY_CRC_ROUTE" if idx == 1 else "SECONDARY_CRC_OPTION",
-                        pgx_status=pgx_flag,
-                    )
+            crc_rna_or_dna_assessable = bool(
+                has_ras
+                or is_gate2_hot
+                or is_ceacam5_adc
+                or t2.hobit_gnly_score is not None
+                or t2.ceacam5_expr is not None
+            )
+            if not crc_rna_or_dna_assessable:
+                active_door = "NOT_ASSESSABLE_MISSING_INPUT"
+                door_rationale = (
+                    "NOT_ASSESSABLE_MISSING_INPUT: MSS non-RAS/non-BER CRC requires measured Tier-2 RNA "
+                    "(hobit_gnly_score, ceacam5_expr/top1_slfn11_score, or post_H_clean/post_S_sen) to route 3-arm candidates."
                 )
-            pan_cancer_routing = {
-                "tumor_track": "CRC_3_ARM_ARBITER",
-                "selected_arm": crc_arms[0]["drug_name"],
-                "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
-                "pgx_backbone_flags": pgx_backbone_flags,
-                "standard_backbone_router_status": "STRIPPED_UNVALIDATED_HEURISTIC",
-            }
+                for idx, item in enumerate(crc_arms, start=1):
+                    b_score = score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract)
+                    ranked_drugs.append(
+                        RankedDrugV4(
+                            rank=idx,
+                            drug_name=item["drug_name"],
+                            drug_class=item["drug_class"],
+                            door="NOT_ASSESSABLE_MISSING_INPUT",
+                            fda_approved=item["fda_approved"],
+                            bilinear_8d_score=b_score,
+                            composite_score=0.0,
+                            evidence_summary=f"NOT_ASSESSABLE_MISSING_INPUT: {item['evidence_summary']}",
+                            statistical_receipts={**item["receipts"], "status": "NOT_ASSESSABLE_MISSING_INPUT"},
+                            gate_status="NOT_ASSESSABLE_MISSING_INPUT",
+                            pgx_status=pgx_flag,
+                        )
+                    )
+                pan_cancer_routing = {
+                    "tumor_track": "CRC_3_ARM_ARBITER",
+                    "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                    "selected_arm": None,
+                    "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
+                    "pgx_backbone_flags": pgx_backbone_flags,
+                    "standard_backbone_router_status": "STRIPPED_UNVALIDATED_HEURISTIC",
+                }
+            else:
+                crc_arms.sort(key=lambda x: (x["priority"], -score_moa_bilinear_fn(patient_8d, x["moa"], bilinear_contract)))
+                active_door = crc_arms[0]["door"]
+                door_rationale = f"CRC 3-Arm Arbiter routed primary allocation to {crc_arms[0]['drug_name']}."
+                for idx, item in enumerate(crc_arms, start=1):
+                    b_score = score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract)
+                    ranked_drugs.append(
+                        RankedDrugV4(
+                            rank=idx,
+                            drug_name=item["drug_name"],
+                            drug_class=item["drug_class"],
+                            door=item["door"],
+                            fda_approved=item["fda_approved"],
+                            bilinear_8d_score=b_score,
+                            composite_score=round(0.6 * (1.0 if idx == 1 else 0.65) + 0.4 * max(0.0, b_score), 4),
+                            evidence_summary=item["evidence_summary"],
+                            statistical_receipts=item["receipts"],
+                            gate_status="PRIMARY_CRC_ROUTE" if idx == 1 else "SECONDARY_CRC_OPTION",
+                            pgx_status=pgx_flag,
+                        )
+                    )
+                pan_cancer_routing = {
+                    "tumor_track": "CRC_3_ARM_ARBITER",
+                    "status": "ASSESSABLE",
+                    "selected_arm": crc_arms[0]["drug_name"],
+                    "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
+                    "pgx_backbone_flags": pgx_backbone_flags,
+                    "standard_backbone_router_status": "STRIPPED_UNVALIDATED_HEURISTIC",
+                }
         return active_door, door_rationale, ranked_drugs, blacklisted, two_door_receipt, pan_cancer_routing
 
     if cancer in {"gbm", "brm", "glioblastoma", "brain_metastasis"}:

@@ -54,7 +54,7 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
         "portable_path": "crispro_sl_ml_v1_portable.json",
         "portable_sha256": "1274e85222fbf8e8a3878e6a7bd0437e5bd2e52f01c03aab22399befda295ca0",
         "feature_store_path": "sl_5layer_feature_store_v1.json",
-        "feature_store_sha256": "d503bed1dab41b67ed5ce1bba030fc39e4e94290f2c46da6b7e0d9d9a96d7968",
+        "feature_store_sha256": "cf91fc2f68f58ba33a8ec77f070454d6a987fdfc2a23bbc38b57d42eec71a6f4",
         "metric": "SL_Ensemble_LOAO_auroc=0.9716; ranker=M3_monotonic_gbdt_ranker; portable_json=live",
     },
     "stage2b_pillar_e_v14": {
@@ -187,6 +187,9 @@ class CrisPROUnifiedMLEngine:
     sl_feature_store: Dict[str, Any] = field(default_factory=dict, repr=False)
     pillar_v14_model: Dict[str, Any] = field(default_factory=dict, repr=False)
     verified_shas: Dict[str, str] = field(default_factory=dict)
+    _s2_pred_cache: Dict[Tuple[str, str, str], Optional[Dict[str, Any]]] = field(
+        default_factory=dict, repr=False
+    )
     _pillar_mod: Any = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
@@ -637,6 +640,12 @@ class CrisPROUnifiedMLEngine:
         eval_mode = _normalize_sl_eval_mode(eval_mode)
         anc = self._resolve_sl_anchor(anchor_gene, alteration_mode=alteration_mode)
         pid = self._resolve_sl_partner_id(drug)
+        cache_key: Optional[Tuple[str, str, str]] = None
+        if feature_vector is None:
+            cache_key = (anc or str(anchor_gene).upper(), pid or str(drug).lower(), eval_mode)
+            if cache_key in self._s2_pred_cache:
+                cached = self._s2_pred_cache[cache_key]
+                return dict(cached) if cached is not None else None
         pair_rec: Optional[Dict[str, Any]] = None
         if anc and pid:
             pair_rec = ((self.sl_feature_store.get("pairs") or {}).get(anc) or {}).get(pid)
@@ -652,6 +661,8 @@ class CrisPROUnifiedMLEngine:
                 dtype=np.float64,
             )
         else:
+            if cache_key is not None:
+                self._s2_pred_cache[cache_key] = None
             return None
 
         fold_models = self.sl_s2_portable.get("loao_fold_models") or {}
@@ -672,7 +683,7 @@ class CrisPROUnifiedMLEngine:
         )
         feat_cols = self.sl_s2_portable["feature_columns"]
         feat_map = dict(zip(feat_cols, x_arr.tolist()))
-        return {
+        res_out = {
             "anchor": anc or str(anchor_gene).upper(),
             "partner_id": pid or str(drug),
             "drug_name": pair_rec["drug_name"] if pair_rec else str(drug),
@@ -691,6 +702,9 @@ class CrisPROUnifiedMLEngine:
             "feature_store_sha256": self.verified_shas.get("sl_s2_feature_store"),
             "ruo": True,
         }
+        if cache_key is not None:
+            self._s2_pred_cache[cache_key] = dict(res_out)
+        return res_out
 
     def predict_sl_s2_leaderboard(
         self,

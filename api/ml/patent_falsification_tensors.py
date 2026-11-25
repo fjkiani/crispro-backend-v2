@@ -30,7 +30,7 @@ from sklearn.preprocessing import StandardScaler
 
 
 EXPECTED_DOOR2_BUNDLE_CANONICAL_SHA256 = (
-    "e60360dbae26e9207efd435776da70785d99f431c6133b24f129ace6f9476953"
+    "76b8091f4baa8e94ed200615f36246ade4f344d7c5eed8e68779d1a62a3bbfe3"
 )
 
 _DEFAULT_BUNDLE = (

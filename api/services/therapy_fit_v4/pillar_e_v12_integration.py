@@ -82,17 +82,21 @@ def _impute_gene_expression(
             return float(tier2.vdr_expr)
         if tier2.z_VDR is not None:
             return center + float(tier2.z_VDR) * scale
-    elif gene == "EPHA2" and tier2.epha2_expr is not None:
-        return float(tier2.epha2_expr)
-    elif gene == "SRC" and tier2.z_SRC is not None:
-        return center + float(tier2.z_SRC) * scale
-    elif gene == "YES1" and tier2.z_YES1 is not None:
-        return center + float(tier2.z_YES1) * scale
+    elif gene == "MFAP4" and tier2.mfap4_expr is not None:
+        return float(tier2.mfap4_expr)
+    elif gene == "EPHA2":
+        if tier2.epha2_expr is not None:
+            return float(tier2.epha2_expr)
+        if tier2.z_EPHA2 is not None:
+            return center + float(tier2.z_EPHA2) * scale
     elif gene == "PARP1":
         if tier2.parp1_expr_log2tpm is not None:
             return float(tier2.parp1_expr_log2tpm)
         if tier2.parp1_rna_z is not None:
             return center + float(tier2.parp1_rna_z) * scale
+    z_attr = getattr(tier2, f"z_{gene}", None)
+    if z_attr is not None:
+        return center + float(z_attr) * scale
     return float(center)
 
 

@@ -105,7 +105,9 @@ def _string_literals_in_conditionals(py_path: Path) -> Set[str]:
     "rel_path",
     [
         "services/pathway/empirical_gene_drug_matrix.py",
+        "services/pathway/aggregation.py",
         "services/therapy_fit_v4/empirical_admissibility.py",
+        "services/therapy_fit_v4/v14_subgates.py",
         "ml/universal_admissibility.py",
         "ml/patent_falsification_tensors.py",
         "services/efficacy_orchestrator/drug_scorer.py",
@@ -208,14 +210,17 @@ def test_zero_clone_pathway_vectors_across_panels() -> None:
 
 
 def test_zero_fake_rna_defaults_and_unclamped_signed_8d_bilinear() -> None:
-    # Empty transcriptomics -> all unmeasured RNA biomarkers resolve to 0.0 + tracked in unmeasured_biomarkers
+    # Empty transcriptomics -> all unmeasured RNA biomarkers resolve to None + NOT_ASSESSABLE_MISSING_INPUT
     t1 = Tier1GenomicInput(brca1_mut=True, brca_wt=False, hrd_score=55.0)
     t2_empty = Tier2TranscriptomicInput()
     t3 = Tier3KineticsInput()
     sg = compute_v14_orthogonal_subgates(t1, t2_empty, t3, ber_active=False)
-    assert sg["z_FOLR1"] == 0.0
-    assert sg["z_TACSTD2"] == 0.0
-    assert sg["z_CDH6"] == 0.0
+    assert sg["status"] == "NOT_ASSESSABLE_MISSING_INPUT"
+    assert sg["H_clean"] is None
+    assert sg["S_sen"] is None
+    assert sg["z_FOLR1"] is None
+    assert sg["z_TACSTD2"] is None
+    assert sg["z_CDH6"] is None
     assert "FOLR1" in sg["unmeasured_biomarkers"]
     assert "SLFN11" in sg["unmeasured_biomarkers"]
 
@@ -224,7 +229,7 @@ def test_zero_fake_rna_defaults_and_unclamped_signed_8d_bilinear() -> None:
         falsified=False,
         reason="BRCA1 pathogenic alteration",
     )
-    # Pure surface ADC with missing FOLR1 RNA -> capped <= 0.45 + UNMEASURED_RNA_BIOMARKER warning
+    # Pure surface ADC with missing FOLR1 RNA -> NOT_ASSESSABLE_MISSING_INPUT (0.0) + UNMEASURED_RNA_BIOMARKER warning
     d1_zero, _ = build_door1_dynamic_ranked_drugs(
         patient_8d={},
         bilinear_contract={},
@@ -238,7 +243,9 @@ def test_zero_fake_rna_defaults_and_unclamped_signed_8d_bilinear() -> None:
         score_moa_bilinear_fn=lambda _p, _m, _c: 0.0,
     )
     mirv = next(d for d in d1_zero if "mirvetuximab" in d.drug_name.lower())
-    assert mirv.composite_score <= 0.45
+    assert mirv.composite_score == 0.0
+    assert mirv.gate_status == "NOT_ASSESSABLE_MISSING_INPUT"
+    assert "NOT_ASSESSABLE_MISSING_INPUT" in (mirv.statistical_receipts.get("warnings") or [])
     assert "UNMEASURED_RNA_BIOMARKER" in (mirv.statistical_receipts.get("warnings") or [])
 
     # Unclamped signed 8Dx24 bilinear: negative b_score must strictly lower composite_score vs 0.0

@@ -51,13 +51,9 @@ _LOF_CONSEQUENCE_TOKENS = (
 _AMP_TOKENS = ("amplification", "copy_number_gain", "high_level_gain", "cna_amp")
 _DEL_TOKENS = ("deep_deletion", "homdel", "homozygous_deletion", "copy_number_loss", "cna_del")
 _PATHOGENIC_CLASS_TOKENS = ("pathogenic", "likely_pathogenic", "oncogenic", "likely_oncogenic")
-# Structural domain metadata (not gene-name branches in resolve/classify logic).
-_STRUCTURAL_DOMAIN_MAP: Dict[str, Dict[str, Any]] = {
-    "MBD4": {
-        "catalytic_aa_range": (425, 580),
-        "lof_outside_catalytic_missense_non_disrupting": True,
-    },
-}
+_EXPECTED_SL_FEATURE_STORE_SHA256 = (
+    "cf91fc2f68f58ba33a8ec77f070454d6a987fdfc2a23bbc38b57d42eec71a6f4"
+)
 
 _KEEP_RAW_AUDIT_P_DEC = 0.05
 _KEEP_RAW_AUDIT_LOO_P = 0.10
@@ -81,24 +77,6 @@ def _hgvs_protein_position(hgvs_p: str) -> Optional[int]:
     # HGVS protein: p.Ala143Cys (triplet) or p.F143C (single-letter)
     m = re.search(r"p\.(?:[A-Z][a-z]{2}|[A-Z])?(\d+)", hgvs_p or "")
     return int(m.group(1)) if m else None
-
-
-def _structural_missense_blocks_lof(gene: str, hgvs_p: str, hgvs_c: str) -> bool:
-    """Missense outside annotated catalytic domain must not count as LOF disruption."""
-    spec = _STRUCTURAL_DOMAIN_MAP.get(str(gene or "").upper())
-    if not spec or not spec.get("lof_outside_catalytic_missense_non_disrupting"):
-        return False
-    if _is_truncating_hgvs(hgvs_p, hgvs_c):
-        return False
-    pos = _hgvs_protein_position(hgvs_p)
-    if pos is None:
-        return False
-    lo, hi = spec.get("catalytic_aa_range", (0, 0))
-    try:
-        lo_i, hi_i = int(lo), int(hi)
-    except (TypeError, ValueError):
-        return False
-    return pos < lo_i or pos > hi_i
 
 
 def _is_truncating_hgvs(hgvs_p: str, hgvs_c: str) -> bool:
@@ -151,10 +129,72 @@ class EmpiricalGeneDrugMatrixStore:
             if k.endswith(":BIOMARKER")
         ]
 
-        # Lazy / singleton reference to verified unified ML engine (Tier A)
+        # Lazy / singleton reference to verified unified ML engine (Tier A + UniProt/Pfam structural domains)
         from api.ml.crispro_unified_ml import get_crispro_unified_ml
 
         self.ml_engine = get_crispro_unified_ml()
+        if self.ml_engine.verified_shas.get("sl_feature_store") != _EXPECTED_SL_FEATURE_STORE_SHA256:
+            raise RuntimeError(
+                f"sl_5layer_feature_store_v1.json SHA mismatch: "
+                f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, "
+                f"got {self.ml_engine.verified_shas.get('sl_feature_store')}"
+            )
+        self.structural_domain_catalog: Dict[str, Dict[str, Any]] = (
+            self.ml_engine.sl_feature_store.get("structural_domain_catalog") or {}
+        )
+
+    def evaluate_domain_disruption(
+        self,
+        gene: str,
+        hgvs_p: str,
+        hgvs_c: str,
+        *,
+        is_known_pathogenic: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Generic UniProt/Pfam domain disruption evaluator backed strictly by
+        `sl_5layer_feature_store_v1.json["structural_domain_catalog"]` across all SL anchor genes.
+        """
+        g_sym = str(gene or "").strip().upper()
+        spec = self.structural_domain_catalog.get(g_sym)
+        pos = _hgvs_protein_position(hgvs_p)
+        is_trunc = _is_truncating_hgvs(hgvs_p, hgvs_c)
+        if not spec:
+            return {
+                "cataloged": False,
+                "aa_position": pos,
+                "in_functional_domain": None,
+                "matched_domains": [],
+                "missense_excluded_outside_domain": False,
+            }
+        matched_all: List[str] = []
+        matched_essential: List[str] = []
+        if pos is not None:
+            for dom in spec.get("domains") or []:
+                lo = int(dom.get("start_aa", 0))
+                hi = int(dom.get("end_aa", 0))
+                if lo <= pos <= hi:
+                    dname = str(dom.get("name") or "")
+                    matched_all.append(dname)
+                    if bool(dom.get("essential_for_sl_function", True)):
+                        matched_essential.append(dname)
+        in_essential = bool(matched_essential)
+        strict_gate = bool(spec.get("strict_catalytic_missense_gate", False))
+        missense_excluded = bool(
+            (not is_trunc)
+            and (pos is not None)
+            and (not in_essential)
+            and (strict_gate or not is_known_pathogenic)
+        )
+        return {
+            "cataloged": True,
+            "uniprot_id": spec.get("uniprot_id"),
+            "aa_position": pos,
+            "in_functional_domain": True if is_trunc else (in_essential if pos is not None else None),
+            "matched_domains": matched_all,
+            "matched_essential_domains": matched_essential,
+            "missense_excluded_outside_domain": missense_excluded,
+        }
 
     def resolve_canonical_drugs(self, drug_candidates: Sequence[str]) -> List[str]:
         out: List[str] = []
@@ -194,7 +234,7 @@ class EmpiricalGeneDrugMatrixStore:
             }
         cons = consequence or (
             "activating_missense"
-            if self.gene_mode_profiles.get(g_sym, {}).get("dominant_mode") == "ACT"
+            if self.gene_profiles.get(g_sym, {}).get("dominant_mode") == "ACT"
             else "loss_of_function"
         )
         return self.resolve(
@@ -280,7 +320,13 @@ class EmpiricalGeneDrugMatrixStore:
             else:
                 is_disrupted = False
 
-            structural_missense_excluded = _structural_missense_blocks_lof(gene, hgvs_p, hgvs_c)
+            dom_eval = self.evaluate_domain_disruption(
+                gene,
+                hgvs_p,
+                hgvs_c,
+                is_known_pathogenic=is_known_path,
+            )
+            structural_missense_excluded = bool(dom_eval["missense_excluded_outside_domain"])
             if structural_missense_excluded:
                 is_disrupted = False
 
@@ -331,6 +377,7 @@ class EmpiricalGeneDrugMatrixStore:
                     "is_disrupted": is_disrupted,
                     "dosage_weight": dosage_weight,
                     "seq_pct": seq_pct,
+                    "domain_evaluation": dom_eval,
                 }
             )
 

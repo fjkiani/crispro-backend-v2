@@ -153,17 +153,25 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
-    # Vismodegib removed from recommendable panel (BLACKLISTED_DOOR_2 myCAF collapse); full 10-drug v14 ladder returned.
-    assert len(resp.ranked_drugs) == 10
+    # UniversalAdmissibilityOperator authorizes 8 Pillar E v14 compounds (TW-37, Vismodegib, Doxercalciferol prodrug, Azithromycin rejected/quarantined).
+    assert len(resp.ranked_drugs) == 8
 
     names = [d.drug_name for d in resp.ranked_drugs]
-    # EOC153 has H_clean=3.36, S_sen=4.17 -> buffer = S - H = +0.81 > 0 -> Navitoclax/DT2216 (#1) & TW-37 (#2) lead
-    assert "Navitoclax / DT2216" in names[0]
-    assert "TW-37" in names[1]
-    assert "Doxercalciferol / Paricalcitol" in names[2]
-    assert "Dasatinib" in names[3]
-    assert "Azithromycin" in names[4]
+    assert any("ABT-737" in n for n in names)
+    assert any("Navitoclax" in n for n in names)
+    assert any("WEHI-539" in n for n in names)
+    assert any("Dasatinib" in n for n in names)
+    assert any("Paricalcitol" in n for n in names)
+    assert any("WYE-125132" in n for n in names)
+    assert not any("TW-37" in n for n in names)
     assert not any("Vismodegib" in n for n in names)
+
+    abt = next(d for d in resp.ranked_drugs if d.drug_name == "ABT-737")
+    assert abt.statistical_receipts["family1_35drug_bh_q"] == pytest.approx(0.0402)
+    assert abt.statistical_receipts["fdr_pass_prespecified"] is True
+    das = next(d for d in resp.ranked_drugs if d.drug_name == "Dasatinib")
+    assert das.statistical_receipts["family1_35drug_bh_q"] == pytest.approx(0.242)
+    assert das.statistical_receipts["fdr_pass_prespecified"] is False
 
     for i in range(len(resp.ranked_drugs) - 1):
         assert resp.ranked_drugs[i].composite_score >= resp.ranked_drugs[i + 1].composite_score
@@ -335,11 +343,13 @@ def test_bundle_top_level_v4_fields() -> None:
     print("GATE5_BUNDLE_DAY0", _gate5_receipt(b_day0))
     print("GATE5_BUNDLE_CASEB", _gate5_receipt(b_d2))
     assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(b_d2["ranked_drugs"]) == 10  # Vismodegib blacklisted (myCAF), full 10-drug v14 ladder returned
-    assert len(b_d2["levels"]["L1"]["efficacy"]["drugs"]) == 10
-    assert "Navitoclax / DT2216" in b_d2["ranked_drugs"][0]["drug_name"]
-    assert "TW-37" in b_d2["ranked_drugs"][1]["drug_name"]
-    assert not any("Vismodegib" in d["drug_name"] for d in b_d2["ranked_drugs"])
+    assert len(b_d2["ranked_drugs"]) == 8  # 8 AUTHORIZED_DOOR2 compounds from Pillar E v14
+    assert len(b_d2["levels"]["L1"]["efficacy"]["drugs"]) == 8
+    d2_names = [d["drug_name"] for d in b_d2["ranked_drugs"]]
+    assert any("Navitoclax / DT2216" in n for n in d2_names)
+    assert any("Paricalcitol" in n for n in d2_names)
+    assert not any("TW-37" in n for n in d2_names)
+    assert not any("Vismodegib" in n for n in d2_names)
     assert len(b_d2["ranked_trials_8d"]) >= 1
     assert {"Vismodegib", "Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= {
         item["drug_name"] for item in b_d2["contraindicated_blacklist"]
@@ -513,14 +523,34 @@ def test_pan_cancer_door2_five_lineage_senolytic_blacklist() -> None:
 
 
 def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
-    """Clean ICON7 (N=380) multivariable PFS rule: un-tuned median / GSE165897 cutpoint, no Angio_VEGF_Index, no OR high_risk_clinical."""
+    """Clean ICON7 (N=380) multivariable PFS rule: missing S_sen/H_clean returns NOT_ASSESSABLE_MISSING_INPUT; measured low S_sen/H_clean returns ADD_BEVACIZUMAB."""
+    ak_missing = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="AK_NO_HS",
+            cancer_type="hgsoc",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=22.0),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment", z_FAP=-0.6, z_CXCL10=0.9),
+            tier3_kinetics=Tier3KineticsInput(ca125_baseline=2842.0, kelim_k=0.87, kelim_category="unfavorable"),
+        )
+    )
+    assert all("± Bevacizumab" not in d.drug_name for d in ak_missing.ranked_drugs)
+    assert ak_missing.pan_cancer_routing["bevacizumab_add_on_gate"]["decision"] == "NOT_ASSESSABLE_MISSING_INPUT"
+    assert ak_missing.pan_cancer_routing["bevacizumab_add_on_gate"]["status"] == "NOT_ASSESSABLE_MISSING_INPUT"
+
     ak = score_therapy_fit_v4(
         TherapyFitV4Request(
             patient_id="AK",
             cancer_type="hgsoc",
             stage="IVB",
             tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=22.0),
-            tier2_rna=Tier2TranscriptomicInput(timepoint="pre_treatment", z_FAP=-0.6, z_CXCL10=0.9),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="pre_treatment",
+                post_S_sen=-0.35,
+                post_H_clean=-0.45,
+                z_FAP=-0.6,
+                z_CXCL10=0.9,
+            ),
             tier3_kinetics=Tier3KineticsInput(ca125_baseline=2842.0, kelim_k=0.87, kelim_category="unfavorable"),
         )
     )

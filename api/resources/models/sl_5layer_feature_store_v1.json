@@ -49,7 +49,30 @@
       "anchor": "MBD4",
       "anchor_gene": "MBD4",
       "anchor_mode": "LOF",
-      "anchor_pathway": "BER"
+      "anchor_pathway": "BER",
+      "structural_domains": {
+        "uniprot_id": "O95243",
+        "protein_length_aa": 580,
+        "strict_catalytic_missense_gate": true,
+        "domains": [
+          {
+            "name": "MBD_methyl_CpG_binding",
+            "pfam_id": "PF01429",
+            "start_aa": 82,
+            "end_aa": 147,
+            "essential_for_sl_function": false,
+            "role": "non_catalytic_methyl_CpG_reader"
+          },
+          {
+            "name": "HhH_GPD_DNA_glycosylase_catalytic",
+            "pfam_id": "PF00730",
+            "start_aa": 425,
+            "end_aa": 580,
+            "essential_for_sl_function": true,
+            "role": "catalytic_base_excision_glycosylase"
+          }
+        ]
+      }
     },
     "MUTYH": {
       "anchor": "MUTYH",
@@ -67,25 +90,149 @@
       "anchor": "BRCA1",
       "anchor_gene": "BRCA1",
       "anchor_mode": "LOF",
-      "anchor_pathway": "HRR"
+      "anchor_pathway": "HRR",
+      "structural_domains": {
+        "uniprot_id": "P38398",
+        "protein_length_aa": 1863,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "RING_finger_E3_ubiquitin_ligase",
+            "pfam_id": "PF00097",
+            "start_aa": 1,
+            "end_aa": 109,
+            "essential_for_sl_function": true,
+            "role": "BARD1_heterodimer_catalytic_RING"
+          },
+          {
+            "name": "PALB2_binding_coiled_coil",
+            "pfam_id": "PF16589",
+            "start_aa": 1364,
+            "end_aa": 1437,
+            "essential_for_sl_function": true,
+            "role": "BRCA1_PALB2_BRCA2_complex_assembly"
+          },
+          {
+            "name": "BRCT_1_2_tandem_phosphopeptide_binding",
+            "pfam_id": "PF00533",
+            "start_aa": 1646,
+            "end_aa": 1855,
+            "essential_for_sl_function": true,
+            "role": "DDR_phosphoprotein_recognition"
+          }
+        ]
+      }
     },
     "BRCA2": {
       "anchor": "BRCA2",
       "anchor_gene": "BRCA2",
       "anchor_mode": "LOF",
-      "anchor_pathway": "HRR"
+      "anchor_pathway": "HRR",
+      "structural_domains": {
+        "uniprot_id": "P51587",
+        "protein_length_aa": 3418,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "PALB2_interaction_motif",
+            "pfam_id": "IPR042371",
+            "start_aa": 10,
+            "end_aa": 40,
+            "essential_for_sl_function": true,
+            "role": "PALB2_chromatin_recruitment"
+          },
+          {
+            "name": "BRC_repeats_1_to_8",
+            "pfam_id": "PF00634",
+            "start_aa": 1002,
+            "end_aa": 2085,
+            "essential_for_sl_function": true,
+            "role": "RAD51_filament_nucleation"
+          },
+          {
+            "name": "DNA_binding_helical_OB1_OB2_OB3_tower",
+            "pfam_id": "PF09103",
+            "start_aa": 2479,
+            "end_aa": 3190,
+            "essential_for_sl_function": true,
+            "role": "ssDNA_dsDNA_junction_binding"
+          },
+          {
+            "name": "TR2_C_terminal_RAD51_stabilization",
+            "pfam_id": "IPR015252",
+            "start_aa": 3265,
+            "end_aa": 3330,
+            "essential_for_sl_function": true,
+            "role": "RAD51_nucleoprotein_stabilization"
+          }
+        ]
+      }
     },
     "PALB2": {
       "anchor": "PALB2",
       "anchor_gene": "PALB2",
       "anchor_mode": "LOF",
-      "anchor_pathway": "HRR"
+      "anchor_pathway": "HRR",
+      "structural_domains": {
+        "uniprot_id": "Q86YC2",
+        "protein_length_aa": 1186,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "Coiled_coil_BRCA1_interaction",
+            "pfam_id": "PF16589",
+            "start_aa": 9,
+            "end_aa": 44,
+            "essential_for_sl_function": true,
+            "role": "BRCA1_binding_interface"
+          },
+          {
+            "name": "ChAM_chromatin_association_motif",
+            "pfam_id": "PF15612",
+            "start_aa": 395,
+            "end_aa": 446,
+            "essential_for_sl_function": true,
+            "role": "chromatin_tethering"
+          },
+          {
+            "name": "WD40_beta_propeller_BRCA2_RAD51",
+            "pfam_id": "PF00400",
+            "start_aa": 853,
+            "end_aa": 1186,
+            "essential_for_sl_function": true,
+            "role": "BRCA2_RAD51_RAD51C_scaffold"
+          }
+        ]
+      }
     },
     "RAD51C": {
       "anchor": "RAD51C",
       "anchor_gene": "RAD51C",
       "anchor_mode": "LOF",
-      "anchor_pathway": "HRR"
+      "anchor_pathway": "HRR",
+      "structural_domains": {
+        "uniprot_id": "O43502",
+        "protein_length_aa": 376,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "Holliday_junction_N_terminal_helical",
+            "pfam_id": "IPR013632",
+            "start_aa": 1,
+            "end_aa": 78,
+            "essential_for_sl_function": true,
+            "role": "BCDX2_CX3_complex_interface"
+          },
+          {
+            "name": "RecA_RAD51_ATPase_catalytic_core",
+            "pfam_id": "PF08423",
+            "start_aa": 79,
+            "end_aa": 370,
+            "essential_for_sl_function": true,
+            "role": "Walker_A_B_ATPase_recombinase"
+          }
+        ]
+      }
     },
     "BARD1": {
       "anchor": "BARD1",
@@ -97,7 +244,46 @@
       "anchor": "ATM",
       "anchor_gene": "ATM",
       "anchor_mode": "LOF",
-      "anchor_pathway": "DDR_CHECKPOINT"
+      "anchor_pathway": "DDR_CHECKPOINT",
+      "structural_domains": {
+        "uniprot_id": "Q13315",
+        "protein_length_aa": 3056,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "N_terminal_HEAT_solenoid",
+            "pfam_id": "PF20987",
+            "start_aa": 1,
+            "end_aa": 1899,
+            "essential_for_sl_function": false,
+            "role": "NBS1_adaptor_solenoid"
+          },
+          {
+            "name": "FAT_domain",
+            "pfam_id": "PF02259",
+            "start_aa": 1960,
+            "end_aa": 2566,
+            "essential_for_sl_function": true,
+            "role": "ATM_dimer_activation_clamp"
+          },
+          {
+            "name": "PIKK_PI3K_PI4K_kinase_catalytic",
+            "pfam_id": "PF00454",
+            "start_aa": 2712,
+            "end_aa": 2962,
+            "essential_for_sl_function": true,
+            "role": "catalytic_DSB_serine_threonine_kinase"
+          },
+          {
+            "name": "FATC_C_terminal_domain",
+            "pfam_id": "PF02260",
+            "start_aa": 3024,
+            "end_aa": 3056,
+            "essential_for_sl_function": true,
+            "role": "TIP60_acetylation_kinase_activation"
+          }
+        ]
+      }
     },
     "ATRX": {
       "anchor": "ATRX",
@@ -115,13 +301,75 @@
       "anchor": "ARID1A",
       "anchor_gene": "ARID1A",
       "anchor_mode": "LOF",
-      "anchor_pathway": "SWI_SNF"
+      "anchor_pathway": "SWI_SNF",
+      "structural_domains": {
+        "uniprot_id": "O14497",
+        "protein_length_aa": 2285,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "ARID_DNA_binding_domain",
+            "pfam_id": "PF01388",
+            "start_aa": 1017,
+            "end_aa": 1108,
+            "essential_for_sl_function": true,
+            "role": "cBAF_chromatin_DNA_binding"
+          },
+          {
+            "name": "BAF250_C_SWI_SNF_core_assembly",
+            "pfam_id": "PF12031",
+            "start_aa": 1975,
+            "end_aa": 2285,
+            "essential_for_sl_function": true,
+            "role": "SMARCA4_SMARCA2_cBAF_assembly"
+          }
+        ]
+      }
     },
     "SMARCA4": {
       "anchor": "SMARCA4",
       "anchor_gene": "SMARCA4",
       "anchor_mode": "LOF",
-      "anchor_pathway": "SWI_SNF"
+      "anchor_pathway": "SWI_SNF",
+      "structural_domains": {
+        "uniprot_id": "P51532",
+        "protein_length_aa": 1647,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "QLQ_HSA_actin_BAF_binding",
+            "pfam_id": "PF07529",
+            "start_aa": 171,
+            "end_aa": 531,
+            "essential_for_sl_function": true,
+            "role": "ARID1A_ACTL6A_module_docking"
+          },
+          {
+            "name": "BRK_domain",
+            "pfam_id": "PF07533",
+            "start_aa": 612,
+            "end_aa": 656,
+            "essential_for_sl_function": true,
+            "role": "chromatin_remodeler_coupling"
+          },
+          {
+            "name": "SNF2_DEXDc_HELICc_ATPase_catalytic",
+            "pfam_id": "PF00176",
+            "start_aa": 766,
+            "end_aa": 1246,
+            "essential_for_sl_function": true,
+            "role": "catalytic_nucleosome_remodeling_ATPase"
+          },
+          {
+            "name": "Bromodomain_acetyl_lysine_reader",
+            "pfam_id": "PF00439",
+            "start_aa": 1455,
+            "end_aa": 1566,
+            "essential_for_sl_function": true,
+            "role": "acetylated_histone_engagement"
+          }
+        ]
+      }
     },
     "PBRM1": {
       "anchor": "PBRM1",
@@ -157,13 +405,83 @@
       "anchor": "RB1",
       "anchor_gene": "RB1",
       "anchor_mode": "LOF",
-      "anchor_pathway": "CELL_CYCLE"
+      "anchor_pathway": "CELL_CYCLE",
+      "structural_domains": {
+        "uniprot_id": "P06400",
+        "protein_length_aa": 928,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "Rb_N_terminal_domain",
+            "pfam_id": "PF08934",
+            "start_aa": 53,
+            "end_aa": 373,
+            "essential_for_sl_function": true,
+            "role": "interdomain_conformational_scaffold"
+          },
+          {
+            "name": "Pocket_domain_A",
+            "pfam_id": "PF01858",
+            "start_aa": 379,
+            "end_aa": 572,
+            "essential_for_sl_function": true,
+            "role": "E2F_LxCxE_repressor_pocket_A"
+          },
+          {
+            "name": "Pocket_domain_B",
+            "pfam_id": "PF01857",
+            "start_aa": 646,
+            "end_aa": 772,
+            "essential_for_sl_function": true,
+            "role": "E2F_LxCxE_repressor_pocket_B"
+          },
+          {
+            "name": "Rb_C_terminal_E2F1_DP_binding",
+            "pfam_id": "PF08936",
+            "start_aa": 773,
+            "end_aa": 870,
+            "essential_for_sl_function": true,
+            "role": "E2F_marked_box_binding"
+          }
+        ]
+      }
     },
     "TP53": {
       "anchor": "TP53",
       "anchor_gene": "TP53",
       "anchor_mode": "LOF",
-      "anchor_pathway": "CELL_CYCLE"
+      "anchor_pathway": "CELL_CYCLE",
+      "structural_domains": {
+        "uniprot_id": "P04637",
+        "protein_length_aa": 393,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "TAD1_TAD2_transactivation",
+            "pfam_id": "PF08563",
+            "start_aa": 1,
+            "end_aa": 61,
+            "essential_for_sl_function": true,
+            "role": "MDM2_p300_transactivation"
+          },
+          {
+            "name": "Sequence_specific_DNA_binding_core",
+            "pfam_id": "PF00870",
+            "start_aa": 94,
+            "end_aa": 292,
+            "essential_for_sl_function": true,
+            "role": "DNA_binding_core_domain"
+          },
+          {
+            "name": "Tetramerization_domain",
+            "pfam_id": "PF07710",
+            "start_aa": 325,
+            "end_aa": 356,
+            "essential_for_sl_function": true,
+            "role": "homotetramer_assembly"
+          }
+        ]
+      }
     },
     "CDKN2A": {
       "anchor": "CDKN2A",
@@ -211,31 +529,202 @@
       "anchor": "PTEN",
       "anchor_gene": "PTEN",
       "anchor_mode": "LOF",
-      "anchor_pathway": "PI3K_MTOR"
+      "anchor_pathway": "PI3K_MTOR",
+      "structural_domains": {
+        "uniprot_id": "P60484",
+        "protein_length_aa": 403,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "PIP2_binding_motif",
+            "pfam_id": "IPR029023",
+            "start_aa": 1,
+            "end_aa": 15,
+            "essential_for_sl_function": true,
+            "role": "membrane_PIP2_allosteric_activation"
+          },
+          {
+            "name": "Dual_specificity_lipid_phosphatase_catalytic",
+            "pfam_id": "PF10409",
+            "start_aa": 16,
+            "end_aa": 185,
+            "essential_for_sl_function": true,
+            "role": "PIP3_3_phosphatase_catalytic"
+          },
+          {
+            "name": "C2_membrane_targeting_domain",
+            "pfam_id": "PF10409",
+            "start_aa": 190,
+            "end_aa": 350,
+            "essential_for_sl_function": true,
+            "role": "membrane_association_stability"
+          }
+        ]
+      }
     },
     "PIK3CA": {
       "anchor": "PIK3CA",
       "anchor_gene": "PIK3CA",
       "anchor_mode": "ACT",
-      "anchor_pathway": "PI3K_MTOR"
+      "anchor_pathway": "PI3K_MTOR",
+      "structural_domains": {
+        "uniprot_id": "P42336",
+        "protein_length_aa": 1068,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "ABD_p85_adaptor_binding",
+            "pfam_id": "PF02192",
+            "start_aa": 16,
+            "end_aa": 105,
+            "essential_for_sl_function": true,
+            "role": "PIK3R1_regulatory_subunit_interface"
+          },
+          {
+            "name": "RBD_Ras_binding_domain",
+            "pfam_id": "PF00794",
+            "start_aa": 187,
+            "end_aa": 289,
+            "essential_for_sl_function": true,
+            "role": "RAS_driven_PI3K_activation"
+          },
+          {
+            "name": "C2_PI3K_membrane_binding",
+            "pfam_id": "PF00792",
+            "start_aa": 330,
+            "end_aa": 487,
+            "essential_for_sl_function": true,
+            "role": "p85_iSH2_inhibitory_contact"
+          },
+          {
+            "name": "PIK_helical_domain",
+            "pfam_id": "PF00613",
+            "start_aa": 525,
+            "end_aa": 696,
+            "essential_for_sl_function": true,
+            "role": "p85_nSH2_charge_hotspot_E542_E545"
+          },
+          {
+            "name": "PI3K_PI4K_lipid_kinase_catalytic",
+            "pfam_id": "PF00454",
+            "start_aa": 797,
+            "end_aa": 1068,
+            "essential_for_sl_function": true,
+            "role": "PIP2_to_PIP3_catalytic_H1047_activation"
+          }
+        ]
+      }
     },
     "NF1": {
       "anchor": "NF1",
       "anchor_gene": "NF1",
       "anchor_mode": "LOF",
-      "anchor_pathway": "MAPK_RAS"
+      "anchor_pathway": "MAPK_RAS",
+      "structural_domains": {
+        "uniprot_id": "P21359",
+        "protein_length_aa": 2839,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "CSRD_cysteine_serine_rich_domain",
+            "pfam_id": "IPR050603",
+            "start_aa": 543,
+            "end_aa": 909,
+            "essential_for_sl_function": true,
+            "role": "allosteric_RasGAP_regulation"
+          },
+          {
+            "name": "TBD_tubulin_SPRED1_binding",
+            "pfam_id": "IPR050603",
+            "start_aa": 1095,
+            "end_aa": 1197,
+            "essential_for_sl_function": true,
+            "role": "SPRED1_membrane_recruitment"
+          },
+          {
+            "name": "GRD_RasGAP_catalytic_domain",
+            "pfam_id": "PF00616",
+            "start_aa": 1198,
+            "end_aa": 1530,
+            "essential_for_sl_function": true,
+            "role": "catalytic_RAS_GTP_hydrolysis"
+          },
+          {
+            "name": "Sec14_PH_lipid_binding_module",
+            "pfam_id": "PF00650",
+            "start_aa": 1560,
+            "end_aa": 1816,
+            "essential_for_sl_function": true,
+            "role": "phosphoinositide_membrane_orientation"
+          },
+          {
+            "name": "CTD_dimerization_SBD",
+            "pfam_id": "IPR050603",
+            "start_aa": 2260,
+            "end_aa": 2818,
+            "essential_for_sl_function": true,
+            "role": "NF1_homodimer_stabilization"
+          }
+        ]
+      }
     },
     "KRAS": {
       "anchor": "KRAS",
       "anchor_gene": "KRAS",
       "anchor_mode": "ACT",
-      "anchor_pathway": "MAPK_RAS"
+      "anchor_pathway": "MAPK_RAS",
+      "structural_domains": {
+        "uniprot_id": "P01116",
+        "protein_length_aa": 189,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "Ras_GTPase_P_loop_Switch_I_II_catalytic",
+            "pfam_id": "PF00071",
+            "start_aa": 5,
+            "end_aa": 166,
+            "essential_for_sl_function": true,
+            "role": "GTP_binding_hydrolysis_effector_switch"
+          }
+        ]
+      }
     },
     "BRAF": {
       "anchor": "BRAF",
       "anchor_gene": "BRAF",
       "anchor_mode": "ACT",
-      "anchor_pathway": "MAPK_RAS"
+      "anchor_pathway": "MAPK_RAS",
+      "structural_domains": {
+        "uniprot_id": "P15056",
+        "protein_length_aa": 766,
+        "strict_catalytic_missense_gate": false,
+        "domains": [
+          {
+            "name": "RBD_Ras_binding_domain",
+            "pfam_id": "PF02196",
+            "start_aa": 155,
+            "end_aa": 227,
+            "essential_for_sl_function": true,
+            "role": "active_RAS_GTP_engagement"
+          },
+          {
+            "name": "CRD_cysteine_rich_C1_domain",
+            "pfam_id": "PF00130",
+            "start_aa": 234,
+            "end_aa": 280,
+            "essential_for_sl_function": true,
+            "role": "autoinhibition_membrane_anchoring"
+          },
+          {
+            "name": "Protein_tyrosine_serine_threonine_kinase_catalytic",
+            "pfam_id": "PF00069",
+            "start_aa": 457,
+            "end_aa": 717,
+            "essential_for_sl_function": true,
+            "role": "P_loop_DFG_activation_segment_kinase"
+          }
+        ]
+      }
     },
     "NRAS": {
       "anchor": "NRAS",
@@ -52915,5 +53404,612 @@
       }
     }
   },
-  "canonical_payload_sha256": "d9bcf76ac9b578050252a7aaa3bda548306c80e325c9638fa03c0e78c8a06462"
+  "canonical_payload_sha256": "d9bcf76ac9b578050252a7aaa3bda548306c80e325c9638fa03c0e78c8a06462",
+  "structural_domain_catalog": {
+    "MBD4": {
+      "uniprot_id": "O95243",
+      "protein_length_aa": 580,
+      "strict_catalytic_missense_gate": true,
+      "domains": [
+        {
+          "name": "MBD_methyl_CpG_binding",
+          "pfam_id": "PF01429",
+          "start_aa": 82,
+          "end_aa": 147,
+          "essential_for_sl_function": false,
+          "role": "non_catalytic_methyl_CpG_reader"
+        },
+        {
+          "name": "HhH_GPD_DNA_glycosylase_catalytic",
+          "pfam_id": "PF00730",
+          "start_aa": 425,
+          "end_aa": 580,
+          "essential_for_sl_function": true,
+          "role": "catalytic_base_excision_glycosylase"
+        }
+      ]
+    },
+    "BRCA1": {
+      "uniprot_id": "P38398",
+      "protein_length_aa": 1863,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "RING_finger_E3_ubiquitin_ligase",
+          "pfam_id": "PF00097",
+          "start_aa": 1,
+          "end_aa": 109,
+          "essential_for_sl_function": true,
+          "role": "BARD1_heterodimer_catalytic_RING"
+        },
+        {
+          "name": "PALB2_binding_coiled_coil",
+          "pfam_id": "PF16589",
+          "start_aa": 1364,
+          "end_aa": 1437,
+          "essential_for_sl_function": true,
+          "role": "BRCA1_PALB2_BRCA2_complex_assembly"
+        },
+        {
+          "name": "BRCT_1_2_tandem_phosphopeptide_binding",
+          "pfam_id": "PF00533",
+          "start_aa": 1646,
+          "end_aa": 1855,
+          "essential_for_sl_function": true,
+          "role": "DDR_phosphoprotein_recognition"
+        }
+      ]
+    },
+    "BRCA2": {
+      "uniprot_id": "P51587",
+      "protein_length_aa": 3418,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "PALB2_interaction_motif",
+          "pfam_id": "IPR042371",
+          "start_aa": 10,
+          "end_aa": 40,
+          "essential_for_sl_function": true,
+          "role": "PALB2_chromatin_recruitment"
+        },
+        {
+          "name": "BRC_repeats_1_to_8",
+          "pfam_id": "PF00634",
+          "start_aa": 1002,
+          "end_aa": 2085,
+          "essential_for_sl_function": true,
+          "role": "RAD51_filament_nucleation"
+        },
+        {
+          "name": "DNA_binding_helical_OB1_OB2_OB3_tower",
+          "pfam_id": "PF09103",
+          "start_aa": 2479,
+          "end_aa": 3190,
+          "essential_for_sl_function": true,
+          "role": "ssDNA_dsDNA_junction_binding"
+        },
+        {
+          "name": "TR2_C_terminal_RAD51_stabilization",
+          "pfam_id": "IPR015252",
+          "start_aa": 3265,
+          "end_aa": 3330,
+          "essential_for_sl_function": true,
+          "role": "RAD51_nucleoprotein_stabilization"
+        }
+      ]
+    },
+    "PALB2": {
+      "uniprot_id": "Q86YC2",
+      "protein_length_aa": 1186,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "Coiled_coil_BRCA1_interaction",
+          "pfam_id": "PF16589",
+          "start_aa": 9,
+          "end_aa": 44,
+          "essential_for_sl_function": true,
+          "role": "BRCA1_binding_interface"
+        },
+        {
+          "name": "ChAM_chromatin_association_motif",
+          "pfam_id": "PF15612",
+          "start_aa": 395,
+          "end_aa": 446,
+          "essential_for_sl_function": true,
+          "role": "chromatin_tethering"
+        },
+        {
+          "name": "WD40_beta_propeller_BRCA2_RAD51",
+          "pfam_id": "PF00400",
+          "start_aa": 853,
+          "end_aa": 1186,
+          "essential_for_sl_function": true,
+          "role": "BRCA2_RAD51_RAD51C_scaffold"
+        }
+      ]
+    },
+    "RAD51C": {
+      "uniprot_id": "O43502",
+      "protein_length_aa": 376,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "Holliday_junction_N_terminal_helical",
+          "pfam_id": "IPR013632",
+          "start_aa": 1,
+          "end_aa": 78,
+          "essential_for_sl_function": true,
+          "role": "BCDX2_CX3_complex_interface"
+        },
+        {
+          "name": "RecA_RAD51_ATPase_catalytic_core",
+          "pfam_id": "PF08423",
+          "start_aa": 79,
+          "end_aa": 370,
+          "essential_for_sl_function": true,
+          "role": "Walker_A_B_ATPase_recombinase"
+        }
+      ]
+    },
+    "RAD51D": {
+      "uniprot_id": "O75771",
+      "protein_length_aa": 328,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "N_terminal_XRCC2_RAD51C_linker",
+          "pfam_id": "IPR013632",
+          "start_aa": 1,
+          "end_aa": 83,
+          "essential_for_sl_function": true,
+          "role": "BCDX2_paralog_interaction"
+        },
+        {
+          "name": "RecA_RAD51_ATPase_catalytic_core",
+          "pfam_id": "PF08423",
+          "start_aa": 84,
+          "end_aa": 328,
+          "essential_for_sl_function": true,
+          "role": "Walker_A_B_ATPase_recombinase"
+        }
+      ]
+    },
+    "TP53": {
+      "uniprot_id": "P04637",
+      "protein_length_aa": 393,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "TAD1_TAD2_transactivation",
+          "pfam_id": "PF08563",
+          "start_aa": 1,
+          "end_aa": 61,
+          "essential_for_sl_function": true,
+          "role": "MDM2_p300_transactivation"
+        },
+        {
+          "name": "Sequence_specific_DNA_binding_core",
+          "pfam_id": "PF00870",
+          "start_aa": 94,
+          "end_aa": 292,
+          "essential_for_sl_function": true,
+          "role": "DNA_binding_core_domain"
+        },
+        {
+          "name": "Tetramerization_domain",
+          "pfam_id": "PF07710",
+          "start_aa": 325,
+          "end_aa": 356,
+          "essential_for_sl_function": true,
+          "role": "homotetramer_assembly"
+        }
+      ]
+    },
+    "PTEN": {
+      "uniprot_id": "P60484",
+      "protein_length_aa": 403,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "PIP2_binding_motif",
+          "pfam_id": "IPR029023",
+          "start_aa": 1,
+          "end_aa": 15,
+          "essential_for_sl_function": true,
+          "role": "membrane_PIP2_allosteric_activation"
+        },
+        {
+          "name": "Dual_specificity_lipid_phosphatase_catalytic",
+          "pfam_id": "PF10409",
+          "start_aa": 16,
+          "end_aa": 185,
+          "essential_for_sl_function": true,
+          "role": "PIP3_3_phosphatase_catalytic"
+        },
+        {
+          "name": "C2_membrane_targeting_domain",
+          "pfam_id": "PF10409",
+          "start_aa": 190,
+          "end_aa": 350,
+          "essential_for_sl_function": true,
+          "role": "membrane_association_stability"
+        }
+      ]
+    },
+    "RB1": {
+      "uniprot_id": "P06400",
+      "protein_length_aa": 928,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "Rb_N_terminal_domain",
+          "pfam_id": "PF08934",
+          "start_aa": 53,
+          "end_aa": 373,
+          "essential_for_sl_function": true,
+          "role": "interdomain_conformational_scaffold"
+        },
+        {
+          "name": "Pocket_domain_A",
+          "pfam_id": "PF01858",
+          "start_aa": 379,
+          "end_aa": 572,
+          "essential_for_sl_function": true,
+          "role": "E2F_LxCxE_repressor_pocket_A"
+        },
+        {
+          "name": "Pocket_domain_B",
+          "pfam_id": "PF01857",
+          "start_aa": 646,
+          "end_aa": 772,
+          "essential_for_sl_function": true,
+          "role": "E2F_LxCxE_repressor_pocket_B"
+        },
+        {
+          "name": "Rb_C_terminal_E2F1_DP_binding",
+          "pfam_id": "PF08936",
+          "start_aa": 773,
+          "end_aa": 870,
+          "essential_for_sl_function": true,
+          "role": "E2F_marked_box_binding"
+        }
+      ]
+    },
+    "NF1": {
+      "uniprot_id": "P21359",
+      "protein_length_aa": 2839,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "CSRD_cysteine_serine_rich_domain",
+          "pfam_id": "IPR050603",
+          "start_aa": 543,
+          "end_aa": 909,
+          "essential_for_sl_function": true,
+          "role": "allosteric_RasGAP_regulation"
+        },
+        {
+          "name": "TBD_tubulin_SPRED1_binding",
+          "pfam_id": "IPR050603",
+          "start_aa": 1095,
+          "end_aa": 1197,
+          "essential_for_sl_function": true,
+          "role": "SPRED1_membrane_recruitment"
+        },
+        {
+          "name": "GRD_RasGAP_catalytic_domain",
+          "pfam_id": "PF00616",
+          "start_aa": 1198,
+          "end_aa": 1530,
+          "essential_for_sl_function": true,
+          "role": "catalytic_RAS_GTP_hydrolysis"
+        },
+        {
+          "name": "Sec14_PH_lipid_binding_module",
+          "pfam_id": "PF00650",
+          "start_aa": 1560,
+          "end_aa": 1816,
+          "essential_for_sl_function": true,
+          "role": "phosphoinositide_membrane_orientation"
+        },
+        {
+          "name": "CTD_dimerization_SBD",
+          "pfam_id": "IPR050603",
+          "start_aa": 2260,
+          "end_aa": 2818,
+          "essential_for_sl_function": true,
+          "role": "NF1_homodimer_stabilization"
+        }
+      ]
+    },
+    "ARID1A": {
+      "uniprot_id": "O14497",
+      "protein_length_aa": 2285,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "ARID_DNA_binding_domain",
+          "pfam_id": "PF01388",
+          "start_aa": 1017,
+          "end_aa": 1108,
+          "essential_for_sl_function": true,
+          "role": "cBAF_chromatin_DNA_binding"
+        },
+        {
+          "name": "BAF250_C_SWI_SNF_core_assembly",
+          "pfam_id": "PF12031",
+          "start_aa": 1975,
+          "end_aa": 2285,
+          "essential_for_sl_function": true,
+          "role": "SMARCA4_SMARCA2_cBAF_assembly"
+        }
+      ]
+    },
+    "SMARCA4": {
+      "uniprot_id": "P51532",
+      "protein_length_aa": 1647,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "QLQ_HSA_actin_BAF_binding",
+          "pfam_id": "PF07529",
+          "start_aa": 171,
+          "end_aa": 531,
+          "essential_for_sl_function": true,
+          "role": "ARID1A_ACTL6A_module_docking"
+        },
+        {
+          "name": "BRK_domain",
+          "pfam_id": "PF07533",
+          "start_aa": 612,
+          "end_aa": 656,
+          "essential_for_sl_function": true,
+          "role": "chromatin_remodeler_coupling"
+        },
+        {
+          "name": "SNF2_DEXDc_HELICc_ATPase_catalytic",
+          "pfam_id": "PF00176",
+          "start_aa": 766,
+          "end_aa": 1246,
+          "essential_for_sl_function": true,
+          "role": "catalytic_nucleosome_remodeling_ATPase"
+        },
+        {
+          "name": "Bromodomain_acetyl_lysine_reader",
+          "pfam_id": "PF00439",
+          "start_aa": 1455,
+          "end_aa": 1566,
+          "essential_for_sl_function": true,
+          "role": "acetylated_histone_engagement"
+        }
+      ]
+    },
+    "MTAP": {
+      "uniprot_id": "Q13126",
+      "protein_length_aa": 283,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "PNP_UDP_1_MTA_phosphorylase_catalytic",
+          "pfam_id": "PF01048",
+          "start_aa": 18,
+          "end_aa": 272,
+          "essential_for_sl_function": true,
+          "role": "catalytic_MTA_phosphorolysis"
+        }
+      ]
+    },
+    "ATM": {
+      "uniprot_id": "Q13315",
+      "protein_length_aa": 3056,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "N_terminal_HEAT_solenoid",
+          "pfam_id": "PF20987",
+          "start_aa": 1,
+          "end_aa": 1899,
+          "essential_for_sl_function": false,
+          "role": "NBS1_adaptor_solenoid"
+        },
+        {
+          "name": "FAT_domain",
+          "pfam_id": "PF02259",
+          "start_aa": 1960,
+          "end_aa": 2566,
+          "essential_for_sl_function": true,
+          "role": "ATM_dimer_activation_clamp"
+        },
+        {
+          "name": "PIKK_PI3K_PI4K_kinase_catalytic",
+          "pfam_id": "PF00454",
+          "start_aa": 2712,
+          "end_aa": 2962,
+          "essential_for_sl_function": true,
+          "role": "catalytic_DSB_serine_threonine_kinase"
+        },
+        {
+          "name": "FATC_C_terminal_domain",
+          "pfam_id": "PF02260",
+          "start_aa": 3024,
+          "end_aa": 3056,
+          "essential_for_sl_function": true,
+          "role": "TIP60_acetylation_kinase_activation"
+        }
+      ]
+    },
+    "ATR": {
+      "uniprot_id": "Q13535",
+      "protein_length_aa": 2644,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "N_terminal_HEAT_repeats",
+          "pfam_id": "PF12696",
+          "start_aa": 1,
+          "end_aa": 1509,
+          "essential_for_sl_function": false,
+          "role": "ATRIP_adaptor_solenoid"
+        },
+        {
+          "name": "FAT_domain",
+          "pfam_id": "PF02259",
+          "start_aa": 1510,
+          "end_aa": 2115,
+          "essential_for_sl_function": true,
+          "role": "TOPBP1_ETAA1_allosteric_scaffold"
+        },
+        {
+          "name": "PIKK_PI3K_PI4K_kinase_catalytic",
+          "pfam_id": "PF00454",
+          "start_aa": 2321,
+          "end_aa": 2567,
+          "essential_for_sl_function": true,
+          "role": "catalytic_replication_stress_kinase"
+        },
+        {
+          "name": "FATC_C_terminal_domain",
+          "pfam_id": "PF02260",
+          "start_aa": 2612,
+          "end_aa": 2644,
+          "essential_for_sl_function": true,
+          "role": "catalytic_loop_stabilization"
+        }
+      ]
+    },
+    "PARP1": {
+      "uniprot_id": "P09874",
+      "protein_length_aa": 1014,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "ZnF1_ZnF2_ZnF3_DNA_break_sensing",
+          "pfam_id": "PF00645",
+          "start_aa": 6,
+          "end_aa": 366,
+          "essential_for_sl_function": true,
+          "role": "SSB_DSB_DNA_nick_allosteric_sensor"
+        },
+        {
+          "name": "BRCT_automodification_domain",
+          "pfam_id": "PF00533",
+          "start_aa": 385,
+          "end_aa": 476,
+          "essential_for_sl_function": true,
+          "role": "PARylation_acceptor_XRCC1_recruitment"
+        },
+        {
+          "name": "WGR_domain",
+          "pfam_id": "PF05406",
+          "start_aa": 525,
+          "end_aa": 643,
+          "essential_for_sl_function": true,
+          "role": "DNA_break_to_HD_allosteric_relay"
+        },
+        {
+          "name": "HD_ART_PARP_catalytic_domain",
+          "pfam_id": "PF00644",
+          "start_aa": 662,
+          "end_aa": 1014,
+          "essential_for_sl_function": true,
+          "role": "NAD_ADP_ribosyltransferase_trapping_pocket"
+        }
+      ]
+    },
+    "KRAS": {
+      "uniprot_id": "P01116",
+      "protein_length_aa": 189,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "Ras_GTPase_P_loop_Switch_I_II_catalytic",
+          "pfam_id": "PF00071",
+          "start_aa": 5,
+          "end_aa": 166,
+          "essential_for_sl_function": true,
+          "role": "GTP_binding_hydrolysis_effector_switch"
+        }
+      ]
+    },
+    "BRAF": {
+      "uniprot_id": "P15056",
+      "protein_length_aa": 766,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "RBD_Ras_binding_domain",
+          "pfam_id": "PF02196",
+          "start_aa": 155,
+          "end_aa": 227,
+          "essential_for_sl_function": true,
+          "role": "active_RAS_GTP_engagement"
+        },
+        {
+          "name": "CRD_cysteine_rich_C1_domain",
+          "pfam_id": "PF00130",
+          "start_aa": 234,
+          "end_aa": 280,
+          "essential_for_sl_function": true,
+          "role": "autoinhibition_membrane_anchoring"
+        },
+        {
+          "name": "Protein_tyrosine_serine_threonine_kinase_catalytic",
+          "pfam_id": "PF00069",
+          "start_aa": 457,
+          "end_aa": 717,
+          "essential_for_sl_function": true,
+          "role": "P_loop_DFG_activation_segment_kinase"
+        }
+      ]
+    },
+    "PIK3CA": {
+      "uniprot_id": "P42336",
+      "protein_length_aa": 1068,
+      "strict_catalytic_missense_gate": false,
+      "domains": [
+        {
+          "name": "ABD_p85_adaptor_binding",
+          "pfam_id": "PF02192",
+          "start_aa": 16,
+          "end_aa": 105,
+          "essential_for_sl_function": true,
+          "role": "PIK3R1_regulatory_subunit_interface"
+        },
+        {
+          "name": "RBD_Ras_binding_domain",
+          "pfam_id": "PF00794",
+          "start_aa": 187,
+          "end_aa": 289,
+          "essential_for_sl_function": true,
+          "role": "RAS_driven_PI3K_activation"
+        },
+        {
+          "name": "C2_PI3K_membrane_binding",
+          "pfam_id": "PF00792",
+          "start_aa": 330,
+          "end_aa": 487,
+          "essential_for_sl_function": true,
+          "role": "p85_iSH2_inhibitory_contact"
+        },
+        {
+          "name": "PIK_helical_domain",
+          "pfam_id": "PF00613",
+          "start_aa": 525,
+          "end_aa": 696,
+          "essential_for_sl_function": true,
+          "role": "p85_nSH2_charge_hotspot_E542_E545"
+        },
+        {
+          "name": "PI3K_PI4K_lipid_kinase_catalytic",
+          "pfam_id": "PF00454",
+          "start_aa": 797,
+          "end_aa": 1068,
+          "essential_for_sl_function": true,
+          "role": "PIP2_to_PIP3_catalytic_H1047_activation"
+        }
+      ]
+    }
+  }
 }
