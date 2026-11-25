@@ -152,6 +152,7 @@ async def run_therapy_fit_analysis(
         mutations=mutations,
         disease=profile["disease"],
         germline_status=profile["germline_status"],
+        germline_mutations=profile.get("germline_mutations"),
         tumor_context=tumor_context,
         options=base_options,
     )
@@ -370,6 +371,7 @@ async def _run_sl_bundle(
         disease=profile.get("disease") or "unknown",
         mutations=sl_muts,
         options=SLOptions(
+            model_id="evo2_1b",
             include_explanations=include_explanations,
             true_scoring_required=True,
             resolve_hgvs_to_grch38=True,

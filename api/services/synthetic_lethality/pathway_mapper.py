@@ -87,12 +87,11 @@ class PathwayMapper:
         )
         has_hotspot = any(s.flags.get('hotspot') for s in gene_scores)
         
-        # Determine status
-        if has_lof or avg_disruption >= 0.8:
+        # Determine status (Evo2 quantitative essentiality >= 0.80 / >= 0.55 drives status directly;
+        # string flags apply only when Evo2 was not called or corroborates high disruption)
+        if avg_disruption >= 0.80 or has_lof:
             status = PathwayStatus.NON_FUNCTIONAL
-        elif has_hotspot or avg_disruption >= 0.6:
-            status = PathwayStatus.COMPROMISED
-        elif avg_disruption >= 0.4:
+        elif avg_disruption >= 0.55 or (has_hotspot and not any(s.flags.get("evo2_called") for s in gene_scores)):
             status = PathwayStatus.COMPROMISED
         else:
             status = PathwayStatus.FUNCTIONAL

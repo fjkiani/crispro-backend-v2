@@ -232,7 +232,7 @@
             "modality": "expression_association",
             "status": "positive",
             "summary": "MBD4 LOF causes BER substrate accumulation and chronic BER stress.",
-            "pmids": ["35428381"]
+            "pmids": ["36323843"]
           },
           "prism": {
             "modality": "prism_pharmacologic",
@@ -253,19 +253,19 @@
             "n_mut": 3,
             "n_wt": 3,
             "summary": "Isogenic MBD4-KO lines show strong sensitivity with rescue validation.",
-            "pmids": ["35428381"]
+            "pmids": ["36323843"]
           },
           "invivo": {
             "modality": "invivo_pdx",
             "status": "positive",
             "summary": "MBD4-deficient PDX shows dramatic durable response to gemcitabine.",
-            "pmids": ["35428381"]
+            "pmids": ["36323843"]
           },
           "clinical": {
             "modality": "clinical",
             "status": "positive",
             "summary": "Patient-level and additional cohort receipts support preferential response.",
-            "pmids": ["35428381"]
+            "pmids": ["36323843"]
           }
         }
       },

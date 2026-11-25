@@ -268,9 +268,9 @@ async def build_therapy_fit_bundle_response(
     except Exception:
         bundle_tf_timeout = 22.0
     try:
-        bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "12"))
+        bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "45"))
     except Exception:
-        bundle_sl_timeout = 12.0
+        bundle_sl_timeout = 45.0
 
     for lk in levels:
         try:
@@ -562,6 +562,8 @@ async def build_therapy_fit_bundle_response(
                 }
             )
         if eff_drugs:
+            if eff.get("drugs"):
+                eff["spe_drugs"] = list(eff["drugs"])
             eff["drugs"] = eff_drugs
             prov = eff.setdefault("provenance", {})
             if isinstance(prov, dict):

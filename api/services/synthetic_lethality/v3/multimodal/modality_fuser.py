@@ -146,6 +146,13 @@ def _assign_recommendation_tier_meta(
         f"{_status_snapshot()}."
     )
 
+    if n_positive == 0:
+        return (
+            "Not supported / negative",
+            "base_zero_positive_modalities_hard_exclusion",
+            f"{detail_prefix} Branch: n_positive=0 → NEGATIVE_TIER (no mechanistic fallback).",
+        )
+
     if strong_clinical and n_positive >= 3:
         return (
             "Validated SL therapeutic lever",
@@ -176,9 +183,6 @@ def _assign_recommendation_tier_meta(
     elif crispr_neg and pharma_miss:
         base_tier = "Mechanistic candidate only"
         rule_id = "base_guardrail_crispr_negative_pharma_unexamined"
-    elif n_positive == 0 and score <= 0:
-        base_tier = "Not supported / negative"
-        rule_id = "base_zero_positive_modalities_and_non_positive_weighted_score"
     else:
         base_tier = "Mechanistic candidate only"
         rule_id = "base_fallback_mechanistic_candidate_else_branch"

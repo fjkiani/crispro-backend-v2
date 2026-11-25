@@ -71,31 +71,48 @@ class EssentialityScorer:
             mutation, model_id=model_id
         )
         
-        # Step 2: Normalize Evo2 delta to 0-1 range
-        # Higher delta = more disruption = higher essentiality
-        sequence_disruption = self._normalize_delta(evo2_delta)
+        # Step 2: Calibrate Evo2 sequence disruption to [0, 1] using un-averaged sequence
+        # log-likelihood shock (total_delta_nats = L_eff * |delta_mean|), falling back to
+        # legacy _normalize_delta only if total_delta_nats is absent.
+        from api.services.sequence_scorers.utils import calibrate_evo2_nats
+        resp_meta = (evo2_receipt.get("response") or {}) if isinstance(evo2_receipt, dict) else {}
+        total_delta_nats = resp_meta.get("total_delta_nats")
+        if total_delta_nats is None and isinstance(resp_meta.get("provenance"), dict):
+            total_delta_nats = resp_meta["provenance"].get("total_delta_nats")
+        if total_delta_nats is not None and float(total_delta_nats or 0.0) > 0.0:
+            sequence_disruption = calibrate_evo2_nats(float(total_delta_nats))
+        else:
+            sequence_disruption = self._normalize_delta(evo2_delta)
         
         # Step 3: Check variant type flags
         flags = self._get_variant_flags(mutation)
         # HC source-of-truth boolean: did we actually get a usable Evo2 delta back?
         # (Do not infer from numeric magnitudes elsewhere.)
-        receipt_min_delta = (evo2_receipt.get("response") or {}).get("min_delta")
+        receipt_min_delta = resp_meta.get("min_delta")
         flags["evo2_called"] = bool(evo2_receipt.get("ok") and (receipt_min_delta is not None))
+        if total_delta_nats is not None and float(total_delta_nats or 0.0) > 0.0:
+            flags["evo2_delta_nats"] = round(float(total_delta_nats), 4)
+            flags["evo2_calibrated_disruption"] = round(sequence_disruption, 4)
         # Attach a machine-readable receipt for auditability.
         flags["evo2_receipt"] = evo2_receipt
         
         # Step 4: Calculate essentiality score
+        # When Evo2 is active, calibrated sequence disruption (0.55 weight) suffices on its own
+        # to reach HIGH essentiality (>=0.70) for pathogenic variants (>12 nats) without string tags,
+        # while keeping VUS/benign variants (<4 nats -> <0.20 disruption) in LOW (<0.50).
         base_score = 0.2 + (0.15 * 1)  # 0.35 base for having a mutation
-        evo2_boost = sequence_disruption * 0.5  # Up to 0.5 from Evo2
-        
-        # Variant type boosts
-        type_boost = 0.0
-        if flags.get('truncation'):
-            type_boost = max(type_boost, 0.3)
-        if flags.get('frameshift'):
-            type_boost = max(type_boost, 0.25)
-        if flags.get('hotspot'):
-            type_boost = max(type_boost, 0.2)
+        if flags.get("evo2_called"):
+            type_boost = 0.0
+            evo2_boost = sequence_disruption * 0.65
+        else:
+            evo2_boost = sequence_disruption * 0.55
+            type_boost = 0.0
+            if flags.get("truncation"):
+                type_boost = max(type_boost, 0.35)
+            if flags.get("frameshift"):
+                type_boost = max(type_boost, 0.35)
+            if flags.get("hotspot"):
+                type_boost = max(type_boost, 0.25)
         
         essentiality_score = min(1.0, base_score + evo2_boost + type_boost)
         
@@ -107,14 +124,14 @@ class EssentialityScorer:
         else:
             level = EssentialityLevel.LOW
         
-        # Step 6: Get pathway impact
-        pathway_impact = self._get_pathway_impact(gene, flags)
+        # Step 6: Get pathway impact (Evo2-driven first, flags fallback)
+        pathway_impact = self._get_pathway_impact(gene, flags, sequence_disruption=sequence_disruption)
         
         # Step 7: Get functional consequence description
-        functional_consequence = self._get_functional_consequence(mutation, flags)
+        functional_consequence = self._get_functional_consequence(mutation, flags, sequence_disruption=sequence_disruption)
         
         # Step 8: Calculate confidence
-        confidence = self._calculate_confidence(evo2_delta, flags)
+        confidence = self._calculate_confidence(evo2_delta, flags, sequence_disruption=sequence_disruption)
         
         return GeneEssentialityScore(
             gene=gene,
@@ -172,54 +189,60 @@ class EssentialityScorer:
                 "error": None,
             }
         
+        req_payload = {
+            "chrom": mutation.chrom,
+            "pos": mutation.pos,
+            "ref": mutation.ref,
+            "alt": mutation.alt,
+            # NOTE: evo proxy expects "assembly" (not "build").
+            "assembly": "GRCh38",
+            "windows": [128, 256, 512, 1024, 2048],
+        }
+        if model_id:
+            req_payload["model_id"] = model_id
+
+        def _parse_evo_data(data: Dict[str, Any], http_status: int = 200) -> Tuple[float, int, Dict[str, Any]]:
+            min_delta = data.get("min_delta", None)
+            try:
+                min_delta_f = float(min_delta) if min_delta is not None else None
+            except Exception:
+                min_delta_f = None
+
+            prov = data.get("provenance") if isinstance(data.get("provenance"), dict) else {}
+            window_used = data.get("window_used") or prov.get("window_used") or prov.get("effective_length_bp")
+            try:
+                window_used_i = int(window_used) if window_used is not None else 0
+            except Exception:
+                window_used_i = 0
+
+            total_nats = data.get("total_delta_nats") or prov.get("total_delta_nats")
+            focal_delta = data.get("focal_delta") or prov.get("focal_delta")
+
+            receipt = {
+                "ok": min_delta_f is not None,
+                "engine": "evo_proxy",
+                "request": req_payload,
+                "response": {
+                    "min_delta": min_delta_f,
+                    "total_delta_nats": total_nats,
+                    "focal_delta": focal_delta,
+                    "provenance": data.get("provenance"),
+                    "window_used": window_used_i or None,
+                },
+                "http_status": http_status,
+                "error": None,
+            }
+            delta_abs = abs(min_delta_f) if min_delta_f is not None else 0.0
+            return delta_abs, window_used_i, receipt
+
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                # Call multi-window Evo2 endpoint — prefer 1000bp-class context first.
-                req_payload = {
-                    "chrom": mutation.chrom,
-                    "pos": mutation.pos,
-                    "ref": mutation.ref,
-                    "alt": mutation.alt,
-                    # NOTE: evo proxy expects "assembly" (not "build").
-                    "assembly": "GRCh38",
-                    "windows": [1000, 2048, 4096],
-                }
-                if model_id:
-                    req_payload["model_id"] = model_id
                 response = await client.post(
                     f"{self.api_base}/api/evo/score_variant_multi",
                     json=req_payload
                 )
-                
                 if response.status_code == 200:
-                    data = response.json() or {}
-                    min_delta = data.get("min_delta", None)
-                    try:
-                        min_delta_f = float(min_delta) if min_delta is not None else None
-                    except Exception:
-                        min_delta_f = None
-
-                    window_used = data.get("window_used", None)
-                    try:
-                        window_used_i = int(window_used) if window_used is not None else 0
-                    except Exception:
-                        window_used_i = 0
-
-                    receipt = {
-                        "ok": min_delta_f is not None,
-                        "engine": "evo_proxy",
-                        "request": req_payload,
-                        "response": {
-                            "min_delta": min_delta_f,
-                            "provenance": data.get("provenance"),
-                            "window_used": window_used_i or None,
-                        },
-                        "http_status": response.status_code,
-                        "error": None,
-                    }
-                    # Use absolute delta magnitude as disruption proxy.
-                    delta_abs = abs(min_delta_f) if min_delta_f is not None else 0.0
-                    return delta_abs, window_used_i, receipt
+                    return _parse_evo_data(response.json() or {}, response.status_code)
                 else:
                     logger.warning(f"Evo2 returned {response.status_code} for {mutation.gene}")
                     return 0.0, 0, {
@@ -230,7 +253,24 @@ class EssentialityScorer:
                         "http_status": response.status_code,
                         "error": None,
                     }
-        
+        except (httpx.ConnectError, httpx.ConnectTimeout) as conn_err:
+            # In-process fallback when api_base is localhost and no separate HTTP server is bound
+            if ("127.0.0.1" in str(self.api_base)) or ("localhost" in str(self.api_base)):
+                try:
+                    from api.routers.evo import _score_variant_multi_core
+                    data = await _score_variant_multi_core(req_payload) or {}
+                    return _parse_evo_data(data, 200)
+                except Exception as inner_e:
+                    logger.error(f"In-process Evo2 fallback failed for {mutation.gene}: {inner_e}")
+            logger.error(f"Evo2 connection failed for {mutation.gene}: {conn_err}")
+            return 0.0, 0, {
+                "ok": False,
+                "engine": "evo_proxy",
+                "request": req_payload,
+                "response": None,
+                "http_status": None,
+                "error": str(conn_err),
+            }
         except Exception as e:
             logger.error(f"Evo2 call failed for {mutation.gene}: {e}")
             return 0.0, 0, {
@@ -305,27 +345,35 @@ class EssentialityScorer:
         gene_hotspots = HOTSPOT_MUTATIONS.get(gene.upper(), [])
         return any(h in hgvs_p for h in gene_hotspots)
     
-    def _get_pathway_impact(self, gene: str, flags: Dict[str, bool]) -> str:
-        """Generate pathway impact description."""
+    def _get_pathway_impact(self, gene: str, flags: Dict[str, Any], sequence_disruption: float = 0.0) -> str:
+        """Generate pathway impact description (Evo2 quantitative shock first, variant flags fallback)."""
         pathway = GENE_PATHWAY_MAP.get(gene, "Unknown pathway")
         
-        if flags.get('truncation') or flags.get('frameshift'):
+        if sequence_disruption >= 0.90 or flags.get('truncation') or flags.get('frameshift'):
             return f"{pathway} NON-FUNCTIONAL"
-        elif flags.get('hotspot'):
-            return f"{pathway} COMPROMISED (hotspot)"
-        elif flags.get('missense'):
+        elif sequence_disruption >= 0.75 or flags.get('hotspot'):
+            return f"{pathway} COMPROMISED"
+        elif sequence_disruption >= 0.45:
+            return f"{pathway} moderately disrupted"
+        elif flags.get('missense') and not flags.get('evo2_called'):
             return f"{pathway} potentially compromised"
         else:
-            return f"{pathway} status uncertain"
+            return f"{pathway} intact / VUS-level sequence signal"
     
-    def _get_functional_consequence(self, mutation: MutationInput, flags: Dict[str, bool]) -> str:
+    def _get_functional_consequence(self, mutation: MutationInput, flags: Dict[str, Any], sequence_disruption: float = 0.0) -> str:
         """Generate functional consequence description."""
         if flags.get('frameshift'):
             return "Frameshift → premature stop codon → loss of function"
         elif flags.get('truncation'):
             return "Truncating mutation → non-functional protein"
+        elif sequence_disruption >= 0.90:
+            return "Severe Evo2 sequence log-likelihood collapse → predicted loss of function"
+        elif sequence_disruption >= 0.75:
+            return "High Evo2 focal sequence disruption → predicted pathogenic functional impairment"
         elif flags.get('hotspot'):
-            return f"Hotspot mutation → known pathogenic"
+            return "Hotspot mutation → known pathogenic"
+        elif flags.get('evo2_called') and sequence_disruption < 0.25:
+            return "Low Evo2 sequence disruption → passenger / benign-like VUS signal"
         elif flags.get('missense'):
             return "Missense variant → altered protein function"
         elif flags.get('splice'):
@@ -333,21 +381,24 @@ class EssentialityScorer:
         else:
             return "Variant effect uncertain"
     
-    def _calculate_confidence(self, evo2_delta: float, flags: Dict[str, bool]) -> float:
+    def _calculate_confidence(self, evo2_delta: float, flags: Dict[str, Any], sequence_disruption: float = 0.0) -> float:
         """Calculate confidence in essentiality score."""
         base_conf = 0.5
         
-        # Evo2 score increases confidence
-        if evo2_delta > 0:
-            base_conf += 0.2
+        # Quantitative Evo2 separation (strong high OR strong low negative-control signal) increases confidence
+        if flags.get("evo2_called"):
+            if sequence_disruption >= 0.80 or sequence_disruption <= 0.20:
+                base_conf += 0.30
+            else:
+                base_conf += 0.20
+        elif evo2_delta > 0:
+            base_conf += 0.20
         
-        # Truncation/frameshift are high confidence
+        # Structural LOF / hotspot corroboration
         if flags.get('truncation') or flags.get('frameshift'):
-            base_conf += 0.2
-        
-        # Hotspots are well-characterized
-        if flags.get('hotspot'):
-            base_conf += 0.1
+            base_conf += 0.10
+        elif flags.get('hotspot'):
+            base_conf += 0.05
         
         return min(base_conf, 0.95)
 

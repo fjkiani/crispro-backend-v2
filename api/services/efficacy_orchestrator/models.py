@@ -24,6 +24,7 @@ class EfficacyRequest:
     
     # NEW: Sporadic Cancer Strategy (Day 2)
     germline_status: Optional[str] = "unknown"  # "positive", "negative", "unknown"
+    germline_mutations: Optional[List[Dict[str, Any]]] = None
     tumor_context: Optional[Dict[str, Any]] = None  # TumorContext dict from /api/tumor/quick_intake
     
     def __post_init__(self):

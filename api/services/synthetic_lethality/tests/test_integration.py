@@ -25,8 +25,15 @@ def _assert_v3_core(result, *, primary_gene: str):
     assert len(result.essentiality_scores) >= 1
     assert result.synthetic_lethality_detected == (len(result.recommended_drugs) > 0)
     assert isinstance(result.evo2_used, bool)
-    # v3 SL path does not call Evo2 variant scoring — wire must stay honest.
-    assert result.evo2_used is False
+    # v3 merge may call Evo2 when patient mutations have GRCh38 coords; provenance must stay honest.
+    if result.evo2_used:
+        evo2 = (prov.get("evo2") or {})
+        assert isinstance(evo2, dict)
+        assert evo2.get("evo2_used") is True
+    else:
+        evo2 = prov.get("evo2")
+        if isinstance(evo2, dict):
+            assert evo2.get("evo2_used") is False
 
 
 @pytest.mark.asyncio

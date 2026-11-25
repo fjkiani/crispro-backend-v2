@@ -384,7 +384,7 @@ async def resolve_hgvs_p(
 
 
 def _is_allele_complete(m: Dict[str, Any]) -> bool:
-    """Mirror of the orchestrator's allele-completeness test, kept local on purpose."""
+    """True when chrom, 1-based pos, and VCF-normalized A/C/G/T ref!=alt alleles exist."""
     try:
         chrom = m.get("chrom")
         pos = m.get("pos")
@@ -393,7 +393,13 @@ def _is_allele_complete(m: Dict[str, Any]) -> bool:
         if not chrom or pos in (None, ""):
             return False
         int(pos)
-        return len(ref) == 1 and len(alt) == 1 and ref in _VALID_BASE and alt in _VALID_BASE
+        return (
+            len(ref) >= 1
+            and len(alt) >= 1
+            and ref != alt
+            and (set(ref) <= _VALID_BASE)
+            and (set(alt) <= _VALID_BASE)
+        )
     except Exception:
         return False
 
@@ -406,16 +412,20 @@ async def resolve_mutations(
     """
     Resolve every coordinate-free mutation in a mutations array.
 
-    Mutations that are already allele-complete are passed through untouched -
-    the resolver never overwrites a caller-supplied coordinate. Mutations that
-    cannot be resolved are returned unchanged and recorded as failures, so the
-    downstream allele-completeness filter still drops them. Nothing is invented
-    to make a payload look scoreable.
+    1) Mutations that are already allele-complete (SNVs or VCF left-padded indels)
+       are passed through untouched - caller-supplied coordinates are never overwritten.
+    2) Single-AA missense substitutions try `myvariant.info` (`dbnsfp.hgvsp`) first.
+    3) Any remaining coordinate-free mutation with `hgvs_c` or `hgvs_p` (indels,
+       frameshifts, nonsense, splice, or missense absent/ambiguous in dbNSFP) falls
+       back to Ensembl VEP GRCh38 + reference-verified VCF left-padding.
+    4) Unresolvable variants fail closed (returned unchanged and recorded in `failures`).
 
     Returns (mutations_out, receipt).
     """
+    from .vep_resolver import resolve_with_vep_normalized
+
     receipt: Dict[str, Any] = {
-        "resolver": "myvariant.info",
+        "resolver": "myvariant.info+ensembl_vep_hgvs",
         "enabled": bool(_RESOLVER_ENABLED),
         "assembly_requested": assembly,
         "n_input": len(mutations or []),
@@ -438,50 +448,98 @@ async def resolve_mutations(
             out.append(m)
             continue
 
+        gene = m.get("gene") or m.get("symbol")
         prot = m.get("hgvs_p") or m.get("protein_change") or m.get("aa_change")
-        if not prot:
+        hgvs_c = m.get("hgvs_c") or m.get("coding_change") or m.get("variant")
+        if not prot and not hgvs_c:
             receipt["n_failed"] += 1
             receipt["failures"].append({
-                "gene": m.get("gene"),
-                "failure_code": "NOT_ATTEMPTED_NO_PROTEIN_CHANGE",
+                "gene": gene,
+                "failure_code": "NOT_ATTEMPTED_NO_HGVS",
             })
             out.append(m)
             continue
 
         receipt["n_attempted"] += 1
-        res = await resolve_hgvs_p(m.get("gene") or m.get("symbol"), prot,
-                                   assembly=assembly, timeout_s=timeout_s)
-        if not res.get("resolved"):
-            receipt["n_failed"] += 1
-            receipt["failures"].append(res)
-            out.append(m)
+        res: Dict[str, Any] = {"resolved": False}
+        if prot:
+            res = await resolve_hgvs_p(gene, prot, assembly=assembly, timeout_s=timeout_s)
+
+        if res.get("resolved"):
+            enriched = dict(m)
+            enriched["chrom"] = res["chrom"]
+            enriched["pos"] = res["pos"]
+            enriched["ref"] = res["ref"]
+            enriched["alt"] = res["alt"]
+            enriched["build"] = res["assembly"]
+            enriched.setdefault("hgvs_c", res.get("hgvs_c"))
+            enriched.setdefault("consequence", "missense_variant")
+            enriched["coordinate_resolution"] = {
+                "source": res["source"],
+                "myvariant_id": res.get("myvariant_id"),
+                "protein_change_normalised": res.get("protein_change_normalised"),
+                "assembly": res["assembly"],
+                "retrieved_utc": res.get("retrieved_utc"),
+                "cache_layer": res.get("cache_layer"),
+                "distinct_coordinates": res.get("distinct_coordinates"),
+            }
+            receipt["n_resolved"] += 1
+            receipt["resolutions"].append({
+                "gene": res["gene"],
+                "protein_change": res.get("protein_change_normalised"),
+                "chrom": res["chrom"], "pos": res["pos"], "ref": res["ref"], "alt": res["alt"],
+                "assembly": res["assembly"], "source": res["source"],
+                "myvariant_id": res.get("myvariant_id"),
+                "cache_layer": res.get("cache_layer"),
+            })
+            out.append(enriched)
             continue
 
-        enriched = dict(m)
-        enriched["chrom"] = res["chrom"]
-        enriched["pos"] = res["pos"]
-        enriched["ref"] = res["ref"]
-        enriched["alt"] = res["alt"]
-        enriched["build"] = res["assembly"].lower()
-        enriched.setdefault("hgvs_c", res.get("hgvs_c"))
-        enriched.setdefault("consequence", "missense_variant")
-        enriched["coordinate_resolution"] = {
-            "source": res["source"],
-            "myvariant_id": res.get("myvariant_id"),
-            "protein_change_normalised": res.get("protein_change_normalised"),
-            "assembly": res["assembly"],
-            "retrieved_utc": res.get("retrieved_utc"),
-            "cache_layer": res.get("cache_layer"),
-            "distinct_coordinates": res.get("distinct_coordinates"),
-        }
-        receipt["n_resolved"] += 1
-        receipt["resolutions"].append({
-            "gene": res["gene"],
-            "protein_change": res.get("protein_change_normalised"),
-            "chrom": res["chrom"], "pos": res["pos"], "ref": res["ref"], "alt": res["alt"],
-            "assembly": res["assembly"], "myvariant_id": res.get("myvariant_id"),
-            "cache_layer": res.get("cache_layer"),
-        })
-        out.append(enriched)
+        # Fallback: Ensembl VEP GRCh38 (`hgvs_c` preferred, then `hgvs_p`) + VCF left-padding
+        if _RESOLVER_ENABLED:
+            vep_res = await resolve_with_vep_normalized(
+                gene=gene,
+                hgvs_c=hgvs_c,
+                hgvs_p=prot,
+                assembly=assembly,
+                timeout_s=float(timeout_s or 30.0),
+            )
+            if vep_res.get("resolved"):
+                enriched = dict(m)
+                enriched["chrom"] = vep_res["chrom"]
+                enriched["pos"] = vep_res["pos"]
+                enriched["ref"] = vep_res["ref"]
+                enriched["alt"] = vep_res["alt"]
+                enriched["build"] = vep_res["assembly"]
+                if vep_res.get("most_severe_consequence"):
+                    enriched.setdefault("consequence", vep_res["most_severe_consequence"])
+                enriched["coordinate_resolution"] = {
+                    "source": vep_res["source"],
+                    "hgvs_resolved": vep_res.get("hgvs_resolved"),
+                    "assembly": vep_res["assembly"],
+                    "retrieved_utc": vep_res.get("retrieved_utc"),
+                    "cache_layer": vep_res.get("cache_layer"),
+                    "most_severe_consequence": vep_res.get("most_severe_consequence"),
+                    "left_padded": bool(vep_res.get("left_pad_receipt")),
+                }
+                receipt["n_resolved"] += 1
+                receipt["resolutions"].append({
+                    "gene": vep_res["gene"],
+                    "hgvs_resolved": vep_res.get("hgvs_resolved"),
+                    "chrom": vep_res["chrom"],
+                    "pos": vep_res["pos"],
+                    "ref": vep_res["ref"],
+                    "alt": vep_res["alt"],
+                    "assembly": vep_res["assembly"],
+                    "source": vep_res["source"],
+                    "cache_layer": vep_res.get("cache_layer"),
+                })
+                out.append(enriched)
+                continue
+            res = {**res, "vep_fallback": vep_res}
+
+        receipt["n_failed"] += 1
+        receipt["failures"].append(res)
+        out.append(m)
 
     return out, receipt

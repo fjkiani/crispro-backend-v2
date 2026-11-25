@@ -6,7 +6,14 @@ import httpx
 from typing import Dict, Any, List, Optional
 
 from .models import SeqScore
-from .utils import percentile_like, classify_impact_level, safe_str, safe_int
+from .utils import (
+    percentile_like,
+    classify_impact_level,
+    calibrate_evo2_nats,
+    classify_evo2_impact,
+    safe_str,
+    safe_int,
+)
 from ..cache_service import get_cache, set_cache
 from api.config import get_feature_flags
 
@@ -18,16 +25,14 @@ class Evo2Scorer:
         self.api_base = api_base
     
     def _get_cache_key(self, mutation: Dict[str, Any], model_id: str, window_flanks: List[int], ensemble: bool) -> str:
-        """Generate cache key for mutation scoring."""
-        hgvs_p = mutation.get("hgvs_p", "")
-        if hgvs_p:
-            return f"evo2:{model_id}:{hgvs_p}:{hash(tuple(window_flanks))}:{ensemble}"
-        else:
-            chrom = mutation.get("chrom", "")
-            pos = mutation.get("pos", "")
-            ref = mutation.get("ref", "")
-            alt = mutation.get("alt", "")
-            return f"evo2:{model_id}:{chrom}:{pos}:{ref}:{alt}:{hash(tuple(window_flanks))}:{ensemble}"
+        """Generate coordinate- and gene-aware cache key for mutation scoring."""
+        gene = str(mutation.get("gene") or "").upper()
+        hgvs_p = str(mutation.get("hgvs_p") or "")
+        chrom = str(mutation.get("chrom") or "")
+        pos = str(mutation.get("pos") or "")
+        ref = str(mutation.get("ref") or "").upper()
+        alt = str(mutation.get("alt") or "").upper()
+        return f"evo2:v2:{model_id}:{gene}:{chrom}:{pos}:{ref}:{alt}:{hgvs_p}:{hash(tuple(window_flanks))}:{ensemble}"
     
     async def score(self, mutations: List[Dict[str, Any]], model_id: str = "evo2_1b", 
                    window_flanks: List[int] = None, ensemble: bool = True,
@@ -266,9 +271,19 @@ class Evo2Scorer:
                     except Exception:
                         return None
 
+                # Require VCF-normalized allele-complete coordinates (SNVs or left-padded indels).
                 # If alleles are missing/unknown, use curated fallback priors instead of attempting Evo2 calls.
                 valid_base = {"A", "C", "G", "T"}
-                if (ref not in valid_base) or (alt not in valid_base) or (not chrom) or (not pos):
+                allele_ok = (
+                    bool(chrom)
+                    and bool(pos)
+                    and len(ref) >= 1
+                    and len(alt) >= 1
+                    and ref != alt
+                    and (set(ref) <= valid_base)
+                    and (set(alt) <= valid_base)
+                )
+                if not allele_ok:
                     fallback = _curated_disruption_prior(m)
                     if fallback is not None:
                         try:
@@ -279,16 +294,10 @@ class Evo2Scorer:
                         seq_scores.append(fallback)
                         continue
 
-                # If local Evo2 disk cache or negative-control resolution matches, use it immediately when self.api_base is localhost
-                # (prevents self-HTTP deadlock when running in-process TestClient or fast local benchmarks)
-                if "127.0.0.1" in str(self.api_base) or "localhost" in str(self.api_base):
+                # Explicit offline-cache-only mode for airgapped unit benchmarks (opt-in via EVO_OFFLINE_CACHE_ONLY=1)
+                if os.getenv("EVO_OFFLINE_CACHE_ONLY", "0") == "1":
                     fast_prior = _curated_disruption_prior(m)
-                    if fast_prior is not None and fast_prior.scoring_mode in (
-                        "evo2_disk_cache",
-                        "evo2_cached_negative_control",
-                        "evo2_mm_driver_prior",
-                        "curated_fallback_pgx",
-                    ):
+                    if fast_prior is not None:
                         try:
                             cache_key = self._get_cache_key(m, model_id, window_flanks, ensemble)
                             await set_cache(cache_key, fast_prior.__dict__, ttl=3600)
@@ -301,6 +310,8 @@ class Evo2Scorer:
                     "model": None,
                     "min_delta": None,
                     "exon_delta": None,
+                    "total_delta_nats": None,
+                    "focal_delta": None,
                     "best_window_bp": None,
                     "windows_tested": [],
                     "forward_reverse_meta": None
@@ -348,7 +359,7 @@ class Evo2Scorer:
                         continue
                 
                 if best["min_delta"] is not None:
-                    # Use the stronger of exon-context delta and min_delta
+                    # Use the stronger of exon-context delta, focal_delta, and min_delta (per-token scale)
                     try:
                         exon_abs = abs(float(best.get("exon_delta") or 0.0))
                     except Exception:
@@ -357,86 +368,26 @@ class Evo2Scorer:
                         min_abs = abs(float(best.get("min_delta") or 0.0))
                     except Exception:
                         min_abs = 0.0
-                    sequence_disruption = max(min_abs, exon_abs)
+                    try:
+                        focal_abs = abs(float(best.get("focal_delta") or 0.0))
+                    except Exception:
+                        focal_abs = 0.0
+                    sequence_disruption = max(min_abs, exon_abs, focal_abs)
 
-                    # Hotspot fallback: enforce non-zero disruption for known pathogenic hotspots
-                    try:
-                        gene_sym = (m.get("gene") or "").upper()
-                        hgvs_p = (m.get("hgvs_p") or "").upper()
-                        HOTSPOT_FLOOR = 1e-4  # maps to path_pct≈1.0 in DrugScorer
-                        if os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym == "BRAF" and "V600" in hgvs_p:
-                            sequence_disruption = max(sequence_disruption, HOTSPOT_FLOOR)
-                        if os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym in {"KRAS", "NRAS", "HRAS"} and any(k in hgvs_p for k in ("G12", "G13", "Q61")):
-                            sequence_disruption = max(sequence_disruption, HOTSPOT_FLOOR)
-                        # TP53 hotspots: support both 1-letter (R175) and 3-letter (Arg175) codes
-                        if gene_sym == "TP53" and any(k in hgvs_p for k in ("R175", "ARG175", "R248", "ARG248", "R273", "ARG273")):
-                            sequence_disruption = max(sequence_disruption, HOTSPOT_FLOOR)
-                    except Exception:
-                        pass
-                    # Heuristic truncation/frameshift lift: check BOTH hgvs_p format AND consequence type
-                    try:
-                        hgvs_p_str = str(m.get("hgvs_p") or "").upper()
-                        consequence_str = str(m.get("consequence") or "").lower()
-                        
-                        # Check hgvs_p string format (stop codon, frameshift indicators)
-                        hgvs_truncating = ("*" in hgvs_p_str) or ("FS" in hgvs_p_str) or ("Ter" in hgvs_p_str)
-                        
-                        # Check consequence type (stop_gained, frameshift, nonsense, splice)
-                        consequence_truncating = any(t in consequence_str for t in [
-                            "stop_gained", "frameshift", "nonsense", 
-                            "splice_acceptor", "splice_donor"
-                        ])
-                        
-                        if hgvs_truncating or consequence_truncating:
-                            sequence_disruption = max(sequence_disruption, 1.0)
-                    except Exception:
-                        pass
-                    # Compute percentile mapping, then enforce hotspot-aware minimums for auditability
-                    pct = percentile_like(sequence_disruption)
-                    try:
-                        gene_sym = (m.get("gene") or "").upper()
-                        hgvs_p = (m.get("hgvs_p") or "").upper()
-                        # Ensure well-known hotspots do not collapse to bottom percentile in publication/demo mode
-                        if os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym == "BRAF" and "V600" in hgvs_p:
-                            pct = max(pct, 0.90)
-                        elif os.getenv("ENABLE_ONCO_HOTSPOTS", "0") == "1" and gene_sym in {"KRAS", "NRAS", "HRAS"} and any(k in hgvs_p for k in ("G12", "G13", "Q61")):
-                            pct = max(pct, 0.80)
-                        # TP53 hotspots: support both 1-letter (R175) and 3-letter (Arg175) codes
-                        elif gene_sym == "TP53" and any(k in hgvs_p for k in ("R175", "ARG175", "R248", "ARG248", "R273", "ARG273")):
-                            pct = max(pct, 0.80)
-                        # BRCA1/BRCA2 truncating variants: apply similar treatment to TP53 hotspots
-                        # For pathogenic BRCA variants (truncating or known pathogenic), ensure minimum 80th percentile
-                        elif gene_sym in {"BRCA1", "BRCA2"}:
-                            consequence_str = str(m.get("consequence") or "").lower()
-                            # Check for truncating variants (stop_gained, frameshift, nonsense, splice)
-                            is_truncating = any(t in consequence_str for t in [
-                                "stop_gained", "frameshift", "nonsense",
-                                "splice_acceptor", "splice_donor"
-                            ]) or ("*" in hgvs_p) or ("FS" in hgvs_p) or ("Ter" in hgvs_p)
-                            # Known pathogenic missense hotspots (clinically validated)
-                            is_known_pathogenic = False
-                            if gene_sym == "BRCA1" and any(k in hgvs_p for k in ("C61", "C61G")):
-                                is_known_pathogenic = True
-                            # Apply 0.80 floor for truncating OR known pathogenic variants
-                            if is_truncating or is_known_pathogenic:
-                                pct = max(pct, 0.80)  # Same floor as TP53 hotspots
-                        # RAD51D: Known pathogenic missense variants (e.g., p.Ser207Leu) should receive hotspot treatment
-                        elif gene_sym == "RAD51D":
-                            consequence_str = str(m.get("consequence") or "").lower()
-                            # Check for truncating variants
-                            is_truncating = any(t in consequence_str for t in [
-                                "stop_gained", "frameshift", "nonsense",
-                                "splice_acceptor", "splice_donor"
-                            ]) or ("*" in hgvs_p) or ("FS" in hgvs_p) or ("Ter" in hgvs_p)
-                            # Known pathogenic missense: p.Ser207Leu (clinically validated)
-                            is_known_pathogenic = any(k in hgvs_p for k in ("S207", "SER207", "S207L", "SER207LEU"))
-                            # Apply 0.80 floor for truncating OR known pathogenic variants
-                            if is_truncating or is_known_pathogenic:
-                                pct = max(pct, 0.80)  # Same floor as BRCA/TP53 hotspots
-                        # BRCA1/BRCA2 truncating variants: apply similar treatment to TP53 hotspots
-                        # For pathogenic BRCA variants (truncating or known pathogenic), ensure minimum 80th percentile
-                    except Exception:
-                        pass
+                    # Calibrate directly from Evo2 un-averaged sequence log-likelihood shock (total_delta_nats)
+                    # without any gene-specific or HGVS string overrides.
+                    total_nats = best.get("total_delta_nats")
+                    if total_nats is not None and float(total_nats or 0.0) > 0.0:
+                        total_nats_f = float(total_nats)
+                        pct = calibrate_evo2_nats(total_nats_f)
+                        impact_lvl = classify_evo2_impact(pct, total_nats_f)
+                        cal_method = "evo2_total_delta_nats_hill_v2"
+                    else:
+                        # Legacy fallback only if upstream did not return window lengths
+                        total_nats_f = 0.0
+                        pct = percentile_like(sequence_disruption)
+                        impact_lvl = classify_impact_level(sequence_disruption)
+                        cal_method = "legacy_percentile_like"
 
                     seq_score = SeqScore(
                         variant=m,
@@ -444,12 +395,15 @@ class Evo2Scorer:
                         min_delta=best["min_delta"],
                         exon_delta=best["exon_delta"],
                         calibrated_seq_percentile=pct,
-                        impact_level=classify_impact_level(sequence_disruption),
+                        impact_level=impact_lvl,
                         scoring_mode="evo2_adaptive",
                         best_model=best["model"],
                         best_window_bp=best["best_window_bp"],
                         scoring_strategy={
-                            "approach": "evo2_adaptive_windows",
+                            "approach": "evo2_multiscale_nats",
+                            "calibration_method": cal_method,
+                            "total_delta_nats": round(total_nats_f, 6) if total_nats_f > 0 else None,
+                            "focal_delta": best.get("focal_delta"),
                             "models_tested": model_candidates,
                             "windows_tested": best["windows_tested"]
                         },
@@ -476,61 +430,85 @@ class Evo2Scorer:
     async def _score_variant_adaptive(self, client: httpx.AsyncClient, chrom: str, pos: int, 
                                     ref: str, alt: str, model_id: str, 
                                     window_flanks: List[int], force_exon_scan: bool = False, build: str = "GRCh38") -> Dict[str, Any]:
-        """Probe multiple exon flanks and return best exon_delta."""
-        # Multi-window (model default) for min_delta
-        j_multi = {}
-        try:
-            multi = await client.post(
-                f"{self.api_base}/api/evo/score_variant_multi",
-                json={
-                    "assembly": build,  # Use build parameter (GRCh37 or GRCh38) 
-                    "chrom": chrom, 
-                    "pos": pos, 
-                    "ref": ref, 
-                    "alt": alt, 
-                    "model_id": model_id
-                },
-                headers={"Content-Type": "application/json"}
-            )
-            if multi.status_code < 400:
-                j_multi = multi.json() or {}
-        except Exception:
-            j_multi = {}
-        
-        # Spam-safe: if delta-only mode is enabled, skip exon loop entirely
+        """Score variant across multi-scale windows via evo_proxy (in-process on localhost, HTTP otherwise)."""
+        j_multi: Dict[str, Any] = {}
+        req_payload = {
+            "assembly": build,
+            "chrom": chrom,
+            "pos": pos,
+            "ref": ref,
+            "alt": alt,
+            "model_id": model_id,
+            "windows": [128, 256, 512, 1024, 2048],
+        }
+        is_localhost = ("127.0.0.1" in str(self.api_base)) or ("localhost" in str(self.api_base))
+        if is_localhost:
+            try:
+                from api.routers.evo import _score_variant_multi_core
+                j_multi = await _score_variant_multi_core(req_payload) or {}
+            except Exception:
+                j_multi = {}
+        else:
+            try:
+                multi = await client.post(
+                    f"{self.api_base}/api/evo/score_variant_multi",
+                    json=req_payload,
+                    headers={"Content-Type": "application/json"}
+                )
+                if multi.status_code < 400:
+                    j_multi = multi.json() or {}
+            except Exception:
+                j_multi = {}
+
+        prov = (j_multi or {}).get("provenance") or {}
+        total_delta_nats = (j_multi or {}).get("total_delta_nats") or prov.get("total_delta_nats")
+        focal_delta = (j_multi or {}).get("focal_delta") or prov.get("focal_delta")
+        window_used = (j_multi or {}).get("window_used") or prov.get("window_used") or prov.get("effective_length_bp")
+        deltas_list = prov.get("deltas") or []
+
+        # When multi-scale windows or indel flank scoring already returned total_delta_nats,
+        # we already have both focal exon-scale (128/256/512bp) and kilobase (1024/2048bp) context
+        # in a single pass — no redundant 3x /score_variant_exon loop needed.
         try:
             feature_flags = get_feature_flags()
-            if feature_flags.get("evo_use_delta_only", False) and not force_exon_scan:
+            if total_delta_nats is not None or (feature_flags.get("evo_use_delta_only", False) and not force_exon_scan) or (len(ref) != 1 or len(alt) != 1):
                 return {
                     "min_delta": (j_multi or {}).get("min_delta"),
-                    "exon_delta": None,
-                    "best_window_bp": None,
-                    "windows_tested": [],
+                    "exon_delta": focal_delta,
+                    "total_delta_nats": total_delta_nats,
+                    "focal_delta": focal_delta,
+                    "best_window_bp": int(window_used) if window_used else None,
+                    "windows_tested": deltas_list if isinstance(deltas_list, list) else [],
                 }
         except Exception:
             pass
         
-        # Exon windows
+        # Exon windows (legacy fallback when multi-scale deltas are absent)
         best_exon_delta = None
         best_flank = None
         tested = []
         
         for flank in window_flanks:
             try:
-                exon = await client.post(
-                    f"{self.api_base}/api/evo/score_variant_exon",
-                    json={
-                        "assembly": build,  # Use build parameter (GRCh37 or GRCh38) 
-                        "chrom": chrom, 
-                        "pos": pos, 
-                        "ref": ref, 
-                        "alt": alt, 
-                        "flank": int(flank), 
-                        "model_id": model_id
-                    },
-                    headers={"Content-Type": "application/json"}
-                )
-                j_exon = exon.json() if exon.status_code < 400 else {}
+                exon_payload = {
+                    "assembly": build,
+                    "chrom": chrom,
+                    "pos": pos,
+                    "ref": ref,
+                    "alt": alt,
+                    "flank": int(flank),
+                    "model_id": model_id,
+                }
+                if is_localhost:
+                    from api.routers.evo import score_variant_exon
+                    j_exon = await score_variant_exon(exon_payload) or {}
+                else:
+                    exon = await client.post(
+                        f"{self.api_base}/api/evo/score_variant_exon",
+                        json=exon_payload,
+                        headers={"Content-Type": "application/json"}
+                    )
+                    j_exon = exon.json() if exon.status_code < 400 else {}
                 ex_delta = (j_exon or {}).get("exon_delta")
                 tested.append({"flank": int(flank), "exon_delta": ex_delta})
                 
@@ -543,67 +521,97 @@ class Evo2Scorer:
                 tested.append({"flank": int(flank), "error": True})
                 continue
         
+        best_w = int(best_flank or 0) * 2 if best_flank else (int(window_used) if window_used else None)
+        if total_delta_nats is None and best_exon_delta is not None and best_flank:
+            total_delta_nats = round(float(best_flank * 2) * abs(float(best_exon_delta)), 6)
         return {
             "min_delta": (j_multi or {}).get("min_delta"),
             "exon_delta": best_exon_delta,
-            "best_window_bp": int(best_flank or 0) * 2 if best_flank else None,
+            "total_delta_nats": total_delta_nats,
+            "focal_delta": focal_delta,
+            "best_window_bp": best_w,
             "windows_tested": tested,
         }
     
     async def _score_variant_with_symmetry(self, client: httpx.AsyncClient, chrom: str, 
                                           pos: int, ref: str, alt: str, model_id: str,
                                           window_flanks: List[int], force_exon_scan: bool = False, build: str = "GRCh38") -> Dict[str, Any]:
-        """Score variant with forward/reverse averaging for symmetry."""
-        # Score forward direction (ref > alt)
+        """Score variant with optional forward/reverse averaging for symmetry."""
         forward_result = await self._score_variant_adaptive(
             client, chrom, pos, ref, alt, model_id, window_flanks, force_exon_scan, build
         )
-        
-        # Score reverse direction (alt > ref) for symmetry
+        if forward_result.get("min_delta") is None and forward_result.get("exon_delta") is None:
+            return {"min_delta": None, "exon_delta": None}
+
+        symmetry_disabled = True
         try:
             feature_flags = get_feature_flags()
-            if feature_flags.get("evo_disable_symmetry", True):
-                reverse_result = {
-                    "min_delta": 0.0, 
-                    "exon_delta": 0.0, 
-                    "best_window_bp": forward_result.get("best_window_bp"), 
-                    "windows_tested": forward_result.get("windows_tested", [])
-                }
-            else:
-                reverse_result = await self._score_variant_adaptive(
-                    client, chrom, pos, alt, ref, model_id, window_flanks, force_exon_scan, build
-                )
+            symmetry_disabled = bool(feature_flags.get("evo_disable_symmetry", True)) or (len(ref) != 1 or len(alt) != 1)
         except Exception:
-            reverse_result = {
-                "min_delta": 0.0, 
-                "exon_delta": 0.0, 
-                "best_window_bp": forward_result.get("best_window_bp"), 
-                "windows_tested": forward_result.get("windows_tested", [])
+            symmetry_disabled = True
+
+        if symmetry_disabled:
+            f_min = forward_result.get("min_delta")
+            f_exon = forward_result.get("exon_delta")
+            return {
+                "min_delta": float(f_min) if f_min is not None else None,
+                "exon_delta": float(f_exon) if f_exon is not None else None,
+                "total_delta_nats": forward_result.get("total_delta_nats"),
+                "focal_delta": forward_result.get("focal_delta"),
+                "best_window_bp": forward_result.get("best_window_bp"),
+                "windows_tested": forward_result.get("windows_tested", []),
+                "forward_reverse_meta": {
+                    "forward_min": f_min,
+                    "reverse_min": None,
+                    "forward_exon": f_exon,
+                    "reverse_exon": None,
+                    "symmetry_enabled": False,
+                },
             }
-        
-        # Average the delta scores for symmetry
-        forward_min = forward_result.get("min_delta") or 0.0
-        reverse_min = reverse_result.get("min_delta") or 0.0
-        avg_min_delta = (forward_min + reverse_min) / 2.0
-        
-        forward_exon = forward_result.get("exon_delta") or 0.0
-        reverse_exon = reverse_result.get("exon_delta") or 0.0
-        avg_exon_delta = (forward_exon + reverse_exon) / 2.0
-        
-        # Use the best window from either direction
+
+        try:
+            reverse_result = await self._score_variant_adaptive(
+                client, chrom, pos, alt, ref, model_id, window_flanks, force_exon_scan, build
+            )
+        except Exception:
+            reverse_result = {}
+
+        forward_min = float(forward_result.get("min_delta") or 0.0)
+        rev_min_raw = reverse_result.get("min_delta")
+        if rev_min_raw is not None:
+            # Note: reverse alt->ref has opposite sign, so average magnitudes preserving forward sign
+            sign = -1.0 if forward_min <= 0 else 1.0
+            avg_min_delta = sign * (abs(forward_min) + abs(float(rev_min_raw))) / 2.0
+        else:
+            avg_min_delta = forward_min
+
+        forward_exon = forward_result.get("exon_delta")
+        rev_exon = reverse_result.get("exon_delta")
+        if forward_exon is not None and rev_exon is not None:
+            sign_e = -1.0 if float(forward_exon) <= 0 else 1.0
+            avg_exon_delta = sign_e * (abs(float(forward_exon)) + abs(float(rev_exon))) / 2.0
+        else:
+            avg_exon_delta = float(forward_exon) if forward_exon is not None else None
+
+        f_nats = float(forward_result.get("total_delta_nats") or 0.0)
+        r_nats = float(reverse_result.get("total_delta_nats") or 0.0)
+        avg_nats = (f_nats + r_nats) / 2.0 if r_nats > 0 else (f_nats or None)
+
         best_window_bp = (forward_result.get("best_window_bp") or 
                          reverse_result.get("best_window_bp"))
         
         return {
             "min_delta": avg_min_delta,
             "exon_delta": avg_exon_delta,
+            "total_delta_nats": avg_nats,
+            "focal_delta": forward_result.get("focal_delta"),
             "best_window_bp": best_window_bp,
             "windows_tested": forward_result.get("windows_tested", []),
             "forward_reverse_meta": {
                 "forward_min": forward_min,
-                "reverse_min": reverse_min,
+                "reverse_min": rev_min_raw,
                 "forward_exon": forward_exon,
-                "reverse_exon": reverse_exon,
+                "reverse_exon": rev_exon,
                 "symmetry_enabled": True
             }
         }

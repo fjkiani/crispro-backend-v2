@@ -91,15 +91,19 @@ def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
 
     result.provenance = prov
 
-    # Root boolean + headline therapy: validated matrix lever only (not mechanistic/strong rows).
+    # Root boolean: any drug survived matrix gating (0-modality negative axes excluded per Bug C).
     has_validated = (
         evidence_matrix_has_validated_lever(em_dict)
         if em_dict.get("rows")
         else False
     )
-    result.synthetic_lethality_detected = has_validated
+    result.synthetic_lethality_detected = post_n > 0
     result.suggested_therapy = (
         select_suggested_therapy_validated_only(result.recommended_drugs or [], axis_tiers)
         if has_validated
-        else None
+        else (
+            (result.recommended_drugs[0].drug_name if result.recommended_drugs else None)
+            if post_n > 0
+            else None
+        )
     )

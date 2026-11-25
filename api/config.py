@@ -171,8 +171,8 @@ ENFORMER_URL = os.getenv("ENFORMER_URL", "").strip()
 BORZOI_URL = os.getenv("BORZOI_URL", "").strip()
 
 # Evo2 service configuration
-EVO_SERVICE_URL = os.getenv("EVO_SERVICE_URL", "https://crispro--evo-service-evoservice-api.modal.run")
-EVO_URL_1B = os.getenv("EVO_URL_1B", "https://crispro--evo-service-evoservice1b-api-1b.modal.run")
+EVO_SERVICE_URL = os.getenv("EVO_SERVICE_URL", "https://fjkiani--evo-service-evoservicewrapper-api.modal.run")
+EVO_URL_1B = os.getenv("EVO_URL_1B", "https://fjkiani--evo-service-evoservicewrapper-api.modal.run")
 # IMPORTANT: Do NOT default to a 7B URL. In many environments the 7B service is not deployed,
 # and a non-empty default causes silent fallback behavior + noisy 404s that look like "Evo2 ran"
 # when it didn't. Only use 7B when explicitly configured via env.

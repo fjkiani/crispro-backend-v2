@@ -68,6 +68,122 @@ _AOCS_FAILED_SCORING_TOKENS = ("conditional_ll", "conditional-ll", "evo2_1b_base
 AOCS_S_QUARANTINE_STATUS = "EXTERNALLY_TESTED_NOT_PROMOTED"
 
 
+def _mutation_high_disruption_for_lof(
+    m: Dict[str, Any], seq_scores: Optional[List] = None
+) -> bool:
+    """LOF gate for SL matrix E: truncating/frameshift or calibrated_seq_percentile >= 0.50."""
+    gene = str(m.get("gene") or "").upper()
+    if not gene:
+        return False
+    pct_inline = float(m.get("calibrated_seq_percentile") or 0.0)
+    if pct_inline >= 0.50:
+        return True
+    for sc in seq_scores or []:
+        v = getattr(sc, "variant", None) or {}
+        if str(v.get("gene") or "").upper() != gene:
+            continue
+        pct = float(getattr(sc, "calibrated_seq_percentile", 0.0) or 0.0)
+        if pct >= 0.50:
+            return True
+    hgvs = " ".join(
+        str(x or "") for x in (m.get("hgvs_p"), m.get("hgvs_c"), m.get("protein_change"))
+    )
+    hgvs_l = hgvs.lower()
+    if "*" in hgvs or "fs" in hgvs_l or "del" in hgvs_l:
+        return True
+    cons = str(m.get("consequence") or "").lower()
+    if any(tok in cons for tok in ("frame", "stop_gained", "stop_lost", "splice_donor", "splice_acceptor")):
+        return True
+    return False
+
+
+def _sl_lof_matrix_evidence_enabled(
+    sl_result: Optional[Dict[str, Any]],
+    mutations: Optional[List],
+    seq_scores: Optional[List],
+) -> bool:
+    """Apply positive matrix E only when primary SL driver has high-disruption LOF on the patient."""
+    if not sl_result or not isinstance(sl_result, dict):
+        return False
+    primary = (
+        sl_result.get("primary_sl_gene")
+        or sl_result.get("primary_gene")
+        or (sl_result.get("provenance") or {}).get("primary_sl_gene")
+    )
+    if not primary:
+        return False
+    primary_u = str(primary).upper()
+    muts = [m for m in (mutations or []) if isinstance(m, dict)]
+    for m in muts:
+        if str(m.get("gene") or "").upper() == primary_u and _mutation_high_disruption_for_lof(m, seq_scores):
+            return True
+    return False
+
+
+def _matrix_row_positive_strength(row: Dict[str, Any]) -> float:
+    from api.services.synthetic_lethality.v3_contract.matrix import (
+        multimodal_tier_to_v2,
+        tier_is_negative,
+    )
+
+    tier = row.get("recommendation_tier")
+    if tier_is_negative(tier):
+        return 0.0
+    strength, _ = multimodal_tier_to_v2(tier)
+    n_pos = row.get("n_positive_modalities")
+    if n_pos is None:
+        modalities = row.get("modalities") or row.get("modality_cells") or {}
+        if isinstance(modalities, dict):
+            n_pos = sum(
+                1
+                for cell in modalities.values()
+                if str((cell or {}).get("status", "")).lower() == "positive"
+            )
+        else:
+            n_pos = 0
+    try:
+        n_pos_i = int(n_pos or 0)
+    except (TypeError, ValueError):
+        n_pos_i = 0
+    modality_boost = min(0.25, 0.08 * max(0, n_pos_i - 1))
+    return min(1.0, max(0.0, float(strength) + modality_boost))
+
+
+def _build_matrix_axis_evidence_strengths(
+    sl_result: Optional[Dict[str, Any]],
+    mutations: Optional[List],
+    seq_scores: Optional[List],
+) -> Dict[str, float]:
+    if not _sl_lof_matrix_evidence_enabled(sl_result, mutations, seq_scores):
+        return {}
+    _em = (
+        sl_result.get("evidence_matrix")
+        or (sl_result.get("provenance") or {}).get("evidence_matrix")
+    )
+    if not _em or not isinstance(_em, dict) or not _em.get("rows"):
+        return {}
+    try:
+        from api.services.synthetic_lethality.v3_contract.matrix import (
+            matrix_rows_by_axis,
+            row_axis_key,
+        )
+
+        out: Dict[str, float] = {}
+        for row in _em.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            axis = row_axis_key(row)
+            if not axis:
+                continue
+            strength = _matrix_row_positive_strength(row)
+            if strength > 0.0:
+                out[axis] = strength
+        return out
+    except Exception as exc:
+        logger.debug("matrix_axis_evidence_strengths skipped: %s", exc)
+        return {}
+
+
 def _aocs_s_quarantine_applies(request: "EfficacyRequest", panel_disease: str) -> bool:
     """
     True when ovarian/platinum context requires AOCS honesty stamps.
@@ -335,6 +451,12 @@ async def score_drugs_in_panel(
     except Exception:
         pass
 
+    _matrix_axis_evidence = _build_matrix_axis_evidence_strengths(
+        sl_result,
+        getattr(request, "mutations", None),
+        seq_scores,
+    )
+
     for i, drug in enumerate(panel):
         # Apply ablation mode by masking components
         # Default to SP in fast mode to avoid evidence influence
@@ -353,6 +475,32 @@ async def score_drugs_in_panel(
         masked_pathway_scores = pathway_scores if use_P else {}
         masked_evidence = (evidence_results[i] if (use_E and i < len(evidence_results)) else None)
 
+        _matrix_ev_strength = None
+        _matrix_ev_note = None
+        if use_E and _matrix_axis_evidence:
+            try:
+                from api.services.synthetic_lethality.v3.multimodal.pharmacologic_analyzer import (
+                    _DRUG_TO_AXIS,
+                )
+                from api.services.synthetic_lethality.v3_contract.matrix import matrix_rows_by_axis
+
+                _dn = (drug.get("name") or "").lower()
+                _axis = _DRUG_TO_AXIS.get(_dn) or (drug.get("matrix_axis") or "")
+                if _axis:
+                    _axis = str(_axis).lower().replace(" ", "_")
+                if _axis and _axis in _matrix_axis_evidence:
+                    _matrix_ev_strength = _matrix_axis_evidence[_axis]
+                    _em = sl_result.get("evidence_matrix") or (sl_result.get("provenance") or {}).get("evidence_matrix")
+                    _row = matrix_rows_by_axis(_em).get(_axis, {})
+                    _tier = _row.get("recommendation_tier") or "unknown"
+                    _n_pos = _row.get("n_positive_modalities", "?")
+                    _matrix_ev_note = (
+                        f"SL evidence_matrix axis={_axis} tier={_tier} n_positive={_n_pos} "
+                        f"strength={_matrix_ev_strength:.3f} (LOF-gated primary driver)"
+                    )
+            except Exception as _me_exc:
+                logger.debug("matrix E wiring skipped for %s: %s", drug.get("name"), _me_exc)
+
         drug_result = await drug_scorer.score_drug(
             drug, masked_seq_scores, masked_pathway_scores,
             masked_evidence, clinvar_result if use_E else None,
@@ -361,6 +509,8 @@ async def score_drugs_in_panel(
             sl_result=sl_result,
             tumor_context=getattr(request, "tumor_context", None),
             all_variants=getattr(request, "mutations", None),
+            matrix_evidence_strength=_matrix_ev_strength,
+            matrix_evidence_note=_matrix_ev_note,
         )
 
         # ── Matrix-negative suppression (GAP-04 fix) ──────────────────────────
@@ -432,6 +582,21 @@ async def score_drugs_in_panel(
                     elif isinstance(tumor_context_data, dict):
                         tumor_context_dict = tumor_context_data
                 
+                # Derive germline_mutations for gene-aware PARP HRR check & BER/MMR IO hypermutator gates
+                req_germline = getattr(request, "germline_mutations", None)
+                if req_germline is None and isinstance(getattr(request, "mutations", None), list) and request.mutations:
+                    explicit_germline = [
+                        m for m in request.mutations
+                        if isinstance(m, dict) and str(m.get("origin") or "").strip().lower() == "germline"
+                    ]
+                    if explicit_germline:
+                        req_germline = explicit_germline
+                    elif germline_status == "positive" and not any(
+                        isinstance(m, dict) and m.get("origin") for m in request.mutations
+                    ):
+                        # Caller supplied untyped mutations with germline_status="positive": inspect mutation list
+                        req_germline = [m for m in request.mutations if isinstance(m, dict)]
+
                 # Apply sporadic gates
                 original_efficacy = drug_result.efficacy_score
                 original_confidence = drug_result.confidence
@@ -443,7 +608,9 @@ async def score_drugs_in_panel(
                     efficacy_score=drug_result.efficacy_score,
                     confidence=drug_result.confidence,
                     germline_status=germline_status,
-                    tumor_context=tumor_context_dict
+                    tumor_context=tumor_context_dict,
+                    germline_mutations=req_germline,
+                    cancer_type=getattr(request, "disease", None),
                 )
                 
                 # Update drug result if gates changed anything

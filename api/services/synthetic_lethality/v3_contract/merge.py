@@ -26,10 +26,47 @@ async def merge_patient_variant_essentiality(
     except Exception:
         scorer.timeout = 60.0
     disease = (request.disease or "").strip() or "ovarian_cancer"
+
+    # Upstream HGVS -> GRCh38 coordinate normalization (shared with EfficacyOrchestrator)
+    coord_resolution_receipt: Any = None
+    mutations_for_scoring = list(request.mutations or [])
+    if getattr(opts, "resolve_hgvs_to_grch38", True) and mutations_for_scoring:
+        try:
+            from api.services.variant_resolution import resolve_mutations as _resolve_mutations
+            raw_dicts = [
+                {
+                    "gene": m.gene,
+                    "hgvs_p": m.hgvs_p,
+                    "hgvs_c": m.hgvs_c,
+                    "consequence": m.consequence,
+                    "chrom": m.chrom,
+                    "pos": m.pos,
+                    "ref": m.ref,
+                    "alt": m.alt,
+                }
+                for m in mutations_for_scoring
+            ]
+            resolved_dicts, coord_resolution_receipt = await _resolve_mutations(raw_dicts, assembly="GRCh38")
+            for m_obj, r_dict in zip(mutations_for_scoring, resolved_dicts):
+                if isinstance(r_dict, dict):
+                    if r_dict.get("chrom") and not m_obj.chrom:
+                        m_obj.chrom = str(r_dict["chrom"])
+                    if r_dict.get("pos") and not m_obj.pos:
+                        m_obj.pos = int(r_dict["pos"])
+                    if r_dict.get("ref") and not m_obj.ref:
+                        m_obj.ref = str(r_dict["ref"])
+                    if r_dict.get("alt") is not None and m_obj.alt is None:
+                        m_obj.alt = str(r_dict["alt"])
+                    if r_dict.get("consequence") and not m_obj.consequence:
+                        m_obj.consequence = str(r_dict["consequence"])
+        except Exception as exc:
+            logger.warning("SL v3 upstream HGVS resolution failed (non-fatal): %s", exc)
+            coord_resolution_receipt = {"error": str(exc)}
+
     patient_scores: List[GeneEssentialityScore] = []
     any_evo = False
     attempts: List[Dict[str, Any]] = []
-    for m in request.mutations:
+    for m in mutations_for_scoring:
         if not m.gene:
             attempts.append(
                 {
@@ -69,6 +106,8 @@ async def merge_patient_variant_essentiality(
     prov = result.provenance or {}
     evo = dict(prov.get("evo2") or {})
     if request.mutations:
+        if coord_resolution_receipt is not None:
+            evo["coordinate_resolution"] = coord_resolution_receipt
         evo["patient_variant_scoring_attempts"] = attempts
         evo["evo2_used"] = bool(any_evo)
         evo["v2_style_evo2_receipt"] = "serialized_per_attempt_in_patient_variant_scoring_attempts"
@@ -113,3 +152,21 @@ async def merge_patient_variant_essentiality(
     result.essentiality_scores = merged[:10]
     if any_evo:
         result.evo2_used = True
+
+    try:
+        from ..heuristic_controller import HeuristicController
+        from ..pathway_mapper import PathwayMapper
+
+        mapper = PathwayMapper()
+        broken = mapper.map_broken_pathways(result.essentiality_scores)
+        result.broken_pathways = broken
+        hc = HeuristicController()
+        result = hc.apply(
+            result=result,
+            essentiality_scores=result.essentiality_scores,
+            broken_pathways=broken,
+            essential_pathways=result.essential_pathways or [],
+            recommended_drugs=result.recommended_drugs or [],
+        )
+    except Exception as exc:
+        logger.warning("SL v3 merge pathway/HC step skipped (non-fatal): %s", exc)

@@ -1,6 +1,7 @@
 """
 Drug Scorer: Handles individual drug scoring logic.
 """
+import math
 import os
 import logging
 from typing import Dict, Any, List, Optional
@@ -178,6 +179,8 @@ class DrugScorer:
         sl_result: Optional[Dict[str, Any]] = None,  # NEW: Synthetic lethality results
         tumor_context: Optional[Dict[str, Any]] = None,
         all_variants: Optional[List[Dict[str, Any]]] = None,
+        matrix_evidence_strength: Optional[float] = None,
+        matrix_evidence_note: Optional[str] = None,
     ) -> DrugScoreResult:
         """Score an individual drug given sequence, pathway, and evidence signals."""
         drug_name = drug["name"]
@@ -215,15 +218,45 @@ class DrugScorer:
         s_seq = seq_scores[0].sequence_disruption if seq_scores else 0.0
         seq_pct = seq_scores[0].calibrated_seq_percentile or 0.0 if seq_scores else 0.0
         
-        # Pathway score (raw) and percentile normalization
+        # Pathway score (raw) and continuous [0, 1] normalization (no 0.005 -> 0.50 cliff).
+        # Variant-derived pathway scores live on [0, 0.50] (0.50 * calibrated_seq_percentile),
+        # while tumor-context biomarker micro-boosts (parp_synthetic_lethality, immune, vegf, etc.)
+        # live on [0, 0.005] when no variant populates that pathway.
+        BIOMARKER_MICRO_PATHWAYS = {
+            "parp_synthetic_lethality",
+            "platinum_crosslink",
+            "atr_replication_stress",
+            "wee1_g2m_checkpoint",
+            "immune",
+            "io",
+            "vegf",
+            "cell_cycle",
+        }
+        ORTHOGONAL_DNA_REPAIR_AXES = {"ber", "hrr", "atr_rss"}
         drug_weights = get_pathway_weights_for_drug(drug_name, disease=disease)
         s_path = sum(pathway_scores.get(pathway, 0.0) * weight for pathway, weight in drug_weights.items())
-        # Normalize based on actual pathway score ranges (observed: 0 to ~0.005, or up to ~0.5 with hotspot lift)
         if s_path > 0:
-            if s_path <= 0.005:
-                path_pct = min(1.0, max(0.0, s_path / 0.005))
+            s_path_bio = 0.0
+            s_path_var = 0.0
+            for pathway, weight in drug_weights.items():
+                pval = float(pathway_scores.get(pathway, 0.0) or 0.0)
+                if pval <= 0.0:
+                    continue
+                if pathway in BIOMARKER_MICRO_PATHWAYS and pval <= 0.005:
+                    s_path_bio += pval * float(weight)
+                elif not seq_scores and pval <= 0.015:
+                    # Pure biomarker boost (e.g. HRD-only ddr=+0.01 when seq_scores is empty)
+                    s_path_bio += min(0.005, pval) * float(weight)
+                else:
+                    s_path_var += pval * float(weight)
+            var_scale = 0.50
+            if ORTHOGONAL_DNA_REPAIR_AXES & set(drug_weights.keys()):
+                # Soft saturation: avoid many ddr-class drugs clipping to path_pct=1.0
+                var_part = 1.0 - math.exp(-3.5 * max(0.0, s_path_var) / var_scale)
             else:
-                path_pct = min(1.0, max(0.0, s_path / 0.50))
+                var_part = min(1.0, max(0.0, s_path_var / var_scale))
+            bio_part = min(1.0, (s_path_bio / 0.005)) if s_path_bio > 0.0 else 0.0
+            path_pct = min(1.0, max(0.0, 0.88 * var_part + 0.12 * bio_part))
         else:
             path_pct = 0.0
         # Apply Hard Molecular Gate G(i, d) to pathway alignment
@@ -259,6 +292,15 @@ class DrugScorer:
             s_evd = evidence_result.strength
         else:
             evidence_fallback = True
+        matrix_evidence_applied = False
+        if matrix_evidence_strength is not None:
+            try:
+                mes = float(matrix_evidence_strength)
+                if mes > s_evd:
+                    s_evd = mes
+                    matrix_evidence_applied = True
+            except Exception:
+                pass
         
         # ClinVar prior/data with fallback handling
         clinvar_prior = 0.0
@@ -272,6 +314,8 @@ class DrugScorer:
         
         # Badges (evidence + ClinVar strength)
         badges: List[str] = []
+        if matrix_evidence_applied:
+            badges.append("SL-MatrixEvidence")
         if sl_pathway_gate:
             badges.append("SL-PathwayGate")
         if evidence_result and not isinstance(evidence_result, Exception):
@@ -599,6 +643,14 @@ class DrugScorer:
                 })
             except Exception:
                 pass
+
+        if matrix_evidence_applied and matrix_evidence_note:
+            rationale.append({
+                "type": "evidence_matrix",
+                "component": "E (SL matrix)",
+                "explanation": matrix_evidence_note,
+                "strength": round(float(s_evd), 3),
+            })
         
         # REPAIR 2026-07-17: emit deferred BRCA fast-mode pseudo-SL rationale (see BRCA block above)
         if hasattr(self, '_brca_pseudo_sl_rationale'):

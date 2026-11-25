@@ -176,5 +176,10 @@ async def test_orchestrator_two_mutations_v3_gating():
     assert "TP53" in req
     assert len(result["essentiality_scores"]) >= 1
     assert result.get("provenance", {}).get("engine") == SL_ENGINE
-    assert result.get("evo2_used") is False
+    evo_used = result.get("evo2_used")
+    assert isinstance(evo_used, bool)
+    prov = result.get("provenance") or {}
+    if evo_used:
+        assert isinstance(prov.get("evo2"), dict)
+        assert prov["evo2"].get("evo2_used") is True
     assert result["synthetic_lethality_detected"] == (len(result.get("recommended_drugs") or []) > 0)

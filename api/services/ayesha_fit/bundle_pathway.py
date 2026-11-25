@@ -42,7 +42,10 @@ def normalize_pathway_scores_with_meta(scores: Any) -> Dict[str, Any]:
     out_scores: Dict[str, Any] = dict(upstream)
     canonical_map: Dict[str, Optional[float]] = {
         "ddr": _validate01(_pick("ddr", "DDR")),
-        "mapk": _validate01(_pick("mapk", "MAPK")),
+        "mapk": _validate01(_pick("mapk", "MAPK", "ras_mapk")),
+        "ber": _validate01(_pick("ber", "BER")),
+        "hrr": _validate01(_pick("hrr", "HRR")),
+        "atr_rss": _validate01(_pick("atr_rss", "ATR_RSS", "atr_replication_stress")),
         "pi3k": _validate01(_pick("pi3k", "PI3K", "Pi3k")),
         "vegf": _validate01(_pick("vegf", "VEGF")),
         "her2": _validate01(_pick("her2", "HER2")),

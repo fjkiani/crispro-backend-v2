@@ -62,9 +62,29 @@ class HeuristicController:
         pathway_nonfunctional = any(p.status == PathwayStatus.NON_FUNCTIONAL for p in broken_pathways)
         pathway_compromised = any(p.status == PathwayStatus.COMPROMISED for p in broken_pathways)
 
-        if (pathway_nonfunctional and has_lof) or (pathway_compromised and has_hotspot):
+        evo2_scored_genes = [s for s in essentiality_scores if bool((s.flags or {}).get("evo2_called"))]
+        max_calibrated_disruption = max(
+            (float(getattr(s, "sequence_disruption", 0.0) or 0.0) for s in evo2_scored_genes),
+            default=0.0,
+        )
+        max_delta_nats = max(
+            (float((s.flags or {}).get("evo2_delta_nats", 0.0) or 0.0) for s in evo2_scored_genes),
+            default=0.0,
+        )
+
+        result.provenance = result.provenance or {}
+        if evo2_used and (max_calibrated_disruption >= 0.70 or max_delta_nats >= 12.0):
+            hc["inferred_detection_method"] = "evo2_sequence_disruption"
+            result.provenance["detection_method"] = "evo2_sequence_disruption"
+            signals = ["evo2_multiscale_delta_nats", "pathway_mapper", "SYNTHETIC_LETHALITY_MAP"]
+            if has_lof:
+                signals.append("lof_corroborated")
+            if has_hotspot:
+                signals.append("hotspot_corroborated")
+            result.provenance["signals_used"] = signals
+            result.provenance["delta_role"] = "primary_quantitative_driver"
+        elif (pathway_nonfunctional and has_lof) or (pathway_compromised and has_hotspot):
             hc["inferred_detection_method"] = "rules_lof_hotspot"
-            result.provenance = result.provenance or {}
             result.provenance["detection_method"] = "rules_lof_hotspot"
             result.provenance["signals_used"] = [
                 "truncation",
@@ -73,26 +93,28 @@ class HeuristicController:
                 "pathway_mapper",
                 "SYNTHETIC_LETHALITY_MAP",
             ]
-            # Ensure downstream consumers never misinterpret deltas as causal triggers here.
             result.provenance["delta_role"] = "diagnostic_only_not_primary_sl_trigger"
         else:
             hc["inferred_detection_method"] = "model_delta" if evo2_used else "mixed"
+            if evo2_used:
+                result.provenance["detection_method"] = "evo2_negative_or_subthreshold"
+                result.provenance["delta_role"] = "quantitative_negative_gate"
 
         # -------------------------------------------------------------------
-        # H3: Tiny delta / scale mismatch warning (interpretation guard)
+        # H3: Scale check on calibrated disruption / total_delta_nats
         # -------------------------------------------------------------------
-        # If deltas are present but tiny, warn downstream UI not to frame them
-        # as causal for pathway non-functionality.
-        deltas = [abs(float(getattr(s, "evo2_raw_delta", 0.0) or 0.0)) for s in essentiality_scores if bool((s.flags or {}).get("evo2_called"))]
-        if deltas:
-            max_delta = max(deltas)
-            # Conservative threshold: values << 0.05 are "tiny" and should be treated as diagnostic.
-            if max_delta < 0.05:
+        # Per-token mean deltas across 1024-2048bp windows are naturally ~0.01-0.06 nats/token
+        # (= 15-55 total nats). Only emit EVO2_DELTA_DIAGNOSTIC_ONLY if BOTH total_delta_nats
+        # is missing/tiny (<2.0 nats) AND calibrated disruption is tiny (<0.05) while rules fired.
+        if evo2_scored_genes:
+            deltas = [abs(float(getattr(s, "evo2_raw_delta", 0.0) or 0.0)) for s in evo2_scored_genes]
+            max_delta = max(deltas) if deltas else 0.0
+            if max_delta_nats == 0.0 and max_calibrated_disruption < 0.05 and max_delta < 0.05:
                 hc["flags"].append(
                     {
                         "id": "EVO2_DELTA_DIAGNOSTIC_ONLY",
                         "severity": "info",
-                        "message": f"Evo2 delta magnitudes are tiny (max={max_delta:.6f}); treat as diagnostic only, not causal for SL triggers.",
+                        "message": f"Evo2 uncalibrated delta magnitudes are tiny (max={max_delta:.6f}) without window-length nats; treat as diagnostic only.",
                     }
                 )
 

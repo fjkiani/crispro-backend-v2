@@ -224,7 +224,7 @@ def test_cytidine_receipts_exist():
 
 def test_cytidine_in_vitro_has_pmid():
     receipts = get_literature_receipts("MBD4", CandidateAxis.CYTIDINE_ANALOGS)
-    assert "35428381" in receipts["in_vitro"].pmids
+    assert "36323843" in receipts["in_vitro"].pmids
 
 
 def test_parp_clinical_is_missing():

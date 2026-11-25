@@ -227,15 +227,20 @@ def build_mutations_for_api(
     for mut in profile.get("germline_mutations", []):
         hgvs_p = mut.get("hgvs_p") or mut.get("hgvsp")
         hgvs_c = mut.get("hgvs_c") or mut.get("hgvsc")
-        if hgvs_p:
-            mutations.append({
+        has_coords = all(mut.get(k) is not None for k in ("chrom", "pos", "ref", "alt"))
+        if hgvs_p or hgvs_c or has_coords:
+            g_dict: Dict[str, Any] = {
                 "gene": mut["gene"],
                 "hgvs_p": hgvs_p,
                 "hgvs_c": hgvs_c,
                 "consequence": mut.get("consequence"),
                 "classification": mut.get("classification"),
                 "origin": "germline",
-            })
+            }
+            for coord in ("chrom", "pos", "ref", "alt", "build", "assembly"):
+                if mut.get(coord) is not None:
+                    g_dict[coord] = mut.get(coord)
+            mutations.append(g_dict)
         else:
             dropped.append({
                 "gene": mut.get("gene", "unknown"),
@@ -258,7 +263,7 @@ def build_mutations_for_api(
             }
             if mut.get("data_origin"):
                 mut_dict["data_origin"] = mut["data_origin"]
-            for coord in ("chrom", "pos", "ref", "alt"):
+            for coord in ("chrom", "pos", "ref", "alt", "build", "assembly"):
                 if mut.get(coord) is not None:
                     mut_dict[coord] = mut[coord]
             mutations.append(mut_dict)

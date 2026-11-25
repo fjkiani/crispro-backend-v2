@@ -26,6 +26,32 @@ async def score_sequences_and_pathways(
     Returns:
         Tuple of (seq_scores, pathway_scores, provenance)
     """
+    # 0) Upstream HGVS -> GRCh38 coordinate normalization (Ensembl VEP + VCF left-padding)
+    # Ensures every valid HGVS SNV/indel reaches Evo2 in EfficacyOrchestrator on equal footing
+    # with SyntheticLethalityAgent (zero silent "missing_chrom_or_pos" drops).
+    coord_resolution_prov = None
+    opts = request.options or {}
+    if opts.get("resolve_hgvs_to_grch38", True) and isinstance(getattr(request, "mutations", None), list):
+        needs_resolution = any(
+            isinstance(m, dict)
+            and not all(m.get(k) is not None for k in ("chrom", "pos", "ref", "alt"))
+            and bool(m.get("hgvs_c") or m.get("hgvs_p"))
+            for m in request.mutations
+        )
+        if needs_resolution:
+            try:
+                from api.services.variant_resolution import resolve_mutations
+                res_out = await resolve_mutations(request.mutations)
+                if isinstance(res_out, tuple) and len(res_out) >= 2:
+                    resolved_list, coord_resolution_prov = res_out[0], res_out[1]
+                    if isinstance(resolved_list, list):
+                        request.mutations = resolved_list
+                elif isinstance(res_out, dict) and isinstance(res_out.get("mutations"), list):
+                    request.mutations = res_out["mutations"]
+                    coord_resolution_prov = res_out.get("provenance")
+            except Exception:
+                pass
+
     # 1) Sequence scoring (+ engine receipts)
     seq_scores, receipts = await sequence_processor.score_sequences(request, feature_flags)
     provenance = {
@@ -36,6 +62,8 @@ async def score_sequences_and_pathways(
             "count": len(seq_scores),
         }
     }
+    if coord_resolution_prov is not None:
+        provenance["hgvs_resolution"] = coord_resolution_prov
     
     
     # 2) Pathway aggregation

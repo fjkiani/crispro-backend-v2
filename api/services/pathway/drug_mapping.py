@@ -127,21 +127,37 @@ def get_pathway_weights_for_gene(gene_symbol: str, hgvs_p: str = "") -> Dict[str
     if g in {"XPO1", "MAF", "MAFB"}:
         return {"P7_TP53_XPO1_del17p": 1.0, "P6_TP53_XPO1_FGFR3": 1.0, "tp53": 0.8}
 
-    # DDR (DNA Damage Response) pathway - separate from TP53
-    # Includes BER (Base Excision Repair) genes like MBD4
+    # BER (base excision repair) — cytidine-analog / MBD4 axis (orthogonal to HRR)
     if g in {
-        "BRCA1", "BRCA2", "ATM", "ATR", "CDK12", "ARID1A", "CHEK1", "RAD50", "PALB2",
-        "RAD51", "RAD51C", "RAD51D", "BARD1", "NBN", "MBD4",
+        "MBD4", "MUTYH", "OGG1", "NTHL1", "APEX1", "PARP1", "XRCC1", "TDG", "SMUG1",
+        "NEIL1", "POLB", "LIG3",
     }:
-        return {"ddr": 1.0}
+        return {"ber": 1.0, "ddr": 0.25}
+
+    # HRR (homologous recombination) — PARP trapping + platinum crosslinking
+    if g in {
+        "BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D", "BRIP1", "BARD1", "RAD51",
+        "RAD54L", "ATM", "NBN", "MRE11", "CDK12", "ARID1A", "RAD50",
+    }:
+        return {"hrr": 1.0, "ddr": 0.35}
+
+    # ATR / replication-stress checkpoint axis (WEE1, RS coupling)
+    if g in {
+        "ATR", "CHEK1", "WEE1", "CCNE1", "RB1", "CDC25A", "CHEK2", "RPA1", "TOPBP1",
+    }:
+        return {"atr_rss": 1.0, "ddr": 0.20}
 
     # TP53 pathway (tumor suppressor, separate from DDR; maps to P7_TP53_XPO1_del17p in MM)
     if g in {"TP53", "MDM2", "CHEK2", "RB1", "CDKN2A"}:
         return {"tp53": 1.0, "P7_TP53_XPO1_del17p": 1.0, "P6_TP53_XPO1_FGFR3": 1.0}
 
-    # PI3K pathway
+    #PI3K pathway
     if g in {"PTEN", "PIK3CA", "PIK3CB", "PIK3CD", "AKT1", "AKT2", "AKT3", "MTOR"}:
         return {"pi3k": 1.0}
+
+    # Receptor tyrosine kinases (RTK -> PI3K / RAS-MAPK signaling)
+    if g in {"PDGFRA", "PDGFRB", "KIT", "MET", "ERBB2", "RET", "ALK", "ROS1"}:
+        return {"pi3k": 0.5, "ras_mapk": 0.5}
 
     # VEGF pathway
     if g in {"VEGFA", "VEGFR1", "VEGFR2", "KDR", "FLT1"}:

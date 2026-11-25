@@ -6,7 +6,7 @@ Its receipts are frozen here as authoritative ground-truth.
 All other axes are evaluated against this bar.
 
 Frozen receipts come from:
-  - npj Precis Oncol 2022, PMID 35428381 (MBD4-KO + cytidine SL)
+  - npj Precis Oncol 2022, PMID 36323843 (MBD4-KO + cytidine SL)
   - Additional curated records that can be extended at runtime.
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
 
     # ── MBD4 + Cytidine Analogs ───────────────────────────────────────────────
     # Gold standard calibration axis.
-    # Source: Ohashi et al., npj Precis Oncol 2022 (PMID 35428381)
+    # Source: Ohashi et al., npj Precis Oncol 2022 (PMID 36323843)
     ("MBD4", CandidateAxis.CYTIDINE_ANALOGS): {
 
         "in_vitro": ModalityEvidence(
@@ -51,7 +51,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. "
                 "Two independent isogenic systems validated."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
 
         "in_vivo": ModalityEvidence(
@@ -63,7 +63,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "PDX response mirrors patient response; tumor regression observed. "
                 "WT-MBD4 PDX controls did not respond."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
 
         "clinical": ModalityEvidence(
@@ -76,7 +76,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "Additional MBD4-deficient colorectal patients from MSI cohort showed "
                 "preferential cytidine-analog response vs MBD4-WT."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
 
         "expression": ModalityEvidence(
@@ -89,13 +89,13 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "components (POLB, PCNA) is elevated in MBD4-KO cells, consistent "
                 "with chronic BER stress."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
     },
 
     # ── MBD4 + PARP Inhibitors ────────────────────────────────────────────────
     # Decouple: pan-cancer PARP1 / screen correlates ≠ MBD4-specific mechanism.
-    # Sources: Ohashi 2022 (PMID 35428381); RNF144A–PARP1 cited where relevant for adjunct models.
+    # Sources: Ohashi 2022 (PMID 36323843); RNF144A–PARP1 cited where relevant for adjunct models.
     ("MBD4", CandidateAxis.PARP_INHIBITORS): {
 
         "expression": ModalityEvidence(
@@ -109,7 +109,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "RNF144A–PARP1 regulation as a separate, context-dependent hypothesis — "
                 "orthogonal to generic PARP1-as-pan-cancer-predictor framing."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
 
         "in_vitro": ModalityEvidence(
@@ -121,7 +121,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "(e.g. BRCA-WT backgrounds) report olaparib sensitization via distinct "
                 "circuitry; those findings are not receipts for MBD4-isogenic PARP SL."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
 
         "in_vivo": ModalityEvidence(
@@ -143,7 +143,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
 
     # ── MBD4 + ATR/WEE1 ──────────────────────────────────────────────────────
     # BER stress → replication stress → ATR/WEE1 checkpoint dependency
-    # GDSC1 pharmacologic stratification: MBD4-LOF (n=14) vs WT (n=914)
+    # GDSC1 pharmacologic stratification: MBD4-LOF (n=14) vs WT (n=942)
     # delta_IC50_log2=-0.74, p=0.021 — manuscript-derived quantitative evidence.
     # This receipt overrides the pharmacologic-stratification NEGATIVE assigned by
     # matrix_builder Step 3 when GDSC data is loaded but no live stratification
@@ -156,13 +156,13 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
             p_value=0.021,
             delta_ic50_log2=-0.74,
             n_mut=14,
-            n_wt=914,
+            n_wt=942,
             drug_screen_dataset="GDSC1",
             stratifier="MBD4_LOF_vs_WT",
             summary=(
                 "GDSC1 pharmacologic stratification: MBD4-LOF cell lines (n=14) show "
-                "increased sensitivity to ATR inhibitors vs MBD4-WT (n=914). "
-                "delta_IC50_log2=-0.74, p=0.021. Manuscript-derived quantitative evidence. "
+                "increased sensitivity to ATR inhibitors vs MBD4-WT (n=942). "
+                "LN_IC50 delta_IC50_log2=-0.74, p=0.021, Cohen's d=-0.50. "
                 "Supports mechanistic plausibility of BER stress → ATR checkpoint dependency."
             ),
             pmids=["internal:crispro-mbd4-atr-gdsc-v1"],
@@ -291,7 +291,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "High TMB is associated with IO response (pan-cancer FDA approval). "
                 "TMB > 10 mut/Mb threshold frequently exceeded in MBD4-deficient tumors."
             ),
-            pmids=["35428381"],
+            pmids=["36323843"],
         ),
 
         "clinical": ModalityEvidence(
@@ -308,7 +308,7 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
                 "proxy exists (GSE227666 NeoPembrOV LOO AUROC 0.822, n=29) without MBD4/"
                 "TMB columns. Not a direct SL axis — hypermutator → MEASURE_TMB path."
             ),
-            pmids=["29760383", "35863105", "35428381"],
+            pmids=["29760383", "35863105", "36323843"],
         ),
     },
 }

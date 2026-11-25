@@ -2,7 +2,7 @@
 Evo2 model proxy endpoints
 """
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 import httpx
 import os
 import hashlib
@@ -133,6 +133,82 @@ def _effective_model_id(request_model_id: str) -> str:
         return (request_model_id or DEFAULT_EVO_MODEL).lower()
     except Exception:
         return (FORCE_MODEL_ID or DEFAULT_EVO_MODEL).lower()
+
+
+def _resolve_model_context(request_model_id: Optional[str]) -> Dict[str, Any]:
+    """Separate requested vs actual serving model for cache keys and provenance (Bug B)."""
+    requested = (request_model_id or DEFAULT_EVO_MODEL).lower()
+    actual = requested
+    model_forced = False
+    if FORCE_MODEL_ID:
+        actual = str(FORCE_MODEL_ID).lower()
+        model_forced = actual != requested
+    elif requested in ("evo2_7b", "evo2-7b") and not get_model_url("evo2_7b"):
+        actual = DEFAULT_EVO_MODEL
+        model_forced = True
+    return {"requested_model": requested, "actual_model": actual, "model_forced": model_forced}
+
+
+def _is_snv_variant(ref: Optional[str], alt: Optional[str]) -> bool:
+    if ref is None or alt is None:
+        return False
+    r, a = str(ref), str(alt)
+    return len(r) == 1 and len(a) == 1
+
+
+def _stamp_model_provenance(
+    result: Dict[str, Any], mc: Dict[str, Any], base_url: Optional[str] = None
+) -> Dict[str, Any]:
+    if not isinstance(result, dict):
+        return result
+    prov = dict(result.get("provenance") or {})
+    prov["model"] = mc.get("actual_model")
+    prov["requested_model"] = mc.get("requested_model")
+    prov["model_forced"] = bool(mc.get("model_forced"))
+    if base_url:
+        prov["evo_base_url"] = base_url
+    result["provenance"] = prov
+    return result
+
+
+def _multiscale_v3_cache_key(
+    chrom: str,
+    pos: int,
+    ref: str,
+    alt: str,
+    actual_model: str,
+    win_sig: str,
+    assembly: str,
+    base_url: str,
+) -> str:
+  return _get_cache_key(
+        chrom,
+        pos,
+        ref,
+        alt,
+        f"{actual_model}:{win_sig}",
+        "score_variant_multi_multiscale_v3",
+        assembly,
+        base_url=base_url,
+    )
+
+
+def _finalize_multiscale_result(
+    result: Dict[str, Any],
+    mc: Dict[str, Any],
+    base_url: str,
+    ref: str,
+    alt: str,
+    cache_key: Optional[str] = None,
+    *,
+    persist: bool = True,
+) -> Dict[str, Any]:
+    enriched = _enrich_evo2_window_metrics(result, ref=ref, alt=alt)
+    enriched = _stamp_model_provenance(enriched, mc, base_url=base_url)
+    if cache_key and persist and enriched.get("min_delta") is not None:
+        _cache_result(cache_key, enriched)
+        _cache_result_persist(cache_key, enriched)
+    return enriched
 
 # --- Helpers: coordinate→sequence mapping for upstream /score_delta ---
 #
@@ -301,6 +377,7 @@ async def _score_delta_with_flanks(
     alt: str,
     flanks: List[int],
     debug: bool = False,
+    max_flanks_override: Optional[int] = None,
 ):
     attempts_info = []
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -312,10 +389,10 @@ async def _score_delta_with_flanks(
     # Spam-safety: cap number of flanks and optionally disable reverse-complement retries
     try:
         ff = get_feature_flags()
-        max_flanks = int(ff.get("evo_max_flanks", 1))
+        max_flanks = int(max_flanks_override if max_flanks_override is not None else ff.get("evo_max_flanks", 1))
         disable_rc = bool(ff.get("evo_disable_symmetry", True))
     except Exception:
-        max_flanks = 1
+        max_flanks = int(max_flanks_override) if max_flanks_override is not None else 1
         disable_rc = True
     # Enforce maximum flank size and order from small to larger safe values
     safe_list = []
@@ -844,12 +921,171 @@ async def score_variant_multi(request: Dict[str, Any]):
     return result
 
 
+DEFAULT_MULTISCALE_WINDOWS = [128, 256, 512, 1024, 2048]
+
+
+async def _score_indel_multiscale_windows(
+    *,
+    base_url: str,
+    model_id: str,
+    assembly: str,
+    chrom: str,
+    pos: int,
+    ref: str,
+    alt: str,
+    windows: List[int],
+    debug: bool = False,
+) -> Dict[str, Any]:
+    """Score indels at each multiscale window (flank = w//2) for audit + focal total."""
+    rows: List[Dict[str, Any]] = []
+    best_delta: Optional[float] = None
+    best_nats = -1.0
+    best_w: Optional[int] = None
+    for w in windows or DEFAULT_MULTISCALE_WINDOWS:
+        try:
+            w_int = int(w)
+        except Exception:
+            continue
+        flank = max(1, w_int // 2)
+        hit = await _score_delta_with_flanks(
+            base_url=base_url,
+            model_id=model_id,
+            assembly=assembly,
+            chrom=chrom,
+            pos=pos,
+            ref=ref,
+            alt=alt,
+            flanks=[flank],
+            debug=debug,
+            max_flanks_override=1,
+        )
+        if hit.get("ok") and hit.get("delta") is not None:
+            d = float(hit["delta"])
+            rows.append({"window": w_int, "delta": d})
+            nats = float(w_int) * abs(d)
+            if nats > best_nats:
+                best_nats = nats
+                best_delta = d
+                best_w = w_int
+    return {
+        "min_delta": best_delta,
+        "window_used": best_w,
+        "deltas": rows,
+        "provenance": {
+            "method": "mapped_score_delta_indel_multiscale",
+            "flank_used": (best_w // 2) if best_w else None,
+            "deltas": rows,
+        },
+    }
+
+
+def _enrich_evo2_window_metrics(
+    result: Dict[str, Any],
+    ref: Optional[str] = None,
+    alt: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Attach un-averaged sequence log-likelihood shock (total_delta_nats),
+    effective window length (effective_length_bp), and focal exon/codon delta
+    (focal_delta) from Evo2 mean per-token log-likelihood deltas.
+
+    Physics:
+      Evo2 score_sequences(reduce_method='mean') computes:
+        delta_mean(L) = mean_t log P(x_alt_t) - mean_t log P(x_ref_t)
+      Therefore total log-likelihood ratio across window L is:
+        Delta_LL_nats(L) = L * |delta_mean(L)|
+    """
+    if not isinstance(result, dict):
+        return result
+    md = result.get("min_delta")
+    if md is None:
+        return result
+    try:
+        md_f = float(md)
+    except Exception:
+        return result
+
+    prov = dict(result.get("provenance") or {})
+    deltas = prov.get("deltas") or result.get("deltas")
+    window_used = result.get("window_used") or prov.get("window_used")
+    flank_used = prov.get("flank_used") or prov.get("flank")
+
+    total_nats = 0.0
+    focal_delta = None
+    best_eff_len = None
+    is_snv = _is_snv_variant(ref, alt)
+  # SNV: focal windows only (<=512); indel: up to 2048
+    max_w_for_total = 512 if is_snv else 2048
+
+    if isinstance(deltas, list) and deltas:
+        focal_candidates = []
+        for item in deltas:
+            if not isinstance(item, dict):
+                continue
+            try:
+                w = int(item.get("window") or 0)
+                d = float(item.get("delta"))
+            except Exception:
+                continue
+            if w <= 0:
+                continue
+            if w > max_w_for_total:
+                continue
+            nats_w = float(w) * abs(d)
+            if nats_w > total_nats:
+                total_nats = nats_w
+                best_eff_len = w
+            if w <= 512:
+                focal_candidates.append(abs(d))
+        if focal_candidates:
+            focal_delta = max(focal_candidates)
+        if best_eff_len is not None:
+            window_used = best_eff_len
+    elif flank_used is not None:
+        try:
+            eff_len = 2 * int(flank_used)
+            if eff_len > 0:
+                total_nats = float(eff_len) * abs(md_f)
+                best_eff_len = eff_len
+                if window_used is None:
+                    window_used = eff_len
+        except Exception:
+            pass
+    elif window_used is not None:
+        try:
+            eff_len = int(window_used)
+            if eff_len > 0:
+                total_nats = float(eff_len) * abs(md_f)
+                best_eff_len = eff_len
+        except Exception:
+            pass
+
+    out = dict(result)
+    if window_used is not None:
+        try:
+            out["window_used"] = int(window_used)
+            prov["window_used"] = int(window_used)
+        except Exception:
+            pass
+    if total_nats > 0.0:
+        out["total_delta_nats"] = round(total_nats, 6)
+        prov["total_delta_nats"] = round(total_nats, 6)
+    if best_eff_len is not None:
+        out["effective_length_bp"] = int(best_eff_len)
+        prov["effective_length_bp"] = int(best_eff_len)
+    if focal_delta is not None:
+        out["focal_delta"] = round(focal_delta, 6)
+        prov["focal_delta"] = round(focal_delta, 6)
+    out["provenance"] = prov
+    return out
+
+
 async def _score_variant_multi_core(request: Dict[str, Any]):
     try:
         def _flip_assembly(a: str) -> str:
             return "GRCh37" if str(a).lower() in ("grch38", "hg38") else "GRCh38"
 
-        # Delta-only fast path (single upstream call) to avoid multiple flanks/windows when configured
+        # Delta-only fast path (single upstream multi-window call) to avoid multiple HTTP round-trips when configured
         try:
             if get_feature_flags().get("evo_use_delta_only", False):
                 assembly = request.get("assembly", "GRCh38")
@@ -861,31 +1097,48 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                 # Indels require ref/alt-aware window assembly (handled in /score_delta fallback).
                 if len(ref) != 1 or len(alt) != 1:
                     raise ValueError("delta_only_fast_path_disabled_for_indels")
-                model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
-                base = get_model_url(model_id)
-                # Cache for delta-only fast path too (this is the common path when evo_use_delta_only is enabled).
-                cache_key = _get_cache_key(chrom, pos, ref, alt, model_id, "score_variant_multi_delta_only", assembly, base_url=base)
+                mc = _resolve_model_context(request.get("model_id"))
+                actual_model = mc["actual_model"]
+                base = get_model_url(actual_model)
+                req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
+                win_sig = ",".join(str(int(w)) for w in req_windows)
+                cache_key = _multiscale_v3_cache_key(
+                    chrom, pos, ref, alt, actual_model, win_sig, assembly, base
+                )
                 cached = _get_cached_result(cache_key)
                 if cached is not None:
-                    return _stamp_cache_provenance(cached, layer="memory")
+                    return _stamp_cache_provenance(
+                        _finalize_multiscale_result(cached, mc, base, ref, alt, persist=False),
+                        layer="memory",
+                    )
                 cached_p = _get_cached_result_persist(cache_key)
                 if cached_p is not None:
-                    _cache_result(cache_key, cached_p)
-                    return _stamp_cache_provenance(cached_p, layer="disk")
+                    out_p = _finalize_multiscale_result(cached_p, mc, base, ref, alt, cache_key)
+                    return _stamp_cache_provenance(out_p, layer="disk")
                 payload = {
                     "assembly": assembly,
                     "chrom": chrom,
                     "pos": pos,
                     "ref": ref,
                     "alt": alt,
-                    "model_id": model_id,
+                    "model_id": actual_model,
+                    "windows": req_windows,
                 }
                 upstream = await _try_upstream_score_variant_multi(base_url=base, payload=payload, timeout_s=60.0)
                 if upstream.get("ok") and upstream.get("min_delta") is not None:
-                    result = {"min_delta": float(upstream["min_delta"]), "provenance": {"method": "delta_only_upstream", "model": model_id}}
-                    _cache_result(cache_key, result)
-                    _cache_result_persist(cache_key, result)
-                    return result
+                    u_raw = upstream.get("raw") or {}
+                    raw_result = {
+                        "min_delta": float(upstream["min_delta"]),
+                        "window_used": u_raw.get("window_used"),
+                        "provenance": {
+                            "method": "delta_only_upstream",
+                            "window_used": u_raw.get("window_used"),
+                            "deltas": u_raw.get("deltas"),
+                        },
+                    }
+                    return _finalize_multiscale_result(
+                        raw_result, mc, base, ref, alt, cache_key
+                    )
                 # If upstream rejects due to strict REF mismatch, retry with the other assembly (transparent).
                 if upstream.get("hard_fail") and int(upstream.get("status") or 0) == 400:
                     alt_asm = _flip_assembly(assembly)
@@ -893,124 +1146,134 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     payload2["assembly"] = alt_asm
                     upstream2 = await _try_upstream_score_variant_multi(base_url=base, payload=payload2, timeout_s=60.0)
                     if upstream2.get("ok") and upstream2.get("min_delta") is not None:
-                        result = {
+                        u_raw2 = upstream2.get("raw") or {}
+                        raw_result = {
                             "min_delta": float(upstream2["min_delta"]),
+                            "window_used": u_raw2.get("window_used"),
                             "provenance": {
                                 "method": "delta_only_upstream",
-                                "model": model_id,
+                                "window_used": u_raw2.get("window_used"),
+                                "deltas": u_raw2.get("deltas"),
                                 "assembly_fallback": {"from": assembly, "to": alt_asm, "reason": "ref_mismatch"},
                             },
                         }
-                        _cache_result(cache_key, result)
-                        _cache_result_persist(cache_key, result)
-                        return result
+                        return _finalize_multiscale_result(
+                            raw_result, mc, base, ref, alt, cache_key
+                        )
         except Exception:
             pass
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
         chrom = str(request.get("chrom"))
         pos = int(request.get("pos"))
         ref = str(request.get("ref", "")).upper()
         alt = str(request.get("alt", "")).upper()
-        
-        # Debug logging
+        assembly = request.get("assembly", "GRCh38")
+        mc = _resolve_model_context(request.get("model_id"))
+        actual_model = mc["actual_model"]
+        req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
+        win_sig = ",".join(str(int(w)) for w in req_windows)
+
         import logging
         logger = logging.getLogger(__name__)
-        logger.info(f"🔬 score_variant_multi: model_id={model_id}, request_model_id={request.get('model_id')}, DEFAULT_EVO_MODEL={DEFAULT_EVO_MODEL}")
-        
-        # Check cache first
-        base = get_model_url(model_id)
-        cache_key = _get_cache_key(chrom, pos, ref, alt, model_id, "score_variant_multi", request.get("assembly", "GRCh38"), base_url=base)
+        logger.info(
+            "score_variant_multi requested=%s actual=%s forced=%s",
+            mc.get("requested_model"),
+            actual_model,
+            mc.get("model_forced"),
+        )
+
+        base = get_model_url(actual_model)
+        cache_key = _multiscale_v3_cache_key(
+            chrom, pos, ref, alt, actual_model, win_sig, assembly, base
+        )
         cached = _get_cached_result(cache_key)
         if cached is not None:
-            return _stamp_cache_provenance(cached, layer="memory")
+            return _stamp_cache_provenance(
+                _finalize_multiscale_result(cached, mc, base, ref, alt, persist=False),
+                layer="memory",
+            )
         cached_p = _get_cached_result_persist(cache_key)
         if cached_p is not None:
-            _cache_result(cache_key, cached_p)
-            return _stamp_cache_provenance(cached_p, layer="disk")
+            out_p = _finalize_multiscale_result(cached_p, mc, base, ref, alt, cache_key)
+            return _stamp_cache_provenance(out_p, layer="disk")
 
-        logger.info(f"🔬 Using base URL for {model_id}: {base}")
+        logger.info("Using base URL for %s: %s", actual_model, base)
         if not base:
-            raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {model_id}")
-        
+            raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {actual_model}")
+
         payload = {
-            "assembly": request.get("assembly", "GRCh38"),
+            "assembly": assembly,
             "chrom": chrom,
             "pos": pos,
             "ref": ref,
             "alt": alt,
-            "model_id": model_id,
-            # Many Evo deployments require windows; VUS identify already supplies these.
-            "windows": request.get("windows") or [1024, 2048],
+            "model_id": actual_model,
+            "windows": req_windows,
         }
 
-        # Indels: bypass upstream /score_variant_multi (often SNV-only / strict allele handling).
-        # Use our ref/alt-aware reference-window assembly + /score_delta flow instead.
-        if len(ref) != 1 or len(alt) != 1:
-            flanks = request.get("flanks") or [1024, 2048, 4096]
-            mapped = await _score_delta_with_flanks(
+        if not _is_snv_variant(ref, alt):
+            mapped = await _score_indel_multiscale_windows(
                 base_url=base,
-                model_id=model_id,
-                assembly=str(payload.get("assembly") or "GRCh38"),
+                model_id=actual_model,
+                assembly=assembly,
                 chrom=chrom,
                 pos=pos,
                 ref=ref,
                 alt=alt,
-                flanks=flanks,
-                debug=False,
+                windows=req_windows,
             )
-            if mapped.get("ok") and mapped.get("delta") is not None:
-                result = {
-                    "min_delta": float(mapped["delta"]),
+            if mapped.get("min_delta") is not None:
+                raw = {
+                    "min_delta": float(mapped["min_delta"]),
+                    "window_used": mapped.get("window_used"),
                     "provenance": {
-                        "method": "mapped_score_delta_indel",
-                        "model": model_id,
-                        "assembly": str(payload.get("assembly") or "GRCh38"),
-                        "flank_used": mapped.get("flank"),
+                        "method": "mapped_score_delta_indel_multiscale",
+                        "assembly": assembly,
+                        "flank_used": (mapped.get("provenance") or {}).get("flank_used"),
+                        "deltas": mapped.get("deltas") or (mapped.get("provenance") or {}).get("deltas"),
                     },
                 }
-                _cache_result(cache_key, result)
-                _cache_result_persist(cache_key, result)
-                return result
+                return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
 
-            # Retry using flipped assembly (transparent).
-            alt_asm = _flip_assembly(str(payload.get("assembly") or "GRCh38"))
-            mapped2 = await _score_delta_with_flanks(
+            alt_asm = _flip_assembly(assembly)
+            mapped2 = await _score_indel_multiscale_windows(
                 base_url=base,
-                model_id=model_id,
+                model_id=actual_model,
                 assembly=alt_asm,
                 chrom=chrom,
                 pos=pos,
                 ref=ref,
                 alt=alt,
-                flanks=flanks,
-                debug=False,
+                windows=req_windows,
             )
-            if mapped2.get("ok") and mapped2.get("delta") is not None:
-                result = {
-                    "min_delta": float(mapped2["delta"]),
+            if mapped2.get("min_delta") is not None:
+                raw = {
+                    "min_delta": float(mapped2["min_delta"]),
+                    "window_used": mapped2.get("window_used"),
                     "provenance": {
-                        "method": "mapped_score_delta_indel",
-                        "model": model_id,
+                        "method": "mapped_score_delta_indel_multiscale",
                         "assembly": alt_asm,
-                        "flank_used": mapped2.get("flank"),
-                        "assembly_fallback": {"from": str(payload.get("assembly") or "GRCh38"), "to": alt_asm, "reason": "indel_score_delta_fallback"},
+                        "flank_used": (mapped2.get("provenance") or {}).get("flank_used"),
+                        "deltas": mapped2.get("deltas") or (mapped2.get("provenance") or {}).get("deltas"),
+                        "assembly_fallback": {
+                            "from": assembly,
+                            "to": alt_asm,
+                            "reason": "indel_score_delta_fallback",
+                        },
                     },
                 }
-                _cache_result(cache_key, result)
-                _cache_result_persist(cache_key, result)
-                return result
+                return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
 
-            # Do not persist/cache this failure aggressively; return attempt receipts for audit.
-            return {
-                "min_delta": None,
-                "provenance": {
-                    "fallback": "indel_unscorable",
-                    "model": model_id,
-                    "assembly": str(payload.get("assembly") or "GRCh38"),
-                    "attempts_primary": mapped.get("attempts"),
-                    "attempts_assembly_fallback": mapped2.get("attempts"),
+            return _stamp_model_provenance(
+                {
+                    "min_delta": None,
+                    "provenance": {
+                        "fallback": "indel_unscorable",
+                        "assembly": assembly,
+                    },
                 },
-            }
+                mc,
+                base_url=base,
+            )
         
         async with httpx.AsyncClient(timeout=60.0, verify=False, follow_redirects=True) as client:
             try:
@@ -1024,18 +1287,24 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     except Exception:
                         md = None
                     if md is not None:
-                        result = {"min_delta": md, "provenance": {"method": "upstream_score_variant_multi", "model": model_id, "window_used": js.get("window_used"), "deltas": js.get("deltas")}}
-                        _cache_result(cache_key, result)
-                        _cache_result_persist(cache_key, result)
-                        return result
-                    # If shape differs, attempt to map common keys
-                    for k in ("delta","delta_score"):
+                        raw = {
+                            "min_delta": md,
+                            "window_used": js.get("window_used"),
+                            "provenance": {
+                                "method": "upstream_score_variant_multi",
+                                "window_used": js.get("window_used"),
+                                "deltas": js.get("deltas"),
+                            },
+                        }
+                        return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
+                    for k in ("delta", "delta_score"):
                         if k in js:
                             try:
-                                result = {"min_delta": float(js[k]), "provenance": {"method": "upstream_score_variant_multi_alt", "model": model_id}}
-                                _cache_result(cache_key, result)
-                                _cache_result_persist(cache_key, result)
-                                return result
+                                raw = {
+                                    "min_delta": float(js[k]),
+                                    "provenance": {"method": "upstream_score_variant_multi_alt"},
+                                }
+                                return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
                             except Exception:
                                 pass
                 elif r.status_code == 404:
@@ -1061,19 +1330,22 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                             except Exception:
                                 md2 = None
                             if md2 is not None:
-                                result = {
+                                raw = {
                                     "min_delta": md2,
                                     "provenance": {
                                         "method": "upstream_score_variant_multi",
-                                        "model": model_id,
                                         "window_used": js2.get("window_used"),
                                         "deltas": js2.get("deltas"),
-                                        "assembly_fallback": {"from": req_asm, "to": alt_asm, "reason": "ref_mismatch"},
+                                        "assembly_fallback": {
+                                            "from": req_asm,
+                                            "to": alt_asm,
+                                            "reason": "ref_mismatch",
+                                        },
                                     },
                                 }
-                                _cache_result(cache_key, result)
-                                _cache_result_persist(cache_key, result)
-                                return result
+                                return _finalize_multiscale_result(
+                                    raw, mc, base, ref, alt, cache_key
+                                )
                         # If still mismatched, attempt mapped /score_delta (our proxy assembles ref/alt sequences,
                         # supports indels, and uses Ensembl reference windows for validation).
                         try:
@@ -1086,7 +1358,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                             try:
                                 res = await _score_delta_with_flanks(
                                     base,
-                                    model_id,
+                                    actual_model,
                                     asm_try,
                                     chrom,
                                     pos,
@@ -1096,33 +1368,42 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                                     debug=False,
                                 )
                                 if res and res.get("delta") is not None:
-                                    result = {
+                                    raw = {
                                         "min_delta": float(res.get("delta")),
                                         "provenance": {
                                             "method": "mapped_score_delta_after_ref_mismatch",
-                                            "model": model_id,
                                             "flank": res.get("flank"),
-                                            "assembly_fallback": {"from": req_asm, "to": asm_try, "reason": "ref_mismatch"},
+                                            "assembly_fallback": {
+                                                "from": req_asm,
+                                                "to": asm_try,
+                                                "reason": "ref_mismatch",
+                                            },
                                         },
                                     }
-                                    _cache_result(cache_key, result)
-                                    _cache_result_persist(cache_key, result)
-                                    return result
+                                    return _finalize_multiscale_result(
+                                        raw, mc, base, ref, alt, cache_key
+                                    )
                             except Exception:
                                 continue
                         # If still mismatched, surface as unscoreable (with receipts) instead of degrading into 0.0.
-                        result = {
-                            "min_delta": None,
-                            "provenance": {
-                                "fallback": "ref_mismatch",
-                                "model": model_id,
-                                "upstream_status": 400,
-                                "detail": body,
-                                "assembly_fallback": {"from": req_asm, "to": alt_asm, "reason": "ref_mismatch", "retry_status": rr.status_code},
+                        return _stamp_model_provenance(
+                            {
+                                "min_delta": None,
+                                "provenance": {
+                                    "fallback": "ref_mismatch",
+                                    "upstream_status": 400,
+                                    "detail": body,
+                                    "assembly_fallback": {
+                                        "from": req_asm,
+                                        "to": alt_asm,
+                                        "reason": "ref_mismatch",
+                                        "retry_status": rr.status_code,
+                                    },
+                                },
                             },
-                        }
-                        _cache_result(cache_key, result)
-                        return result
+                            mc,
+                            base_url=base,
+                        )
             except Exception as e:
                 import logging
                 logger = logging.getLogger(__name__)
@@ -1135,22 +1416,71 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
             max_flanks = int(ff.get("evo_max_flanks", 1))
         except Exception:
             max_flanks = 1
-        res = await _score_delta_with_flanks(base, model_id, assembly, chrom, pos, ref, alt, [4096,8192,16384][:max_flanks], debug=False)
-        if res.get("ok"):
-            result = {"min_delta": float(res.get("delta") or 0.0), "provenance": {"method": "mapped_score_delta", "model": model_id, "flank": res.get("flank")}}
-            _cache_result(cache_key, result)
-            _cache_result_persist(cache_key, result)
-            return result
-        
-        result = {"min_delta": None, "provenance": {"fallback": "no_signal", "model": model_id}}
-        _cache_result(cache_key, result)
-        _cache_result_persist(cache_key, result)
-        return result
+        rows: List[Dict[str, Any]] = []
+        best_delta: Optional[float] = None
+        best_w: Optional[int] = None
+        best_nats = -1.0
+        for w in req_windows:
+            try:
+                w_int = int(w)
+            except Exception:
+                continue
+            flank = max(1, w_int // 2)
+            res = await _score_delta_with_flanks(
+                base,
+                actual_model,
+                assembly,
+                chrom,
+                pos,
+                ref,
+                alt,
+                [flank],
+                debug=False,
+                max_flanks_override=1,
+            )
+            if res.get("ok") and res.get("delta") is not None:
+                d = float(res["delta"])
+                rows.append({"window": w_int, "delta": d})
+                nats = float(w_int) * abs(d)
+                if nats > best_nats:
+                    best_nats = nats
+                    best_delta = d
+                    best_w = w_int
+        if best_delta is not None:
+            raw = {
+                "min_delta": best_delta,
+                "window_used": best_w,
+                "provenance": {
+                    "method": "mapped_score_delta_multiscale",
+                    "deltas": rows,
+                    "flank_used": (best_w // 2) if best_w else None,
+                },
+            }
+            return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
+
+        fail = _stamp_model_provenance(
+            {"min_delta": None, "provenance": {"fallback": "no_signal"}},
+            mc,
+            base_url=base,
+        )
+        _cache_result(cache_key, fail)
+        _cache_result_persist(cache_key, fail)
+        return fail
     except httpx.HTTPStatusError as e:
-        result = {"min_delta": None, "provenance": {"fallback": "http_status_error", "status": getattr(e.response, 'status_code', None)}}
-        _cache_result(cache_key, result)
-        _cache_result_persist(cache_key, result)
-        return result
+        fail = _stamp_model_provenance(
+            {
+                "min_delta": None,
+                "provenance": {
+                    "fallback": "http_status_error",
+                    "status": getattr(e.response, "status_code", None),
+                },
+            },
+            mc,
+            base_url=base,
+        )
+        _cache_result(cache_key, fail)
+        _cache_result_persist(cache_key, fail)
+        return fail
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"score_variant_multi failed: {e}")
 

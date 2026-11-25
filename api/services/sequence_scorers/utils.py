@@ -4,6 +4,45 @@ Sequence Scorers Utils: Shared utility functions for scoring.
 from typing import Any
 
 
+def calibrate_evo2_nats(total_nats: float, delta_0: float = 8.0) -> float:
+    """
+    Smooth 2nd-order Hill calibration of un-averaged Evo2 sequence log-likelihood shock
+    (Delta_LL_nats = L_eff * |delta_mean(L_eff)|) onto [0, 1].
+
+    Half-saturation delta_0 = 8.0 nats (~3.35e-4 likelihood ratio):
+      - Passenger VUS / synonymous (~1-2.5 nats) -> 0.02 - 0.09
+      - Common benign polymorphism (~3-4 nats)   -> 0.12 - 0.20
+      - Pathogenic missense (~18-25 nats)        -> 0.84 - 0.91
+      - Frameshift / stop LOF (~45-70 nats)      -> 0.97 - 0.99
+    """
+    try:
+        x = max(0.0, float(total_nats or 0.0))
+        if x <= 0.0:
+            return 0.0
+        d0_sq = float(delta_0) ** 2
+        x_sq = x ** 2
+        return min(1.0, max(0.0, x_sq / (x_sq + d0_sq)))
+    except Exception:
+        return 0.0
+
+
+def classify_evo2_impact(calibrated_pct: float, total_nats: float = 0.0) -> str:
+    """Classify Evo2 sequence disruption impact from calibrated [0,1] shock."""
+    try:
+        p = float(calibrated_pct or 0.0)
+        if p >= 0.95 or float(total_nats or 0.0) >= 35.0:
+            return "catastrophic_impact"
+        if p >= 0.80:
+            return "major_impact"
+        if p >= 0.50:
+            return "moderate_impact"
+        if p >= 0.20:
+            return "minor_impact"
+        return "no_impact"
+    except Exception:
+        return "no_impact"
+
+
 def percentile_like(value: float) -> float:
     """Lightweight piecewise mapping to approximate percentiles in [0,1]."""
     try:

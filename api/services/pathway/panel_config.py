@@ -129,27 +129,56 @@ DEFAULT_MM_PANEL: List[Dict[str, Any]] = [
     },
 ]
 
-# Ovarian cancer drug panel
+# Ovarian cancer drug panel (orthogonal BER / HRR / ATR_RSS weights — no uniform ddr=1.0 ties)
 DEFAULT_OVARIAN_PANEL: List[Dict[str, Any]] = [
-    # PARP / Platinum should primarily align to DDR (avoid accidental TP53-only alignment)
-    {"name": "olaparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
-    {"name": "niraparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
-    {"name": "rucaparib", "moa": "PARP inhibitor", "pathway_weights": {"ddr": 1.0}},
-    {"name": "carboplatin", "moa": "platinum alkylating agent", "pathway_weights": {"ddr": 1.0}},
-    # Include taxane backbone so SOC validation can compute WIWFM overlay
-    # (carboplatin + paclitaxel is the SOC backbone for first-line HGSOC).
-    # Pathway weights are conservative proxies (taxanes are cytotoxic and not pathway-specific in our current P set).
-    {"name": "paclitaxel", "moa": "taxane chemotherapy", "pathway_weights": {"tp53": 0.6, "ddr": 0.4}},
+    {
+        "name": "gemcitabine",
+        "drug_class": "cytidine_analog",
+        "moa": "nucleoside metabolic inhibitor / BER cytidine analog",
+        "pathway_weights": {"ber": 0.92, "atr_rss": 0.12, "ddr": 0.08},
+    },
+    {
+        "name": "olaparib",
+        "moa": "PARP inhibitor",
+        "pathway_weights": {"hrr": 0.88, "parp_synthetic_lethality": 0.0, "ddr": 0.22},
+    },
+    {
+        "name": "niraparib",
+        "moa": "PARP inhibitor",
+        "pathway_weights": {"hrr": 0.84, "parp_synthetic_lethality": 0.0, "ddr": 0.20},
+    },
+    {
+        "name": "rucaparib",
+        "moa": "PARP inhibitor",
+        "pathway_weights": {"hrr": 0.80, "parp_synthetic_lethality": 0.0, "ddr": 0.18},
+    },
+    {
+        "name": "carboplatin",
+        "moa": "platinum alkylating agent",
+        "pathway_weights": {"hrr": 0.70, "platinum_crosslink": 0.0, "ddr": 0.28, "ber": 0.15},
+    },
+    {
+        "name": "cisplatin",
+        "moa": "platinum alkylating agent",
+        "pathway_weights": {"hrr": 0.68, "platinum_crosslink": 0.0, "ddr": 0.26, "ber": 0.12},
+    },
+    {"name": "paclitaxel", "moa": "taxane chemotherapy", "pathway_weights": {"tp53": 0.55, "atr_rss": 0.25, "ddr": 0.15}},
 
-    # Hard-set critical non-DDR mechanisms (so S/P/E can win beyond DDR→PARP)
-    {"name": "adavosertib", "moa": "WEE1 inhibitor", "pathway_weights": {"tp53": 1.0}},
-    {"name": "ceralasertib", "moa": "ATR inhibitor", "pathway_weights": {"ddr": 1.0}},
+    {
+        "name": "ceralasertib",
+        "moa": "ATR inhibitor",
+        "pathway_weights": {"atr_rss": 0.90, "atr_replication_stress": 0.0, "ddr": 0.14, "tp53": 0.08},
+    },
+    {
+        "name": "adavosertib",
+        "moa": "WEE1 inhibitor",
+        "pathway_weights": {"atr_rss": 0.55, "wee1_g2m_checkpoint": 0.0, "tp53": 0.42, "ddr": 0.10},
+    },
     {"name": "trametinib", "moa": "MEK inhibitor", "pathway_weights": {"ras_mapk": 1.0}},
 
     {"name": "bevacizumab", "moa": "anti-VEGF", "pathway_weights": {"vegf": 0.9}},
     {"name": "pembrolizumab", "moa": "anti-PD-1", "pathway_weights": {"io": 0.8}},
 
-    # Repurposing / non-oncology agent (RUO): keep pathway alignment empty so it can't win by fake mechanism fit.
     {"name": "ivermectin", "moa": "antiparasitic (repurposing hypothesis; preclinical-only in gyn/ovarian)", "pathway_weights": {}},
 ]
 

@@ -39,18 +39,20 @@ def aggregate_pathways(seq_scores: List[Dict[str, Any]]) -> Dict[str, float]:
         gene = str((variant.get("gene") or "")).strip().upper()
         consequence = str((variant.get("consequence") or "")).lower()
 
-        #Raw disruption should be the primary signal for pathway aggregation.
+        # Quantitative gene-unbiased pathway aggregation on [0.0, 0.50]:
+        # Every variant with an active sequence score propagates proportionally to its
+        # calibrated Evo2 disruption (0.50 * pct), without a hardcoded HOTSPOT_GENES whitelist.
         raw = float(score.get("sequence_disruption") or 0.0)
         pct = float(score.get("calibrated_seq_percentile") or 0.0)
 
-        # Selective hotspot lift: allow a bounded lift ONLY when raw > 0 (i.e. S is not masked).
-        signal = raw
-        if raw > 0.0 and gene in HOTSPOT_GENES and pct >= 0.7:
-            signal = max(signal, 0.5 * pct)
+        if raw > 0.0:
+            signal = (0.50 * pct) if pct > 0.0 else min(0.50, raw)
         elif raw == 0.0 and score.get("pathway_weights"):
             # P-only / PE ablation mode: sequence_disruption is masked to 0, so pathway aggregation
-            # uses a canonical unit gene-to-pathway indicator (0.005 -> path_pct = 1.0).
-            signal = 0.005
+            # uses a canonical full-scale unit gene-to-pathway indicator (0.50 -> path_pct = 1.0).
+            signal = 0.50
+        else:
+            signal = 0.0
 
         for pathway, weight in pathway_weights.items():
             if not isinstance(weight, (int, float)):
@@ -64,5 +66,23 @@ def aggregate_pathways(seq_scores: List[Dict[str, Any]]) -> Dict[str, float]:
     for pathway, total in pathway_totals.items():
         n = pathway_counts.get(pathway, 0)
         pathway_scores[pathway] = (total / n) if n else 0.0
+
+    ber = float(pathway_scores.get("ber", 0.0) or 0.0)
+    hrr = float(pathway_scores.get("hrr", 0.0) or 0.0)
+    atr = float(pathway_scores.get("atr_rss", 0.0) or 0.0)
+    tp53 = float(pathway_scores.get("tp53", 0.0) or 0.0)
+
+    # Coupled replication-stress load: BER base damage + TP53 checkpoint loss → ATR/WEE1 axis
+    rs_coupling = min(0.50, 0.28 * ber + 0.18 * min(tp53, 0.50))
+    if rs_coupling > 0.0:
+        pathway_scores["atr_rss"] = min(0.50, atr + rs_coupling)
+
+    # Backward-compatible coarse DDR for 8D consumers (weighted mix of orthogonal sub-axes)
+    ddr_coarse = 0.40 * hrr + 0.35 * ber + 0.25 * float(pathway_scores.get("atr_rss", atr) or 0.0)
+    if ddr_coarse > 0.0:
+        pathway_scores["ddr"] = min(0.50, max(float(pathway_scores.get("ddr", 0.0) or 0.0), ddr_coarse))
+
+    for key in ("ber", "hrr", "atr_rss", "ddr", "tp53", "mapk", "pi3k", "vegf", "io", "efflux", "her2", "ras_mapk"):
+        pathway_scores.setdefault(key, 0.0)
 
     return pathway_scores

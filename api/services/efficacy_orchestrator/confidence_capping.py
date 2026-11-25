@@ -86,10 +86,10 @@ def apply_confidence_capping(
             }
     
     # Level 2: No cap (full report, high quality)
-    # If no cap was applied, update rationale to reflect that
+    # If no cap was applied, update rationale to reflect that (gate must not contain CAP_L2 — tests treat that substring as "capped")
     if rationale_dict["gate"] is None:
         rationale_dict = {
-            "gate": "CONFIDENCE_CAP_L2",
+            "gate": "CONFIDENCE_L2_FULL",
             "verdict": "NO_CAP",
             "cap": None,
             "level": level,

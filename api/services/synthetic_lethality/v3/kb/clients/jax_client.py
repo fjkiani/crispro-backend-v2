@@ -171,14 +171,14 @@ _JAX_SEED: Dict[str, List[dict]] = {
             "variant": "LOF", "drug": "Gemcitabine", "drug_class": "antimetabolite",
             "tier": EvidenceTier.B, "response_type": ResponseType.SENSITIVITY,
             "disease": "Uveal Melanoma",
-            "pmid": "35428381",
+            "pmid": "36323843",
             "note": "MBD4 LOF → BER defect → cytidine analog SL (npj Precis Oncol 2022)"
         },
         {
             "variant": "LOF", "drug": "Cytarabine", "drug_class": "antimetabolite",
             "tier": EvidenceTier.C, "response_type": ResponseType.SENSITIVITY,
             "disease": "Uveal Melanoma",
-            "pmid": "35428381",
+            "pmid": "36323843",
         },
         {
             "variant": "LOF", "drug": "PARP inhibitor", "drug_class": "PARP inhibitor",

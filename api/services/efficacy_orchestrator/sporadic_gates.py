@@ -86,7 +86,8 @@ def apply_sporadic_gates(
         germline_status=germline_status,
         tumor_context=tumor_context,
         expression_data=tumor_context.get("expression") if tumor_context else None,
-        cancer_type=cancer_type
+        cancer_type=cancer_type,
+        germline_mutations=germline_mutations,
     )
     
     if parp_rationale["gate"] is not None:

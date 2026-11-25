@@ -28,14 +28,14 @@ AYESHA_BASE_PROFILE = {
     "somatic_mutations": [
         {
             "gene": "TP53",
-            # RUO: p53 IHC "mutant pattern" proxy — store canonical hotspot + GRCh38 so
-            # sequence engines can run without manual coordinate entry.
+            # RUO: p53 IHC "mutant pattern" proxy — verified GRCh38 coordinate for TP53 c.524G>A (p.R175H)
+            # on minus-strand chr17:7675088 C>T (previously corrupted hg19 R273H pos 7577120 G>A in EIF4A1).
             "hgvs_p": "p.R175H",
             "hgvs_c": "c.524G>A",
             "chrom": "17",
-            "pos": 7577120,
-            "ref": "G",
-            "alt": "A",
+            "pos": 7675088,
+            "ref": "C",
+            "alt": "T",
             "build": "GRCh38",
             "consequence": "missense_variant",
             "evidence": "IHC: p53 positive, favor mutant type"

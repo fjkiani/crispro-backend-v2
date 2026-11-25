@@ -42,9 +42,8 @@ class SequenceProcessor:
             except Exception:
                 return scores or []
 
-        # For "true" scoring, we only send allele-complete SNVs to sequence engines.
-        # Indels must first be normalized into a validated allele-complete representation (VCF left-padding);
-        # we do NOT accept ad-hoc encodings like alt=="" here.
+        # For "true" scoring, we require VCF-normalized allele-complete coordinates
+        # (SNVs or left-padded indels with non-empty A/C/G/T ref!=alt; never ad-hoc '-' or '').
         valid_base = {"A", "C", "G", "T"}
 
         def _as_int(v: Any):
@@ -53,7 +52,7 @@ class SequenceProcessor:
             except Exception:
                 return None
 
-        def _allele_complete_snv(m: Dict[str, Any]) -> bool:
+        def _allele_complete_vcf(m: Dict[str, Any]) -> bool:
             try:
                 if not isinstance(m, dict):
                     return False
@@ -63,16 +62,20 @@ class SequenceProcessor:
                 alt = (m.get("alt") or "").upper()
                 if not chrom or not pos:
                     return False
-                # SNV only: exactly one base for ref/alt, both in A/C/G/T
-                if len(ref) != 1 or len(alt) != 1:
+                if len(ref) < 1 or len(alt) < 1 or ref == alt:
                     return False
-                if ref not in valid_base:
-                    return False
-                if alt not in valid_base:
+                if not (set(ref) <= valid_base) or not (set(alt) <= valid_base):
                     return False
                 return True
             except Exception:
                 return False
+
+        def _allele_complete_snv(m: Dict[str, Any]) -> bool:
+            return (
+                _allele_complete_vcf(m)
+                and len(str(m.get("ref") or "")) == 1
+                and len(str(m.get("alt") or "")) == 1
+            )
 
         opts = request.options or {}
         true_scoring_required = bool(opts.get("true_scoring_required", False))
@@ -130,7 +133,7 @@ class SequenceProcessor:
             mutations_in = list(request.mutations or [])
 
         # Track exclusions early and deterministically.
-        snv_mutations: List[Dict[str, Any]] = []
+        scorable_mutations: List[Dict[str, Any]] = []
         seen = set()
         for m in mutations_in:
             if not isinstance(m, dict):
@@ -150,32 +153,31 @@ class SequenceProcessor:
             if not ref or not alt:
                 receipts["variants_excluded"].append({"variant": {"gene": m.get("gene"), "chrom": chrom, "pos": pos, "ref": m.get("ref"), "alt": m.get("alt")}, "reason": "missing_ref_or_alt"})
                 continue
-            if len(ref) != 1 or len(alt) != 1:
+            if ref in ("-", ".") or alt in ("-", "."):
                 receipts["variants_excluded"].append({"variant": {"gene": m.get("gene"), "chrom": chrom, "pos": pos, "ref": m.get("ref"), "alt": m.get("alt")}, "reason": "non_snv_requires_normalization"})
                 continue
-            if ref not in valid_base or alt not in valid_base:
+            if not (set(ref) <= valid_base) or not (set(alt) <= valid_base) or ref == alt:
                 receipts["variants_excluded"].append({"variant": {"gene": m.get("gene"), "chrom": chrom, "pos": pos, "ref": m.get("ref"), "alt": m.get("alt")}, "reason": "invalid_base"})
                 continue
-            if _allele_complete_snv(m):
-                snv_mutations.append(m)
+            if _allele_complete_vcf(m):
+                scorable_mutations.append(m)
         
-        # Try Fusion first (ONLY for GRCh38 missense variants)
+        # Try Fusion first (ONLY for GRCh38 missense SNVs, and ONLY if ALL scorable variants are Fusion-eligible)
         if fusion_url and not disable_fusion:
             try:
-                # P0 Gate: Only use Fusion for GRCh38 missense variants
+                # P0 Gate: Only use Fusion for GRCh38 missense SNVs
                 fusion_eligible = []
-                for m in snv_mutations:
+                for m in scorable_mutations:
                     build = str(m.get("build", "")).lower()
                     consequence = str(m.get("consequence", "")).lower()
-                    # Check if variant is GRCh38 and missense
                     is_grch38 = build in ["grch38", "hg38", "38"]
                     is_missense = "missense" in consequence
-                    if is_grch38 and is_missense:
+                    if _allele_complete_snv(m) and is_grch38 and is_missense:
                         fusion_eligible.append(m)
                 
-                # IMPORTANT: Only short-circuit to Fusion if it can score ALL scorable SNVs.
-                # Otherwise we'd drop non-missense SNVs (e.g., TP53) on the floor.
-                if fusion_eligible and len(fusion_eligible) == len(snv_mutations):
+                # IMPORTANT: Only short-circuit to Fusion if it can score ALL scorable variants.
+                # Otherwise we'd drop indels or non-missense SNVs on the floor.
+                if fusion_eligible and len(fusion_eligible) == len(scorable_mutations):
                     receipts["variants_sent_to_engine"] = [
                         {"gene": m.get("gene"), "chrom": m.get("chrom"), "pos": m.get("pos"), "ref": m.get("ref"), "alt": m.get("alt"), "build": m.get("build"), "consequence": m.get("consequence")}
                         for m in fusion_eligible
@@ -187,8 +189,8 @@ class SequenceProcessor:
             except Exception:
                 pass
         
-        # Try Evo2
-        if not disable_evo2:
+        # Try Evo2 (supports both SNVs and VCF-normalized indels via evo_proxy)
+        if not disable_evo2 and scorable_mutations:
             try:
                 window_flanks = [4096, 8192, 16384] if request.options.get("adaptive", True) else [4096]
                 ensemble = False  # hard-disable multi-model to 1B only
@@ -197,14 +199,14 @@ class SequenceProcessor:
                 import logging
                 logger = logging.getLogger(__name__)
                 logger.info(
-                    f"🔬 Attempting Evo2 scoring for {len(snv_mutations)} allele-complete SNVs with model {request.model_id}"
+                    f"🔬 Attempting Evo2 scoring for {len(scorable_mutations)} allele-complete variants with model {request.model_id}"
                 )
                 receipts["variants_sent_to_engine"] = [
                     {"gene": m.get("gene"), "chrom": m.get("chrom"), "pos": m.get("pos"), "ref": m.get("ref"), "alt": m.get("alt"), "build": m.get("build"), "consequence": m.get("consequence")}
-                    for m in snv_mutations
+                    for m in scorable_mutations
                 ]
                 scores = await self.evo_scorer.score(
-                    snv_mutations, request.model_id, window_flanks, ensemble, force_exon_scan=force_exon
+                    scorable_mutations, request.model_id, window_flanks, ensemble, force_exon_scan=force_exon
                 )
                 if scores:
                     logger.info(f"✅ Evo2 scoring successful: {len(scores)} scores returned")
