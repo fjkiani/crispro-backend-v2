@@ -1,0 +1,555 @@
+{
+  "artifact_id": "therapy_fit_v4_clinical_gate_catalog_v1",
+  "schema_version": "1.0.0",
+  "description": "SHA-locked clinical gate audit statistics, Door-1 / Door-2 candidate menus, and per-drug RNA biomarker requirements for Therapy Fit v4 (zero hardcoded float literals or proxy-drug substitutions in Python).",
+  "canonical_payload_sha256": "8f1e636f2822dcd2e3abb9dc106c48e554a5610b0746f84f403870194862c050",
+  "external_cutpoints": {
+    "gse165897_post_nact_h_cut": 1.016541
+  },
+  "parp1_rnf144a_gdsc2_trapping_calibration": {
+    "cohort": "GDSC2_N481",
+    "parp1_log2tpm_mean": 6.89551030311988,
+    "parp1_log2tpm_sd": 0.8655009609162778,
+    "rnf144a_log2tpm_mean": 2.0445250886886943,
+    "rnf144a_log2tpm_sd": 1.4280615104856431,
+    "rnf144a_weight": -0.5
+  },
+  "macintyre_s3_hrd_calibration": {
+    "s3_center": 0.075,
+    "s3_scale": 0.025,
+    "s3_loto_auroc": 0.887
+  },
+  "icon7_bevacizumab_gate_audit": {
+    "derivation_status": "ICON7_MULTIVARIABLE_PFS_UNTUNED_MEDIAN_AND_EXTERNAL_GSE165897",
+    "angio_vegf_index_interaction_status": "EMPIRICALLY_NULL_REMOVED_FROM_RULE",
+    "high_risk_ca125_threshold": 1000.0,
+    "high_risk_kelim_k_threshold": 1.0,
+    "immunoreactive_cxcl10_min_z": 0.8,
+    "immunoreactive_fap_max_z": 0.0,
+    "mesenchymal_rebound_emt_min_z": 0.5,
+    "s_sen_median_cutpoint": 0.0,
+    "h_clean_median_cutpoint": 0.0,
+    "prespecified_continuous_interactions": {
+      "s_sen_x_bevacizumab_pfs": {
+        "hr_interaction_adj_high_risk_clinical": 1.5813,
+        "ci95": [
+          1.2013,
+          2.0815
+        ],
+        "p_interaction_adj_high_risk_clinical": 0.00108
+      },
+      "h_clean_x_bevacizumab_pfs": {
+        "hr_interaction_adj_high_risk_clinical": 1.4132,
+        "p_interaction_adj_high_risk_clinical": 0.00822
+      }
+    },
+    "stratified_clinical_risk_pfs_os": {
+      "standard_risk_n253": {
+        "s_sen_le_median_pfs_hr": 0.5365,
+        "s_sen_le_median_pfs_p": 0.0119,
+        "s_sen_pfs_p_interaction": 0.0358
+      },
+      "high_risk_n127": {
+        "s_sen_le_median_pfs_hr": 0.4124,
+        "s_sen_le_median_pfs_p": 0.0016,
+        "h_clean_le_median_pfs_hr": 0.4086,
+        "h_clean_le_median_pfs_p": 0.003,
+        "h_clean_le_median_os_hr": 0.3818,
+        "h_clean_le_median_os_p": 0.0166
+      }
+    },
+    "multivariable_confounder_audit": {
+      "s_sen_x_bev_os_adj_high_risk": {
+        "p_interaction": 0.1779,
+        "status": "NULL"
+      },
+      "h_clean_x_bev_os_adj_high_risk": {
+        "p_interaction": 0.0856,
+        "status": "NULL"
+      }
+    },
+    "gem_carbo_icon7_receipts": {
+      "icon7_s_sen_x_bev_pfs_hr_adj": 1.5813,
+      "icon7_s_sen_x_bev_pfs_p_adj": 0.00108,
+      "icon7_h_clean_x_bev_pfs_hr_adj": 1.4132,
+      "icon7_h_clean_x_bev_pfs_p_adj": 0.00822,
+      "icon7_std_risk_s_sen_low_pfs_hr": 0.5365,
+      "icon7_high_risk_s_sen_low_pfs_hr": 0.4124,
+      "icon7_high_risk_h_clean_low_pfs_hr": 0.4086,
+      "icon7_high_risk_h_clean_low_os_hr": 0.3818,
+      "icon7_overall_os_interaction_status": "NULL_AFTER_CONTROLLING_FOR_HIGH_RISK_CLINICAL"
+    }
+  },
+  "door1_candidates": [
+    {
+      "id": "gem_carbo_backbone",
+      "canonical_drug": "gemcitabine",
+      "canonical_drugs": null,
+      "v14_drug": "gemcitabine",
+      "fda_approved": true,
+      "bevacizumab_modulated": true,
+      "drug_name_by_bev_decision": {
+        "ADD_BEVACIZUMAB": "Gemcitabine + Carboplatin + Bevacizumab",
+        "WITHHOLD_BEVACIZUMAB": "Gemcitabine + Carboplatin (Bevacizumab Withheld \u2014 ICON7 Gate)",
+        "DEFAULT": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)"
+      },
+      "drug_class_by_bev_decision": {
+        "ADD_BEVACIZUMAB": "Nucleoside Analog (BER SL) + Platinum + Anti-VEGF (ICON7 Gate: ADD_BEVACIZUMAB)",
+        "WITHHOLD_BEVACIZUMAB": "Nucleoside Analog (BER SL) + Platinum (ICON7 Gate: WITHHOLD_BEVACIZUMAB)",
+        "DEFAULT": "Nucleoside Analog (BER SL) + Platinum (Bevacizumab Gate Requires Measured S_sen/H_clean RNA)"
+      },
+      "moa_by_bev_decision": {
+        "ADD_BEVACIZUMAB": {
+          "FOLFOX_Oxaliplatin": 1.0,
+          "Anti_VEGF_Bev": 1.0
+        },
+        "WITHHOLD_BEVACIZUMAB": {
+          "FOLFOX_Oxaliplatin": 1.0
+        },
+        "DEFAULT": {
+          "FOLFOX_Oxaliplatin": 1.0
+        }
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary_template": "Artifact-backed SL ML + de-confounded GDSC2/DepMap empirical matrix + ICON7 PFS gate ({bev_decision}).",
+      "extra_receipts": {}
+    },
+    {
+      "id": "ceralasertib",
+      "drug_name": "Ceralasertib (AZD6738)",
+      "canonical_drug": "ceralasertib",
+      "canonical_drugs": null,
+      "v14_drug": "azd6738",
+      "drug_class": "ATR Kinase Inhibitor (Replication Stress Synthetic Lethality)",
+      "fda_approved": false,
+      "moa": {
+        "ATR_WEE1_Inhibitor": 1.0
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary": "Artifact-backed ATR synthetic lethality (crispro_sl_ml_v1_portable + GDSC2 empirical matrix).",
+      "extra_receipts": {
+        "bilinear_loto_auroc": 0.6646
+      }
+    },
+    {
+      "id": "berzosertib",
+      "drug_name": "Berzosertib (VX-970 / M6620)",
+      "canonical_drug": "berzosertib",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "drug_class": "ATR Kinase Inhibitor (IV Replication Fork Collapse)",
+      "fda_approved": false,
+      "moa": {
+        "ATR_WEE1_Inhibitor": 1.0
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary": "Artifact-backed ATR kinase synthetic lethality (scored from Berzosertib SL/GDSC2 records; v14_head_unavailable).",
+      "extra_receipts": {}
+    },
+    {
+      "id": "adavosertib",
+      "drug_name": "Adavosertib (MK-1775)",
+      "canonical_drug": "adavosertib",
+      "canonical_drugs": null,
+      "v14_drug": "mk-1775",
+      "drug_class": "1st-Gen WEE1 Kinase Inhibitor (G2/M Checkpoint Abrogation)",
+      "fda_approved": false,
+      "moa": {
+        "ATR_WEE1_Inhibitor": 1.0
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary": "Artifact-backed WEE1 checkpoint abrogation (crispro_sl_ml_v1_portable + GDSC2).",
+      "extra_receipts": {}
+    },
+    {
+      "id": "zenosertib_wee1_selective",
+      "drug_name": "APR-1051 / Zenosertib (ZN-c3) / Debio 0123",
+      "canonical_drug": "zenosertib",
+      "canonical_drugs": [
+        "adavosertib",
+        "wee1_inhibitor"
+      ],
+      "v14_drug": null,
+      "drug_class": "PLK1/2-Sparing Selective WEE1 Kinase Inhibitor",
+      "fda_approved": false,
+      "moa": {
+        "ATR_WEE1_Inhibitor": 1.0,
+        "FOLFOX_Oxaliplatin": 0.45,
+        "CDK2_PKMYT1": 0.15
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary": "Selective PLK1/2-sparing WEE1 class scored via WEE1 SL ensemble + empirical matrix + 8D bilinear decoder.",
+      "extra_receipts": {}
+    },
+    {
+      "id": "cdk2_pkmyt1_cin",
+      "drug_name": "ECI-830 (CDK2i) / Lunresertib (PKMYT1i) / Camonsertib",
+      "canonical_drug": "camonsertib",
+      "canonical_drugs": [
+        "lunresertib",
+        "dinaciclib"
+      ],
+      "v14_drug": null,
+      "drug_class": "G1/S & Mitotic Chromosomal Instability (CCNE1 / CIN) Synthetic Lethality",
+      "fda_approved": false,
+      "moa": {
+        "CDK2_PKMYT1": 1.0,
+        "ATR_WEE1_Inhibitor": 0.35
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary": "CDK2/PKMYT1 synthetic lethality scored from SL ensemble + empirical matrix + CIN transcriptomic sub-gate + 8D bilinear decoder.",
+      "extra_receipts": {}
+    },
+    {
+      "id": "doxorubicin_pld",
+      "drug_name": "Pegylated Liposomal Doxorubicin (Doxil)",
+      "canonical_drug": "doxorubicin",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "drug_class": "TOP2A Anthracycline Nanocarrier (Door 1 Proliferative Specific)",
+      "fda_approved": true,
+      "moa": {},
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "always",
+      "evidence_summary": "TOP2A anthracycline nanocarrier scored strictly from Doxorubicin GDSC/DepMap/CIViC records in empirical_gene_drug_matrix_v1.json (v14_head_unavailable; zero Paclitaxel proxy).",
+      "extra_receipts": {
+        "v14_head_status": "v14_head_unavailable"
+      }
+    },
+    {
+      "id": "mirvetuximab_soravtansine",
+      "drug_name": "Mirvetuximab soravtansine (Elahere)",
+      "canonical_drug": "mirvetuximab_soravtansine",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "target_antigen": "FOLR1",
+      "drug_class": "FDA-Approved Anti-FOLR1 DM4 Microtubule ADC (Requires Measured FOLR1 RNA)",
+      "fda_approved": true,
+      "moa": {
+        "FOLR1_ADC": 1.0
+      },
+      "adc_antigens": [
+        "z_FOLR1"
+      ],
+      "adc_payload_key": "DM4_Taxane_Index",
+      "condition": "always",
+      "evidence_summary": "2-Gate FOLR1 surface + DM4_Taxane_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without FOLR1 RNA).",
+      "extra_receipts": {}
+    },
+    {
+      "id": "raludotatug_deruxtecan",
+      "drug_name": "Sofetabart mipitecan (LY4170156) / Raludotatug deruxtecan",
+      "canonical_drug": "raludotatug_deruxtecan",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "target_antigen": "CDH6",
+      "drug_class": "TOP1i-Payload Surface ADC (Requires Measured FOLR1 / CDH6 RNA)",
+      "fda_approved": false,
+      "moa": {
+        "CDH6_ADC": 1.0
+      },
+      "adc_antigens": [
+        "z_FOLR1",
+        "z_CDH6"
+      ],
+      "adc_payload_key": "TOP1_Payload_Index",
+      "condition": "always",
+      "evidence_summary": "2-Gate FOLR1/CDH6 surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without antigen RNA).",
+      "extra_receipts": {}
+    },
+    {
+      "id": "datopotamab_deruxtecan",
+      "drug_name": "Datopotamab deruxtecan (Dato-DXd)",
+      "canonical_drug": "datopotamab_deruxtecan",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "target_antigen": "TACSTD2",
+      "drug_class": "Anti-TROP2 TOP1i-Payload ADC (Requires Measured TACSTD2 RNA)",
+      "fda_approved": false,
+      "moa": {},
+      "adc_antigens": [
+        "z_TACSTD2"
+      ],
+      "adc_payload_key": "TOP1_Payload_Index",
+      "condition": "always",
+      "evidence_summary": "2-Gate TACSTD2 (TROP2) surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT when z_TACSTD2 is None; zero CEACAM5 proxy).",
+      "extra_receipts": {
+        "target_antigen": "TACSTD2"
+      }
+    },
+    {
+      "id": "pembrolizumab_dostarlimab",
+      "drug_name": "Pembrolizumab / Dostarlimab",
+      "canonical_drug": "pembrolizumab",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "drug_class": "Anti-PD-1 Immune Checkpoint Blockade",
+      "fda_approved": true,
+      "moa": {
+        "Anti_PD1_PDL1": 1.0
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "immuno_intact",
+      "evidence_summary": "Immune checkpoint blockade scored via 8D bilinear decoder (requires intact B2M/CGAS/JAK1/2).",
+      "extra_receipts": {
+        "b2m_cgas_wt": true
+      }
+    },
+    {
+      "id": "olaparib_niraparib",
+      "drug_name": "Olaparib / Niraparib",
+      "canonical_drug": "olaparib",
+      "canonical_drugs": null,
+      "v14_drug": "olaparib",
+      "drug_class": "PARP1/2 Trapping Inhibitor (Door 1A HRD / PARP1-Trapping Specific)",
+      "fda_approved": true,
+      "moa": {
+        "PARP_Inhibitor": 1.0
+      },
+      "adc_antigens": null,
+      "adc_payload_key": null,
+      "condition": "parp_not_falsified",
+      "evidence_summary": null,
+      "extra_receipts": {}
+    }
+  ],
+  "door2_candidates_meta": {
+    "abt-737": {
+      "drug_name": "ABT-737",
+      "drug_class": "BCL-XL / BCL-2 BH3 Mimetic (Door 2A Senolytic)",
+      "fda_approved": false,
+      "moa": {
+        "BCLxL_Dasatinib_Senolytic": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_BCL2L1",
+          "BCL2L1"
+        ],
+        [
+          "z_MCL1",
+          "MCL1"
+        ],
+        [
+          "z_PMAIP1",
+          "PMAIP1"
+        ]
+      ],
+      "family1_35drug_rho": 0.431,
+      "family1_35drug_bh_q": 0.0402,
+      "family2_full_library_bh_q": null,
+      "prism_matched_vs_venetoclax_bh_q": 0.006,
+      "fdr_pass_prespecified": true,
+      "fdr_family_note": "PASSES pre-specified 35-drug Family 1 BH FDR (rho=+0.431, q=0.0402) and PRISM matched-donor BCL-XL vs Venetoclax specificity (q=0.0060)."
+    },
+    "navitoclax": {
+      "drug_name": "Navitoclax / DT2216 (BCL-XL PROTAC)",
+      "drug_class": "BCL-XL BH3 Mimetic / Platelet-Sparing BCL-XL Degrader (Door 2A)",
+      "fda_approved": false,
+      "moa": {
+        "BCLxL_Dasatinib_Senolytic": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_BCL2L1",
+          "BCL2L1"
+        ],
+        [
+          "z_MCL1",
+          "MCL1"
+        ],
+        [
+          "z_PMAIP1",
+          "PMAIP1"
+        ]
+      ],
+      "family1_35drug_rho": 0.365,
+      "family1_35drug_bh_q": 0.133,
+      "family2_full_library_bh_q": null,
+      "prism_matched_vs_venetoclax_bh_q": 0.0075,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "Pre-specified 35-drug Family 1 single-agent BH q=0.133 (does not pass single-agent FDR); passes PRISM matched-donor vs Venetoclax specificity (q=0.0075) and BCL2L1 CRISPR (q=8.63e-6). 13-drug panel q=0.04724 is post-hoc exploratory only."
+    },
+    "wehi-539": {
+      "drug_name": "WEHI-539",
+      "drug_class": "Selective BCL-XL BH3 Mimetic Probe (Door 2A)",
+      "fda_approved": false,
+      "moa": {
+        "BCLxL_Dasatinib_Senolytic": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_BCL2L1",
+          "BCL2L1"
+        ],
+        [
+          "z_MCL1",
+          "MCL1"
+        ],
+        [
+          "z_PMAIP1",
+          "PMAIP1"
+        ]
+      ],
+      "family1_35drug_rho": null,
+      "family1_35drug_bh_q": null,
+      "family2_full_library_bh_q": 0.275,
+      "prism_matched_vs_venetoclax_bh_q": null,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "Selective BCL-XL probe aligned with BCL2L1 CRISPR dependency (q=8.63e-6); Family 2 full-library single-agent BH q>=0.275."
+    },
+    "dasatinib": {
+      "drug_name": "Dasatinib",
+      "drug_class": "SRC / YES1 / FAK / EPHA2 Focal-Adhesion Kinase Inhibitor (Door 2B)",
+      "fda_approved": true,
+      "moa": {
+        "FAK_ROCK_Inhibitor": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_EPHA2",
+          "EPHA2"
+        ],
+        [
+          "z_SRC",
+          "SRC"
+        ],
+        [
+          "z_FERMT2",
+          "FERMT2"
+        ],
+        [
+          "z_PTK2",
+          "PTK2"
+        ],
+        [
+          "z_YES1",
+          "YES1"
+        ],
+        [
+          "z_WWTR1",
+          "WWTR1"
+        ],
+        [
+          "epha2_expr",
+          "EPHA2"
+        ]
+      ],
+      "family1_35drug_rho": 0.314,
+      "family1_35drug_bh_q": 0.242,
+      "family2_full_library_bh_q": null,
+      "prism_matched_vs_venetoclax_bh_q": null,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "Pre-specified 35-drug Family 1 BH q=0.242 (rho=+0.314; does not pass single-agent FDR). 13-drug panel q=0.04724 is post-hoc exploratory only."
+    },
+    "paricalcitol": {
+      "drug_name": "Paricalcitol (Active VDR Agonist)",
+      "drug_class": "Active Vitamin D Receptor (VDR) Agonist \u2014 Stromal/Epithelial Reprogramming (Door 2C)",
+      "fda_approved": true,
+      "moa": {
+        "VDR_Paricalcitol": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_VDR",
+          "VDR"
+        ],
+        [
+          "vdr_expr",
+          "VDR"
+        ],
+        [
+          "z_RXRA",
+          "RXRA"
+        ]
+      ],
+      "family1_35drug_rho": null,
+      "family1_35drug_bh_q": null,
+      "family2_full_library_bh_q": 0.309,
+      "prism_matched_vs_venetoclax_bh_q": null,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "Active VDR agonist (Doxercalciferol prodrug rejected in cell culture under Gate I4). Family 2 (~1,400-drug) unbiased PRISM screen BH q=0.309; Subtype 2A/2B VDR/EPHA2 (nominal P=0.0444, 19-test BH q=0.422) is an unvalidated exploratory observation."
+    },
+    "wye-125132": {
+      "drug_name": "WYE-125132 (ATP-Competitive mTORC1/2 Inhibitor)",
+      "drug_class": "Dual mTORC1/mTORC2 Catalytic Inhibitor \u2014 RICTOR Axis (Door 2D)",
+      "fda_approved": false,
+      "moa": {
+        "mTORC2_Inhibitor": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_RICTOR",
+          "RICTOR"
+        ]
+      ],
+      "family1_35drug_rho": null,
+      "family1_35drug_bh_q": null,
+      "family2_full_library_bh_q": 0.275,
+      "prism_matched_vs_venetoclax_bh_q": null,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "ATP-competitive mTORC1/2 inhibitor supported by RICTOR CRISPR dependency (Family 2 BH q=0.0471); single-agent PRISM Family 2 BH q>=0.275."
+    },
+    "everolimus": {
+      "drug_name": "Everolimus",
+      "drug_class": "Allosteric mTORC1 Inhibitor (Door 2D)",
+      "fda_approved": true,
+      "moa": {
+        "mTORC2_Inhibitor": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_RICTOR",
+          "RICTOR"
+        ]
+      ],
+      "family1_35drug_rho": null,
+      "family1_35drug_bh_q": null,
+      "family2_full_library_bh_q": 0.35,
+      "prism_matched_vs_venetoclax_bh_q": null,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "FDA-approved mTORC1 inhibitor; Family 2 full-library single-agent BH q>0.25."
+    },
+    "mebendazole": {
+      "drug_name": "Mebendazole",
+      "drug_class": "Microtubule / Cytoskeletal Repurposing Candidate (Door 2 Exploratory)",
+      "fda_approved": true,
+      "moa": {
+        "FAK_ROCK_Inhibitor": 1.0
+      },
+      "required_rna_biomarkers": [
+        [
+          "z_TUBB3",
+          "TUBB3"
+        ]
+      ],
+      "family1_35drug_rho": null,
+      "family1_35drug_bh_q": null,
+      "family2_full_library_bh_q": 0.35,
+      "prism_matched_vs_venetoclax_bh_q": null,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "Unbiased Family 2 PRISM repurposing candidate (BH q>0.25; exploratory only)."
+    }
+  },
+  "benchmark_quarantine_audit": {
+    "tw_37": {
+      "pooled_consensus_n42_door2b_rho": -0.37185,
+      "pooled_consensus_n42_door2b_p_two_sided": 0.015318,
+      "source_receipt": "docs/proofs/8d_patent_falsification_additive_dilution_receipt.json"
+    }
+  }
+}

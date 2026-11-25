@@ -133,11 +133,11 @@ class EmpiricalGeneDrugMatrixStore:
         from api.ml.crispro_unified_ml import get_crispro_unified_ml
 
         self.ml_engine = get_crispro_unified_ml()
-        if self.ml_engine.verified_shas.get("sl_feature_store") != _EXPECTED_SL_FEATURE_STORE_SHA256:
+        if self.ml_engine.verified_shas.get("sl_s2_feature_store") != _EXPECTED_SL_FEATURE_STORE_SHA256:
             raise RuntimeError(
                 f"sl_5layer_feature_store_v1.json SHA mismatch: "
                 f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, "
-                f"got {self.ml_engine.verified_shas.get('sl_feature_store')}"
+                f"got {self.ml_engine.verified_shas.get('sl_s2_feature_store')}"
             )
         self.structural_domain_catalog: Dict[str, Dict[str, Any]] = (
             self.ml_engine.sl_feature_store.get("structural_domain_catalog") or {}

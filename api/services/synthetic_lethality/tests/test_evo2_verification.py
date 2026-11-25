@@ -24,13 +24,16 @@ def test_bug_a_no_wrong_pmid_in_v3_literature_receipts():
     assert "36323843" in src
 
 
-def test_bug_b_cache_keys_differ_for_1b_vs_7b_and_multiscale_win_sig():
+def test_bug_b_cache_keys_differ_for_1b_vs_7b_and_multiscale_win_sig(monkeypatch: pytest.MonkeyPatch):
     k1 = _get_cache_key("17", 1, "A", "G", "evo2_1b", "score_variant_multi", base_url="http://a")
     k7 = _get_cache_key("17", 1, "A", "G", "evo2_7b", "score_variant_multi", base_url="http://a")
     assert k1 != k7
     ds1 = _multiscale_v3_cache_key("3", 129433949, "AT", "A", "evo2_1b", "128,256,512,1024,2048", "GRCh38", "http://b")
     ds7 = _multiscale_v3_cache_key("3", 129433949, "AT", "A", "evo2_7b", "128,256,512,1024,2048", "GRCh38", "http://b")
     assert ds1 != ds7
+    monkeypatch.setenv("EVO_URL_1B", "https://crispro--evo-service-evoservice1b-api-1b.modal.run")
+    monkeypatch.setenv("EVO_URL_7B", "")
+    monkeypatch.setenv("EVO_ALLOW_MODEL_FALLBACK", "1")
     mc = _resolve_model_context("evo2_7b")
     assert mc["requested_model"] == "evo2_7b"
     prov: dict = {}
@@ -102,9 +105,14 @@ def test_five_window_snv_focal_max_512_indel_uses_2048():
 
 
 def test_ber_hrr_atr_pathways_separate_drug_path_alignment():
+    from api.services.pathway.empirical_gene_drug_matrix import resolve_gene_drug_empirical_signal
+    from api.services.sequence_scorers.models import SeqScore
+
+    mbd4_var = {"gene": "MBD4", "hgvs_p": "p.K431Nfs*54", "consequence": "frameshift_variant"}
+    brca_var = {"gene": "BRCA1", "hgvs_p": "p.E23Vfs*17", "consequence": "frameshift_variant"}
     mbd4_scores = [
         {
-            "variant": {"gene": "MBD4"},
+            "variant": mbd4_var,
             "pathway_weights": get_pathway_weights_for_gene("MBD4"),
             "sequence_disruption": 0.5,
             "calibrated_seq_percentile": 0.95,
@@ -112,7 +120,7 @@ def test_ber_hrr_atr_pathways_separate_drug_path_alignment():
     ]
     brca_scores = [
         {
-            "variant": {"gene": "BRCA1"},
+            "variant": brca_var,
             "pathway_weights": get_pathway_weights_for_gene("BRCA1"),
             "sequence_disruption": 0.5,
             "calibrated_seq_percentile": 0.92,
@@ -120,20 +128,30 @@ def test_ber_hrr_atr_pathways_separate_drug_path_alignment():
     ]
     pw_mbd4 = aggregate_pathways(mbd4_scores)
     pw_brca = aggregate_pathways(brca_scores)
-    assert pw_mbd4["ber"] > pw_mbd4["hrr"]
-    assert pw_brca["hrr"] > pw_brca["ber"]
+    assert pw_mbd4["ber"] > pw_mbd4.get("hrr", 0.0)
+    assert pw_brca["hrr"] > pw_brca.get("ber", 0.0)
 
-    def path_dot(pw_map, drug):
-        weights = get_pathway_weights_for_drug(drug, disease="ovarian_cancer_hgs")
-        return sum(pw_map.get(k, 0) * weights.get(k, 0) for k in set(pw_map) | set(weights))
+    def ml_mech_score(var, pct, drug):
+        ss = [SeqScore(variant=var, sequence_disruption=0.5, calibrated_seq_percentile=pct)]
+        sig = resolve_gene_drug_empirical_signal(
+            variants=[var],
+            seq_scores=ss,
+            drug={"name": drug, "moa": drug},
+            tumor_context=None,
+            use_sequence_signal=True,
+        )
+        return round(
+            max(0.0, min(1.0, float(sig["support_score"]) * (1.0 - 0.85 * float(sig["contradiction_score"])))),
+            4,
+        )
 
     drugs = ["gemcitabine", "ceralasertib", "carboplatin", "olaparib"]
-    mbd4_dots = {d: round(path_dot(pw_mbd4, d), 4) for d in drugs}
-    brca_dots = {d: round(path_dot(pw_brca, d), 4) for d in drugs}
+    mbd4_dots = {d: ml_mech_score(mbd4_var, 0.95, d) for d in drugs}
+    brca_dots = {d: ml_mech_score(brca_var, 0.92, d) for d in drugs}
     assert len(set(mbd4_dots.values())) >= 3, mbd4_dots
     assert len(set(brca_dots.values())) >= 3, brca_dots
-    assert mbd4_dots["gemcitabine"] >= mbd4_dots["olaparib"]
-    assert brca_dots["olaparib"] >= brca_dots["gemcitabine"]
+    assert mbd4_dots["gemcitabine"] > mbd4_dots["olaparib"]
+    assert brca_dots["olaparib"] > brca_dots["gemcitabine"]
 
 
 def test_matrix_evidence_helpers_in_drug_scoring_loop():

@@ -130,6 +130,8 @@ def _empiric_top1_hit(dr: Dict, drug_name: str, threshold: float = 0.50) -> bool
         keys = ["navitoclax", "abt-737"]
     elif "doxer" in dn or "parical" in dn or "vdr" in dn:
         keys = ["doxercalciferol", "paricalcitol"]
+    elif "wye-125132" in dn or "everolimus" in dn:
+        keys = ["wye-125132"]
     else:
         return False
     vals = [dr[k] for k in keys if k in dr and dr[k] is not None]
@@ -144,6 +146,8 @@ def _engine_family(drug_name: str) -> str:
         return "bclxl"
     if "doxer" in dn or "parical" in dn:
         return "vdr"
+    if "wye-125132" in dn or "everolimus" in dn:
+        return "mtorc12"
     return "other"
 
 
@@ -157,6 +161,8 @@ def _empiric_best_family(dr: Dict) -> Optional[str]:
     for k in ("doxercalciferol", "paricalcitol"):
         if dr.get(k) is not None:
             cands.append(("vdr", float(dr[k])))
+    if dr.get("wye-125132") is not None:
+        cands.append(("mtorc12", float(dr["wye-125132"])))
     if not cands:
         return None
     return max(cands, key=lambda x: x[1])[0]
@@ -305,8 +311,11 @@ def test_benchmark2_depmap_gdsc2_cell_line_pharmacology_and_door2_rescue():
     assert spearman_corrs["crispr7_vs_Gemcitabine"]["rho"] < -0.50
     assert spearman_corrs["delta_sae_vs_Dasatinib"]["rho"] > 0.30
 
+    from api.services.therapy_fit_v4.pillar_e_v14_integration import _load_v14_module
+
+    pe14 = _load_v14_module()
     expr = pd.read_parquet(OMICS_EXPR_PARQUET)
-    genes = ["SRC", "YES1", "BCL2L1", "MCL1", "VDR", "FAP", "MFAP4"]
+    genes = list(dict.fromkeys(list(pe14.GENES) + ["BCL2L1", "MCL1", "PMAIP1", "FAP", "MFAP4"]))
     gene_cols = {g: _find_omics_col(expr, g) for g in genes}
     assert all(gene_cols.values()), f"Missing Omics columns: {gene_cols}"
 
@@ -324,12 +333,19 @@ def test_benchmark2_depmap_gdsc2_cell_line_pharmacology_and_door2_rescue():
 
     for i, line in enumerate(DEPMAP_DOOR2_CELL_LINES):
         cell_name = line["cell"]
+        mid = line["model"]
         h_val = float(line["H"])
         s_val = float(line["S"])
         dr = line.get("dr", {})
 
+        mol_raw = {
+            **{g: float(expr.loc[mid, gene_cols[g]]) for g in pe14.GENES},
+            "H_clean": h_val,
+            "S_sen": s_val,
+        }
+
         req = TherapyFitV4Request(
-            patient_id=f"{cell_name}_{line['model']}",
+            patient_id=f"{cell_name}_{mid}",
             cancer_type="hgsoc",
             stage="Post-NACT",
             tier1_dna=Tier1GenomicInput(tp53_mut=True, brca_wt=True, s3_score=0.04),
@@ -338,13 +354,11 @@ def test_benchmark2_depmap_gdsc2_cell_line_pharmacology_and_door2_rescue():
                 post_H_clean=h_val,
                 post_S_sen=s_val,
                 post_DDR=-0.20,
-                z_SRC=float(Z["SRC"][i]),
-                z_YES1=float(Z["YES1"][i]),
                 z_BCL2L1=float(Z["BCL2L1"][i]),
                 z_MCL1=float(Z["MCL1"][i]),
-                z_VDR=float(Z["VDR"][i]),
+                z_PMAIP1=float(Z["PMAIP1"][i]),
                 z_FAP=float(Z["FAP"][i]),
-                mfap4_expr=float(Z["MFAP4"][i]),
+                pillar_e_molecular=mol_raw,
             ),
         )
         res = score_therapy_fit_v4(req)
@@ -359,7 +373,7 @@ def test_benchmark2_depmap_gdsc2_cell_line_pharmacology_and_door2_rescue():
         empiric_keys = [
             v
             for k, v in dr.items()
-            if k in {"abt-737", "navitoclax", "dasatinib", "doxercalciferol", "paricalcitol"}
+            if k in {"abt-737", "navitoclax", "dasatinib", "doxercalciferol", "paricalcitol", "wye-125132"}
             and v is not None
         ]
         if empiric_keys:
@@ -370,8 +384,8 @@ def test_benchmark2_depmap_gdsc2_cell_line_pharmacology_and_door2_rescue():
                 exact_family += 1
 
     assert measured == 11
-    assert top1_hits >= 8, f"_empiric_top1_hit from untuned SHA-locked Pillar E v14 expected >=8/11 (actual 9/11), got {top1_hits}/11"
-    assert exact_family >= 5, f"exact best-family match from untuned SHA-locked Pillar E v14 expected >=5/11, got {exact_family}/11"
+    assert top1_hits >= 9, f"_empiric_top1_hit from untuned SHA-locked Pillar E v14 expected >=9/11, got {top1_hits}/11"
+    assert exact_family >= 4, f"4-family exact best-family match from untuned SHA-locked Pillar E v14 expected >=4/11 (chance 2.75/11), got {exact_family}/11"
     assert dasatinib_top1 <= 4
 
 

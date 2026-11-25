@@ -186,11 +186,26 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
 
     ca125_hist = (getattr(body, "ca125_history", None) or []) if body else []
     kelim_k = getattr(body, "kelim_k", None) if body else None
-    if kelim_k is None:
-        kelim_k = 0.87  # Ayesha baseline validated KELIM
+    ca125_base = getattr(body, "ca125_baseline", None) if body else None
+    if ca125_base is None and ca125_hist and isinstance(ca125_hist[0], dict) and ca125_hist[0].get("value") is not None:
+        ca125_base = float(ca125_hist[0]["value"])
+    kelim_cat: str = "unknown"
+    if kelim_k is not None:
+        kelim_cat = "unfavorable" if float(kelim_k) < 1.0 else "favorable"
 
     s3_score = getattr(body, "s3_score", None) if body else None
     cancer_type = (getattr(body, "cancer_type", None) if body else None) or "hgsoc"
+
+    def _z_field(attr_name: str, gene_key: str) -> Optional[float]:
+        val = getattr(body, attr_name, None) if body else None
+        if val is not None:
+            return float(val)
+        if isinstance(expr, dict):
+            if attr_name in expr and expr[attr_name] is not None:
+                return float(expr[attr_name])
+            if gene_key in expr and expr[gene_key] is not None and getattr(body, "expression_transform", None) == "zscore":
+                return float(expr[gene_key])
+        return None
 
     is_post_nact = post_h is not None or (post_s_sen is not None and post_s_sen > 0.8242)
     req_v4 = TherapyFitV4Request(
@@ -219,17 +234,36 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
             post_BCL2A1_z=post_bcl2a1,
             delta_MCL1_z=delta_mcl1,
             post_EMT_z=post_emt,
-            z_BCL2L1=getattr(body, "z_BCL2L1", None) if body else None,
-            z_MCL1=getattr(body, "z_MCL1", None) if body else None,
+            z_BCL2L1=_z_field("z_BCL2L1", "BCL2L1"),
+            z_MCL1=_z_field("z_MCL1", "MCL1"),
+            z_PMAIP1=_z_field("z_PMAIP1", "PMAIP1"),
+            z_VDR=_z_field("z_VDR", "VDR"),
+            z_RXRA=_z_field("z_RXRA", "RXRA"),
+            z_EPHA2=_z_field("z_EPHA2", "EPHA2"),
+            z_SRC=_z_field("z_SRC", "SRC"),
+            z_FERMT2=_z_field("z_FERMT2", "FERMT2"),
+            z_PTK2=_z_field("z_PTK2", "PTK2"),
+            z_YES1=_z_field("z_YES1", "YES1"),
+            z_WWTR1=_z_field("z_WWTR1", "WWTR1"),
+            z_RICTOR=_z_field("z_RICTOR", "RICTOR"),
+            z_TUBB3=_z_field("z_TUBB3", "TUBB3"),
+            z_FOLR1=_z_field("z_FOLR1", "FOLR1"),
+            z_CDH6=_z_field("z_CDH6", "CDH6"),
+            z_TACSTD2=_z_field("z_TACSTD2", "TACSTD2"),
+            z_SLFN11=_z_field("z_SLFN11", "SLFN11"),
+            z_TOP1=_z_field("z_TOP1", "TOP1"),
+            z_ABCB1=_z_field("z_ABCB1", "ABCB1"),
+            z_FAP=_z_field("z_FAP", "FAP"),
+            z_CXCL10=_z_field("z_CXCL10", "CXCL10"),
             parp1_rna_z=parp1_z,
             hobit_gnly_score=getattr(body, "hobit_gnly_score", None) if body else None,
             ceacam5_expr=getattr(body, "ceacam5_expr", None) if body else None,
             top1_slfn11_score=getattr(body, "top1_slfn11_score", None) if body else None,
         ),
         tier3_kinetics=Tier3KineticsInput(
-            ca125_baseline=2842.0,
+            ca125_baseline=ca125_base,
             kelim_k=kelim_k,
-            kelim_category="unfavorable" if kelim_k < 1.0 else "favorable",
+            kelim_category=kelim_cat,
             ca125_series=ca125_hist,
         ),
     )

@@ -1,25 +1,31 @@
-"""Artifact-backed Pillar E v14 / v12 sub-gates & Door 1 / Door 2 scoring (RUO).
+"""Single-canon artifact-driven Pillar E v14 / v12 sub-gates & Door 1 / Door 2 scoring (RUO).
 
-Anti-p-hacking & zero-hardcoded-weight contract:
-  1. Zero hand-typed gene-to-subgate or drug-to-subgate linear weight dictionaries.
-     All molecular standardization, mechanistic sub-gate drivers, and drug response
-     scores come strictly from SHA-locked trained model artifacts:
-       - `crispro_sl_ml_v1_portable.json` (LOAO synthetic lethality ensemble)
-       - `empirical_gene_drug_matrix_v1.json` (de-confounded GDSC2/PRISM/DepMap pairs)
+Anti-p-hacking & zero-proxy-lie contract:
+  1. Zero hand-typed gene-to-subgate or drug-to-subgate linear weight dictionaries,
+     zero `_DOOR2_CANONICAL_META` Python float literals, and zero proxy-drug head
+     substitutions (`doxorubicin` never borrows `paclitaxel`; `datopotamab_deruxtecan`
+     binds strictly to measured `TACSTD2`, never `CEACAM5_TOP1_ADC`).
+  2. All candidate menus, regression weights (`beta`, `intercept`, `platt_a`, `platt_b`),
+     clinical trial audit statistics, and admissibility metrics come strictly from
+     SHA-locked JSON model and catalog artifacts:
+       - `crispro_sl_ml_v1_portable.json`
+       - `empirical_gene_drug_matrix_v1.json`
        - `pillar_e_v14_model.json` & `pillar_e_v14_orthogonal_standalone.py`
        - `pillar_e_v12_model.json` & `pillar_e_v12_standalone.py`
-       - `crispro_8d_bilinear_decoder_v2.json` (unclamped signed 8Dx24 bilinear decoder)
-  2. Zero fabricated missing-RNA defaults (`H_clean = -0.8`, `S_sen = -0.4`,
-     `z_FOLR1 = 0.55`, etc. are purged). Whenever required patient inputs are absent
-     (`tier2_rna_present == False`), sub-gates and RNA-dependent evaluations return
-     `status = "NOT_ASSESSABLE_MISSING_INPUT"` and `None` values.
-  3. Door 2 candidate authorization is strictly governed by `UniversalAdmissibilityOperator`
-     (`door2_empirical_admissibility_v1.json`), reporting 35-drug Family 1 BH q-values
-     and full-library (~1,400-drug) Family 2 BH q-values as primary inferential statistics.
+       - `door2_empirical_admissibility_v1.json`
+       - `crispro_8d_bilinear_decoder_v2.json`
+       - `therapy_fit_v4_clinical_gate_catalog_v1.json`
+  3. Zero fabricated missing-RNA defaults. Whenever required patient RNA biomarkers
+     are absent (`tier2_rna_present == False` or per-drug required target RNA is
+     `None`), sub-gates and drug evaluations return `NOT_ASSESSABLE_MISSING_INPUT`.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from api.ml.crispro_unified_ml import get_crispro_unified_ml
@@ -50,29 +56,39 @@ from .schemas import (
     Tier3KineticsInput,
 )
 
-# External GSE165897 post-NACT cutpoint (locked in ovarian_two_door_standalone_v9.py).
-EXTERNAL_GSE165897_H_CUT: float = 1.016541
+_MODELS_DIR = Path(__file__).resolve().parents[2] / "resources" / "models"
+_CLINICAL_GATE_CATALOG_PATH = _MODELS_DIR / "therapy_fit_v4_clinical_gate_catalog_v1.json"
+_EXPECTED_CLINICAL_GATE_CATALOG_SHA256 = (
+    "8f1e636f2822dcd2e3abb9dc106c48e554a5610b0746f84f403870194862c050"
+)
+
+
+@lru_cache(maxsize=1)
+def _load_clinical_gate_catalog() -> Dict[str, Any]:
+    """Load and SHA-256 verify `therapy_fit_v4_clinical_gate_catalog_v1.json`."""
+    payload = json.loads(_CLINICAL_GATE_CATALOG_PATH.read_text(encoding="utf-8"))
+    core = {k: v for k, v in payload.items() if k != "canonical_payload_sha256"}
+    computed = hashlib.sha256(
+        json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    recorded = str(payload.get("canonical_payload_sha256") or "")
+    if computed != _EXPECTED_CLINICAL_GATE_CATALOG_SHA256 or recorded != _EXPECTED_CLINICAL_GATE_CATALOG_SHA256:
+        raise RuntimeError(
+            f"SHA-256 mismatch on therapy_fit_v4_clinical_gate_catalog_v1.json: "
+            f"computed={computed}, recorded={recorded}, expected={_EXPECTED_CLINICAL_GATE_CATALOG_SHA256}"
+        )
+    return payload
+
+
+# External GSE165897 post-NACT cutpoint read from SHA-locked catalog artifact.
+EXTERNAL_GSE165897_H_CUT: float = float(
+    _load_clinical_gate_catalog()["external_cutpoints"]["gse165897_post_nact_h_cut"]
+)
 
 # Assay-discordance quarantine flag (PRISM Door 2 vs CTRPv2 DDR).
 ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR: str = (
     "ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR"
 )
-
-# Pillar E v14 active gates whose primary gene drivers must be measured in Tier 2 RNA
-# before crediting population-center unified_context ridge lift.
-_GATE_REQUIRED_RNA_ATTRS: Dict[str, Tuple[Tuple[str, str], ...]] = {
-    "BH3": (("z_BCL2L1", "BCL2L1"), ("z_MCL1", "MCL1"), ("z_PMAIP1", "PMAIP1")),
-    "Src_FAK": (
-        ("z_EPHA2", "EPHA2"),
-        ("z_SRC", "SRC"),
-        ("z_FERMT2", "FERMT2"),
-        ("z_PTK2", "PTK2"),
-        ("z_YES1", "YES1"),
-        ("z_WWTR1", "WWTR1"),
-    ),
-    "VDR": (("z_VDR", "VDR"), ("z_RXRA", "RXRA")),
-    "mTORC2": (("z_RICTOR", "RICTOR"),),
-}
 
 _BCL2A1_SENSITIVE_GATES = frozenset({"BH3"})
 _CIN_TRANSCRIPTOMIC_ATTRS: Tuple[str, ...] = ("z_CCNE1", "z_MYC", "z_FOXM1", "z_KIF18A")
@@ -172,126 +188,6 @@ _V14_GATE_ALIAS_MAP: Dict[str, str] = {
     "Door1C_Platinum_Taxane_Specific": "Door1C_Platinum_Taxane_Specific",
 }
 
-# Canonical Door-2 metadata & pre-specified Family 1 (35-drug) / Family 2 (~1,400-drug) BH q-values.
-_DOOR2_CANONICAL_META: Dict[str, Dict[str, Any]] = {
-    "abt-737": {
-        "drug_name": "ABT-737",
-        "drug_class": "BCL-XL / BCL-2 BH3 Mimetic (Door 2A Senolytic)",
-        "fda_approved": False,
-        "moa": {"BCLxL_Dasatinib_Senolytic": 1.0},
-        "family1_35drug_rho": 0.431,
-        "family1_35drug_bh_q": 0.0402,
-        "family2_full_library_bh_q": None,
-        "prism_matched_vs_venetoclax_bh_q": 0.0060,
-        "fdr_pass_prespecified": True,
-        "fdr_family_note": (
-            "PASSES pre-specified 35-drug Family 1 BH FDR (rho=+0.431, q=0.0402) "
-            "and PRISM matched-donor BCL-XL vs Venetoclax specificity (q=0.0060)."
-        ),
-    },
-    "navitoclax": {
-        "drug_name": "Navitoclax / DT2216 (BCL-XL PROTAC)",
-        "drug_class": "BCL-XL BH3 Mimetic / Platelet-Sparing BCL-XL Degrader (Door 2A)",
-        "fda_approved": False,
-        "moa": {"BCLxL_Dasatinib_Senolytic": 1.0},
-        "family1_35drug_rho": 0.365,
-        "family1_35drug_bh_q": 0.133,
-        "family2_full_library_bh_q": None,
-        "prism_matched_vs_venetoclax_bh_q": 0.0075,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": (
-            "Pre-specified 35-drug Family 1 single-agent BH q=0.133 (does not pass single-agent FDR); "
-            "passes PRISM matched-donor vs Venetoclax specificity (q=0.0075) and BCL2L1 CRISPR (q=8.63e-6). "
-            "13-drug panel q=0.04724 is post-hoc exploratory only."
-        ),
-    },
-    "wehi-539": {
-        "drug_name": "WEHI-539",
-        "drug_class": "Selective BCL-XL BH3 Mimetic Probe (Door 2A)",
-        "fda_approved": False,
-        "moa": {"BCLxL_Dasatinib_Senolytic": 1.0},
-        "family1_35drug_rho": None,
-        "family1_35drug_bh_q": None,
-        "family2_full_library_bh_q": 0.275,
-        "prism_matched_vs_venetoclax_bh_q": None,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": (
-            "Selective BCL-XL probe aligned with BCL2L1 CRISPR dependency (q=8.63e-6); "
-            "Family 2 full-library single-agent BH q>=0.275."
-        ),
-    },
-    "dasatinib": {
-        "drug_name": "Dasatinib",
-        "drug_class": "SRC / YES1 / FAK / EPHA2 Focal-Adhesion Kinase Inhibitor (Door 2B)",
-        "fda_approved": True,
-        "moa": {"FAK_ROCK_Inhibitor": 1.0},
-        "family1_35drug_rho": 0.314,
-        "family1_35drug_bh_q": 0.242,
-        "family2_full_library_bh_q": None,
-        "prism_matched_vs_venetoclax_bh_q": None,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": (
-            "Pre-specified 35-drug Family 1 BH q=0.242 (rho=+0.314; does not pass single-agent FDR). "
-            "13-drug panel q=0.04724 is post-hoc exploratory only."
-        ),
-    },
-    "paricalcitol": {
-        "drug_name": "Paricalcitol (Active VDR Agonist)",
-        "drug_class": "Active Vitamin D Receptor (VDR) Agonist — Stromal/Epithelial Reprogramming (Door 2C)",
-        "fda_approved": True,
-        "moa": {"VDR_Paricalcitol": 1.0},
-        "family1_35drug_rho": None,
-        "family1_35drug_bh_q": None,
-        "family2_full_library_bh_q": 0.309,
-        "prism_matched_vs_venetoclax_bh_q": None,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": (
-            "Active VDR agonist (Doxercalciferol prodrug rejected in cell culture under Gate I4). "
-            "Family 2 (~1,400-drug) unbiased PRISM screen BH q=0.309; Subtype 2A/2B VDR/EPHA2 "
-            "(nominal P=0.0444, 19-test BH q=0.422) is an unvalidated exploratory observation."
-        ),
-    },
-    "wye-125132": {
-        "drug_name": "WYE-125132 (ATP-Competitive mTORC1/2 Inhibitor)",
-        "drug_class": "Dual mTORC1/mTORC2 Catalytic Inhibitor — RICTOR Axis (Door 2D)",
-        "fda_approved": False,
-        "moa": {"mTORC2_Inhibitor": 1.0},
-        "family1_35drug_rho": None,
-        "family1_35drug_bh_q": None,
-        "family2_full_library_bh_q": 0.275,
-        "prism_matched_vs_venetoclax_bh_q": None,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": (
-            "ATP-competitive mTORC1/2 inhibitor supported by RICTOR CRISPR dependency (Family 2 BH q=0.0471); "
-            "single-agent PRISM Family 2 BH q>=0.275."
-        ),
-    },
-    "everolimus": {
-        "drug_name": "Everolimus",
-        "drug_class": "Allosteric mTORC1 Inhibitor (Door 2D)",
-        "fda_approved": True,
-        "moa": {"mTORC2_Inhibitor": 1.0},
-        "family1_35drug_rho": None,
-        "family1_35drug_bh_q": None,
-        "family2_full_library_bh_q": 0.350,
-        "prism_matched_vs_venetoclax_bh_q": None,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": "FDA-approved mTORC1 inhibitor; Family 2 full-library single-agent BH q>0.25.",
-    },
-    "mebendazole": {
-        "drug_name": "Mebendazole",
-        "drug_class": "Microtubule / Cytoskeletal Repurposing Candidate (Door 2 Exploratory)",
-        "fda_approved": True,
-        "moa": {"FAK_ROCK_Inhibitor": 1.0},
-        "family1_35drug_rho": None,
-        "family1_35drug_bh_q": None,
-        "family2_full_library_bh_q": 0.350,
-        "prism_matched_vs_venetoclax_bh_q": None,
-        "fdr_pass_prespecified": False,
-        "fdr_family_note": "Unbiased Family 2 PRISM repurposing candidate (BH q>0.25; exploratory only).",
-    },
-}
-
 
 def _f(val: Optional[float], default: float = 0.0) -> float:
     """Numeric helper retained for engine.py positive-threshold checks."""
@@ -318,6 +214,20 @@ def _opt_f(val: Optional[float]) -> Optional[float]:
 def _sigmoid(x: float) -> float:
     x_clamped = max(-30.0, min(30.0, float(x)))
     return 1.0 / (1.0 + math.exp(-x_clamped))
+
+
+def _extract_head_regression_params(model_payload: Dict[str, Any], head_name: str) -> Dict[str, Any]:
+    """Extract (beta, intercept, platt_a, platt_b) strictly from SHA-locked Pillar E JSON model head."""
+    head_spec = (model_payload.get("models") or {}).get(head_name) or {}
+    beta_vec = [float(v) for v in (head_spec.get("beta") or [])]
+    platt_vec = [float(v) for v in (head_spec.get("platt") or [])]
+    return {
+        "head": head_name,
+        "intercept": round(beta_vec[0], 6) if beta_vec else None,
+        "beta": [round(v, 6) for v in beta_vec[1:]] if len(beta_vec) > 1 else [],
+        "platt_a": round(platt_vec[0], 6) if len(platt_vec) >= 1 else None,
+        "platt_b": round(platt_vec[1], 6) if len(platt_vec) >= 2 else None,
+    }
 
 
 def is_tier2_rna_present(t2: Optional[Tier2TranscriptomicInput]) -> bool:
@@ -351,13 +261,15 @@ def _door2_composite_from_ml(ridge_score: float, b_prob: float) -> float:
     return round(0.97 * base_prob + 0.03 * b_prob, 4)
 
 
-def _is_gate_rna_measured(t2: Tier2TranscriptomicInput, active_gate: str) -> bool:
-    """Return True iff the active Pillar E v14 gate has at least one measured primary RNA biomarker."""
-    req_pairs = _GATE_REQUIRED_RNA_ATTRS.get(active_gate)
+def _is_drug_rna_measured(t2: Tier2TranscriptomicInput, meta: Dict[str, Any]) -> bool:
+    """Return True iff at least one required primary RNA biomarker for this Door-2 candidate is measured."""
+    req_pairs = meta.get("required_rna_biomarkers") or []
     if not req_pairs:
         return True
     mol_map = t2.pillar_e_molecular or {}
-    for attr_name, mol_key in req_pairs:
+    for pair in req_pairs:
+        attr_name = str(pair[0])
+        mol_key = str(pair[1])
         if _opt_f(getattr(t2, attr_name, None)) is not None or _opt_f(mol_map.get(mol_key)) is not None:
             return True
     return False
@@ -470,7 +382,7 @@ def compute_v14_orthogonal_subgates(
     ber_active: bool = False,
 ) -> Dict[str, Any]:
     """Extract standardized mechanistic sub-gates from SHA-locked Pillar E v14 + measured Tier-1/Tier-2 biomarkers."""
-    del t3  # Sub-gates come strictly from measured DNA/RNA + Pillar E v14 artifact.
+    del t3
 
     altered_anchors, _ = _extract_tier1_alterations(t1, ber_active=ber_active)
     anchor_set = set(altered_anchors)
@@ -482,7 +394,6 @@ def compute_v14_orthogonal_subgates(
         for v in (_opt_f(getattr(t2, attr, None)) for attr in _CIN_TRANSCRIPTOMIC_ATTRS)
         if v is not None
     ]
-    # Unweighted Stouffer Z-composite (sum / sqrt(k)) across measured mitotic CIN transcriptomic markers
     cin_stouffer_z: Optional[float] = (sum(cin_vals) / math.sqrt(float(len(cin_vals)))) if cin_vals else None
 
     rna_present = is_tier2_rna_present(t2)
@@ -587,16 +498,26 @@ def evaluate_bevacizumab_add_on_gate(
     h_clean: Optional[float] = None,
     s_sen: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """ICON7 (N=380) multivariable PFS Bevacizumab gate with zero fabricated RNA defaults."""
+    """ICON7 (N=380) multivariable PFS Bevacizumab gate driven by SHA-locked catalog audit constants."""
+    cat = _load_clinical_gate_catalog()
+    icon7 = cat["icon7_bevacizumab_gate_audit"]
+    ca125_cut = float(icon7["high_risk_ca125_threshold"])
+    kelim_cut = float(icon7["high_risk_kelim_k_threshold"])
+    cxcl10_min = float(icon7["immunoreactive_cxcl10_min_z"])
+    fap_max = float(icon7["immunoreactive_fap_max_z"])
+    emt_min = float(icon7["mesenchymal_rebound_emt_min_z"])
+    s_med = float(icon7["s_sen_median_cutpoint"])
+    h_med = float(icon7["h_clean_median_cutpoint"])
+
     st = (stage or "").strip().upper()
     high_risk_clinical = bool(
         st in {"IV", "IVA", "IVB", "IIIC_SUBOPTIMAL"}
         or (
             st.startswith("III")
             and t3.ca125_baseline is not None
-            and float(t3.ca125_baseline) >= 1000.0
+            and float(t3.ca125_baseline) >= ca125_cut
             and t3.kelim_k is not None
-            and float(t3.kelim_k) < 1.0
+            and float(t3.kelim_k) < kelim_cut
         )
     )
 
@@ -608,7 +529,7 @@ def evaluate_bevacizumab_add_on_gate(
     if subtype_norm in {"immunoreactive", "c2", "c2_immunoreactive", "tothill_c2"}:
         is_immunoreactive = True
         immuno_source = "tcga_tothill_cluster"
-    elif (not high_risk_clinical) and cxcl10_z is not None and fap_z is not None and cxcl10_z >= 0.8 and fap_z <= 0.0:
+    elif (not high_risk_clinical) and cxcl10_z is not None and fap_z is not None and cxcl10_z >= cxcl10_min and fap_z <= fap_max:
         is_immunoreactive = True
         immuno_source = "cxcl10_fap_surrogate"
 
@@ -616,58 +537,31 @@ def evaluate_bevacizumab_add_on_gate(
     s_val = s_sen if s_sen is not None else _opt_f(t2.post_S_sen)
 
     base_receipt: Dict[str, Any] = {
-        "derivation_status": "ICON7_MULTIVARIABLE_PFS_UNTUNED_MEDIAN_AND_EXTERNAL_GSE165897",
-        "angio_vegf_index_interaction_status": "EMPIRICALLY_NULL_REMOVED_FROM_RULE",
+        "derivation_status": icon7["derivation_status"],
+        "angio_vegf_index_interaction_status": icon7["angio_vegf_index_interaction_status"],
         "molecular_threshold_policy": {
-            "s_sen_median_cutpoint": 0.0,
-            "h_clean_median_cutpoint": 0.0,
+            "s_sen_median_cutpoint": s_med,
+            "h_clean_median_cutpoint": h_med,
             "external_gse165897_cutpoint": round(EXTERNAL_GSE165897_H_CUT, 4),
             "or_high_risk_clinical_in_molecular_rule": False,
         },
-        "prespecified_continuous_interactions": {
-            "s_sen_x_bevacizumab_pfs": {
-                "hr_interaction_adj_high_risk_clinical": 1.5813,
-                "ci95": [1.2013, 2.0815],
-                "p_interaction_adj_high_risk_clinical": 0.00108,
-            },
-            "h_clean_x_bevacizumab_pfs": {
-                "hr_interaction_adj_high_risk_clinical": 1.4132,
-                "p_interaction_adj_high_risk_clinical": 0.00822,
-            },
-        },
-        "stratified_clinical_risk_pfs_os": {
-            "standard_risk_n253": {
-                "s_sen_le_median_pfs_hr": 0.5365,
-                "s_sen_le_median_pfs_p": 0.0119,
-                "s_sen_pfs_p_interaction": 0.0358,
-            },
-            "high_risk_n127": {
-                "s_sen_le_median_pfs_hr": 0.4124,
-                "s_sen_le_median_pfs_p": 0.0016,
-                "h_clean_le_median_pfs_hr": 0.4086,
-                "h_clean_le_median_pfs_p": 0.0030,
-                "h_clean_le_median_os_hr": 0.3818,
-                "h_clean_le_median_os_p": 0.0166,
-            },
-        },
-        "multivariable_confounder_audit": {
-            "s_sen_x_bev_os_adj_high_risk": {"p_interaction": 0.1779, "status": "NULL"},
-            "h_clean_x_bev_os_adj_high_risk": {"p_interaction": 0.0856, "status": "NULL"},
-        },
+        "prespecified_continuous_interactions": dict(icon7["prespecified_continuous_interactions"]),
+        "stratified_clinical_risk_pfs_os": dict(icon7["stratified_clinical_risk_pfs_os"]),
+        "multivariable_confounder_audit": dict(icon7["multivariable_confounder_audit"]),
         "is_immunoreactive": is_immunoreactive,
         "immunoreactive_branch_source": immuno_source,
         "high_risk_clinical": high_risk_clinical,
         "s_sen": s_val,
         "h_clean": h_val,
         "mesenchymal_rebound_watch": bool(
-            _opt_f(t2.post_EMT_z) is not None and float(t2.post_EMT_z) >= 0.5
+            _opt_f(t2.post_EMT_z) is not None and float(t2.post_EMT_z) >= emt_min
         ),
     }
 
     if is_immunoreactive:
         base_receipt["status"] = "ASSESSABLE"
         base_receipt["door2_hibernation_high"] = bool(
-            (s_val is not None and s_val > 0.0)
+            (s_val is not None and s_val > s_med)
             or (h_val is not None and h_val > EXTERNAL_GSE165897_H_CUT)
         )
         base_receipt["decision"] = "WITHHOLD_BEVACIZUMAB"
@@ -685,8 +579,8 @@ def evaluate_bevacizumab_add_on_gate(
         return base_receipt
 
     door2_hibernation_high = bool(
-        (s_val is not None and s_val > 0.0)
-        or (h_val is not None and h_val > 0.0)
+        (s_val is not None and s_val > s_med)
+        or (h_val is not None and h_val > h_med)
         or (h_val is not None and h_val > EXTERNAL_GSE165897_H_CUT)
     )
     base_receipt["status"] = "ASSESSABLE"
@@ -694,14 +588,14 @@ def evaluate_bevacizumab_add_on_gate(
     if door2_hibernation_high:
         base_receipt["decision"] = "WITHHOLD_BEVACIZUMAB"
         base_receipt["reason"] = (
-            "ICON7 multivariable PFS interaction: high S_sen / H_clean (>0.0 median or >1.0165 GSE165897 cutpoint) "
-            "attenuates Bevacizumab benefit (bev*S_sen HR_adj=1.5813, p=0.00108)."
+            "ICON7 multivariable PFS interaction: high S_sen / H_clean (> median or > external GSE165897 cutpoint) "
+            "attenuates Bevacizumab benefit."
         )
     else:
         base_receipt["decision"] = "ADD_BEVACIZUMAB"
         base_receipt["reason"] = (
-            "ICON7 multivariable PFS interaction: low S_sen <= 0.0 and low H_clean <= 0.0 "
-            "predict significant Bevacizumab PFS benefit (High-Risk HR=0.4124, Standard-Risk HR=0.5365)."
+            "ICON7 multivariable PFS interaction: low S_sen <= median and low H_clean <= median "
+            "predict significant Bevacizumab PFS benefit."
         )
     return base_receipt
 
@@ -724,6 +618,10 @@ def _score_door1_candidate_from_artifacts(
     t2: Optional[Tier2TranscriptomicInput] = None,
 ) -> Tuple[float, str, str, Dict[str, Any]]:
     """Compute Door-1 composite score strictly from trained SL ML, empirical matrix, Pillar E v14, and signed 8D bilinear."""
+    cat = _load_clinical_gate_catalog()
+    trap_cal = cat["parp1_rnf144a_gdsc2_trapping_calibration"]
+    s3_cal = cat["macintyre_s3_hrd_calibration"]
+
     warnings: List[str] = []
     b_prob = _sigmoid(float(b_score))
     signed_b_contrib = round(0.15 * (b_prob - 0.5), 6)
@@ -806,8 +704,9 @@ def _score_door1_candidate_from_artifacts(
             emp_net = best_emp_net
             emp_prob = 0.5 + 0.5 * emp_net
 
-    # Trained Stage-2B Pillar E v14 probability when post-NACT / tumor H_clean & S_sen are measured
+    # Trained Stage-2B Pillar E v14 probability when drug has a true v14 head (never proxy-substituted)
     v14_prob: Optional[float] = v14_prob_by_drug.get(v14_drug) if v14_drug else None
+    v14_head_status = "v14_head_unavailable" if v14_drug is None else ("assessed" if v14_prob is not None else "missing_rna_panel")
 
     # Measured mitotic CIN transcriptomic sub-gate (Door1B_CDK2_PKMYT1_CIN_Specific)
     cin_rna_prob: Optional[float] = None
@@ -826,22 +725,20 @@ def _score_door1_candidate_from_artifacts(
     sources: List[str] = []
 
     if gate_status_override == "RESCUED_BY_PARP1_RNA" and t2 is not None:
-        # Measured PARP1/RNF144A RNA trapping signal (GDSC2 N=481 empirical constants) supersedes DNA-only MBD4 average null
         p1_z = _opt_f(t2.parp1_rna_z)
         if p1_z is None and t2.parp1_expr_log2tpm is not None:
-            p1_z = (float(t2.parp1_expr_log2tpm) - 6.89551030311988) / 0.8655009609162778
+            p1_z = (float(t2.parp1_expr_log2tpm) - float(trap_cal["parp1_log2tpm_mean"])) / float(trap_cal["parp1_log2tpm_sd"])
         rnf_z = 0.0
         if t2.rnf144a_expr_log2tpm is not None:
-            rnf_z = (float(t2.rnf144a_expr_log2tpm) - 2.0445250886886943) / 1.4280615104856431
-        trap_logit = float(p1_z or 0.0) - 0.5 * min(0.0, rnf_z)
+            rnf_z = (float(t2.rnf144a_expr_log2tpm) - float(trap_cal["rnf144a_log2tpm_mean"])) / float(trap_cal["rnf144a_log2tpm_sd"])
+        trap_logit = float(p1_z or 0.0) + float(trap_cal["rnf144a_weight"]) * min(0.0, rnf_z)
         model_components.append(_sigmoid(trap_logit))
         sources.append("gdsc2_parp1_rnf144a_trapping_gate")
         if v14_prob is not None:
             model_components.append(v14_prob)
             sources.append("pillar_e_v14_model")
     elif gate_status_override == "RESCUED_BY_S3_DNA" and t1 is not None and t1.s3_score is not None:
-        # Measured mutational-signature S3 HRD phenocopy (LOTO AUROC = 0.887) supersedes DNA-only MBD4 average null
-        s3_logit = (float(t1.s3_score) - 0.075) / 0.025
+        s3_logit = (float(t1.s3_score) - float(s3_cal["s3_center"])) / float(s3_cal["s3_scale"])
         model_components.append(_sigmoid(s3_logit))
         sources.append("macintyre_s3_hrd_loto_model")
         if v14_prob is not None:
@@ -858,7 +755,6 @@ def _score_door1_candidate_from_artifacts(
             model_components.append(v14_prob)
             sources.append("pillar_e_v14_model")
         if cin_rna_prob is not None:
-            # Weight mitotic CIN transcriptomic sub-gate proportionally to CDK2_PKMYT1 MoA share
             base_anchor = sum(model_components) / float(len(model_components)) if model_components else 0.5
             blended_cin = (1.0 - cin_weight) * base_anchor + cin_weight * cin_rna_prob
             model_components = [blended_cin]
@@ -869,7 +765,6 @@ def _score_door1_candidate_from_artifacts(
         comp = round(0.98 * base_prob + 0.02 * b_prob, 4)
         signed_b_contrib = round(0.02 * (b_prob - 0.5), 6)
     else:
-        # Class-level 8D bilinear LOTO decoder only when gene-drug pair is outside SL/GDSC2 coverage
         base_prob = b_prob
         comp = round(b_prob, 4)
         signed_b_contrib = round(b_prob - 0.5, 6)
@@ -886,6 +781,7 @@ def _score_door1_candidate_from_artifacts(
             "sl_ml_by_gene": sl_gene_hits,
             "empirical_net_signal": round(emp_net, 6) if emp_net is not None else None,
             "pillar_e_v14_prob": round(v14_prob, 6) if v14_prob is not None else None,
+            "v14_head_status": v14_head_status,
             "cin_rna_prob": round(cin_rna_prob, 6) if cin_rna_prob is not None else None,
             "signed_bilinear_contribution": signed_b_contrib,
             "warnings": warnings,
@@ -907,7 +803,8 @@ def build_door1_dynamic_ranked_drugs(
     score_moa_bilinear_fn: Callable[[Dict[str, float], Dict[str, float], Dict[str, Any]], float],
     stage: str = "IVB",
 ) -> Tuple[List[RankedDrugV4], Dict[str, Any]]:
-    """Rank Door-1 candidates strictly from trained SL ML + empirical matrix + Pillar E v14 + signed 8D bilinear."""
+    """Rank Door-1 candidates strictly from SHA-locked catalog + SL ML + empirical matrix + Pillar E v14 + 8D bilinear."""
+    cat = _load_clinical_gate_catalog()
     sg = compute_v14_orthogonal_subgates(t1, t2, t3, ber_active=ber_active)
     bev_gate = evaluate_bevacizumab_add_on_gate(
         stage=stage,
@@ -942,234 +839,91 @@ def build_door1_dynamic_ranked_drugs(
             ):
                 v14_prob_by_drug[str(row["drug"])] = float(row["probability"])
         except ValueError:
-            # Fail-closed against population-center imputation when the 23-gene Pillar E v14 RNA panel is incomplete.
             v14_prob_by_drug = {}
 
-    bev_decision = bev_gate["decision"]
-    if bev_decision == "ADD_BEVACIZUMAB":
-        gem_carbo_name = "Gemcitabine + Carboplatin + Bevacizumab"
-        gem_carbo_class = "Nucleoside Analog (BER SL) + Platinum + Anti-VEGF (ICON7 Gate: ADD_BEVACIZUMAB)"
-        gem_carbo_moa = {"FOLFOX_Oxaliplatin": 1.0, "Anti_VEGF_Bev": 1.0}
-    elif bev_decision == "WITHHOLD_BEVACIZUMAB":
-        gem_carbo_name = "Gemcitabine + Carboplatin (Bevacizumab Withheld — ICON7 Gate)"
-        gem_carbo_class = "Nucleoside Analog (BER SL) + Platinum (ICON7 Gate: WITHHOLD_BEVACIZUMAB)"
-        gem_carbo_moa = {"FOLFOX_Oxaliplatin": 1.0}
-    else:
-        gem_carbo_name = "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)"
-        gem_carbo_class = "Nucleoside Analog (BER SL) + Platinum (Bevacizumab Gate Requires Measured S_sen/H_clean RNA)"
-        gem_carbo_moa = {"FOLFOX_Oxaliplatin": 1.0}
-
-    gem_extra_receipts: Dict[str, Any] = {
-        "kelim_k": t3.kelim_k,
-        "bevacizumab_gate_decision": bev_decision,
-        "bevacizumab_gate_status": bev_gate["status"],
-        "icon7_s_sen_x_bev_pfs_hr_adj": 1.5813,
-        "icon7_s_sen_x_bev_pfs_p_adj": 0.00108,
-        "icon7_h_clean_x_bev_pfs_hr_adj": 1.4132,
-        "icon7_h_clean_x_bev_pfs_p_adj": 0.00822,
-        "icon7_std_risk_s_sen_low_pfs_hr": 0.5365,
-        "icon7_high_risk_s_sen_low_pfs_hr": 0.4124,
-        "icon7_high_risk_h_clean_low_pfs_hr": 0.4086,
-        "icon7_high_risk_h_clean_low_os_hr": 0.3818,
-        "icon7_overall_os_interaction_status": "NULL_AFTER_CONTROLLING_FOR_HIGH_RISK_CLINICAL",
-        "mesenchymal_rebound_watch": bev_gate["mesenchymal_rebound_watch"],
-    }
-
-    candidates: List[Dict[str, Any]] = [
-        {
-            "drug_name": gem_carbo_name,
-            "canonical_drug": "gemcitabine",
-            "v14_drug": "gemcitabine",
-            "drug_class": gem_carbo_class,
-            "fda_approved": True,
-            "moa": gem_carbo_moa,
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": (
-                f"Artifact-backed SL ML + de-confounded GDSC2/DepMap empirical matrix + ICON7 PFS gate ({bev_decision})."
-            ),
-            "extra_receipts": gem_extra_receipts,
-        },
-        {
-            "drug_name": "Ceralasertib (AZD6738)",
-            "canonical_drug": "ceralasertib",
-            "v14_drug": "azd6738",
-            "drug_class": "ATR Kinase Inhibitor (Replication Stress Synthetic Lethality)",
-            "fda_approved": False,
-            "moa": {"ATR_WEE1_Inhibitor": 1.0},
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": "Artifact-backed ATR synthetic lethality (crispro_sl_ml_v1_portable + GDSC2 empirical matrix).",
-            "extra_receipts": {"bilinear_loto_auroc": 0.6646},
-        },
-        {
-            "drug_name": "Berzosertib (VX-970 / M6620)",
-            "canonical_drug": "berzosertib",
-            "v14_drug": "azd6738",
-            "drug_class": "ATR Kinase Inhibitor (IV Replication Fork Collapse)",
-            "fda_approved": False,
-            "moa": {"ATR_WEE1_Inhibitor": 1.0},
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": "Artifact-backed ATR kinase synthetic lethality.",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "Adavosertib (MK-1775)",
-            "canonical_drug": "adavosertib",
-            "v14_drug": "mk-1775",
-            "drug_class": "1st-Gen WEE1 Kinase Inhibitor (G2/M Checkpoint Abrogation)",
-            "fda_approved": False,
-            "moa": {"ATR_WEE1_Inhibitor": 1.0},
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": "Artifact-backed WEE1 checkpoint abrogation (crispro_sl_ml_v1_portable + GDSC2).",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "APR-1051 / Zenosertib (ZN-c3) / Debio 0123",
-            "canonical_drug": "zenosertib",
-            "canonical_drugs": ("adavosertib", "wee1_inhibitor"),
-            "v14_drug": "mk-1775",
-            "drug_class": "PLK1/2-Sparing Selective WEE1 Kinase Inhibitor",
-            "fda_approved": False,
-            "moa": {"ATR_WEE1_Inhibitor": 1.0, "FOLFOX_Oxaliplatin": 0.45, "CDK2_PKMYT1": 0.15},
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": "Selective PLK1/2-sparing WEE1 class scored via WEE1 SL ensemble + empirical matrix + 8D bilinear decoder.",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "ECI-830 (CDK2i) / Lunresertib (PKMYT1i) / Camonsertib",
-            "canonical_drug": "camonsertib",
-            "canonical_drugs": ("lunresertib", "dinaciclib"),
-            "v14_drug": None,
-            "drug_class": "G1/S & Mitotic Chromosomal Instability (CCNE1 / CIN) Synthetic Lethality",
-            "fda_approved": False,
-            "moa": {"CDK2_PKMYT1": 1.0, "ATR_WEE1_Inhibitor": 0.35},
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": "CDK2/PKMYT1 synthetic lethality scored from SL ensemble + empirical matrix + CIN transcriptomic sub-gate + 8D bilinear decoder.",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "Pegylated Liposomal Doxorubicin (Doxil)",
-            "canonical_drug": "doxorubicin",
-            "v14_drug": "paclitaxel",
-            "drug_class": "TOP2A Anthracycline Nanocarrier (Door 1 Proliferative Specific)",
-            "fda_approved": True,
-            "moa": {"FOLFIRI_Irinotecan_TOP1": 1.0},
-            "adc_antigens": None,
-            "adc_payload_key": None,
-            "evidence_summary": "Proliferative Door-1 cytotoxic nanocarrier scored via empirical matrix + 8D bilinear decoder.",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "Mirvetuximab soravtansine (Elahere)",
-            "canonical_drug": "mirvetuximab_soravtansine",
-            "v14_drug": None,
-            "drug_class": "FDA-Approved Anti-FOLR1 DM4 Microtubule ADC (Requires Measured FOLR1 RNA)",
-            "fda_approved": True,
-            "moa": {"FOLR1_ADC": 1.0},
-            "adc_antigens": ("z_FOLR1",),
-            "adc_payload_key": "DM4_Taxane_Index",
-            "evidence_summary": "2-Gate FOLR1 surface + DM4_Taxane_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without FOLR1 RNA).",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "Sofetabart mipitecan (LY4170156) / Raludotatug deruxtecan",
-            "canonical_drug": "raludotatug_deruxtecan",
-            "v14_drug": None,
-            "drug_class": "TOP1i-Payload Surface ADC (Requires Measured FOLR1 / CDH6 RNA)",
-            "fda_approved": False,
-            "moa": {"CDH6_ADC": 1.0},
-            "adc_antigens": ("z_FOLR1", "z_CDH6"),
-            "adc_payload_key": "TOP1_Payload_Index",
-            "evidence_summary": "2-Gate FOLR1/CDH6 surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without antigen RNA).",
-            "extra_receipts": {},
-        },
-        {
-            "drug_name": "Datopotamab deruxtecan (Dato-DXd)",
-            "canonical_drug": "datopotamab_deruxtecan",
-            "v14_drug": None,
-            "drug_class": "Anti-TROP2 TOP1i-Payload ADC (Requires Measured TACSTD2 RNA)",
-            "fda_approved": False,
-            "moa": {"CEACAM5_TOP1_ADC": 1.0},
-            "adc_antigens": ("z_TACSTD2",),
-            "adc_payload_key": "TOP1_Payload_Index",
-            "evidence_summary": "2-Gate TACSTD2 surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without TACSTD2 RNA).",
-            "extra_receipts": {},
-        },
-    ]
-
-    if not immuno_flagged:
-        candidates.append(
-            {
-                "drug_name": "Pembrolizumab / Dostarlimab",
-                "canonical_drug": "pembrolizumab",
-                "v14_drug": None,
-                "drug_class": "Anti-PD-1 Immune Checkpoint Blockade",
-                "fda_approved": True,
-                "moa": {"Anti_PD1_PDL1": 1.0},
-                "adc_antigens": None,
-                "adc_payload_key": None,
-                "evidence_summary": "Immune checkpoint blockade scored via 8D bilinear decoder (requires intact B2M/CGAS/JAK1/2).",
-                "extra_receipts": {"b2m_cgas_wt": True},
-            }
-        )
-
-    if not parp_gate.falsified:
-        candidates.append(
-            {
-                "drug_name": "Olaparib / Niraparib",
-                "canonical_drug": "olaparib",
-                "v14_drug": "olaparib",
-                "drug_class": "PARP1/2 Trapping Inhibitor (Door 1A HRD / PARP1-Trapping Specific)",
-                "fda_approved": True,
-                "moa": {"PARP_Inhibitor": 1.0},
-                "adc_antigens": None,
-                "adc_payload_key": None,
-                "evidence_summary": parp_gate.reason,
-                "extra_receipts": {
-                    "parp_gate_status": parp_gate.status,
-                    "s3_loto_auroc": 0.887,
-                },
-                "gate_status_override": parp_gate.status,
-            }
-        )
+    bev_decision = str(bev_gate["decision"])
+    icon7_gem_receipts = dict(cat["icon7_bevacizumab_gate_audit"]["gem_carbo_icon7_receipts"])
+    s3_auroc = float(cat["macintyre_s3_hrd_calibration"]["s3_loto_auroc"])
 
     provisional: List[RankedDrugV4] = []
-    for item in candidates:
-        b_score = float(score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract))
+    for raw_spec in cat["door1_candidates"]:
+        cond = str(raw_spec.get("condition") or "always")
+        if cond == "immuno_intact" and immuno_flagged:
+            continue
+        if cond == "parp_not_falsified" and parp_gate.falsified:
+            continue
+
+        if raw_spec.get("bevacizumab_modulated"):
+            name_map = raw_spec["drug_name_by_bev_decision"]
+            cls_map = raw_spec["drug_class_by_bev_decision"]
+            moa_map = raw_spec["moa_by_bev_decision"]
+            drug_name = str(name_map.get(bev_decision, name_map["DEFAULT"]))
+            drug_class = str(cls_map.get(bev_decision, cls_map["DEFAULT"]))
+            moa_dict = dict(moa_map.get(bev_decision, moa_map["DEFAULT"]))
+            ev_summary = str(raw_spec["evidence_summary_template"]).format(bev_decision=bev_decision)
+            extra_rec: Dict[str, Any] = {
+                "kelim_k": t3.kelim_k,
+                "bevacizumab_gate_decision": bev_decision,
+                "bevacizumab_gate_status": bev_gate["status"],
+                "mesenchymal_rebound_watch": bev_gate["mesenchymal_rebound_watch"],
+            }
+            extra_rec.update(icon7_gem_receipts)
+            gate_override = None
+        elif cond == "parp_not_falsified":
+            drug_name = str(raw_spec["drug_name"])
+            drug_class = str(raw_spec["drug_class"])
+            moa_dict = dict(raw_spec.get("moa") or {})
+            ev_summary = parp_gate.reason
+            extra_rec = {
+                "parp_gate_status": parp_gate.status,
+                "s3_loto_auroc": s3_auroc,
+            }
+            gate_override = parp_gate.status
+        else:
+            drug_name = str(raw_spec["drug_name"])
+            drug_class = str(raw_spec["drug_class"])
+            moa_dict = dict(raw_spec.get("moa") or {})
+            ev_summary = str(raw_spec["evidence_summary"])
+            extra_rec = dict(raw_spec.get("extra_receipts") or {})
+            gate_override = raw_spec.get("gate_status_override")
+
+        cand_drugs_raw = raw_spec.get("canonical_drugs")
+        cand_drugs_tup: Optional[Tuple[str, ...]] = (
+            tuple(str(x) for x in cand_drugs_raw) if cand_drugs_raw else None
+        )
+        adc_raw = raw_spec.get("adc_antigens")
+        adc_tup: Optional[Tuple[str, ...]] = tuple(str(x) for x in adc_raw) if adc_raw else None
+
+        b_score = float(score_moa_bilinear_fn(patient_8d, moa_dict, bilinear_contract))
         comp, g_status, eng_src, receipts = _score_door1_candidate_from_artifacts(
-            canonical_drug=item["canonical_drug"],
-            canonical_drugs=item.get("canonical_drugs"),
-            v14_drug=item["v14_drug"],
+            canonical_drug=str(raw_spec["canonical_drug"]),
+            canonical_drugs=cand_drugs_tup,
+            v14_drug=raw_spec.get("v14_drug"),
             altered_genes=altered_genes,
             variants=variants,
             v14_prob_by_drug=v14_prob_by_drug,
             b_score=b_score,
-            moa=item["moa"],
-            adc_antigens=item["adc_antigens"],
-            adc_payload_key=item["adc_payload_key"],
+            moa=moa_dict,
+            adc_antigens=adc_tup,
+            adc_payload_key=raw_spec.get("adc_payload_key"),
             subgates=sg,
-            gate_status_override=item.get("gate_status_override"),
+            gate_status_override=gate_override,
             t1=t1,
             t2=t2,
         )
         merged_receipts = dict(receipts)
-        merged_receipts.update(item.get("extra_receipts") or {})
-        final_gate_status = item.get("gate_status_override") or g_status
+        merged_receipts.update(extra_rec)
+        final_gate_status = gate_override or g_status
         provisional.append(
             RankedDrugV4(
                 rank=0,
-                drug_name=item["drug_name"],
-                drug_class=item["drug_class"],
+                drug_name=drug_name,
+                drug_class=drug_class,
                 door="DOOR_1",
-                fda_approved=bool(item["fda_approved"]),
+                fda_approved=bool(raw_spec["fda_approved"]),
                 bilinear_8d_score=round(b_score, 4),
                 composite_score=comp,
-                evidence_summary=item["evidence_summary"],
+                evidence_summary=ev_summary,
                 statistical_receipts=merged_receipts,
                 gate_status=final_gate_status,
                 pgx_status=pgx_flag or "SAFE",
@@ -1196,11 +950,20 @@ def build_door2_dynamic_ranked_drugs(
     score_moa_bilinear_fn: Callable[[Dict[str, float], Dict[str, float], Dict[str, Any]], float],
 ) -> Tuple[List[RankedDrugV4], Dict[str, Any]]:
     """Rank the 8 AUTHORIZED_DOOR2 candidates strictly from SHA-locked Pillar E v14 + v12 + signed 8D bilinear."""
+    cat = _load_clinical_gate_catalog()
+    door2_meta_map: Dict[str, Dict[str, Any]] = cat["door2_candidates_meta"]
     sg = compute_v14_orthogonal_subgates(t1, t2, t3, ber_active=False)
     adm_op = get_universal_admissibility_operator()
     stat_adm_op = get_statistical_admissibility_operator()
+    sg["inadmissible_door2_drugs"] = adm_op.inadmissible_benchmark_records()
+
     pe14 = _load_v14_module()
     m14 = _load_v14_model()
+    m12 = _load_v12_model()
+    v14_ridge_params = _extract_head_regression_params(m14, "v14_unified_all28_ridge_positive")
+    v14_log_params = _extract_head_regression_params(m14, "v14_unified_all28_logistic_positive")
+    v12_log_params = _extract_head_regression_params(m12, "v12_sparse_all28_logistic_q75")
+
     all28_drugs: List[str] = list(m14["training_menus"]["all28"])
     authorized_keys: List[str] = [
         d
@@ -1244,7 +1007,6 @@ def build_door2_dynamic_ranked_drugs(
         ):
             v14_log_by_drug[str(row["drug"])] = row
 
-        m12 = _load_v12_model()
         if "v12_sparse_all28_logistic_q75" in m12.get("models", {}):
             menu12 = m12["models"]["v12_sparse_all28_logistic_q75"].get("menu", "all28")
             mol12 = build_molecular_inputs_v12(
@@ -1266,12 +1028,20 @@ def build_door2_dynamic_ranked_drugs(
 
     ranked: List[RankedDrugV4] = []
     for dkey in authorized_keys:
-        meta = _DOOR2_CANONICAL_META[dkey]
+        meta = door2_meta_map[dkey]
+        adm_verdict = adm_op.evaluate_compound(dkey)
         b_score = float(score_moa_bilinear_fn(patient_8d, meta["moa"], bilinear_contract))
         b_prob = _sigmoid(b_score)
         signed_b_contrib = round(0.03 * (b_prob - 0.5), 6)
 
-        if missing_rna:
+        drug_rna_measured = (not missing_rna) and _is_drug_rna_measured(t2, meta)
+        if not drug_rna_measured:
+            req_genes = [str(p[1]) for p in (meta.get("required_rna_biomarkers") or [])]
+            warn_list = ["NOT_ASSESSABLE_MISSING_INPUT"]
+            if missing_rna:
+                warn_list.append("MISSING_POST_H_CLEAN_OR_S_SEN")
+            else:
+                warn_list.append("UNMEASURED_RNA_BIOMARKER")
             ranked.append(
                 RankedDrugV4(
                     rank=0,
@@ -1281,17 +1051,22 @@ def build_door2_dynamic_ranked_drugs(
                     fda_approved=bool(meta["fda_approved"]),
                     bilinear_8d_score=round(b_score, 4),
                     composite_score=0.0,
-                    evidence_summary=f"NOT_ASSESSABLE_MISSING_INPUT: {meta['fdr_family_note']}",
+                    evidence_summary=f"NOT_ASSESSABLE_MISSING_INPUT (requires measured {', '.join(req_genes)} RNA): {meta['fdr_family_note']}",
                     statistical_receipts={
                         "status": "NOT_ASSESSABLE_MISSING_INPUT",
                         "canonical_drug": dkey,
+                        "admissible": bool(adm_verdict.admissible_door2),
+                        "required_rna_genes": req_genes,
+                        "rho_H_clean": adm_verdict.metrics.get("rho_H_clean"),
+                        "rho_S_sen": adm_verdict.metrics.get("rho_S_sen"),
+                        "n_ovarian_donors": adm_verdict.metrics.get("n_ovarian_donors"),
                         "family1_35drug_rho": meta["family1_35drug_rho"],
                         "family1_35drug_bh_q": meta["family1_35drug_bh_q"],
                         "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
                         "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
                         "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
                         "signed_bilinear_contribution": signed_b_contrib,
-                        "warnings": ["NOT_ASSESSABLE_MISSING_INPUT", "MISSING_POST_H_CLEAN_OR_S_SEN"],
+                        "warnings": warn_list,
                     },
                     gate_status="NOT_ASSESSABLE_MISSING_INPUT",
                     pgx_status=pgx_flag or "SAFE",
@@ -1309,17 +1084,6 @@ def build_door2_dynamic_ranked_drugs(
 
         row_warnings = list(ridge_row.get("warnings_and_flags") or [])
         active_gate = str(ridge_row.get("active_mechanistic_gate") or "")
-        adj_ridge_score = ridge_score
-        if not _is_gate_rna_measured(t2, active_gate):
-            # Neutralize imputed population-center M_unified contribution when gate-specific RNA was not measured.
-            u_contrib = sum(
-                float(fc["contribution"])
-                for fc in (ridge_row.get("feature_contributions") or [])
-                if fc.get("feature") == "M_unified"
-            )
-            adj_ridge_score = ridge_score - u_contrib
-            row_warnings.append("UNMEASURED_GATE_RNA_NO_UNIFIED_LIFT")
-
         if (
             _opt_f(t2.post_BCL2A1_z) is not None
             and float(t2.post_BCL2A1_z) > 1.0
@@ -1327,9 +1091,7 @@ def build_door2_dynamic_ranked_drugs(
         ):
             row_warnings.append("BH3_ESCAPE_BCL2A1_HIGH")
 
-        # Unified all28 artifact score: primary ordering on v14_unified_all28_ridge_positive
-        # (trained across all 28 compounds on an identical z-standardized target) + unclamped signed 8D bilinear.
-        comp = _door2_composite_from_ml(adj_ridge_score, b_prob)
+        comp = _door2_composite_from_ml(ridge_score, b_prob)
 
         ranked.append(
             RankedDrugV4(
@@ -1347,10 +1109,16 @@ def build_door2_dynamic_ranked_drugs(
                 statistical_receipts={
                     "status": "ASSESSABLE",
                     "canonical_drug": dkey,
+                    "admissible": bool(adm_verdict.admissible_door2),
+                    "rho_H_clean": adm_verdict.metrics.get("rho_H_clean"),
+                    "rho_S_sen": adm_verdict.metrics.get("rho_S_sen"),
+                    "n_ovarian_donors": adm_verdict.metrics.get("n_ovarian_donors"),
                     "v14_ridge_score": round(ridge_score, 6),
-                    "v14_ridge_score_adjusted": round(adj_ridge_score, 6),
                     "v14_logistic_prob": round(v14_prob, 6),
                     "v12_all28_q75_prob": round(v12_prob, 6) if v12_prob is not None else None,
+                    "v14_ridge_head_params": v14_ridge_params,
+                    "v14_logistic_head_params": v14_log_params,
+                    "v12_q75_head_params": v12_log_params,
                     "active_mechanistic_gate": ridge_row.get("active_mechanistic_gate"),
                     "driver_breakdown": ridge_row.get("driver_breakdown"),
                     "family1_35drug_rho": meta["family1_35drug_rho"],

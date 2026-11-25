@@ -1,0 +1,426 @@
+{
+  "schema_version": "molecular_contraindication_matrix_v1.0",
+  "description": "SHA-locked declarative molecular contraindication and biomarker-eligibility gate matrix mapping (target_gene_set / moa_class, patient_alteration_class) -> (gate_multiplier, verdict, clinical_trial_evidence_ref).",
+  "structural_classifier_bindings": {
+    "BRAF_STRUCTURAL_CLASS": {
+      "gene": "BRAF",
+      "classifier": "classify_braf_structural_class"
+    }
+  },
+  "moa_contraindication_rules": [
+    {
+      "moa_class": "BRAF_MONOMER_INHIBITOR",
+      "target_gene_set": [
+        "BRAF"
+      ],
+      "excluded_target_gene_set": [
+        "MAP2K1",
+        "MAP2K2"
+      ],
+      "descriptor_substrings_any": [
+        "BRAF_MONOMER_INHIBITOR",
+        "BRAF INHIBITOR"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "BRAF_CLASS_III_KINASE_DEAD",
+          "predicate": {
+            "structural_classes_any": [
+              "CLASS_III_KINASE_DEAD"
+            ]
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "CONTRAINDICATED_CLASS_III_KINASE_DEAD_BRAF",
+          "reason": "Class III kinase-dead BRAF (D594G/N/A, G466V/E) signals via RAS-dependent CRAF heterodimers; monomeric BRAF inhibitors are contraindicated (paradoxical CRAF activation). Route to MEK_Inhibitor.",
+          "clinical_trial_evidence_ref": "PMID:28783719 (Yao et al. Nature 2017); PMID:20179705 (Poulikakos et al. Nature 2010); FDA Vemurafenib/Dabrafenib Label Limitation of Use"
+        },
+        {
+          "patient_alteration_class": "BRAF_CLASS_II_DIMER",
+          "predicate": {
+            "structural_classes_any": [
+              "CLASS_II_DIMER"
+            ]
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "CONTRAINDICATED_CLASS_II_DIMER_BRAF",
+          "reason": "Class II BRAF dimer mutation is resistant to monomeric BRAF inhibitors. Route to MEK_Inhibitor.",
+          "clinical_trial_evidence_ref": "PMID:26243868 (Yao et al. Cancer Cell 2015); FDA Dabrafenib/Encorafenib Label"
+        },
+        {
+          "patient_alteration_class": "BRAF_WILD_TYPE_OR_KRAS_NRAS_DRIVEN",
+          "predicate": {
+            "structural_classes_absent": [
+              "CLASS_I_V600"
+            ]
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "CONTRAINDICATED_BRAF_WILD_TYPE_PARADOXICAL_ERK",
+          "reason": "BRAF-wildtype tumor (no Class I BRAF V600 mutation): monomeric BRAF inhibitor is contraindicated due to paradoxical CRAF transactivation.",
+          "clinical_trial_evidence_ref": "PMID:20179705 (Poulikakos et al. Nature 2010); PMID:20179704 (Heidorn et al. Cell 2010 \u2014 RAS-mutant CRAF transactivation); NCT01006980 / FDA Vemurafenib Label"
+        },
+        {
+          "patient_alteration_class": "BRAF_CLASS_I_V600_MONOMER",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_BRAF_CLASS_I_V600",
+          "reason": "Class I BRAF V600 monomer mutation demonstrated.",
+          "clinical_trial_evidence_ref": "NCT01006980 (BRIM-3 Phase 3, PMID:21639808); NCT01227889 (BREAK-3 Phase 3, PMID:22735384)"
+        }
+      ]
+    },
+    {
+      "moa_class": "MEK_INHIBITOR",
+      "target_gene_set": [
+        "MAP2K1",
+        "MAP2K2"
+      ],
+      "excluded_target_gene_set": [],
+      "descriptor_substrings_any": [
+        "MEK_INHIBITOR",
+        "MEK INHIBITOR"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "BRAF_CLASS_III_KINASE_DEAD",
+          "predicate": {
+            "structural_classes_any": [
+              "CLASS_III_KINASE_DEAD"
+            ]
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_CLASS_III_BRAF_CRAF_MEK",
+          "reason": "Class III kinase-dead BRAF activates CRAF->MEK->ERK; sensitive to MEK inhibition.",
+          "clinical_trial_evidence_ref": "PMID:28783719 (Yao et al. Nature 2017); NCT02465060 (NCI-MATCH Subprotocol R)"
+        },
+        {
+          "patient_alteration_class": "RAS_RAF_MEK_NF1_MAPK_DRIVER",
+          "predicate": {
+            "mutated_genes_any": [
+              "KRAS",
+              "NRAS",
+              "HRAS",
+              "BRAF",
+              "MAP2K1",
+              "MAP2K2",
+              "MAPK1",
+              "NF1"
+            ]
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_MAPK_DRIVER",
+          "reason": "MAPK/RAS driver mutation demonstrated.",
+          "clinical_trial_evidence_ref": "NCT01849874 (GOG-0281/LOGS Trametinib Phase 2/3, PMID:35123691); NCT01242007 (METRIC Phase 3, PMID:22663011)"
+        },
+        {
+          "patient_alteration_class": "MAPK_WILD_TYPE",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "BIOMARKER_INELIGIBLE",
+          "contraindicated": false,
+          "code": "NO_MAPK_DRIVER_DEMONSTRATED",
+          "reason": "No RAS/RAF/MEK/NF1 driver mutation demonstrated.",
+          "clinical_trial_evidence_ref": "NCT01849874 (GOG-0281 biomarker subgroup analysis, PMID:35123691)"
+        }
+      ]
+    },
+    {
+      "moa_class": "SELECTIVE_BCL2_INHIBITOR",
+      "target_gene_set": [
+        "BCL2"
+      ],
+      "excluded_target_gene_set": [
+        "BCL2L1",
+        "MCL1"
+      ],
+      "descriptor_substrings_any": [
+        "BCL2_INHIBITOR",
+        "BCL2 INHIBITOR"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "MCL1_1Q21_OR_BCL2L1_GAIN_WITHOUT_T11_14",
+          "predicate": {
+            "any_of_mutated_or_tc": {
+              "genes": [
+                "MCL1",
+                "CKS1B",
+                "BCL2L1"
+              ],
+              "tc_flags": [
+                "gain_1q21"
+              ]
+            },
+            "none_of_mutated_or_tc": {
+              "genes": [
+                "CCND1",
+                "BCL2"
+              ],
+              "tc_flags": [
+                "t_11_14"
+              ]
+            }
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "CONTRAINDICATED_MCL1_1Q21_RESISTANCE",
+          "reason": "1q21 / MCL1 / BCL2L1 co-amplification without t(11;14) confers intrinsic selective BCL2 inhibitor resistance.",
+          "clinical_trial_evidence_ref": "NCT02755597 (BELLINI Phase 3, Kumar et al. Lancet Oncol 2020, PMID:33125865); PMID:29097494 (Slomp et al. Blood 2019 \u2014 1q21/MCL1 Venetoclax resistance)"
+        },
+        {
+          "patient_alteration_class": "T11_14_CCND1_BCL2_PRIMED",
+          "predicate": {
+            "any_of_mutated_or_tc": {
+              "genes": [
+                "CCND1",
+                "BCL2"
+              ],
+              "tc_flags": [
+                "t_11_14"
+              ]
+            }
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_T11_14_BCL2_HIGH",
+          "reason": "t(11;14) / CCND1 / BCL2 dependency demonstrated.",
+          "clinical_trial_evidence_ref": "NCT02755597 (BELLINI t(11;14) subgroup HR=0.11, PMID:33125865); NCT03539744 (CANOVA Phase 3)"
+        },
+        {
+          "patient_alteration_class": "NON_T11_14_UNSELECTED",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "BIOMARKER_INELIGIBLE",
+          "contraindicated": false,
+          "code": "NO_T11_14_BCL2_BIOMARKER",
+          "reason": "Selective BCL2 inhibition restricted to t(11;14) / high BCL2:(MCL1+BCL2L1) MM (BELLINI safety gate).",
+          "clinical_trial_evidence_ref": "NCT02755597 (BELLINI FDA Clinical Hold / non-t(11;14) OS HR=2.03, PMID:33125865)"
+        }
+      ]
+    },
+    {
+      "moa_class": "PROTEASOME_INHIBITOR",
+      "target_gene_set": [
+        "PSMB5",
+        "PSMB1",
+        "PSMB2",
+        "PSMB8"
+      ],
+      "excluded_target_gene_set": [],
+      "descriptor_substrings_any": [
+        "PROTEASOME"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "PSMB5_BINDING_POCKET_MUTATION",
+          "predicate": {
+            "mutated_genes_any": [
+              "PSMB5"
+            ]
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "CONTRAINDICATED_PSMB5_POCKET_MUTATION",
+          "reason": "PSMB5 binding-pocket mutation abrogates 26S proteasome beta5 inhibitor binding.",
+          "clinical_trial_evidence_ref": "PMID:18723428 (Oerlemans et al. Blood 2008); PMID:28533313 (Barrio et al. Leukemia 2017 \u2014 clinical PSMB5 mutations in PI-refractory MM)"
+        },
+        {
+          "patient_alteration_class": "PSMB5_WILD_TYPE",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_PROTEASOME_BACKBONE",
+          "reason": "PSMB5 intact.",
+          "clinical_trial_evidence_ref": "NCT00048230 (APEX Phase 3, PMID:15958804)"
+        }
+      ]
+    },
+    {
+      "moa_class": "IMID_CELMOD",
+      "target_gene_set": [
+        "CRBN"
+      ],
+      "excluded_target_gene_set": [],
+      "descriptor_substrings_any": [
+        "CELMOD",
+        "CEREBLON"
+      ],
+      "descriptor_regex_any": [
+        "\\bIMIDS?\\b"
+      ],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "CRBN_LOSS_OR_POCKET_MUTATION",
+          "predicate": {
+            "mutated_genes_any": [
+              "CRBN"
+            ]
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "CONTRAINDICATED_CRBN_LOSS_OF_FUNCTION",
+          "reason": "CRBN loss-of-function or IMiD-binding pocket mutation abolishes CRL4-CRBN E3 ligase activity.",
+          "clinical_trial_evidence_ref": "PMID:21960612 (Zhu et al. Blood 2011); PMID:33106684 (Gooding et al. Blood 2021 \u2014 CRBN genetic alterations in IMiD/pomalidomide-refractory MM)"
+        },
+        {
+          "patient_alteration_class": "CRBN_WILD_TYPE",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_CRBN_INTACT",
+          "reason": "CRBN intact.",
+          "clinical_trial_evidence_ref": "NCT00424047 (MM-015 / FIRST Phase 3, PMID:25184861)"
+        }
+      ]
+    },
+    {
+      "moa_class": "FGFR3_INHIBITOR",
+      "target_gene_set": [
+        "FGFR3"
+      ],
+      "excluded_target_gene_set": [],
+      "descriptor_substrings_any": [
+        "FGFR3_INHIBITOR",
+        "FGFR3 INHIBITOR"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [
+        "VEGFR"
+      ],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "FGFR3_NSD2_T4_14_ACTIVATED",
+          "predicate": {
+            "any_of_mutated_or_tc": {
+              "genes": [
+                "FGFR3",
+                "WHSC1",
+                "NSD2",
+                "MMSET"
+              ],
+              "tc_flags": [
+                "t_4_14"
+              ]
+            }
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_FGFR3_T4_14",
+          "reason": "FGFR3 / t(4;14) alteration demonstrated.",
+          "clinical_trial_evidence_ref": "NCT02365597 (BLC2001 Phase 2 Erdafitinib, PMID:31340094); NCT03732703 (RAGNAR FGFR-altered pan-cancer Phase 2, PMID:36749876)"
+        },
+        {
+          "patient_alteration_class": "FGFR3_WILD_TYPE",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "BIOMARKER_INELIGIBLE",
+          "contraindicated": false,
+          "code": "NO_FGFR3_DRIVER",
+          "reason": "No activating FGFR3 mutation or t(4;14) translocation demonstrated.",
+          "clinical_trial_evidence_ref": "NCT03732703 (RAGNAR biomarker inclusion requirement, PMID:36749876)"
+        }
+      ]
+    },
+    {
+      "moa_class": "XPO1_INHIBITOR",
+      "target_gene_set": [
+        "XPO1"
+      ],
+      "excluded_target_gene_set": [],
+      "descriptor_substrings_any": [
+        "XPO1_INHIBITOR",
+        "FGFR3_AND_XPO1_HIGHRISK",
+        "XPO1 INHIBITOR"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "TP53_DEL17P_XPO1_HIGH_RISK",
+          "predicate": {
+            "any_of_mutated_or_tc": {
+              "genes": [
+                "TP53",
+                "XPO1",
+                "RB1",
+                "CDKN2A",
+                "MDM2",
+                "CHEK2"
+              ],
+              "tc_flags": [
+                "del_17p"
+              ]
+            }
+          },
+          "gate_multiplier": 1.0,
+          "verdict": "ELIGIBLE",
+          "contraindicated": false,
+          "code": "ELIGIBLE_TP53_XPO1_HIGHRISK",
+          "reason": "TP53 / del(17p) / XPO1 high-risk nuclear-export alteration demonstrated.",
+          "clinical_trial_evidence_ref": "NCT02336815 (STORM Phase 2b Selinexor in del(17p)/TP53 penta-refractory MM, PMID:31433920); NCT03110562 (BOSTON Phase 3 del(17p) subgroup, PMID:33189174)"
+        },
+        {
+          "patient_alteration_class": "STANDARD_RISK_NO_TP53_DEL17P",
+          "predicate": {
+            "default_branch": true
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "BIOMARKER_INELIGIBLE",
+          "contraindicated": false,
+          "code": "NO_TP53_XPO1_HIGHRISK_DRIVER",
+          "reason": "No TP53 / del(17p) / XPO1 high-risk driver demonstrated.",
+          "clinical_trial_evidence_ref": "NCT02336815 (STORM high-risk nuclear-export biomarker rationale, PMID:31433920)"
+        }
+      ]
+    }
+  ],
+  "default_ungated": {
+    "patient_alteration_class": "UNGATED",
+    "gate_multiplier": 1.0,
+    "verdict": "UNGATED",
+    "contraindicated": false,
+    "code": "UNGATED",
+    "reason": "No contraindication gate triggered.",
+    "clinical_trial_evidence_ref": null
+  },
+  "canonical_payload_sha256": "3c61047ec04420c7578173de565f844dbebb657d4d4e73d860212266ee4085c2"
+}

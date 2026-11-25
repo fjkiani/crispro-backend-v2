@@ -312,7 +312,12 @@ class UniversalAdmissibilityOperator:
         return sorted(out)
 
     def inadmissible_benchmark_records(self) -> List[Dict[str, Any]]:
-        """Return structured Door-2 inadmissibility records evaluated purely via I1-I4."""
+        """Return structured Door-2 inadmissibility records evaluated purely via I1-I4 + SHA-locked audit receipts."""
+        catalog_audit: Dict[str, Dict[str, Any]] = {}
+        cat_path = DEFAULT_BUNDLE_PATH.parent / "therapy_fit_v4_clinical_gate_catalog_v1.json"
+        if cat_path.exists():
+            cat_payload = json.loads(cat_path.read_text(encoding="utf-8"))
+            catalog_audit = dict(cat_payload.get("benchmark_quarantine_audit") or {})
         records: List[Dict[str, Any]] = []
         for comp_key in sorted(self._benchmark_drugs.keys()):
             if comp_key.startswith("__"):
@@ -322,14 +327,20 @@ class UniversalAdmissibilityOperator:
                 continue
             pretty = comp_key.replace("_", "-")
             disp_name = pretty.upper() if "-" in pretty and len(pretty) <= 8 else pretty.capitalize()
-            records.append(
-                {
-                    "drug_name": disp_name,
-                    "status": verdict_obj.verdict,
-                    "failed_gates": list(verdict_obj.failed_gates),
-                    "reason": f"BLACKLISTED_DOOR_2 ({verdict_obj.verdict}): {verdict_obj.rationale}",
-                }
-            )
+            rec: Dict[str, Any] = {
+                "drug_name": disp_name,
+                "canonical_key": comp_key,
+                "admissible": bool(verdict_obj.admissible_door2),
+                "status": verdict_obj.verdict,
+                "failed_gates": list(verdict_obj.failed_gates),
+                "n_ovarian_donors": verdict_obj.metrics.get("n_ovarian_donors"),
+                "rho_H_clean": verdict_obj.metrics.get("rho_H_clean"),
+                "rho_S_sen": verdict_obj.metrics.get("rho_S_sen"),
+                "reason": f"BLACKLISTED_DOOR_2 ({verdict_obj.verdict}): {verdict_obj.rationale}",
+            }
+            if comp_key in catalog_audit:
+                rec.update(catalog_audit[comp_key])
+            records.append(rec)
         return records
 
 

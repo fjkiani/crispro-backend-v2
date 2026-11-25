@@ -12,10 +12,14 @@ Every drug score is derived strictly from trained model artifacts:
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import math
 import os
 import re
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .models import DrugScoreResult
@@ -66,129 +70,154 @@ def _resolve_drug_target_ontology(drug: Dict[str, Any]) -> tuple[frozenset[str],
     return frozenset(targets), " ".join(p for p in extra_parts if p).upper()
 
 
+_EXPECTED_CONTRAINDICATION_MATRIX_RAW_SHA256 = (
+    "83b8faef154d2aae32c897ebc02443d970b8b4529689836f35b0af9a5d182ec3"
+)
+_EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256 = (
+    "3c61047ec04420c7578173de565f844dbebb657d4d4e73d860212266ee4085c2"
+)
+
+
+@lru_cache(maxsize=1)
+def _load_molecular_contraindication_matrix() -> Dict[str, Any]:
+    """Load and SHA-256 verify `molecular_contraindication_matrix_v1.json`."""
+    matrix_path = (
+        Path(__file__).resolve().parents[2]
+        / "resources"
+        / "models"
+        / "molecular_contraindication_matrix_v1.json"
+    )
+    raw_bytes = matrix_path.read_bytes()
+    raw_sha = hashlib.sha256(raw_bytes).hexdigest()
+    if raw_sha != _EXPECTED_CONTRAINDICATION_MATRIX_RAW_SHA256:
+        raise RuntimeError(
+            f"Contraindication matrix SHA mismatch on {matrix_path.name}: "
+            f"expected {_EXPECTED_CONTRAINDICATION_MATRIX_RAW_SHA256}, got {raw_sha}"
+        )
+    payload = json.loads(raw_bytes.decode("utf-8"))
+    canon_sha = str(payload.get("canonical_payload_sha256") or "")
+    if canon_sha != _EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256:
+        raise RuntimeError(
+            f"Contraindication matrix canonical SHA mismatch: "
+            f"expected {_EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256}, got {canon_sha}"
+        )
+    return payload
+
+
+def _branch_predicate_matches(
+    predicate: Dict[str, Any],
+    genes_mut: Dict[str, List[str]],
+    structural_classes: frozenset[str],
+    tc: Dict[str, Any],
+) -> bool:
+    """Evaluate a declarative patient alteration branch predicate from `molecular_contraindication_matrix_v1.json`."""
+    if predicate.get("default_branch"):
+        return True
+    if "structural_classes_any" in predicate:
+        req_any = frozenset(predicate["structural_classes_any"])
+        if not bool(structural_classes & req_any):
+            return False
+    if "structural_classes_absent" in predicate:
+        req_abs = frozenset(predicate["structural_classes_absent"])
+        if bool(structural_classes & req_abs):
+            return False
+    if "mutated_genes_any" in predicate:
+        if not any(g in genes_mut for g in predicate["mutated_genes_any"]):
+            return False
+    if "any_of_mutated_or_tc" in predicate:
+        any_spec = predicate["any_of_mutated_or_tc"]
+        has_gene = any(g in genes_mut for g in (any_spec.get("genes") or ()))
+        has_tc = any(bool(tc.get(fl)) for fl in (any_spec.get("tc_flags") or ()))
+        if not (has_gene or has_tc):
+            return False
+    if "none_of_mutated_or_tc" in predicate:
+        none_spec = predicate["none_of_mutated_or_tc"]
+        has_gene = any(g in genes_mut for g in (none_spec.get("genes") or ()))
+        has_tc = any(bool(tc.get(fl)) for fl in (none_spec.get("tc_flags") or ()))
+        if has_gene or has_tc:
+            return False
+    return True
+
+
 def evaluate_molecular_contraindication_gate(
     drug: Dict[str, Any],
     variants: List[Dict[str, Any]],
     tumor_context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Evaluate the Hard Molecular Contraindication Gate G(i, d) in {0.0, 1.0}."""
+    """
+    Evaluate the Hard Molecular Contraindication Gate G(i, d) in {0.0, 1.0}
+    strictly from the SHA-locked `molecular_contraindication_matrix_v1.json` artifact.
+    """
+    matrix = _load_molecular_contraindication_matrix()
     drug_targets, d_upper = _resolve_drug_target_ontology(drug)
     tc = tumor_context or {}
 
     genes_mut: Dict[str, List[str]] = {}
-    consequences: Dict[str, List[str]] = {}
     for v in (variants or []):
         if not isinstance(v, dict):
             continue
         g = str(v.get("gene") or "").strip().upper()
         p = str(v.get("hgvs_p") or v.get("protein_change") or "").strip()
-        c = str(v.get("consequence") or "").strip().lower()
         if g:
             genes_mut.setdefault(g, []).append(p)
-            consequences.setdefault(g, []).append(c)
 
-    braf_variants = genes_mut.get("BRAF", [])
-    braf_classes = [classify_braf_structural_class(p) for p in braf_variants] if braf_variants else []
-    has_braf_class_i = "CLASS_I_V600" in braf_classes
-    has_braf_class_iii = "CLASS_III_KINASE_DEAD" in braf_classes
-    has_braf_class_ii = "CLASS_II_DIMER" in braf_classes
-
-    # 1. BRAF Monomer Inhibitor Gate (targets BRAF monomer without MEK/MAP2K co-target)
-    is_braf_monomer = (
-        "BRAF_MONOMER_INHIBITOR" in d_upper
-        or "BRAF INHIBITOR" in d_upper
-        or ("BRAF" in drug_targets and not (drug_targets & {"MAP2K1", "MAP2K2"}))
+    bindings = matrix.get("structural_classifier_bindings") or {}
+    braf_gene_key = str((bindings.get("BRAF_STRUCTURAL_CLASS") or {}).get("gene") or "")
+    structural_classes: frozenset[str] = frozenset(
+        classify_braf_structural_class(p)
+        for p in genes_mut.get(braf_gene_key, [])
+        if p
     )
-    if is_braf_monomer:
-        if has_braf_class_iii:
-            return {
-                "gate": 0.0,
-                "contraindicated": True,
-                "code": "CONTRAINDICATED_CLASS_III_KINASE_DEAD_BRAF",
-                "reason": "Class III kinase-dead BRAF (D594G/N/A, G466V/E) signals via RAS-dependent CRAF heterodimers; monomeric BRAF inhibitors are contraindicated (paradoxical CRAF activation). Route to MEK_Inhibitor.",
-            }
-        if has_braf_class_ii:
-            return {
-                "gate": 0.0,
-                "contraindicated": True,
-                "code": "CONTRAINDICATED_CLASS_II_DIMER_BRAF",
-                "reason": "Class II BRAF dimer mutation is resistant to monomeric BRAF inhibitors. Route to MEK_Inhibitor.",
-            }
-        if not has_braf_class_i:
-            return {
-                "gate": 0.0,
-                "contraindicated": True,
-                "code": "CONTRAINDICATED_BRAF_WILD_TYPE_PARADOXICAL_ERK",
-                "reason": "BRAF-wildtype tumor (no Class I BRAF V600 mutation): monomeric BRAF inhibitor is contraindicated due to paradoxical CRAF transactivation.",
-            }
-        return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_BRAF_CLASS_I_V600", "reason": "Class I BRAF V600 monomer mutation demonstrated."}
 
-    # 2. MEK Inhibitor Gate
-    if "MEK_INHIBITOR" in d_upper or "MEK INHIBITOR" in d_upper or bool(drug_targets & {"MAP2K1", "MAP2K2"}):
-        has_mapk_driver = any(g in genes_mut for g in ("KRAS", "NRAS", "HRAS", "BRAF", "MAP2K1", "MAP2K2", "MAPK1", "NF1"))
-        if has_braf_class_iii:
-            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_CLASS_III_BRAF_CRAF_MEK", "reason": "Class III kinase-dead BRAF activates CRAF->MEK->ERK; sensitive to MEK inhibition."}
-        if has_mapk_driver:
-            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_MAPK_DRIVER", "reason": "MAPK/RAS driver mutation demonstrated."}
-        return {"gate": 0.0, "contraindicated": False, "code": "NO_MAPK_DRIVER_DEMONSTRATED", "reason": "No RAS/RAF/MEK/NF1 driver mutation demonstrated."}
+    for rule in matrix.get("moa_contraindication_rules") or []:
+        desc_subs = rule.get("descriptor_substrings_any") or ()
+        desc_rxs = rule.get("descriptor_regex_any") or ()
+        desc_excls = rule.get("descriptor_exclude_substrings") or ()
+        tgt_any = frozenset(rule.get("target_gene_set") or ())
+        tgt_excl = frozenset(rule.get("excluded_target_gene_set") or ())
 
-    # 3. Selective BCL2 Inhibitor Gate (selective BCL2 without BCL2L1/BCL-XL co-targeting)
-    is_selective_bcl2 = (
-        "BCL2_INHIBITOR" in d_upper
-        or "BCL2 INHIBITOR" in d_upper
-        or ("BCL2" in drug_targets and "BCL2L1" not in drug_targets and "MCL1" not in drug_targets)
-    )
-    if is_selective_bcl2:
-        has_t11_14 = bool(tc.get("t_11_14")) or ("CCND1" in genes_mut) or ("BCL2" in genes_mut)
-        has_mcl1_amp = bool(tc.get("gain_1q21")) or ("MCL1" in genes_mut) or ("CKS1B" in genes_mut) or ("BCL2L1" in genes_mut)
-        if has_mcl1_amp and not has_t11_14:
-            return {
-                "gate": 0.0,
-                "contraindicated": True,
-                "code": "CONTRAINDICATED_MCL1_1Q21_RESISTANCE",
-                "reason": "1q21 / MCL1 / BCL2L1 co-amplification without t(11;14) confers intrinsic selective BCL2 inhibitor resistance.",
-            }
-        if has_t11_14:
-            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_T11_14_BCL2_HIGH", "reason": "t(11;14) / CCND1 / BCL2 dependency demonstrated."}
-        return {"gate": 0.0, "contraindicated": False, "code": "NO_T11_14_BCL2_BIOMARKER", "reason": "Selective BCL2 inhibition restricted to t(11;14) / high BCL2:(MCL1+BCL2L1) MM (BELLINI safety gate)."}
+        descriptor_match = any(s in d_upper for s in desc_subs) or any(
+            bool(re.search(rx, d_upper)) for rx in desc_rxs
+        )
+        target_match = (
+            bool(tgt_any & drug_targets)
+            and not bool(tgt_excl & drug_targets)
+            and not any(ex in d_upper for ex in desc_excls)
+        )
+        if not (descriptor_match or target_match):
+            continue
 
-    # 4. Proteasome Inhibitor Gate
-    if "PROTEASOME" in d_upper or bool(drug_targets & {"PSMB5", "PSMB1", "PSMB2", "PSMB8"}):
-        if "PSMB5" in genes_mut:
-            return {
-                "gate": 0.0,
-                "contraindicated": True,
-                "code": "CONTRAINDICATED_PSMB5_POCKET_MUTATION",
-                "reason": "PSMB5 binding-pocket mutation abrogates 26S proteasome beta5 inhibitor binding.",
-            }
-        return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_PROTEASOME_BACKBONE", "reason": "PSMB5 intact."}
+        for branch in rule.get("alteration_branches") or []:
+            pred = branch.get("predicate") or {}
+            if _branch_predicate_matches(pred, genes_mut, structural_classes, tc):
+                g_mult = float(branch["gate_multiplier"])
+                return {
+                    "gate": g_mult,
+                    "gate_multiplier": g_mult,
+                    "verdict": str(branch["verdict"]),
+                    "contraindicated": bool(branch["contraindicated"]),
+                    "moa_class": str(rule["moa_class"]),
+                    "patient_alteration_class": str(branch["patient_alteration_class"]),
+                    "code": str(branch["code"]),
+                    "reason": str(branch["reason"]),
+                    "clinical_trial_evidence_ref": branch.get("clinical_trial_evidence_ref"),
+                    "artifact_sha256": matrix.get("canonical_payload_sha256"),
+                }
 
-    # 5. IMiD / CELMoD Gate (word-boundary check so PYRIMIDINE does not match IMID)
-    if re.search(r"\bIMIDS?\b", d_upper) or "CELMOD" in d_upper or "CEREBLON" in d_upper or ("CRBN" in drug_targets):
-        if "CRBN" in genes_mut:
-            return {
-                "gate": 0.0,
-                "contraindicated": True,
-                "code": "CONTRAINDICATED_CRBN_LOSS_OF_FUNCTION",
-                "reason": "CRBN loss-of-function or IMiD-binding pocket mutation abolishes CRL4-CRBN E3 ligase activity.",
-            }
-        return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_CRBN_INTACT", "reason": "CRBN intact."}
-
-    # 6. FGFR3 Inhibitor Gate
-    if "FGFR3_INHIBITOR" in d_upper or "FGFR3 INHIBITOR" in d_upper or ("FGFR3" in drug_targets and "VEGFR" not in d_upper):
-        has_fgfr3 = any(g in genes_mut for g in ("FGFR3", "WHSC1", "NSD2", "MMSET"))
-        if has_fgfr3 or bool(tc.get("t_4_14")):
-            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_FGFR3_T4_14", "reason": "FGFR3 / t(4;14) alteration demonstrated."}
-        return {"gate": 0.0, "contraindicated": False, "code": "NO_FGFR3_DRIVER", "reason": "No activating FGFR3 mutation or t(4;14) translocation demonstrated."}
-
-    # 7. XPO1 Inhibitor Gate
-    if "XPO1_INHIBITOR" in d_upper or "FGFR3_AND_XPO1_HIGHRISK" in d_upper or "XPO1 INHIBITOR" in d_upper or ("XPO1" in drug_targets):
-        has_xpo1_tp53 = any(g in genes_mut for g in ("TP53", "XPO1", "RB1", "CDKN2A", "MDM2", "CHEK2"))
-        if has_xpo1_tp53 or bool(tc.get("del_17p")):
-            return {"gate": 1.0, "contraindicated": False, "code": "ELIGIBLE_TP53_XPO1_HIGHRISK", "reason": "TP53 / del(17p) / XPO1 high-risk nuclear-export alteration demonstrated."}
-        return {"gate": 0.0, "contraindicated": False, "code": "NO_TP53_XPO1_HIGHRISK_DRIVER", "reason": "No TP53 / del(17p) / XPO1 high-risk driver demonstrated."}
-
-    return {"gate": 1.0, "contraindicated": False, "code": "UNGATED", "reason": "No contraindication gate triggered."}
+    ungated = matrix["default_ungated"]
+    g_def = float(ungated["gate_multiplier"])
+    return {
+        "gate": g_def,
+        "gate_multiplier": g_def,
+        "verdict": str(ungated["verdict"]),
+        "contraindicated": bool(ungated["contraindicated"]),
+        "moa_class": "UNGATED",
+        "patient_alteration_class": str(ungated["patient_alteration_class"]),
+        "code": str(ungated["code"]),
+        "reason": str(ungated["reason"]),
+        "clinical_trial_evidence_ref": ungated.get("clinical_trial_evidence_ref"),
+        "artifact_sha256": matrix.get("canonical_payload_sha256"),
+    }
 
 
 def _evaluate_pillar_e_rna_overlay(

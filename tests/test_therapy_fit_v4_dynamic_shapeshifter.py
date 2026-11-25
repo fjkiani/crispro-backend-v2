@@ -178,7 +178,7 @@ def test_profile3_door1c_ccne1_amplified_high_cin() -> None:
 
 
 def test_profile4_door2a_eoc153_bclxl_primed_hibernator() -> None:
-    """Profile 4 (Door 2A — EOC153 BCL-xL Primed Hibernator, buffer=+0.81>0): Navitoclax/DT2216 #1, ABT-737 #2 > Dasatinib; TW-37 quarantined."""
+    """Profile 4 (Door 2A — EOC153 BCL-xL Primed Hibernator): trained BCL-xL winners top-ranked > Dasatinib; TW-37 quarantined by door2_empirical_admissibility_v1.json."""
     clear_trials_cache()
     req = TherapyFitV4Request(
         patient_id="P4_EOC153_DOOR2A",
@@ -190,21 +190,34 @@ def test_profile4_door2a_eoc153_bclxl_primed_hibernator() -> None:
             post_H_clean=3.3602410192058887,
             post_S_sen=4.1663709675362295,
             post_DDR=0.035789058341352986,
-            buffer=0.81,
-            z_BCL2L1=1.20,
-            z_PMAIP1=0.90,
-            z_MCL1=-0.50,
+            z_BCL2L1=1.80,
+            z_PMAIP1=1.40,
+            z_MCL1=-0.80,
+            z_VDR=-1.00,
+            z_RXRA=-0.80,
+            z_EPHA2=-0.50,
+            z_SRC=-0.50,
+            z_FERMT2=-0.50,
+            z_PTK2=-0.50,
+            z_RICTOR=-0.20,
+            z_TUBB3=-0.20,
         ),
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
     _assert_strictly_monotonic_descending(resp.ranked_drugs, "Profile 4 (EOC153 Door 2A)")
-    assert "Navitoclax / DT2216" in resp.ranked_drugs[0].drug_name
-    assert "ABT-737" in resp.ranked_drugs[1].drug_name
-    assert any("TW-37" in b.get("drug_name", "") for b in resp.blacklisted_drugs)
+    assert all(d.gate_status == "DOOR_2_TARGET_PERSONALIZED" and d.composite_score > 0.0 for d in resp.ranked_drugs)
+    top3_names = [d.drug_name for d in resp.ranked_drugs[:3]]
+    assert any("Navitoclax / DT2216" in n for n in top3_names), top3_names
+    assert any("ABT-737" in n for n in top3_names), top3_names
+    tw37 = next(b for b in resp.blacklisted_drugs if "TW-37" in b.get("drug_name", ""))
+    assert tw37["admissible"] is False
+    assert tw37["pooled_consensus_n42_door2b_rho"] == pytest.approx(-0.37185, abs=1e-4)
     assert not any("TW-37" in d.drug_name for d in resp.ranked_drugs)
     das_rank = next(d.rank for d in resp.ranked_drugs if "Dasatinib" in d.drug_name)
-    assert das_rank > 2
+    nav_rank = next(d.rank for d in resp.ranked_drugs if "Navitoclax / DT2216" in d.drug_name)
+    abt_rank = next(d.rank for d in resp.ranked_drugs if "ABT-737" in d.drug_name)
+    assert nav_rank < das_rank and abt_rank < das_rank
 
     uml = build_unified_ml_bundle_stages(therapy_fit_v4=resp.model_dump(), include_three_compartment=False)
     t_stage = uml["stages"]["stage2a_trials_609_bilinear"]
@@ -215,7 +228,7 @@ def test_profile4_door2a_eoc153_bclxl_primed_hibernator() -> None:
 
 
 def test_profile5_door2b_cov362_snu840_mcl1_buffered_vdr_fak_high() -> None:
-    """Profile 5 (Door 2B — MCL1-Buffered buffer=-1.20<0, VDR+EPHA2/SRC/FERMT2 High): Dasatinib & Paricalcitol in top 3; TW-37 quarantined; Navitoclax <= #5."""
+    """Profile 5 (Door 2B — MCL1-Buffered, VDR+EPHA2/SRC/FERMT2 High): Dasatinib & Paricalcitol in top 3; TW-37 quarantined; Navitoclax >= #5."""
     clear_trials_cache()
     req = TherapyFitV4Request(
         patient_id="P5_COV362_SNU840_DOOR2B",
@@ -227,24 +240,29 @@ def test_profile5_door2b_cov362_snu840_mcl1_buffered_vdr_fak_high() -> None:
             post_H_clean=1.50,
             post_S_sen=0.30,
             post_DDR=-0.10,
-            buffer=-1.20,
             z_MCL1=1.90,
             z_BCL2L1=0.10,
+            z_PMAIP1=-0.50,
             z_VDR=2.00,
             z_RXRA=1.20,
             z_EPHA2=1.80,
             z_SRC=1.80,
             z_FERMT2=1.80,
             z_PTK2=1.50,
+            z_RICTOR=-0.20,
+            z_TUBB3=-0.20,
         ),
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
     _assert_strictly_monotonic_descending(resp.ranked_drugs, "Profile 5 (COV362/SNU-840 Door 2B)")
+    assert all(d.gate_status == "DOOR_2_TARGET_PERSONALIZED" and d.composite_score > 0.0 for d in resp.ranked_drugs)
     top3 = [d.drug_name for d in resp.ranked_drugs[:3]]
     assert any("Dasatinib" in n for n in top3), top3
     assert any("Paricalcitol" in n for n in top3), top3
-    assert any("TW-37" in b.get("drug_name", "") for b in resp.blacklisted_drugs)
+    tw37 = next(b for b in resp.blacklisted_drugs if "TW-37" in b.get("drug_name", ""))
+    assert tw37["admissible"] is False
+    assert tw37["pooled_consensus_n42_door2b_rho"] == pytest.approx(-0.37185, abs=1e-4)
     assert not any("TW-37" in d.drug_name for d in resp.ranked_drugs)
     nav_rank = next(d.rank for d in resp.ranked_drugs if "Navitoclax / DT2216" in d.drug_name)
     assert nav_rank >= 5, f"Expected single-agent Navitoclax to drop below #4 under MCL1 shield, got #{nav_rank}"

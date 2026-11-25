@@ -128,7 +128,35 @@ def test_ayesha_parp_rescue_by_s3_and_parp1_rna() -> None:
 
 
 def test_ayesha_post_nact_door2_senolytic_switch() -> None:
-    """Assert Post-NACT surgical/ascites RNA with H_clean > 1.0165 switches to the 5 BH-significant Door 2 drugs."""
+    """Assert Post-NACT Door 2 enforces NOT_ASSESSABLE_MISSING_INPUT without target RNA z-scores and ranks all 8 AUTHORIZED_DOOR2 drugs when Tier-2 z-scores are supplied."""
+    # 1. Missing Door-2 target gene z-scores -> strict NOT_ASSESSABLE_MISSING_INPUT
+    req_missing = TherapyFitV4Request(
+        patient_id="AK_POST_NACT_MISSING_Z",
+        cancer_type="hgsoc",
+        stage="IVB",
+        tier1_dna=Tier1GenomicInput(
+            mbd4_lof=True,
+            mbd4_hgvs_c="c.1293delA",
+            tp53_mut=True,
+            brca_wt=True,
+            hrd_score=22.0,
+        ),
+        tier2_rna=Tier2TranscriptomicInput(
+            timepoint="post_nact",
+            post_H_clean=3.3602410192058887,
+            post_S_sen=4.1663709675362295,
+            post_DDR=0.035789058341352986,
+        ),
+    )
+    resp_missing = score_therapy_fit_v4(req_missing)
+    assert resp_missing.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
+    assert len(resp_missing.ranked_drugs) == 8
+    for d in resp_missing.ranked_drugs:
+        assert d.gate_status == "NOT_ASSESSABLE_MISSING_INPUT"
+        assert d.composite_score == 0.0
+        assert "NOT_ASSESSABLE_MISSING_INPUT" in (d.statistical_receipts.get("warnings") or [])
+
+    # 2. Explicit Tier-2 gene z-scores supplied -> full Pillar E v14/v12 molecular ranking
     req = TherapyFitV4Request(
         patient_id="AK_POST_NACT",
         cancer_type="hgsoc",
@@ -142,19 +170,29 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
         ),
         tier2_rna=Tier2TranscriptomicInput(
             timepoint="post_nact",
-            # EOC153 post-NACT (ovarian_two_door_standalone_v3)
             post_H_clean=3.3602410192058887,
             post_S_sen=4.1663709675362295,
             post_DDR=0.035789058341352986,
             post_BCL2A1_z=-0.18181484127915193,
             delta_MCL1_z=1.7373046656403557,
             post_EMT_z=0.44326565209960356,
+            z_BCL2L1=1.80,
+            z_PMAIP1=1.40,
+            z_MCL1=-0.80,
+            z_VDR=0.80,
+            z_RXRA=0.60,
+            z_EPHA2=0.50,
+            z_SRC=0.50,
+            z_FERMT2=0.50,
+            z_PTK2=0.50,
+            z_RICTOR=0.40,
+            z_TUBB3=0.40,
         ),
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
-    # UniversalAdmissibilityOperator authorizes 8 Pillar E v14 compounds (TW-37, Vismodegib, Doxercalciferol prodrug, Azithromycin rejected/quarantined).
     assert len(resp.ranked_drugs) == 8
+    assert all(d.gate_status == "DOOR_2_TARGET_PERSONALIZED" and d.composite_score > 0.0 for d in resp.ranked_drugs)
 
     names = [d.drug_name for d in resp.ranked_drugs]
     assert any("ABT-737" in n for n in names)
@@ -176,6 +214,9 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     for i in range(len(resp.ranked_drugs) - 1):
         assert resp.ranked_drugs[i].composite_score >= resp.ranked_drugs[i + 1].composite_score
 
+    tw37 = next(b for b in resp.blacklisted_drugs if "TW-37" in b.get("drug_name", ""))
+    assert tw37["admissible"] is False
+    assert tw37["pooled_consensus_n42_door2b_rho"] == pytest.approx(-0.37185, abs=1e-4)
     blacklisted_names = {b["drug_name"] for b in resp.blacklisted_drugs}
     assert {"Vismodegib", "Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= blacklisted_names
 
@@ -315,14 +356,42 @@ def test_bundle_top_level_v4_fields() -> None:
     assert len(b_day0["ranked_trials_8d"]) >= 1
     assert any("Olaparib" in item["drug_name"] for item in b_day0["contraindicated_blacklist"])
 
-    # Post-NACT Door 2 bundle (EOC153 post-NACT RNAzol)
-    eoc153_post_nact = {
+    # Post-NACT Door 2 bundle:
+    # (a) Missing Tier-2 gene z-scores -> strict NOT_ASSESSABLE_MISSING_INPUT on all Door-2 candidates
+    eoc153_missing_z = {
         "post_H_clean": 3.3602410192058887,
         "post_S_sen": 4.1663709675362295,
         "post_DDR": 0.035789058341352986,
         "post_BCL2A1_z": -0.18181484127915193,
         "delta_MCL1_z": 1.7373046656403557,
         "post_EMT_z": 0.44326565209960356,
+    }
+    r_d2_missing = client.post(
+        "/api/ayesha/therapy-fit/bundle?level=l1&include_synthetic_lethality=false",
+        json=eoc153_missing_z,
+    )
+    assert r_d2_missing.status_code == 200
+    b_d2_missing = r_d2_missing.json()
+    assert b_d2_missing["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
+    assert len(b_d2_missing["ranked_drugs"]) == 8
+    for d in b_d2_missing["ranked_drugs"]:
+        assert d["gate_status"] == "NOT_ASSESSABLE_MISSING_INPUT"
+        assert d["composite_score"] == 0.0
+
+    # (b) Explicit Tier-2 gene z-scores supplied -> full Pillar E v14/v12 Door-2 molecular ranking
+    eoc153_post_nact = {
+        **eoc153_missing_z,
+        "z_BCL2L1": 1.80,
+        "z_PMAIP1": 1.40,
+        "z_MCL1": -0.80,
+        "z_VDR": 0.80,
+        "z_RXRA": 0.60,
+        "z_EPHA2": 0.50,
+        "z_SRC": 0.50,
+        "z_FERMT2": 0.50,
+        "z_PTK2": 0.50,
+        "z_RICTOR": 0.40,
+        "z_TUBB3": 0.40,
     }
     r_d2 = client.post(
         "/api/ayesha/therapy-fit/bundle?level=l1&include_synthetic_lethality=false",
@@ -345,12 +414,19 @@ def test_bundle_top_level_v4_fields() -> None:
     assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
     assert len(b_d2["ranked_drugs"]) == 8  # 8 AUTHORIZED_DOOR2 compounds from Pillar E v14
     assert len(b_d2["levels"]["L1"]["efficacy"]["drugs"]) == 8
+    assert all(
+        d["gate_status"] == "DOOR_2_TARGET_PERSONALIZED" and d["composite_score"] > 0.0
+        for d in b_d2["ranked_drugs"]
+    )
     d2_names = [d["drug_name"] for d in b_d2["ranked_drugs"]]
     assert any("Navitoclax / DT2216" in n for n in d2_names)
     assert any("Paricalcitol" in n for n in d2_names)
     assert not any("TW-37" in n for n in d2_names)
     assert not any("Vismodegib" in n for n in d2_names)
     assert len(b_d2["ranked_trials_8d"]) >= 1
+    tw37_bl = next(item for item in b_d2["contraindicated_blacklist"] if "TW-37" in item["drug_name"])
+    assert tw37_bl["admissible"] is False
+    assert tw37_bl["pooled_consensus_n42_door2b_rho"] == pytest.approx(-0.37185, abs=1e-4)
     assert {"Vismodegib", "Venetoclax", "Vorinostat", "Atorvastatin", "Olaparib"} <= {
         item["drug_name"] for item in b_d2["contraindicated_blacklist"]
     }
