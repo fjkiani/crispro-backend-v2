@@ -118,12 +118,41 @@ def _tier2_gene_value(gene: str, tier2: Tier2TranscriptomicInput, transforms: Di
             return center + float(tier2.z_VDR) * scale
     elif gene == "MFAP4" and tier2.mfap4_expr is not None:
         return float(tier2.mfap4_expr)
-    elif gene == "EPHA2" and tier2.epha2_expr is not None:
-        return float(tier2.epha2_expr)
+    elif gene == "EPHA2":
+        if tier2.epha2_expr is not None:
+            return float(tier2.epha2_expr)
+        if tier2.z_EPHA2 is not None:
+            return center + float(tier2.z_EPHA2) * scale
     elif gene == "SRC" and tier2.z_SRC is not None:
         return center + float(tier2.z_SRC) * scale
     elif gene == "YES1" and tier2.z_YES1 is not None:
         return center + float(tier2.z_YES1) * scale
+    elif gene == "FERMT2" and tier2.z_FERMT2 is not None:
+        return center + float(tier2.z_FERMT2) * scale
+    elif gene == "PTK2" and tier2.z_PTK2 is not None:
+        return center + float(tier2.z_PTK2) * scale
+    elif gene == "SLFN11" and tier2.z_SLFN11 is not None:
+        return center + float(tier2.z_SLFN11) * scale
+    elif gene == "RICTOR" and tier2.z_RICTOR is not None:
+        return center + float(tier2.z_RICTOR) * scale
+    elif gene == "CCNE1" and tier2.z_CCNE1 is not None:
+        return center + float(tier2.z_CCNE1) * scale
+    elif gene == "RAD51C" and tier2.z_RAD51C is not None:
+        return center + float(tier2.z_RAD51C) * scale
+    elif gene == "MYC" and tier2.z_MYC is not None:
+        return center + float(tier2.z_MYC) * scale
+    elif gene == "CHEK1" and tier2.z_CHEK1 is not None:
+        return center + float(tier2.z_CHEK1) * scale
+    elif gene == "RXRA" and getattr(tier2, "z_RXRA", None) is not None:
+        return center + float(tier2.z_RXRA) * scale
+    elif gene == "WWTR1" and getattr(tier2, "z_WWTR1", None) is not None:
+        return center + float(tier2.z_WWTR1) * scale
+    elif gene == "ABCB1" and getattr(tier2, "z_ABCB1", None) is not None:
+        return center + float(tier2.z_ABCB1) * scale
+    elif gene == "SLC31A1" and getattr(tier2, "z_SLC31A1", None) is not None:
+        return center + float(tier2.z_SLC31A1) * scale
+    elif gene == "TUBB3" and getattr(tier2, "z_TUBB3", None) is not None:
+        return center + float(tier2.z_TUBB3) * scale
     elif gene == "PARP1":
         if tier2.parp1_expr_log2tpm is not None:
             return float(tier2.parp1_expr_log2tpm)
@@ -178,7 +207,7 @@ def build_molecular_inputs_v14(
 
 
 def build_adc_surface_from_tier2(tier2: Tier2TranscriptomicInput) -> Dict[str, float]:
-    """Build antigen + payload surface vector for ADC scoring head (RUO)."""
+    """Build antigen + payload surface vector for ADC scoring head only from measured Tier2 RNA (RUO)."""
     model = _load_pillar_model()
     sp = model.get("surface_payload") or {}
     overrides = dict(tier2.pillar_e_molecular or {})
@@ -186,25 +215,41 @@ def build_adc_surface_from_tier2(tier2: Tier2TranscriptomicInput) -> Dict[str, f
 
     antigens = sp.get("antigens") or []
     a_centers = sp.get("antigen_center") or []
+    a_scales = sp.get("antigen_scale") or []
+    z_antigen_map = {
+        "FOLR1": tier2.z_FOLR1,
+        "CDH6": tier2.z_CDH6,
+        "TACSTD2": tier2.z_TACSTD2,
+        "ERBB2": tier2.z_ERBB2,
+        "MUC16": tier2.z_MUC16,
+    }
     for i, gene in enumerate(antigens):
-        if gene in overrides:
+        if gene in overrides and overrides[gene] is not None:
             surface[gene] = float(overrides[gene])
         elif gene == "CEACAM5" and tier2.ceacam5_expr is not None:
             surface[gene] = float(tier2.ceacam5_expr)
         elif gene == "EPHA2" and tier2.epha2_expr is not None:
             surface[gene] = float(tier2.epha2_expr)
-        elif i < len(a_centers):
-            surface[gene] = float(a_centers[i])
+        elif gene in z_antigen_map and z_antigen_map[gene] is not None and i < len(a_centers) and i < len(a_scales):
+            surface[gene] = float(a_centers[i]) + float(z_antigen_map[gene]) * float(a_scales[i])
 
     payload_genes = sp.get("payload_genes") or []
     p_centers = sp.get("payload_center") or []
+    p_scales = sp.get("payload_scale") or []
+    z_payload_map = {
+        "TOP1": tier2.z_TOP1,
+        "SLFN11": tier2.z_SLFN11,
+    }
     for i, gene in enumerate(payload_genes):
-        if gene in overrides:
+        if gene in overrides and overrides[gene] is not None:
             surface[gene] = float(overrides[gene])
         elif gene in ("TOP1", "SLFN11") and tier2.top1_slfn11_score is not None:
             surface[gene] = float(tier2.top1_slfn11_score)
-        elif i < len(p_centers):
-            surface[gene] = float(p_centers[i])
+        elif gene in z_payload_map and z_payload_map[gene] is not None and i < len(p_centers) and i < len(p_scales):
+            surface[gene] = float(p_centers[i]) + float(z_payload_map[gene]) * float(p_scales[i])
+
+    # Return measured surface/payload subset directly (_surface_report natively records not_supplied_antigens
+    # without fabricating unmeasured antigen expression centers).
     return surface
 
 
@@ -332,7 +377,7 @@ def _head_predictions(
         head=head,
         model=model,
         explain=explain,
-        surface=surface,
+        surface=surface if surface else None,
     )
     return PillarEV14HeadReceipt(
         head_id=head,
@@ -398,7 +443,9 @@ def build_pillar_e_v14_receipt(
         return base
 
     if adc_surface is None and cancer in _OVARIAN_CANCERS:
-        adc_surface = build_adc_surface_from_tier2(tier2)
+        adc_surface = build_adc_surface_from_tier2(tier2) or None
+    elif not adc_surface:
+        adc_surface = None
 
     model = _load_pillar_model()
     menu = _normalize_transform_menu(model, model["models"][SCORING_HEAD].get("menu", "all28"))

@@ -60,7 +60,7 @@
           "stratifier": null,
           "summary": "MBD4 LOF causes BER substrate accumulation (dU:dG mispairs). Gemcitabine and cytarabine exploit this: dFdCTP/araC incorporation into dU-rich repair patches stalls replication. Expression of BER components (POLB, PCNA) is elevated in MBD4-KO cells, consistent with chronic BER stress.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -116,7 +116,7 @@
           "stratifier": null,
           "summary": "MBD4-KO isogenic cell lines show ~5\u00d7 increased sensitivity to gemcitabine and cytarabine vs WT in rescue experiments. Effect is MBD4-specific: re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. Two independent isogenic systems validated.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -136,7 +136,7 @@
           "stratifier": null,
           "summary": "MBD4-deficient uveal melanoma PDX derived from the index patient showed dramatic, durable response to gemcitabine monotherapy. PDX response mirrors patient response; tumor regression observed. WT-MBD4 PDX controls did not respond.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -156,7 +156,7 @@
           "stratifier": null,
           "summary": "Index patient (uveal melanoma, MBD4 germline LOF): dramatic, durable response to gemcitabine \u2014 exceptional for uveal melanoma, which is normally chemo-refractory. Response mirrors PDX and isogenic model data. Additional MBD4-deficient colorectal patients from MSI cohort showed preferential cytidine-analog response vs MBD4-WT.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -203,7 +203,7 @@
           "stratifier": null,
           "summary": "MBD4 LOF \u2192 BER strand-break accumulation \u2192 compensatory PARP1 upregulation observed in some MBD4-deficient models. RNF144A ubiquitinates PARP1 for degradation; low RNF144A (seen in subset of MBD4-LOF tumors) \u2192 elevated PARP1 \u2192 theoretical trapping substrate. This creates an expression-level hook, not a dependency-level hook.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -259,7 +259,7 @@
           "stratifier": null,
           "summary": "No robust isogenic KO/WT SL validated for PARP inhibitors in MBD4-deficient cells as of current literature. RNF144A knockdown in MDA-MB-231 (BRCA-WT) sensitizes to olaparib, but this is PARP1 upregulation effect, not MBD4 direct SL. MBD4-specific PARP inhibitor in vitro data absent.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -614,7 +614,7 @@
           "stratifier": null,
           "summary": "MBD4 LOF \u2192 CpG\u2192TpG hypermutator clock \u2192 highest TMB in many tumor types. High TMB is associated with IO response (pan-cancer FDA approval). TMB > 10 mut/Mb threshold frequently exceeded in MBD4-deficient tumors.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -706,7 +706,7 @@
           "stratifier": null,
           "summary": "Exceptional IO responses reported in MBD4-germline-LOF uveal melanoma and colorectal cancer cases. Pan-cancer TMB-high FDA approval supports IO use. Not a direct SL axis; relies on hypermutator \u2192 TMB mechanism. Small n \u2014 case reports, not controlled trial data.",
           "pmids": [
-            "35428381"
+            "36323843"
           ],
           "is_confound_flagged": false,
           "notes": null
@@ -853,7 +853,7 @@
       }
     ],
     "calibration_axis": "cytidine_analogs",
-    "gold_standard_summary": "=== CALIBRATION GOLD STANDARD: MBD4 + Cytidine Analogs ===\n\nThis is the bar that any SL axis must approach to be classified as 'Validated.'\n\nEvidence across modalities:\n  [IN_VITRO] POSITIVE: MBD4-KO isogenic cell lines show ~5\u00d7 increased sensitivity to gemcitabine and cytarabine vs WT in rescue experiments. Effect is MBD4-specific: re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. Two independent isogenic systems validated. [PMID: 35428381]\n  [IN_VIVO] POSITIVE: MBD4-deficient uveal melanoma PDX derived from the index patient showed dramatic, durable response to gemcitabine monotherapy. PDX response mirrors patient response; tumor regression observed. WT-MBD4 PDX controls did not respond. [PMID: 35428381]\n  [CLINICAL] POSITIVE: Index patient (uveal melanoma, MBD4 germline LOF): dramatic, durable response to gemcitabine \u2014 exceptional for uveal melanoma, which is normally chemo-refractory. Response mirrors PDX and isogenic model data. Additional MBD4-deficient colorectal patients from MSI cohort showed preferential cytidine-analog response vs MBD4-WT. [PMID: 35428381]\n  [EXPRESSION] POSITIVE: MBD4 LOF causes BER substrate accumulation (dU:dG mispairs). Gemcitabine and cytarabine exploit this: dFdCTP/araC incorporation into dU-rich repair patches stalls replication. Expression of BER components (POLB, PCNA) is elevated in MBD4-KO cells, consistent with chronic BER stress. [PMID: 35428381]\n\nPattern that defines 'High Evidence / Validated SL lever':\n  \u2022 In vitro isogenic KO/WT with rescue validation\n  \u2022 In vivo PDX matching the in vitro sensitivity\n  \u2022 At least one patient-level clinical receipt\n  \u2022 Mechanistically coherent (not MSI confound alone)\n\nPARP inhibitors for MBD4 do NOT yet meet this bar.\nATR/WEE1 inhibitors for MBD4 are mechanistically plausible but lack in vitro/in vivo receipts.\nWRN inhibitors are MSI-H context-dependent and should NOT be declared MBD4-direct SL.",
+    "gold_standard_summary": "=== CALIBRATION GOLD STANDARD: MBD4 + Cytidine Analogs ===\n\nThis is the bar that any SL axis must approach to be classified as 'Validated.'\n\nEvidence across modalities:\n  [IN_VITRO] POSITIVE: MBD4-KO isogenic cell lines show ~5\u00d7 increased sensitivity to gemcitabine and cytarabine vs WT in rescue experiments. Effect is MBD4-specific: re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. Two independent isogenic systems validated. [PMID: 36323843]\n  [IN_VIVO] POSITIVE: MBD4-deficient uveal melanoma PDX derived from the index patient showed dramatic, durable response to gemcitabine monotherapy. PDX response mirrors patient response; tumor regression observed. WT-MBD4 PDX controls did not respond. [PMID: 36323843]\n  [CLINICAL] POSITIVE: Index patient (uveal melanoma, MBD4 germline LOF): dramatic, durable response to gemcitabine \u2014 exceptional for uveal melanoma, which is normally chemo-refractory. Response mirrors PDX and isogenic model data. Additional MBD4-deficient colorectal patients from MSI cohort showed preferential cytidine-analog response vs MBD4-WT. [PMID: 36323843]\n  [EXPRESSION] POSITIVE: MBD4 LOF causes BER substrate accumulation (dU:dG mispairs). Gemcitabine and cytarabine exploit this: dFdCTP/araC incorporation into dU-rich repair patches stalls replication. Expression of BER components (POLB, PCNA) is elevated in MBD4-KO cells, consistent with chronic BER stress. [PMID: 36323843]\n\nPattern that defines 'High Evidence / Validated SL lever':\n  \u2022 In vitro isogenic KO/WT with rescue validation\n  \u2022 In vivo PDX matching the in vitro sensitivity\n  \u2022 At least one patient-level clinical receipt\n  \u2022 Mechanistically coherent (not MSI confound alone)\n\nPARP inhibitors for MBD4 do NOT yet meet this bar.\nATR/WEE1 inhibitors for MBD4 are mechanistically plausible but lack in vitro/in vivo receipts.\nWRN inhibitors are MSI-H context-dependent and should NOT be declared MBD4-direct SL.",
     "notes": [],
     "rs_score": null,
     "combination_vulnerabilities": []
@@ -1092,7 +1092,7 @@
             "stratifier": null,
             "summary": "MBD4 LOF causes BER substrate accumulation (dU:dG mispairs). Gemcitabine and cytarabine exploit this: dFdCTP/araC incorporation into dU-rich repair patches stalls replication. Expression of BER components (POLB, PCNA) is elevated in MBD4-KO cells, consistent with chronic BER stress.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1148,7 +1148,7 @@
             "stratifier": null,
             "summary": "MBD4-KO isogenic cell lines show ~5\u00d7 increased sensitivity to gemcitabine and cytarabine vs WT in rescue experiments. Effect is MBD4-specific: re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. Two independent isogenic systems validated.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1168,7 +1168,7 @@
             "stratifier": null,
             "summary": "MBD4-deficient uveal melanoma PDX derived from the index patient showed dramatic, durable response to gemcitabine monotherapy. PDX response mirrors patient response; tumor regression observed. WT-MBD4 PDX controls did not respond.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1188,7 +1188,7 @@
             "stratifier": null,
             "summary": "Index patient (uveal melanoma, MBD4 germline LOF): dramatic, durable response to gemcitabine \u2014 exceptional for uveal melanoma, which is normally chemo-refractory. Response mirrors PDX and isogenic model data. Additional MBD4-deficient colorectal patients from MSI cohort showed preferential cytidine-analog response vs MBD4-WT.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1235,7 +1235,7 @@
             "stratifier": null,
             "summary": "MBD4 LOF \u2192 BER strand-break accumulation \u2192 compensatory PARP1 upregulation observed in some MBD4-deficient models. RNF144A ubiquitinates PARP1 for degradation; low RNF144A (seen in subset of MBD4-LOF tumors) \u2192 elevated PARP1 \u2192 theoretical trapping substrate. This creates an expression-level hook, not a dependency-level hook.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1291,7 +1291,7 @@
             "stratifier": null,
             "summary": "No robust isogenic KO/WT SL validated for PARP inhibitors in MBD4-deficient cells as of current literature. RNF144A knockdown in MDA-MB-231 (BRCA-WT) sensitizes to olaparib, but this is PARP1 upregulation effect, not MBD4 direct SL. MBD4-specific PARP inhibitor in vitro data absent.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1646,7 +1646,7 @@
             "stratifier": null,
             "summary": "MBD4 LOF \u2192 CpG\u2192TpG hypermutator clock \u2192 highest TMB in many tumor types. High TMB is associated with IO response (pan-cancer FDA approval). TMB > 10 mut/Mb threshold frequently exceeded in MBD4-deficient tumors.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1738,7 +1738,7 @@
             "stratifier": null,
             "summary": "Exceptional IO responses reported in MBD4-germline-LOF uveal melanoma and colorectal cancer cases. Pan-cancer TMB-high FDA approval supports IO use. Not a direct SL axis; relies on hypermutator \u2192 TMB mechanism. Small n \u2014 case reports, not controlled trial data.",
             "pmids": [
-              "35428381"
+              "36323843"
             ],
             "is_confound_flagged": false,
             "notes": null
@@ -1885,7 +1885,7 @@
         }
       ],
       "calibration_axis": "cytidine_analogs",
-      "gold_standard_summary": "=== CALIBRATION GOLD STANDARD: MBD4 + Cytidine Analogs ===\n\nThis is the bar that any SL axis must approach to be classified as 'Validated.'\n\nEvidence across modalities:\n  [IN_VITRO] POSITIVE: MBD4-KO isogenic cell lines show ~5\u00d7 increased sensitivity to gemcitabine and cytarabine vs WT in rescue experiments. Effect is MBD4-specific: re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. Two independent isogenic systems validated. [PMID: 35428381]\n  [IN_VIVO] POSITIVE: MBD4-deficient uveal melanoma PDX derived from the index patient showed dramatic, durable response to gemcitabine monotherapy. PDX response mirrors patient response; tumor regression observed. WT-MBD4 PDX controls did not respond. [PMID: 35428381]\n  [CLINICAL] POSITIVE: Index patient (uveal melanoma, MBD4 germline LOF): dramatic, durable response to gemcitabine \u2014 exceptional for uveal melanoma, which is normally chemo-refractory. Response mirrors PDX and isogenic model data. Additional MBD4-deficient colorectal patients from MSI cohort showed preferential cytidine-analog response vs MBD4-WT. [PMID: 35428381]\n  [EXPRESSION] POSITIVE: MBD4 LOF causes BER substrate accumulation (dU:dG mispairs). Gemcitabine and cytarabine exploit this: dFdCTP/araC incorporation into dU-rich repair patches stalls replication. Expression of BER components (POLB, PCNA) is elevated in MBD4-KO cells, consistent with chronic BER stress. [PMID: 35428381]\n\nPattern that defines 'High Evidence / Validated SL lever':\n  \u2022 In vitro isogenic KO/WT with rescue validation\n  \u2022 In vivo PDX matching the in vitro sensitivity\n  \u2022 At least one patient-level clinical receipt\n  \u2022 Mechanistically coherent (not MSI confound alone)\n\nPARP inhibitors for MBD4 do NOT yet meet this bar.\nATR/WEE1 inhibitors for MBD4 are mechanistically plausible but lack in vitro/in vivo receipts.\nWRN inhibitors are MSI-H context-dependent and should NOT be declared MBD4-direct SL.",
+      "gold_standard_summary": "=== CALIBRATION GOLD STANDARD: MBD4 + Cytidine Analogs ===\n\nThis is the bar that any SL axis must approach to be classified as 'Validated.'\n\nEvidence across modalities:\n  [IN_VITRO] POSITIVE: MBD4-KO isogenic cell lines show ~5\u00d7 increased sensitivity to gemcitabine and cytarabine vs WT in rescue experiments. Effect is MBD4-specific: re-expression of MBD4 (but not catalytic-dead mutant) restores resistance. Two independent isogenic systems validated. [PMID: 36323843]\n  [IN_VIVO] POSITIVE: MBD4-deficient uveal melanoma PDX derived from the index patient showed dramatic, durable response to gemcitabine monotherapy. PDX response mirrors patient response; tumor regression observed. WT-MBD4 PDX controls did not respond. [PMID: 36323843]\n  [CLINICAL] POSITIVE: Index patient (uveal melanoma, MBD4 germline LOF): dramatic, durable response to gemcitabine \u2014 exceptional for uveal melanoma, which is normally chemo-refractory. Response mirrors PDX and isogenic model data. Additional MBD4-deficient colorectal patients from MSI cohort showed preferential cytidine-analog response vs MBD4-WT. [PMID: 36323843]\n  [EXPRESSION] POSITIVE: MBD4 LOF causes BER substrate accumulation (dU:dG mispairs). Gemcitabine and cytarabine exploit this: dFdCTP/araC incorporation into dU-rich repair patches stalls replication. Expression of BER components (POLB, PCNA) is elevated in MBD4-KO cells, consistent with chronic BER stress. [PMID: 36323843]\n\nPattern that defines 'High Evidence / Validated SL lever':\n  \u2022 In vitro isogenic KO/WT with rescue validation\n  \u2022 In vivo PDX matching the in vitro sensitivity\n  \u2022 At least one patient-level clinical receipt\n  \u2022 Mechanistically coherent (not MSI confound alone)\n\nPARP inhibitors for MBD4 do NOT yet meet this bar.\nATR/WEE1 inhibitors for MBD4 are mechanistically plausible but lack in vitro/in vivo receipts.\nWRN inhibitors are MSI-H context-dependent and should NOT be declared MBD4-direct SL.",
       "notes": [],
       "rs_score": null,
       "combination_vulnerabilities": []

@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -50,7 +51,16 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
         "sha256": "9d9238d2569998c5da42afd43b416a4c43362f6718f99f0459a5bb6989c51902",
         "joblib_path": "models/crispro_sl_ml_v1.joblib",
         "joblib_sha256": "1afc6247d570734fb6b0778d40648ec9164cadf9beefe922bdcd2912ccbe145e",
-        "metric": "SL_Ensemble_LOAO_auroc=0.9716; ranker=M3_monotonic_gbdt_ranker",
+        "portable_path": "crispro_sl_ml_v1_portable.json",
+        "portable_sha256": "1274e85222fbf8e8a3878e6a7bd0437e5bd2e52f01c03aab22399befda295ca0",
+        "feature_store_path": "sl_5layer_feature_store_v1.json",
+        "feature_store_sha256": "d503bed1dab41b67ed5ce1bba030fc39e4e94290f2c46da6b7e0d9d9a96d7968",
+        "metric": "SL_Ensemble_LOAO_auroc=0.9716; ranker=M3_monotonic_gbdt_ranker; portable_json=live",
+    },
+    "stage2b_pillar_e_v14": {
+        "path": "pillar_e_v14_model.json",
+        "sha256": "43409b7c685f4c2b35289d4361f01b60ba9b38af68780cfbdde56ca11da0dbea",
+        "metric": "PillarE_v14_GDSC2_ovarian_LODO_locked",
     },
     "stage3_diamond_sae": {
         "path": "diamond_sae_3level_validation_receipt.json",
@@ -67,6 +77,16 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
 }
 
 
+def _normalize_sl_eval_mode(eval_mode: str) -> str:
+    """Map public aliases loao_oof / full onto internal loao_heldout / full_model."""
+    m = (eval_mode or "").strip().lower()
+    if m in ("loao_oof", "loao_heldout", "oof"):
+        return "loao_heldout"
+    if m in ("full", "full_model"):
+        return "full_model"
+    return eval_mode
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -75,7 +95,75 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+QUARANTINED_UNIFIED_ML_BASENAMES = frozenset(
+    {
+        "prophet_learned_ml_weights_v1.json",
+    }
+)
+
+
+class QuarantinedArtifactError(RuntimeError):
+    """Raised when attempting to load a quarantined / synthetic-contaminated ML artifact."""
+
+
+def assert_not_quarantined_unified_artifact(path: Path) -> None:
+    if Path(path).name in QUARANTINED_UNIFIED_ML_BASENAMES:
+        raise QuarantinedArtifactError(
+            f"Quarantined artifact blocked from unified SPE/Therapy-Fit engine: {Path(path).name} "
+            "(21 unpromoted / synthetic-contaminated heads; use verified Stage-2 JSON models only)."
+        )
+
+
+def verify_not_quarantined(path: Any) -> None:
+    """Alias guard verifying an artifact path or basename is not in quarantine."""
+    assert_not_quarantined_unified_artifact(Path(str(path)))
+
+
+def _norm_drug_slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", str(name or "").strip().lower()).strip("_")
+
+
+def _eval_portable_bundle_numpy(
+    model_bundle: Dict[str, Any],
+    X_raw: np.ndarray,
+    weights: Dict[str, float],
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Pure-NumPy evaluation of M2 linear + M3 monotonic HistGBDT (zero pickle/joblib)."""
+    X = np.asarray(X_raw, dtype=np.float64)
+    if X.ndim == 1:
+        X = X.reshape(1, -1)
+
+    m2 = model_bundle["m2_linear"]
+    X2 = np.where(np.isnan(X), float(m2["imputer_fill_value"]), X)
+    mean = np.asarray(m2["scaler_mean"], dtype=np.float64)
+    scale = np.asarray(m2["scaler_scale"], dtype=np.float64)
+    coef = np.asarray(m2["coef"], dtype=np.float64)
+    z2 = np.clip(((X2 - mean) / scale) @ coef + float(m2["intercept"]), -60.0, 60.0)
+    p_m2 = 1.0 / (1.0 + np.exp(-z2))
+
+    m3 = model_bundle["m3_gbdt"]
+    X3 = np.where(np.isnan(X), float(m3["imputer_fill_value"]), X)
+    raw_m3 = np.full(X3.shape[0], float(m3["baseline_prediction"]), dtype=np.float64)
+    for tree in m3["trees"]:
+        for i in range(X3.shape[0]):
+            idx = 0
+            nd = tree[idx]
+            while nd[0] == 0:
+                val = X3[i, nd[1]]
+                if np.isnan(val):
+                    idx = nd[3] if nd[6] else nd[4]
+                else:
+                    idx = nd[3] if val <= nd[2] else nd[4]
+                nd = tree[idx]
+            raw_m3[i] += nd[5]
+    p_m3 = 1.0 / (1.0 + np.exp(-np.clip(raw_m3, -60.0, 60.0)))
+
+    p_ens = float(weights["M2_linear"]) * p_m2 + float(weights["M3_gbdt"]) * p_m3
+    return p_m2, p_m3, p_ens
+
+
 def _verify(path: Path, expected: str, label: str) -> str:
+    assert_not_quarantined_unified_artifact(path)
     if not path.exists():
         raise FileNotFoundError(f"{label}: missing artifact {path}")
     got = _sha256_file(path)
@@ -95,8 +183,15 @@ class CrisPROUnifiedMLEngine:
     diamond_receipt: Dict[str, Any] = field(default_factory=dict)
     trajectory_receipt: Dict[str, Any] = field(default_factory=dict)
     sl_s2_receipt: Dict[str, Any] = field(default_factory=dict)
+    sl_s2_portable: Dict[str, Any] = field(default_factory=dict, repr=False)
+    sl_feature_store: Dict[str, Any] = field(default_factory=dict, repr=False)
+    pillar_v14_model: Dict[str, Any] = field(default_factory=dict, repr=False)
     verified_shas: Dict[str, str] = field(default_factory=dict)
     _pillar_mod: Any = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        if not self.verified_shas:
+            self.load()
 
     def load(self) -> "CrisPROUnifiedMLEngine":
         # Stage-2A
@@ -154,7 +249,7 @@ class CrisPROUnifiedMLEngine:
         )
         self.mm_weights = json.loads(mm.read_text(encoding="utf-8"))
 
-        # Stage-2 S2 SL: frozen LOAO receipt + joblib SHA (inference blocked — see contract)
+        # Stage-2 S2 SL: frozen LOAO receipt + joblib SHA (joblib runtime blocked; portable JSON live!)
         s2_lock = ARTIFACT_LOCKS["stage2_s2_sl_loao_receipt"]
         s2_path = _REPO_ROOT / s2_lock["path"]
         self.verified_shas["sl_s2_receipt"] = _verify(
@@ -165,6 +260,32 @@ class CrisPROUnifiedMLEngine:
         self.verified_shas["sl_s2_joblib"] = _verify(
             jpath, s2_lock["joblib_sha256"], "Stage-2-S2-SL-joblib"
         )
+        p_portable = self.models_dir / s2_lock["portable_path"]
+        self.verified_shas["sl_s2_portable"] = _verify(
+            p_portable, s2_lock["portable_sha256"], "Stage-2-S2-SL-portable"
+        )
+        self.sl_s2_portable = json.loads(p_portable.read_text(encoding="utf-8"))
+        p_fstore = self.models_dir / s2_lock["feature_store_path"]
+        self.verified_shas["sl_s2_feature_store"] = _verify(
+            p_fstore, s2_lock["feature_store_sha256"], "Stage-2-S2-SL-feature-store"
+        )
+        self.sl_feature_store = json.loads(p_fstore.read_text(encoding="utf-8"))
+
+        # Stage-2B Pillar E v14 JSON model (SHA-verified)
+        v14_lock = ARTIFACT_LOCKS["stage2b_pillar_e_v14"]
+        v14_path = (
+            _API_ROOT
+            / "services"
+            / "therapy_fit_v4"
+            / "pillar_e_v14"
+            / v14_lock["path"]
+        )
+        if not v14_path.exists():
+            v14_path = self.models_dir / v14_lock["path"]
+        self.verified_shas["pillar_e_v14"] = _verify(
+            v14_path, v14_lock["sha256"], "Stage-2B-pillar-e-v14"
+        )
+        self.pillar_v14_model = json.loads(v14_path.read_text(encoding="utf-8"))
 
         # Stage-3 Diamond + trajectory (prefer docs/proofs if present, else models/)
         for key, label in (
@@ -453,10 +574,193 @@ class CrisPROUnifiedMLEngine:
         }
 
     # ------------------------------------------------------------------
-    # Stage-2 S2: SL ranker supervision (receipt-backed; joblib not served at runtime)
+    # Stage-2 S2: SL ranker supervision + live pure-NumPy portable JSON inference
     # ------------------------------------------------------------------
+    def _resolve_sl_anchor(
+        self,
+        anchor_gene: str,
+        alteration_mode: Optional[str] = None,
+    ) -> Optional[str]:
+        fs = self.sl_feature_store or {}
+        anchors_meta = fs.get("anchors_meta") or {}
+        raw_anchor = str(anchor_gene or "").strip()
+        if raw_anchor in anchors_meta:
+            return raw_anchor
+        g_up = raw_anchor.upper()
+        if g_up in anchors_meta:
+            return g_up
+        for k in anchors_meta:
+            if k.upper() == g_up:
+                return k
+        cands = (fs.get("gene_to_anchors") or {}).get(g_up) or []
+        if not cands:
+            return None
+        if len(cands) == 1 or not alteration_mode:
+            return cands[0]
+        mode_up = str(alteration_mode).strip().upper()
+        for c in cands:
+            am = str((anchors_meta.get(c) or {}).get("anchor_mode") or "").upper()
+            if mode_up in am or mode_up in c.upper():
+                return c
+        return cands[0]
+
+    def _resolve_sl_partner_id(self, drug: str) -> Optional[str]:
+        fs = self.sl_feature_store or {}
+        alias_map = fs.get("drug_alias_to_partner_id") or {}
+        if drug in (fs.get("pairs", {}).get("MBD4") or {}):
+            return drug
+        tok = _norm_drug_slug(drug)
+        if tok in alias_map:
+            return alias_map[tok]
+        # Strip parenthetical/slash suffixes dynamically without hardcoded lists
+        base = _norm_drug_slug(str(drug or "").split("(")[0].split("+")[0].strip())
+        return alias_map.get(base)
+
+    def predict_sl_s2(
+        self,
+        anchor_gene: str,
+        drug: str,
+        *,
+        alteration_mode: Optional[str] = None,
+        feature_vector: Optional[Sequence[Optional[float]]] = None,
+        eval_mode: str = "loao_heldout",
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Pure-NumPy inference on portable JSON M2+M3 SL ensemble (zero pickle/joblib).
+
+        Returns None when (anchor_gene, drug) is outside the 35x31 5-layer feature store
+        and no explicit 36-feature `feature_vector` is supplied.
+        """
+        if not self.sl_s2_portable or not self.sl_feature_store:
+            return None
+
+        eval_mode = _normalize_sl_eval_mode(eval_mode)
+        anc = self._resolve_sl_anchor(anchor_gene, alteration_mode=alteration_mode)
+        pid = self._resolve_sl_partner_id(drug)
+        pair_rec: Optional[Dict[str, Any]] = None
+        if anc and pid:
+            pair_rec = ((self.sl_feature_store.get("pairs") or {}).get(anc) or {}).get(pid)
+
+        if feature_vector is not None:
+            x_arr = np.array(
+                [np.nan if v is None else float(v) for v in feature_vector],
+                dtype=np.float64,
+            )
+        elif pair_rec is not None:
+            x_arr = np.array(
+                [np.nan if v is None else float(v) for v in pair_rec["features"]],
+                dtype=np.float64,
+            )
+        else:
+            return None
+
+        fold_models = self.sl_s2_portable.get("loao_fold_models") or {}
+        if eval_mode == "loao_heldout" and anc and anc in fold_models:
+            bundle = fold_models[anc]
+            used_mode = "loao_heldout"
+        elif feature_vector is not None and anc and anc not in fold_models:
+            bundle = self.sl_s2_portable["full_model"]
+            used_mode = "unseen_anchor_full_model"
+        else:
+            bundle = self.sl_s2_portable["full_model"]
+            used_mode = "full_model"
+
+        p_m2, p_m3, p_ens = _eval_portable_bundle_numpy(
+            bundle,
+            x_arr,
+            self.sl_s2_portable["ensemble_weights"],
+        )
+        feat_cols = self.sl_s2_portable["feature_columns"]
+        feat_map = dict(zip(feat_cols, x_arr.tolist()))
+        return {
+            "anchor": anc or str(anchor_gene).upper(),
+            "partner_id": pid or str(drug),
+            "drug_name": pair_rec["drug_name"] if pair_rec else str(drug),
+            "target_gene": pair_rec["target_gene"] if pair_rec else None,
+            "therapy_axis": pair_rec["therapy_axis"] if pair_rec else None,
+            "partner_pathway": pair_rec["partner_pathway"] if pair_rec else None,
+            "score_m2_linear": float(p_m2[0]),
+            "score_m3_gbdt": float(p_m3[0]),
+            "score_ensemble": float(p_ens[0]),
+            "is_hard_negative": int(pair_rec["is_hard_negative"]) if pair_rec else 0,
+            "delta_gdsc_ic50_mss": feat_map.get("delta_gdsc_ic50_mss"),
+            "delta_crispr_resid": feat_map.get("delta_crispr_resid"),
+            "cohend_crispr_resid": feat_map.get("cohend_crispr_resid"),
+            "eval_mode": used_mode,
+            "portable_artifact_sha256": self.verified_shas.get("sl_s2_portable"),
+            "feature_store_sha256": self.verified_shas.get("sl_s2_feature_store"),
+            "ruo": True,
+        }
+
+    def predict_sl_s2_leaderboard(
+        self,
+        anchor_gene: str,
+        *,
+        alteration_mode: Optional[str] = None,
+        eval_mode: str = "loao_heldout",
+    ) -> List[Dict[str, Any]]:
+        """Vectorized batch evaluation across all 31 candidate partners for an SL anchor."""
+        eval_mode = _normalize_sl_eval_mode(eval_mode)
+        anc = self._resolve_sl_anchor(anchor_gene, alteration_mode=alteration_mode)
+        if not anc:
+            return []
+        partners_dict = (self.sl_feature_store.get("pairs") or {}).get(anc) or {}
+        if not partners_dict:
+            return []
+        pids = list(partners_dict.keys())
+        X = np.array(
+            [
+                [np.nan if v is None else float(v) for v in partners_dict[pid]["features"]]
+                for pid in pids
+            ],
+            dtype=np.float64,
+        )
+        fold_models = self.sl_s2_portable.get("loao_fold_models") or {}
+        bundle = (
+            fold_models[anc]
+            if (eval_mode == "loao_heldout" and anc in fold_models)
+            else self.sl_s2_portable["full_model"]
+        )
+        p_m2, p_m3, p_ens = _eval_portable_bundle_numpy(
+            bundle, X, self.sl_s2_portable["ensemble_weights"]
+        )
+        rows: List[Dict[str, Any]] = []
+        for idx, pid in enumerate(pids):
+            rec = partners_dict[pid]
+            rows.append(
+                {
+                    "anchor": anc,
+                    "partner_id": pid,
+                    "drug_name": rec["drug_name"],
+                    "target_gene": rec["target_gene"],
+                    "therapy_axis": rec["therapy_axis"],
+                    "score_m2_linear": float(p_m2[idx]),
+                    "score_m3_gbdt": float(p_m3[idx]),
+                    "score_ensemble": float(p_ens[idx]),
+                    "is_hard_negative": int(rec["is_hard_negative"]),
+                }
+            )
+        rows.sort(key=lambda r: -r["score_ensemble"])
+        for rank_i, r in enumerate(rows, start=1):
+            r["rank"] = rank_i
+        return rows
+
+    def empirical_gene_drug_matrix(self):
+        """SHA-verified Tier-B GDSC/CRISPR empirical gene×drug matrix store."""
+        from api.services.pathway.empirical_gene_drug_matrix import get_empirical_gene_drug_matrix
+
+        return get_empirical_gene_drug_matrix()
+
+    def universal_admissibility_operator(self):
+        """4-inequality Door-2 admissibility operator over door2_empirical_admissibility_v1.json."""
+        from api.services.therapy_fit_v4.empirical_admissibility import (
+            get_universal_admissibility_operator,
+        )
+
+        return get_universal_admissibility_operator()
+
     def sl_s2_supervision_contract(self) -> Dict[str, Any]:
-        """Therapy Fit ↔ SL supervision receipt. GBDT ranker (M3), not XGBRanker."""
+        """Therapy Fit ↔ SL supervision receipt + live portable JSON status (joblib permanently blocked)."""
         metrics = (self.sl_s2_receipt or {}).get("s2_leave_one_anchor_out_metrics") or {}
         ens = metrics.get("Ensemble_M2_M3_ranker") or {}
         m3 = metrics.get("M3_monotonic_gbdt_ranker") or {}
@@ -471,10 +775,16 @@ class CrisPROUnifiedMLEngine:
             "m3_loao_global_auroc": m3.get("global_auroc"),
             "artifact_receipt": lock["path"],
             "artifact_joblib": lock["joblib_path"],
+            "artifact_portable_json": lock["portable_path"],
+            "artifact_feature_store": lock["feature_store_path"],
             "artifact_sha256_receipt": self.verified_shas.get("sl_s2_receipt"),
             "artifact_sha256_joblib": self.verified_shas.get("sl_s2_joblib"),
+            "artifact_sha256_portable": self.verified_shas.get("sl_s2_portable"),
+            "artifact_sha256_feature_store": self.verified_shas.get("sl_s2_feature_store"),
             "runtime_joblib_inference": "blocked",
-            "live_supervision_path": "sl_therapy_bridge / Ayesha SL v3 bundle",
+            "runtime_portable_json_inference": "live",
+            "runtime_inference": "live_portable_json_verified",
+            "live_supervision_path": "CrisPROUnifiedMLEngine.predict_sl_s2 (pure-NumPy JSON)",
             "ruo": True,
         }
 
@@ -491,8 +801,9 @@ class CrisPROUnifiedMLEngine:
                         {
                             "stage2a_bilinear_8d15d": "bilinear",
                             "stage2b_pillar_e_v12": "pillar_e_model",
+                            "stage2b_pillar_e_v14": "pillar_e_v14",
                             "stage2c_mm_spe_lolo": "mm_spe",
-                            "stage2_s2_sl_loao_receipt": "sl_s2_receipt",
+                            "stage2_s2_sl_loao_receipt": "sl_s2_portable",
                             "stage3_diamond_sae": "diamond",
                             "stage3_mbd4_trajectory": "trajectory",
                         }.get(key, ""),
@@ -516,3 +827,13 @@ def get_crispro_unified_ml() -> CrisPROUnifiedMLEngine:
 
 # Test / bundle alias (same frozen SHA-locked loader as get_crispro_unified_ml).
 get_unified_ml_engine = get_crispro_unified_ml
+
+# WP1.2 / WP3.1–3.3 query helpers (re-exported for drug_scorer / v14_subgates).
+from api.services.pathway.empirical_gene_drug_matrix import (  # noqa: E402
+    EmpiricalGeneDrugMatrixStore as EmpiricalGeneDrugMatrix,
+    get_empirical_gene_drug_matrix,
+)
+from api.ml.universal_admissibility import (  # noqa: E402
+    UniversalAdmissibilityOperator,
+    load_door2_admissibility_bundle,
+)

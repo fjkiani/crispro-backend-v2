@@ -106,6 +106,7 @@ def build_unified_ml_bundle_stages(
     three_compartment: Optional[Dict[str, Any]] = None,
     include_three_compartment: bool = True,
     trials_609_top_k: int = 10,
+    anchor_genes: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     patient_8d = _patient_8d_dict(therapy_fit_v4)
     active_door = (therapy_fit_v4 or {}).get("active_door") if isinstance(therapy_fit_v4, dict) else None
@@ -151,20 +152,45 @@ def build_unified_ml_bundle_stages(
                 parp_falsified=parp_falsified,
                 v14_subgates=v14_subgates,
             ),
-            "stage2_s2_sl_loao": _stage2_s2_sl(),
+            "stage2_s2_sl_loao": _stage2_s2_sl(
+                therapy_fit_v4=therapy_fit_v4,
+                anchor_genes=anchor_genes,
+            ),
             "stage2d_cart_ici_v3": stage2d,
         },
         "patient_8d_vector": patient_8d or {k: 0.0 for k in SIGNED_AXIS_ORDER},
     }
 
 
-def _stage2_s2_sl() -> Dict[str, Any]:
-    """SL S2 LOAO supervision receipt for Therapy Fit bundle (joblib inference blocked)."""
+def _stage2_s2_sl(
+    *,
+    therapy_fit_v4: Optional[Dict[str, Any]] = None,
+    anchor_genes: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """SL S2 LOAO supervision receipt + live pure-NumPy portable JSON inference (joblib blocked)."""
     try:
         ml = get_crispro_unified_ml()
         contract = ml.sl_s2_supervision_contract()
         if contract.get("status") != "receipt_verified":
             return {"status": "error", "error": "receipt_not_verified", "ruo": True}
-        return {"status": "receipt_verified", **contract}
+
+        genes: List[str] = list(anchor_genes or [])
+        if not genes and isinstance(therapy_fit_v4, dict):
+            for k in ("driver_genes", "mutated_genes", "anchor_genes"):
+                val = therapy_fit_v4.get(k)
+                if isinstance(val, list):
+                    genes.extend(str(x).upper() for x in val if x)
+
+        live_leaderboards: Dict[str, List[Dict[str, Any]]] = {}
+        for g in dict.fromkeys(genes):
+            lb = ml.predict_sl_s2_leaderboard(g, eval_mode="loao_heldout")
+            if lb:
+                live_leaderboards[g] = lb[:10]
+
+        return {
+            "status": "receipt_verified",
+            **contract,
+            "live_portable_leaderboards": live_leaderboards,
+        }
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "error": str(exc), "ruo": True}

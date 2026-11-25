@@ -114,3 +114,21 @@ def test_mm_spe_engine_lives_in_api_ml():
     assert Path(mod.__file__).as_posix().endswith("api/ml/mm_spe_ml_engine.py")
     eng = mod.get_mm_spe_ml_engine()
     assert eng is not None
+
+
+def test_stage2_s2_portable_json_live_inference_and_quarantine_guard(engine):
+    from api.ml.crispro_unified_ml import assert_not_quarantined_unified_artifact
+
+    gem = engine.predict_sl_s2("MBD4", "gemcitabine", eval_mode="loao_heldout")
+    ola = engine.predict_sl_s2("MBD4", "olaparib", eval_mode="loao_heldout")
+    assert gem is not None and ola is not None
+    assert abs(gem["score_ensemble"] - 0.951432) < 1e-4
+    assert abs(ola["score_ensemble"] - 0.002218) < 1e-4
+    assert gem["score_ensemble"] > ola["score_ensemble"] + 0.90
+
+    lb = engine.predict_sl_s2_leaderboard("MBD4", eval_mode="loao_heldout")
+    assert len(lb) == 31
+    assert lb[0]["partner_id"] == "Gemcitabine__RRM1"
+
+    with pytest.raises(RuntimeError, match="Quarantined artifact blocked"):
+        assert_not_quarantined_unified_artifact(Path("/tmp/prophet_learned_ml_weights_v1.json"))

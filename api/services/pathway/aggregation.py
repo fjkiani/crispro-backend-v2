@@ -1,88 +1,59 @@
-"""Pathway Aggregation: Sequence score aggregation by pathway.
-
-Key doctrine change:
-- Pathway aggregation must not be dominated by percentile-like calibrations.
-- Use raw sequence disruption as the primary signal.
-- Allow *selective* hotspot lift for a small set of genes (TP53/BRAF/KRAS/NRAS) to support class selection.
-- Apply conservative DDR missense gating to reduce PARP false positives on DDR-but-benign variants.
-
-This module is RUO and designed for benchmarking stability.
 """
+Pathway Aggregation: Unweighted variant-to-pathway disruption aggregation.
+
+All `HOTSPOT_GENES` hardcoding and prompt-dictated cross-pathway linear coupling weights
+(`0.28 * ber + 0.18 * hrr + 0.10 * tp53`, `0.22 * hrr + 0.14 * ber + ...`) have been removed.
+Every variant uses `calibrated_seq_percentile` (when present, else `sequence_disruption`)
+uniformly across unweighted binary (`1.0`) ontology pathway memberships.
+"""
+from __future__ import annotations
 
 from typing import Any, Dict, List
 
 
-HOTSPOT_GENES = {"TP53", "BRAF", "KRAS", "NRAS", "BRCA1", "BRCA2", "FGFR3", "CCND1", "BCL2", "CRBN", "PSMB5", "XBP1", "ERN1", "IRF4", "IKZF1", "IKZF3", "XPO1", "DIS3"}
-
-
 def aggregate_pathways(seq_scores: List[Dict[str, Any]]) -> Dict[str, float]:
-    """Aggregate sequence scores by pathway.
+    """
+    Aggregate sequence disruption percentiles into unweighted pathway-level means.
 
     Args:
-        seq_scores: list of dicts from DrugScorer.seq_score_to_dict
+        seq_scores: List of sequence score dictionaries containing `pathway_weights`
+            (unweighted binary membership) and `calibrated_seq_percentile` / `sequence_disruption`.
 
     Returns:
-        pathway -> aggregated score
+        Dictionary mapping pathway names to unweighted mean disruption scores in [0, 1].
     """
+    if not seq_scores:
+        return {}
+
     pathway_totals: Dict[str, float] = {}
     pathway_counts: Dict[str, int] = {}
 
-    for score in seq_scores:
-        if not isinstance(score, dict):
+    for score_dict in seq_scores:
+        if not isinstance(score_dict, dict):
             continue
 
-        pathway_weights = score.get("pathway_weights") or {}
-        if not isinstance(pathway_weights, dict):
-            continue
-
-        variant = score.get("variant") or {}
-        gene = str((variant.get("gene") or "")).strip().upper()
-        consequence = str((variant.get("consequence") or "")).lower()
-
-        # Quantitative gene-unbiased pathway aggregation on [0.0, 0.50]:
-        # Every variant with an active sequence score propagates proportionally to its
-        # calibrated Evo2 disruption (0.50 * pct), without a hardcoded HOTSPOT_GENES whitelist.
-        raw = float(score.get("sequence_disruption") or 0.0)
-        pct = float(score.get("calibrated_seq_percentile") or 0.0)
-
-        if raw > 0.0:
-            signal = (0.50 * pct) if pct > 0.0 else min(0.50, raw)
-        elif raw == 0.0 and score.get("pathway_weights"):
-            # P-only / PE ablation mode: sequence_disruption is masked to 0, so pathway aggregation
-            # uses a canonical full-scale unit gene-to-pathway indicator (0.50 -> path_pct = 1.0).
-            signal = 0.50
+        cal_pct = score_dict.get("calibrated_seq_percentile")
+        raw_disruption = float(score_dict.get("sequence_disruption", 0.0) or 0.0)
+        if cal_pct is not None:
+            disruption = max(0.0, min(1.0, float(cal_pct)))
         else:
-            signal = 0.0
+            disruption = max(0.0, min(1.0, raw_disruption))
 
-        for pathway, weight in pathway_weights.items():
-            if not isinstance(weight, (int, float)):
-                continue
-
-
-            pathway_totals[pathway] = pathway_totals.get(pathway, 0.0) + (signal * float(weight))
-            pathway_counts[pathway] = pathway_counts.get(pathway, 0) + 1
+        pathway_membership = score_dict.get("pathway_weights") or {}
+        for pathway, member in pathway_membership.items():
+            if float(member or 0.0) > 0.0:
+                pathway_totals[pathway] = pathway_totals.get(pathway, 0.0) + disruption
+                pathway_counts[pathway] = pathway_counts.get(pathway, 0) + 1
 
     pathway_scores: Dict[str, float] = {}
     for pathway, total in pathway_totals.items():
-        n = pathway_counts.get(pathway, 0)
-        pathway_scores[pathway] = (total / n) if n else 0.0
+        count = pathway_counts.get(pathway, 1)
+        pathway_scores[pathway] = total / count if count > 0 else 0.0
 
-    ber = float(pathway_scores.get("ber", 0.0) or 0.0)
-    hrr = float(pathway_scores.get("hrr", 0.0) or 0.0)
-    atr = float(pathway_scores.get("atr_rss", 0.0) or 0.0)
-    tp53 = float(pathway_scores.get("tp53", 0.0) or 0.0)
-
-    # Coupled replication-stress load: BER base damage + TP53 checkpoint loss → ATR/WEE1 axis
-    rs_coupling = min(0.50, 0.28 * ber + 0.18 * min(tp53, 0.50))
-    if rs_coupling > 0.0:
-        pathway_scores["atr_rss"] = min(0.50, atr + rs_coupling)
-
-    # Backward-compatible coarse DDR for 8D consumers (weighted mix of orthogonal sub-axes)
-    ddr_coarse = 0.40 * hrr + 0.35 * ber + 0.25 * float(pathway_scores.get("atr_rss", atr) or 0.0)
-    if ddr_coarse > 0.0:
-        pathway_scores["ddr"] = min(0.50, max(float(pathway_scores.get("ddr", 0.0) or 0.0), ddr_coarse))
-
-    for key in ("ber", "hrr", "atr_rss", "ddr", "tp53", "mapk", "pi3k", "vegf", "io", "efflux", "her2", "ras_mapk"):
-        pathway_scores.setdefault(key, 0.0)
+    # Unweighted coarse DDR summary if sub-pathways are populated without direct `ddr` tag
+    if "ddr" not in pathway_scores:
+        sub_vals = [pathway_scores[k] for k in ("ber", "hrr", "atr_rss") if k in pathway_scores]
+        if sub_vals:
+            pathway_scores["ddr"] = sum(sub_vals) / len(sub_vals)
 
     return pathway_scores

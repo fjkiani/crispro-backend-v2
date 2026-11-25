@@ -251,12 +251,11 @@ def test_pathway_aggregation_unbiased_across_non_hotspot_genes():
         },
     ]
     pw = aggregate_pathways(scores)
-    assert pw["ber"] == pytest.approx(0.9785 * 0.50, rel=1e-3)
-    assert pw["tp53"] == pytest.approx(0.8742 * 0.50, rel=1e-3)
-    assert pw["pi3k"] == pytest.approx(0.0807 * 0.50 * 0.50, rel=1e-3)
+    assert pw["ber"] == pytest.approx(0.9785, rel=1e-3)
+    assert pw["tp53"] == pytest.approx(0.8742, rel=1e-3)
+    assert pw["pi3k"] == pytest.approx(0.0807, rel=1e-3)
     assert pw["ber"] > pw["tp53"] > pw["pi3k"]
-    # Coarse ddr is weighted ber/hrr/atr_rss blend, not a single-gene duplicate of ber
-    assert 0.15 < pw["ddr"] < 0.35
+    assert pw["ddr"] == pytest.approx(0.9785, rel=1e-3)
 
 
 @pytest.mark.asyncio

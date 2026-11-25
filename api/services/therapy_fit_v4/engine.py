@@ -20,6 +20,8 @@ from .pillar_e_v14_integration import (
     build_pillar_e_v14_receipt,
     verify_pillar_e_v14_artifact_locks,
 )
+from .empirical_admissibility import get_universal_admissibility_operator
+from api.services.pathway.empirical_gene_drug_matrix import get_empirical_gene_drug_matrix
 from api.services.trials.bilinear_ml_loto import resolve_moa_class_list, resolve_w_moa_matrix
 from .schemas import (
     PARP1FalsificationReceipt,
@@ -33,6 +35,7 @@ from .v14_subgates import (
     build_door1_dynamic_ranked_drugs,
     build_door2_dynamic_ranked_drugs,
     compute_v14_orthogonal_subgates,
+    is_tier2_rna_present,
 )
 from .pan_cancer_tracks import score_non_ovarian_pan_cancer_track
 
@@ -131,6 +134,8 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
         "brm_gbm_two_door_contract_v1.json": brm_sha,
         "pillar_e_v12_model.json": pillar_model_sha,
         "pillar_e_v12_standalone.py": pillar_standalone_sha,
+        "door2_empirical_admissibility_v1.json": get_universal_admissibility_operator().canonical_payload_sha256,
+        "empirical_gene_drug_matrix_v1.json": get_empirical_gene_drug_matrix().canonical_payload_sha256,
     }
     locks.update(verify_pillar_e_v14_artifact_locks())
     return bilinear_data, brm_data, locks
@@ -622,6 +627,123 @@ def _resolve_post_nact_door(
     )
 
 
+def _fuse_ml_and_claim8_two_regime(
+    *,
+    ranked_drugs: List[RankedDrugV4],
+    patient_8d: Dict[str, float],
+    t1: Any,
+    t2: Any,
+    pillar_e_v12: Any,
+    pillar_e_v14: Any,
+    artifact_locks: Dict[str, str],
+) -> Dict[str, Any]:
+    """
+    Claim 8 Two-Regime Combiner + Pillar E v14/v12 + EmpiricalGeneDrugMatrix + UniversalAdmissibilityOperator.
+
+    - N_eff(p) = (sum_k |p_k|)^2 / sum_k(p_k^2) on patient_8d:
+        * N_eff > 1.5  -> DENSE_8D_BILINEAR_AND_PILLAR_E_ML (signed 8Dx24 bilinear Op2 + Pillar E v14/v12 ML)
+        * N_eff <= 1.5 -> LOCALIZED_EMPIRICAL_MATRIX_AND_S2_ML (Tier A S2-ML + Tier B Empirical Matrix — NEVER Op4 cookbook!)
+    - Zero hardcoded gene/drug conditional branches.
+    """
+    abs_vals = [abs(float(v)) for v in (patient_8d or {}).values()]
+    sq_sum = sum(v * v for v in abs_vals)
+    l1_sum = sum(abs_vals)
+    n_eff = round((l1_sum * l1_sum) / sq_sum, 4) if sq_sum > 1e-12 else 0.0
+    active_regime = (
+        "DENSE_8D_BILINEAR_AND_PILLAR_E_ML"
+        if n_eff > 1.5
+        else "LOCALIZED_EMPIRICAL_MATRIX_AND_S2_ML"
+    )
+
+    # Build normalized token -> probability maps from Pillar E v14 and v12
+    v14_probs: Dict[str, float] = {}
+    if pillar_e_v14 is not None and getattr(pillar_e_v14, "enabled", False):
+        for head in getattr(pillar_e_v14, "heads", []) or []:
+            for pred in getattr(head, "predictions", []) or []:
+                key = re.sub(r"[^a-z0-9]+", "", str(pred.drug or "").lower())
+                if key:
+                    v14_probs[key] = round(float(pred.probability), 4)
+
+    v12_probs: Dict[str, float] = {}
+    if pillar_e_v12 is not None and getattr(pillar_e_v12, "enabled", False):
+        for head in getattr(pillar_e_v12, "heads", []) or []:
+            if getattr(head, "head_alias", "") == "v12_sparse_core8_q75" or not v12_probs:
+                for pred in getattr(head, "predictions", []) or []:
+                    key = re.sub(r"[^a-z0-9]+", "", str(pred.drug or "").lower())
+                    if key:
+                        v12_probs[key] = round(float(pred.probability), 4)
+
+    # Reconstruct structured variant list dynamically from t1 (mutations + boolean genomic flags via model_dump)
+    synth_variants: List[Dict[str, Any]] = [dict(m) for m in (getattr(t1, "mutations", None) or [])]
+    seen_genes = {str(m.get("gene") or "").strip().upper() for m in synth_variants if m.get("gene")}
+    t1_dump = t1.model_dump() if hasattr(t1, "model_dump") else {}
+    for field_name, field_val in t1_dump.items():
+        if not isinstance(field_val, bool) or not field_val:
+            continue
+        for suffix, cons in (("_lof", "loss_of_function"), ("_loss", "loss_of_function"), ("_amp", "amplification"), ("_mut", "missense_variant")):
+            if field_name.endswith(suffix):
+                gene_sym = field_name[: -len(suffix)].upper()
+                if gene_sym and gene_sym not in {"BRCA", "UPSTREAM_BER_GLYCOSYLASE"} and gene_sym not in seen_genes:
+                    synth_variants.append({"gene": gene_sym, "consequence": cons})
+                    seen_genes.add(gene_sym)
+                break
+
+    emp_matrix = get_empirical_gene_drug_matrix()
+    adm_op = get_universal_admissibility_operator()
+
+    for d in ranked_drugs:
+        tokens = [
+            t.strip()
+            for t in re.split(r"[/+()]", str(d.drug_name or ""))
+            if t.strip()
+        ]
+        norm_tokens = [re.sub(r"[^a-z0-9]+", "", t.lower()) for t in tokens]
+
+        p_v14 = next((v14_probs[nt] for nt in norm_tokens if nt in v14_probs), None)
+        p_v12 = next((v12_probs[nt] for nt in norm_tokens if nt in v12_probs), None)
+
+        emp_res = emp_matrix.resolve(
+            variants=synth_variants,
+            seq_scores=[],
+            drug={"name": d.drug_name, "representative_drugs": tokens},
+            use_sequence_signal=False,
+        )
+
+        adm_verdicts = {}
+        if d.door == "DOOR_2":
+            for t_tok in tokens:
+                v_obj = adm_op.evaluate_compound(t_tok)
+                if v_obj.verdict != "UNSCREENED_NO_EMPIRICAL_DATA":
+                    adm_verdicts[t_tok] = {
+                        "verdict": v_obj.verdict,
+                        "failed_gates": list(v_obj.failed_gates),
+                    }
+
+        d.statistical_receipts["ml_fusion"] = {
+            "claim8_active_regime": active_regime,
+            "claim8_n_eff": n_eff,
+            "pillar_e_v14_probability": p_v14,
+            "pillar_e_v12_probability": p_v12,
+            "empirical_matrix_tier": emp_res.get("tier_used"),
+            "empirical_support_score": emp_res.get("support_score"),
+            "empirical_contradiction_score": emp_res.get("contradiction_score"),
+            "empirical_net_signal": emp_res.get("net_signal"),
+            "universal_admissibility": adm_verdicts or None,
+        }
+
+    return {
+        "n_eff_8d": n_eff,
+        "n_eff_threshold": 1.5,
+        "active_regime": active_regime,
+        "op4_cookbook_imported": False,
+        "pillar_e_v14_enabled": bool(getattr(pillar_e_v14, "enabled", False)),
+        "pillar_e_v14_model_sha256": artifact_locks.get("pillar_e_v14_model.json", ""),
+        "pillar_e_v12_model_sha256": artifact_locks.get("pillar_e_v12_model.json", ""),
+        "empirical_matrix_sha256": artifact_locks.get("empirical_gene_drug_matrix_v1.json", ""),
+        "door2_admissibility_sha256": artifact_locks.get("door2_empirical_admissibility_v1.json", ""),
+    }
+
+
 def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     """Execute dual-engine Therapy Fit v4 scoring (Two-Door Arbiter + Signed 8D Bilinear + Pillar E v14 Subgates)."""
     bilinear_contract, brm_contract, artifact_locks = _load_locked_artifacts()
@@ -663,29 +785,45 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     ber_status = resolve_upstream_ber_lof(t1)
     immuno_status = resolve_immunoediting_escape(t1)
 
+    rna_present = is_tier2_rna_present(t2)
     if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs", "ovarian_hgsoc"}:
-        try:
-            arb_payload = {
-                "patient_id": req.patient_id,
-                "timepoint": "post_nact" if (post_h_clean is not None or t2.timepoint in {"post_nact", "surgical_ascites"}) else "pre_treatment",
-                "post_H_clean": post_h_clean if post_h_clean is not None else 0.0,
-                "post_DDR": t2.post_DDR if t2.post_DDR is not None else 0.5,
-                "post_BCL2A1_z": t2.post_BCL2A1_z if t2.post_BCL2A1_z is not None else 0.0,
-                "delta_MCL1_z": t2.delta_MCL1_z if t2.delta_MCL1_z is not None else 0.0,
-                "post_EMT_z": t2.post_EMT_z if t2.post_EMT_z is not None else 0.0,
-                "post_S_sen": t2.post_S_sen,
-                "mbd4_lof": ber_status["mbd4"]["active_lof"],
-                "mbd4_hgvs_c": t1.mbd4_hgvs_c,
-                "tp53_mut": t1.tp53_mut or True,
-                "brca_wt": t1.brca_wt,
-                "hrd": t1.hrd_score if t1.hrd_score is not None else 20.0,
-                "z_FAP": t2.z_FAP if t2.z_FAP is not None else -0.5,
-                "z_CXCL10": t2.z_CXCL10 if t2.z_CXCL10 is not None else 0.8,
-                "mfap4_expr": t2.mfap4_expr if t2.mfap4_expr is not None else 0.2,
+        if not rna_present and post_h_clean is None and t2.post_S_sen is None and t2.post_DDR is None:
+            two_door_receipt = {
+                "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "rna_door_status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "tier2_rna_present": False,
+                "reason": "NOT_ASSESSABLE_MISSING_INPUT: tier2_rna_present is False; post_H_clean / post_S_sen / post_DDR not measured.",
             }
-            two_door_receipt = score_ovarian_case(arb_payload)
-        except Exception as exc:
-            two_door_receipt = {"status": "partial", "note": str(exc)}
+        elif post_h_clean is not None and t2.post_DDR is not None:
+            try:
+                arb_payload = {
+                    "patient_id": req.patient_id,
+                    "timepoint": "post_nact" if (post_h_clean is not None or t2.timepoint in {"post_nact", "surgical_ascites"}) else "pre_treatment",
+                    "post_H_clean": float(post_h_clean),
+                    "post_DDR": float(t2.post_DDR),
+                    "post_BCL2A1_z": t2.post_BCL2A1_z,
+                    "delta_MCL1_z": t2.delta_MCL1_z,
+                    "post_EMT_z": t2.post_EMT_z,
+                    "post_S_sen": t2.post_S_sen,
+                    "mbd4_lof": ber_status["mbd4"]["active_lof"],
+                    "mbd4_hgvs_c": t1.mbd4_hgvs_c,
+                    "tp53_mut": bool(t1.tp53_mut or ("TP53" in _mut_genes(t1))),
+                    "brca_wt": t1.brca_wt,
+                    "hrd": t1.hrd_score,
+                    "z_FAP": t2.z_FAP,
+                    "z_CXCL10": t2.z_CXCL10,
+                    "mfap4_expr": t2.mfap4_expr,
+                }
+                two_door_receipt = score_ovarian_case(arb_payload)
+            except Exception as exc:
+                two_door_receipt = {"status": "partial", "note": str(exc)}
+        else:
+            two_door_receipt = {
+                "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "rna_door_status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "tier2_rna_present": rna_present,
+                "reason": "NOT_ASSESSABLE_MISSING_INPUT: post_H_clean and post_DDR both required for 2-door transcriptomic state call.",
+            }
 
         two_door_receipt["v9_ledger_rows_count"] = len(v9_ledger.DRUG_LEDGER)
         two_door_receipt["v9_composites"] = v9_ledger.V8_COMPOSITES
@@ -704,20 +842,13 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
             )
             ranked_drugs.extend(d2_drugs)
             two_door_receipt["v14_orthogonal_subgates"] = sg_d2
+            buf_str = f"{sg_d2['buffer']:.2f}" if sg_d2.get("buffer") is not None else "NOT_ASSESSABLE_MISSING_INPUT"
             door_rationale = (
-                f"{door_rationale} Dynamic v14 8-subgate Door 2 ranking "
-                f"(buffer={sg_d2['buffer']:.2f}, top={ranked_drugs[0].drug_name if ranked_drugs else 'N/A'})."
+                f"{door_rationale} Artifact-backed Pillar E v14/v12 Door 2 ranking "
+                f"(buffer={buf_str}, top={ranked_drugs[0].drug_name if ranked_drugs else 'N/A'})."
             )
-            blacklisted = [
-                {"drug_name": "Vismodegib", "reason": "BLACKLISTED_DOOR_2: myCAF collapse hazard"},
-                {"drug_name": "Venetoclax", "reason": "BLACKLISTED_DOOR_2: BCL-2 selective (fails BCL-xL/BCL2L1 dependency in ovarian hibernation)"},
-                {"drug_name": "Vorinostat", "reason": "BLACKLISTED_DOOR_2: Non-selective HDACi toxicity without Door 2 S_sen selectivity"},
-                {"drug_name": "Atorvastatin", "reason": "BLACKLISTED_DOOR_2: Fails dose-response consensus in Door 2 persister panel"},
-                {
-                    "drug_name": "Olaparib",
-                    "reason": f"BLACKLISTED_DOOR_2_AND_{parp_gate.status}: Dormant G0/G1 arrest lacks replication-fork trapping + {parp_gate.reason}",
-                },
-            ]
+            adm_op = get_universal_admissibility_operator()
+            blacklisted = adm_op.inadmissible_benchmark_records()
         elif active_door == "DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE":
             door_rationale = f"{door_rationale} Prefer maintenance/surveillance over cytotoxic Door 1 overtreatment."
             surv_candidates = [
@@ -745,6 +876,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
             ]
             for idx, item in enumerate(surv_candidates, start=1):
                 b_score = score_moa_bilinear(patient_8d, item["moa"], bilinear_contract)
+                b_signed = max(-0.35, min(1.0, float(b_score)))
                 ranked_drugs.append(
                     RankedDrugV4(
                         rank=idx,
@@ -753,7 +885,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                         door="DOOR_0",
                         fda_approved=item["fda_approved"],
                         bilinear_8d_score=b_score,
-                        composite_score=round(0.5 * item["composite_boost"] + 0.5 * max(0.0, b_score), 4),
+                        composite_score=round(max(0.05, 0.5 * item["composite_boost"] + 0.5 * b_signed), 4),
                         evidence_summary=item["evidence_summary"],
                         statistical_receipts=item["receipts"],
                         gate_status="DOOR_0_SURVEILLANCE",
@@ -861,9 +993,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         "tier1_dna_present": bool(
             t1.mutations or t1.mbd4_lof or t1.tp53_mut or t1.kras_mut or t1.braf_mut or t1.egfr_activating_mut or t1.brca1_mut or t1.brca2_mut or t1.ccne1_amp
         ),
-        "tier2_rna_present": bool(
-            post_h_clean is not None or t2.hobit_gnly_score is not None or t2.ceacam5_expr is not None or t2.parp1_rna_z is not None
-        ),
+        "tier2_rna_present": rna_present,
         "tier3_kinetics_present": bool(t3.kelim_k is not None or t3.ca125_baseline is not None or t3.ca125_series),
     }
 
@@ -880,7 +1010,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         standalone_sha256=artifact_locks["pillar_e_v12_standalone.py"],
     )
 
-    adc_surface = build_adc_surface_from_tier2(t2) if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"} else None
+    adc_surface = (build_adc_surface_from_tier2(t2) or None) if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"} else None
     pillar_e_v14 = build_pillar_e_v14_receipt(
         cancer_type=cancer,
         tier2=t2,
@@ -898,6 +1028,16 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         pan_cancer_routing = {}
     pan_cancer_routing["aacr2026_mechanistic_sl"] = aacr_sl_notes
 
+    claim8_two_regime = _fuse_ml_and_claim8_two_regime(
+        ranked_drugs=ranked_drugs,
+        patient_8d=patient_8d,
+        t1=t1,
+        t2=t2,
+        pillar_e_v12=pillar_e_v12,
+        pillar_e_v14=pillar_e_v14,
+        artifact_locks=artifact_locks,
+    )
+
     return TherapyFitV4Response(
         patient_id=req.patient_id,
         cancer_type=cancer,
@@ -911,6 +1051,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
             "moa_class_scores_15d": moa_class_scores,
             "loto_benchmark_summary": bilinear_contract.get("loto_validation_summary") or bilinear_contract.get("loto_benchmark_summary"),
             "table4_door_matched_lift": table4_lift,
+            "claim8_two_regime": claim8_two_regime,
         },
         parp_falsification_gate=parp_gate if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"} else None,
         ranked_drugs=ranked_drugs,

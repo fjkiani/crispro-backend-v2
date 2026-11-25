@@ -1,7 +1,9 @@
 """
 Configuration module for the oncology backend.
 """
+import hashlib
 import os
+from typing import Any, Dict, Optional
 from dotenv import load_dotenv
 from httpx import Timeout
 from loguru import logger
@@ -184,25 +186,104 @@ EVO_TIMEOUT = Timeout(60.0, connect=10.0)
 # Change this default to affect all Evo2 model selections system-wide
 DEFAULT_EVO_MODEL = os.getenv("DEFAULT_EVO_MODEL", "evo2_1b")
 
-# Model to base URL mapping with dynamic fallback logic
+def _normalize_evo_model_id(model_id: Optional[str]) -> str:
+    raw = str(model_id or DEFAULT_EVO_MODEL).strip().lower().replace("-", "_")
+    if raw in {"1b", "evo2_1b"}:
+        return "evo2_1b"
+    if raw in {"7b", "evo2_7b"}:
+        return "evo2_7b"
+    if raw in {"40b", "evo2_40b"}:
+        return "evo2_40b"
+    return raw
+
+
+def get_strict_model_url(
+    model_id: Optional[str],
+    *,
+    allow_fallback: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """
+    Resolve dedicated Evo2 upstream URL without silent cross-model aliasing.
+
+    - Fails closed (ok=False) if requested `evo2_7b` or `evo2_40b` has no dedicated URL
+      configured (or points to the 1B wrapper URL), unless `EVO_ALLOW_MODEL_FALLBACK=1`
+      is explicitly enabled.
+    - When `EVO_ALLOW_MODEL_FALLBACK=1` is set and the requested model lacks a dedicated
+      endpoint, degrades transparently to `evo2_1b` with `degraded_from_requested_model=True`
+      and stamps `resolved_model="evo2_1b"` so 1B scores are NEVER cached or labeled as 7B/40B.
+    """
+    req_norm = _normalize_evo_model_id(model_id)
+    url_1b = os.getenv("EVO_URL_1B", EVO_URL_1B).strip().rstrip("/")
+    url_7b = os.getenv("EVO_URL_7B", EVO_URL_7B).strip().rstrip("/")
+    url_40b = os.getenv("EVO_URL_40B", EVO_URL_40B).strip().rstrip("/")
+
+    if allow_fallback is None:
+        allow_fallback = os.getenv("EVO_ALLOW_MODEL_FALLBACK", "0").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+        )
+
+    dedicated_map = {
+        "evo2_1b": url_1b,
+        "evo2_7b": url_7b,
+        "evo2_40b": url_40b,
+    }
+    dedicated_url = dedicated_map.get(req_norm, "")
+
+    # Guard against pointing EVO_URL_7B / EVO_URL_40B at the 1B wrapper URL
+    aliased_to_1b = False
+    if req_norm in {"evo2_7b", "evo2_40b"} and dedicated_url and url_1b and dedicated_url == url_1b:
+        dedicated_url = ""
+        aliased_to_1b = True
+
+    if dedicated_url:
+        url_hash = hashlib.sha256(dedicated_url.encode("utf-8")).hexdigest()[:12]
+        return {
+            "ok": True,
+            "requested_model": req_norm,
+            "resolved_model": req_norm,
+            "base_url": dedicated_url,
+            "url": dedicated_url,
+            "url_hash": url_hash,
+            "degraded_from_requested_model": False,
+            "error": None,
+        }
+
+    if allow_fallback and url_1b:
+        url_hash = hashlib.sha256(url_1b.encode("utf-8")).hexdigest()[:12]
+        return {
+            "ok": True,
+            "requested_model": req_norm,
+            "resolved_model": "evo2_1b",
+            "base_url": url_1b,
+            "url": url_1b,
+            "url_hash": url_hash,
+            "degraded_from_requested_model": req_norm != "evo2_1b",
+            "error": None,
+        }
+
+    env_hint = f"EVO_URL_{req_norm.split('_')[-1].upper()}"
+    alias_note = " (configured URL aliases the evo2_1b endpoint)" if aliased_to_1b else ""
+    return {
+        "ok": False,
+        "requested_model": req_norm,
+        "resolved_model": None,
+        "base_url": "",
+        "url": None,
+        "url_hash": "",
+        "degraded_from_requested_model": False,
+        "error": (
+            f"Dedicated Evo2 endpoint not configured for '{req_norm}'{alias_note}. "
+            f"Configure {env_hint} or set EVO_ALLOW_MODEL_FALLBACK=1 for explicit degraded fallback."
+        ),
+    }
+
+
 def get_model_url(model_id: str) -> str:
-    """Get URL for model with fallback logic, evaluated at runtime"""
-    # Re-read environment variables at runtime
-    # IMPORTANT: provide sane defaults from this module so an unset env var
-    # doesn't silently route to an unintended fallback URL.
-    url_1b = os.getenv("EVO_URL_1B", EVO_URL_1B).strip()
-    url_7b = os.getenv("EVO_URL_7B", EVO_URL_7B).strip()
-    url_40b = os.getenv("EVO_URL_40B", EVO_URL_40B).strip()
-    
-    if model_id == "evo2_1b":
-        return url_1b or url_7b or url_40b
-    elif model_id == "evo2_7b":
-        return url_7b or url_1b or url_40b
-    elif model_id == "evo2_40b":
-        return url_40b
-    else:
-        # Default fallback
-        return url_1b or url_7b or url_40b
+    """Get dedicated URL for model without silent cross-model fallback unless EVO_ALLOW_MODEL_FALLBACK=1."""
+    res = get_strict_model_url(model_id)
+    return str(res.get("base_url") or "")
 
 # Legacy dictionary for backward compatibility (will use runtime lookup)
 MODEL_TO_BASE = {

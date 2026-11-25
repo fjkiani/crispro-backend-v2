@@ -501,16 +501,36 @@ async def score_drugs_in_panel(
             except Exception as _me_exc:
                 logger.debug("matrix E wiring skipped for %s: %s", drug.get("name"), _me_exc)
 
+        import inspect
+
+        _extra_kwargs: Dict[str, Any] = {}
+        try:
+            _sig = inspect.signature(drug_scorer.score_drug)
+            _params = _sig.parameters
+            _accepts_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in _params.values())
+            for _k, _v in (
+                ("tumor_context", getattr(request, "tumor_context", None)),
+                ("all_variants", getattr(request, "mutations", None)),
+                ("matrix_evidence_strength", _matrix_ev_strength),
+                ("matrix_evidence_note", _matrix_ev_note),
+            ):
+                if _accepts_varkw or _k in _params:
+                    _extra_kwargs[_k] = _v
+        except Exception:
+            _extra_kwargs = {
+                "tumor_context": getattr(request, "tumor_context", None),
+                "all_variants": getattr(request, "mutations", None),
+                "matrix_evidence_strength": _matrix_ev_strength,
+                "matrix_evidence_note": _matrix_ev_note,
+            }
+
         drug_result = await drug_scorer.score_drug(
             drug, masked_seq_scores, masked_pathway_scores,
             masked_evidence, clinvar_result if use_E else None,
             insights, confidence_config, panel_disease,
             include_fda_badges=bool((request.options or {}).get("include_fda_badges", False)),
             sl_result=sl_result,
-            tumor_context=getattr(request, "tumor_context", None),
-            all_variants=getattr(request, "mutations", None),
-            matrix_evidence_strength=_matrix_ev_strength,
-            matrix_evidence_note=_matrix_ev_note,
+            **_extra_kwargs,
         )
 
         # ── Matrix-negative suppression (GAP-04 fix) ──────────────────────────

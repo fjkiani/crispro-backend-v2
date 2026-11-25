@@ -10,7 +10,15 @@ import time
 import json
 from pathlib import Path
 
-from ..config import EVO_URL_7B, EVO_URL_40B, EVO_URL_1B, get_feature_flags, get_model_url, DEFAULT_EVO_MODEL
+from ..config import (
+    EVO_URL_7B,
+    EVO_URL_40B,
+    EVO_URL_1B,
+    get_feature_flags,
+    get_model_url,
+    get_strict_model_url,
+    DEFAULT_EVO_MODEL,
+)
 # Optional hard guard to force a single model (only applies if EVO_FORCE_MODEL env var is explicitly set)
 FORCE_MODEL_ID = os.getenv("EVO_FORCE_MODEL", "").strip().lower()
 DISABLE_EVO_FALLBACK = os.getenv("DISABLE_EVO_FALLBACK", "1") == "1"
@@ -36,6 +44,11 @@ def _ensure_cache_dir() -> None:
         # Never fail requests due to cache IO.
         pass
 
+def _evo_url_hash(base_url: str) -> str:
+    norm = str(base_url or "").strip().rstrip("/")
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:12] if norm else "nourl"
+
+
 def _get_cache_key(
     chrom: str,
     pos: int,
@@ -45,12 +58,24 @@ def _get_cache_key(
     endpoint: str,
     assembly: str = "GRCh38",
     base_url: str = "",
+    window: str = "default",
 ) -> str:
-    """Generate cache key for variant scoring requests."""
+    """Generate SHA-256 isolated cache key keyed strictly by (resolved_model_id, method, window, url_hash)."""
     asm = "GRCh38" if str(assembly).lower() in ("grch38", "hg38") else "GRCh37"
-    # Include base_url so changing upstream endpoints doesn't cause stale hits.
-    key_data = f"{endpoint}:{model_id}:{asm}:{chrom}:{pos}:{ref}:{alt}:{base_url}"
-    return hashlib.md5(key_data.encode()).hexdigest()
+    url_hash = _evo_url_hash(base_url)
+    norm_model = str(model_id or "").strip().lower().replace("-", "_")
+    key_tuple = (
+        norm_model,
+        str(endpoint),
+        str(window),
+        url_hash,
+        asm,
+        str(chrom).strip(),
+        int(pos),
+        str(ref).strip().upper(),
+        str(alt).strip().upper(),
+    )
+    return hashlib.sha256(json.dumps(key_tuple, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 def _get_cached_result(cache_key: str) -> Any:
     """Get cached result if still valid."""
@@ -136,17 +161,26 @@ def _effective_model_id(request_model_id: str) -> str:
 
 
 def _resolve_model_context(request_model_id: Optional[str]) -> Dict[str, Any]:
-    """Separate requested vs actual serving model for cache keys and provenance (Bug B)."""
-    requested = (request_model_id or DEFAULT_EVO_MODEL).lower()
-    actual = requested
-    model_forced = False
-    if FORCE_MODEL_ID:
-        actual = str(FORCE_MODEL_ID).lower()
-        model_forced = actual != requested
-    elif requested in ("evo2_7b", "evo2-7b") and not get_model_url("evo2_7b"):
-        actual = DEFAULT_EVO_MODEL
-        model_forced = True
-    return {"requested_model": requested, "actual_model": actual, "model_forced": model_forced}
+    """
+    Strict model + URL resolution preventing cross-model cache poisoning.
+    Raises HTTP 503 if requested model lacks a dedicated endpoint and EVO_ALLOW_MODEL_FALLBACK!=1.
+    """
+    force_id = os.getenv("EVO_FORCE_MODEL", FORCE_MODEL_ID).strip().lower()
+    requested_raw = (request_model_id or DEFAULT_EVO_MODEL).strip().lower().replace("-", "_")
+    target_req = force_id if force_id else requested_raw
+    strict = get_strict_model_url(target_req)
+    if not strict["ok"]:
+        raise HTTPException(status_code=503, detail=strict["error"])
+    actual = str(strict["resolved_model"])
+    degraded = bool(strict["degraded_from_requested_model"]) or (actual != requested_raw)
+    return {
+        "requested_model": requested_raw,
+        "actual_model": actual,
+        "model_forced": bool(force_id and actual != requested_raw) or degraded,
+        "degraded_from_requested_model": degraded,
+        "base_url": str(strict["base_url"]),
+        "url_hash": str(strict["url_hash"]),
+    }
 
 
 def _is_snv_variant(ref: Optional[str], alt: Optional[str]) -> bool:
@@ -162,11 +196,14 @@ def _stamp_model_provenance(
     if not isinstance(result, dict):
         return result
     prov = dict(result.get("provenance") or {})
+    resolved_base = base_url or mc.get("base_url") or ""
     prov["model"] = mc.get("actual_model")
     prov["requested_model"] = mc.get("requested_model")
     prov["model_forced"] = bool(mc.get("model_forced"))
-    if base_url:
-        prov["evo_base_url"] = base_url
+    prov["degraded_from_requested_model"] = bool(mc.get("degraded_from_requested_model"))
+    if resolved_base:
+        prov["evo_base_url"] = resolved_base
+        prov["evo_url_hash"] = _evo_url_hash(resolved_base)
     result["provenance"] = prov
     return result
 
@@ -181,15 +218,16 @@ def _multiscale_v3_cache_key(
     assembly: str,
     base_url: str,
 ) -> str:
-  return _get_cache_key(
+    return _get_cache_key(
         chrom,
         pos,
         ref,
         alt,
-        f"{actual_model}:{win_sig}",
-        "score_variant_multi_multiscale_v3",
+        actual_model,
+        "score_variant_multi_multiscale_v4",
         assembly,
         base_url=base_url,
+        window=win_sig,
     )
 
 
@@ -1099,7 +1137,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     raise ValueError("delta_only_fast_path_disabled_for_indels")
                 mc = _resolve_model_context(request.get("model_id"))
                 actual_model = mc["actual_model"]
-                base = get_model_url(actual_model)
+                base = mc["base_url"]
                 req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
                 win_sig = ",".join(str(int(w)) for w in req_windows)
                 cache_key = _multiscale_v3_cache_key(
@@ -1160,6 +1198,8 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                         return _finalize_multiscale_result(
                             raw_result, mc, base, ref, alt, cache_key
                         )
+        except HTTPException:
+            raise
         except Exception:
             pass
         chrom = str(request.get("chrom"))
@@ -1181,7 +1221,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
             mc.get("model_forced"),
         )
 
-        base = get_model_url(actual_model)
+        base = mc["base_url"]
         cache_key = _multiscale_v3_cache_key(
             chrom, pos, ref, alt, actual_model, win_sig, assembly, base
         )
@@ -1481,70 +1521,87 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
         _cache_result(cache_key, fail)
         _cache_result_persist(cache_key, fail)
         return fail
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"score_variant_multi failed: {e}")
 
 @router.post("/score_variant_exon")
 async def score_variant_exon(request: Dict[str, Any]):
     try:
-        # Delta-only fast path to avoid upstream exon endpoint when configured
-        try:
-            if get_feature_flags().get("evo_use_delta_only", False):
-                model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
-                chrom = str(request.get("chrom"))
-                pos = int(request.get("pos"))
-                ref = str(request.get("ref", "")).upper()
-                alt = str(request.get("alt", "")).upper()
-                flank = int(request.get("flank", 4096))
-                base = get_model_url(model_id)
-                cache_key = _get_cache_key(
-                    chrom,
-                    pos,
-                    ref,
-                    alt,
-                    f"{model_id}_{flank}",
-                    "score_variant_exon_delta_only",
-                    request.get("assembly", "GRCh38"),
-                    base_url=base,
-                )
-                cached = _get_cached_result(cache_key)
-                if cached is not None:
-                    return _stamp_cache_provenance(cached, layer="memory")
-                cached_p = _get_cached_result_persist(cache_key)
-                if cached_p is not None:
-                    _cache_result(cache_key, cached_p)
-                    return _stamp_cache_provenance(cached_p, layer="disk")
-                res = await _score_delta_with_flanks(base, model_id, request.get("assembly", "GRCh38"), chrom, pos, ref, alt, [min(flank,MAX_SAFE_FLANK),8192,16384], debug=False)
-                if res.get("ok"):
-                    result = {"exon_delta": float(res.get("delta") or 0.0), "provenance": {"method": "delta_only", "model": model_id, "flank": res.get("flank")}}
-                    _cache_result(cache_key, result)
-                    _cache_result_persist(cache_key, result)
-                    return result
-        except Exception:
-            pass
-        model_id = request.get("model_id", DEFAULT_EVO_MODEL)
+        mc = _resolve_model_context(request.get("model_id"))
+        model_id = mc["actual_model"]
+        base = mc["base_url"]
         chrom = str(request.get("chrom"))
         pos = int(request.get("pos"))
         ref = str(request.get("ref", "")).upper()
         alt = str(request.get("alt", "")).upper()
         flank = int(request.get("flank", 4096))
-        
-        base = get_model_url(model_id)
-        # Check cache first (include flank in cache key)
-        cache_key = _get_cache_key(chrom, pos, ref, alt, f"{model_id}_{flank}", "score_variant_exon", request.get("assembly", "GRCh38"), base_url=base)
+        assembly = request.get("assembly", "GRCh38")
+
+        # Delta-only fast path to avoid upstream exon endpoint when configured
+        try:
+            if get_feature_flags().get("evo_use_delta_only", False):
+                cache_key = _get_cache_key(
+                    chrom,
+                    pos,
+                    ref,
+                    alt,
+                    model_id,
+                    "score_variant_exon_delta_only_v4",
+                    assembly,
+                    base_url=base,
+                    window=str(flank),
+                )
+                cached = _get_cached_result(cache_key)
+                if cached is not None:
+                    return _stamp_cache_provenance(_stamp_model_provenance(cached, mc, base_url=base), layer="memory")
+                cached_p = _get_cached_result_persist(cache_key)
+                if cached_p is not None:
+                    stamped_p = _stamp_model_provenance(cached_p, mc, base_url=base)
+                    _cache_result(cache_key, stamped_p)
+                    return _stamp_cache_provenance(stamped_p, layer="disk")
+                res = await _score_delta_with_flanks(base, model_id, assembly, chrom, pos, ref, alt, [min(flank,MAX_SAFE_FLANK),8192,16384], debug=False)
+                if res.get("ok"):
+                    result = _stamp_model_provenance(
+                        {"exon_delta": float(res.get("delta") or 0.0), "provenance": {"method": "delta_only", "model": model_id, "flank": res.get("flank")}},
+                        mc,
+                        base_url=base,
+                    )
+                    _cache_result(cache_key, result)
+                    _cache_result_persist(cache_key, result)
+                    return result
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
+        # Check cache first (include flank + url_hash in isolated cache key)
+        cache_key = _get_cache_key(
+            chrom,
+            pos,
+            ref,
+            alt,
+            model_id,
+            "score_variant_exon_v4",
+            assembly,
+            base_url=base,
+            window=str(flank),
+        )
         cached = _get_cached_result(cache_key)
         if cached is not None:
-            return _stamp_cache_provenance(cached, layer="memory")
+            return _stamp_cache_provenance(_stamp_model_provenance(cached, mc, base_url=base), layer="memory")
         cached_p = _get_cached_result_persist(cache_key)
         if cached_p is not None:
-            _cache_result(cache_key, cached_p)
-            return _stamp_cache_provenance(cached_p, layer="disk")
+            stamped_p = _stamp_model_provenance(cached_p, mc, base_url=base)
+            _cache_result(cache_key, stamped_p)
+            return _stamp_cache_provenance(stamped_p, layer="disk")
 
         if not base:
             raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {model_id}")
         
         payload = {
-            "assembly": request.get("assembly", "GRCh38"),
+            "assembly": assembly,
             "chrom": chrom,
             "pos": pos,
             "ref": ref,
@@ -1563,14 +1620,22 @@ async def score_variant_exon(request: Dict[str, Any]):
                     except Exception:
                         ed = None
                     if ed is not None:
-                        result = {"exon_delta": ed, "provenance": {"method": "upstream_score_variant_exon", "model": model_id}}
+                        result = _stamp_model_provenance(
+                            {"exon_delta": ed, "provenance": {"method": "upstream_score_variant_exon", "model": model_id, "flank": flank}},
+                            mc,
+                            base_url=base,
+                        )
                         _cache_result(cache_key, result)
                         _cache_result_persist(cache_key, result)
                         return result
                     for k in ("delta","delta_score"):
                         if k in js:
                             try:
-                                result = {"exon_delta": float(js[k]), "provenance": {"method": "upstream_score_variant_exon_alt", "model": model_id}}
+                                result = _stamp_model_provenance(
+                                    {"exon_delta": float(js[k]), "provenance": {"method": "upstream_score_variant_exon_alt", "model": model_id, "flank": flank}},
+                                    mc,
+                                    base_url=base,
+                                )
                                 _cache_result(cache_key, result)
                                 _cache_result_persist(cache_key, result)
                                 return result
@@ -1586,17 +1651,31 @@ async def score_variant_exon(request: Dict[str, Any]):
             max_flanks = 1
         res = await _score_delta_with_flanks(base, model_id, payload["assembly"], payload["chrom"], payload["pos"], payload["ref"], payload["alt"], [min(payload["flank"],MAX_SAFE_FLANK),8192,16384][:max_flanks], debug=False)
         if res.get("ok"):
-            result = {"exon_delta": float(res.get("delta") or 0.0), "provenance": {"method": "mapped_score_delta", "model": model_id, "flank": res.get("flank")}}
+            result = _stamp_model_provenance(
+                {"exon_delta": float(res.get("delta") or 0.0), "provenance": {"method": "mapped_score_delta", "model": model_id, "flank": res.get("flank")}},
+                mc,
+                base_url=base,
+            )
             _cache_result(cache_key, result)
             _cache_result_persist(cache_key, result)
             return result
         
-        result = {"exon_delta": 0.0, "provenance": {"fallback": "no_signal", "model": model_id}}
+        result = _stamp_model_provenance(
+            {"exon_delta": 0.0, "provenance": {"fallback": "no_signal", "model": model_id}},
+            mc,
+            base_url=base,
+        )
         _cache_result(cache_key, result)
         _cache_result_persist(cache_key, result)
         return result
+    except HTTPException:
+        raise
     except httpx.HTTPStatusError as e:
-        result = {"exon_delta": 0.0, "provenance": {"fallback": "http_status_error", "status": getattr(e.response, 'status_code', None)}}
+        result = _stamp_model_provenance(
+            {"exon_delta": 0.0, "provenance": {"fallback": "http_status_error", "status": getattr(e.response, 'status_code', None)}},
+            mc,
+            base_url=base,
+        )
         _cache_result(cache_key, result)
         _cache_result_persist(cache_key, result)
         return result
@@ -1626,6 +1705,8 @@ async def score_variant_profile(request: Dict[str, Any]):
                 return {"profiles": [], "provenance": {"fallback": "upstream_error", "status": r.status_code}}
             except Exception as e:
                 return {"profiles": [], "provenance": {"fallback": "exception", "error": str(e)}}
+    except HTTPException:
+        raise
     except httpx.HTTPStatusError as e:
         return {"profiles": [], "provenance": {"fallback": "http_status_error", "status": getattr(e.response, 'status_code', None)}}
     except Exception as e:
@@ -1642,6 +1723,8 @@ async def score_variant_probe(request: Dict[str, Any]):
             r = await client.post(f"{base}/score_variant_probe", json=request, headers={"Content-Type": "application/json"})
             r.raise_for_status()
             return r.json()
+    except HTTPException:
+        raise
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
     except Exception as e:
@@ -1675,6 +1758,8 @@ async def score_batch(request: Dict[str, Any]):
                 except Exception as ee:
                     results.append({"error": str(ee)})
             return {"results": results}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"score_batch failed: {e}")
 
