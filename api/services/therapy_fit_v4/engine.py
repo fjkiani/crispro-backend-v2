@@ -21,6 +21,7 @@ from .pillar_e_v14_integration import (
     verify_pillar_e_v14_artifact_locks,
 )
 from .empirical_admissibility import get_universal_admissibility_operator
+from api.services.efficacy_orchestrator.drug_scorer import evaluate_molecular_contraindication_gate
 from api.services.pathway.empirical_gene_drug_matrix import get_empirical_gene_drug_matrix
 from api.services.trials.bilinear_ml_loto import resolve_moa_class_list, resolve_w_moa_matrix
 from .schemas import (
@@ -165,7 +166,7 @@ def _parse_mbd4_aa(t1) -> Optional[int]:
 
 
 def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
-    """MBD4-LOF: truncating OR catalytic glycosylase missense (domain-resolved SAE v2)."""
+    """MBD4-LOF: truncating OR catalytic glycosylase missense (UniProt Domain x Evo2/SAE v2)."""
     genes = _mut_genes(t1)
     trunc = bool(t1.mbd4_lof or ("1293delA" in str(t1.mbd4_hgvs_c or "")))
     peak = t1.mbd4_peak_sae
@@ -175,7 +176,41 @@ def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
     sae_benign = peak is not None and float(peak) < _SAE_BENIGN_PEAK
     catalytic = False
     domain_class = None
-    if peak is not None and not sae_benign:
+
+    # Check live UniProt Domain x Evo2/SAE Shock classification across t1.mutations + t1.seq_scores
+    mbd4_muts = [
+        m
+        for m in (getattr(t1, "mutations", None) or [])
+        if isinstance(m, dict) and str(m.get("gene") or "").strip().upper() == "MBD4"
+    ]
+    evo2_rescued = False
+    evo2_excluded = False
+    evo2_dosage: Optional[float] = None
+    if mbd4_muts:
+        emp_mat = get_empirical_gene_drug_matrix()
+        alt_recs, _ = emp_mat.classify_patient_alterations(
+            variants=mbd4_muts,
+            seq_scores=list(getattr(t1, "seq_scores", None) or []),
+            use_sequence_signal=True,
+        )
+        for rec in alt_recs:
+            v_str = str(rec.get("domain_verdict") or "")
+            w_val = float(rec.get("dosage_weight", 0.0))
+            if v_str == "TRUNCATING_OR_HOMDEL_LOF":
+                trunc = True
+                evo2_dosage = 1.0
+            elif v_str in ("EVO2_CATALYTIC_MISSENSE_RESCUED", "EVO2_CRYPTIC_SPLICE_LOF"):
+                evo2_rescued = True
+                catalytic = True
+                domain_class = v_str
+                evo2_dosage = max(evo2_dosage or 0.0, w_val)
+            elif v_str in ("BENIGN_IN_DOMAIN_EXCLUDED", "OUTSIDE_CATALYTIC_DOMAIN_EXCLUDED"):
+                evo2_excluded = True
+                domain_class = domain_class or v_str
+                if evo2_dosage is None:
+                    evo2_dosage = 0.0
+
+    if peak is not None and not sae_benign and not evo2_rescued:
         p = float(peak)
         nat_ok = nature is None or float(nature) >= _SAE_CATALYTIC_NATURE
         if aa is not None and _MBD4_GLYCOSYLASE[0] <= aa <= _MBD4_GLYCOSYLASE[1]:
@@ -188,29 +223,31 @@ def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
             domain_class = "MBD_CPG_BINDING_DEFECT_ONLY"
         else:
             domain_class = "LINKER_NON_CATALYTIC_VUS"
-    if sae_benign:
+    if sae_benign and not evo2_rescued:
         domain_class = "BENIGN_PASSENGER"
     if (
         peak is not None
         and aa is None
         and not sae_benign
+        and not evo2_rescued
         and float(peak) >= _SAE_CATALYTIC_PEAK
         and (nature is None or float(nature) >= _SAE_CATALYTIC_NATURE)
     ):
         domain_class = domain_class or "LINKER_NON_CATALYTIC_VUS"
-    active = trunc or catalytic or (gene_hit and peak is None and t1.mbd4_lof)
-    if gene_hit and not trunc and peak is not None and sae_benign:
+    active = trunc or catalytic or (gene_hit and peak is None and t1.mbd4_lof and not evo2_excluded)
+    if gene_hit and not trunc and not evo2_rescued and ((peak is not None and sae_benign) or evo2_excluded):
         active = False
     return {
         "active_lof": bool(active or trunc),
         "truncating": trunc,
         "sae_pathogenic_missense": catalytic,
-        "sae_benign_passenger": sae_benign,
+        "sae_benign_passenger": bool(sae_benign or (evo2_excluded and not trunc and not evo2_rescued)),
         "domain_class": domain_class,
         "door1_ber_eligible": bool(trunc or catalytic),
         "aa_pos": aa,
         "peak_sae": peak,
         "nature_sae_sum": nature,
+        "dosage_weight": 1.0 if trunc else evo2_dosage,
     }
 
 
@@ -523,11 +560,41 @@ def _resolve_trapping_index(t2: Tier2TranscriptomicInput) -> Optional[float]:
 
 
 def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1FalsificationReceipt:
-    """Evaluate the MBD4/BRCA-WT PARP1 Falsification Gate."""
+    """Evaluate the MBD4/BRCA-WT PARP1 Falsification Gate + Layer D Reading-Frame Reversion Contraindication."""
     t1 = req.tier1_dna
     t2 = req.tier2_rna
-    mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
-    has_brca = (not t1.brca_wt) or t1.brca1_mut or t1.brca2_mut or bool(mut_genes & {"BRCA1", "BRCA2"})
+
+    contra = evaluate_molecular_contraindication_gate(
+        drug={"name": "Olaparib", "moa": "PARP"},
+        variants=list(t1.mutations or []),
+    )
+    if bool(contra.get("contraindicated")):
+        return PARP1FalsificationReceipt(
+            status=str(contra.get("code") or "EVO2_READING_FRAME_REVERSION_DETECTED"),
+            falsified=True,
+            reason=str(contra.get("reason") or "Secondary reading-frame reversion detected; PARP contraindicated."),
+            patient_s3_score=t1.s3_score,
+            patient_parp1_rna_z=t2.parp1_rna_z,
+        )
+
+    brca_muts = [
+        m
+        for m in (t1.mutations or [])
+        if isinstance(m, dict) and str(m.get("gene") or "").strip().upper() in {"BRCA1", "BRCA2"}
+    ]
+    disrupted_brca_from_muts = False
+    if brca_muts:
+        emp_mat = get_empirical_gene_drug_matrix()
+        alt_recs, _ = emp_mat.classify_patient_alterations(
+            variants=brca_muts,
+            seq_scores=list(getattr(t1, "seq_scores", None) or []),
+            use_sequence_signal=True,
+        )
+        disrupted_brca_from_muts = any(
+            bool(r.get("is_disrupted")) and float(r.get("dosage_weight", 0.0)) > 0.0
+            for r in alt_recs
+        )
+    has_brca = (not t1.brca_wt) or t1.brca1_mut or t1.brca2_mut or disrupted_brca_from_muts
 
     if has_brca:
         return PARP1FalsificationReceipt(

@@ -29,7 +29,11 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from api.ml.crispro_unified_ml import get_crispro_unified_ml
+from api.services.efficacy_orchestrator.drug_scorer import (
+    evaluate_molecular_contraindication_gate,
+)
 from api.services.pathway.empirical_gene_drug_matrix import (
+    get_empirical_gene_drug_matrix,
     resolve_gene_drug_empirical_signal,
 )
 
@@ -275,63 +279,152 @@ def _is_drug_rna_measured(t2: Tier2TranscriptomicInput, meta: Dict[str, Any]) ->
     return False
 
 
-def _extract_tier1_alterations(
+def _extract_tier1_alterations_with_dosage(
     t1: Tier1GenomicInput, ber_active: bool = False
-) -> Tuple[List[str], List[Dict[str, Any]]]:
-    """Extract structured (sl_anchors, empirical_variants) preserving amplification vs LOF."""
+) -> Tuple[List[str], List[Dict[str, Any]], Dict[str, float]]:
+    """
+    Extract structured (sl_anchors, raw_variants, gene_dosage_weights) using
+    `UniProt Domain x Evo2/SAE Shock` (`use_sequence_signal=True`) so:
+      - Truncating / homdel hits retain exact `dosage_weight = 1.0`.
+      - Rescued catalytic missense VUS (`EVO2_CATALYTIC_MISSENSE_RESCUED`) enter `sl_anchors`
+        with continuous `dosage_weight in [0.80, 1.0]`.
+      - Passenger VUS (`PDGFRA p.S755P`) and benign-in-domain controls (`BENIGN_IN_DOMAIN_EXCLUDED`)
+        receive `dosage_weight = 0.0` and cannot trigger false SL recommendations.
+    """
     del ber_active
-    sl_anchors: List[str] = []
-    seen_anchors = set()
-    variants: List[Dict[str, Any]] = []
-    seen_vars = set()
+    raw_variants: List[Dict[str, Any]] = []
+    explicit_genes: set[str] = set()
+    primary_ber_sym = _TIER1_BOOL_GENE_MAP["mbd4_lof"]
+    ccne1_sym = _TIER1_BOOL_GENE_MAP["ccne1_amp"]
 
-    def _add_alt(sym: Optional[str], is_amp: bool) -> None:
+    for m in t1.mutations or []:
+        if not isinstance(m, dict):
+            continue
+        g = str(m.get("gene") or m.get("hugo_symbol") or "").strip().upper()
+        if not g:
+            continue
+        explicit_genes.add(g)
+        vrec = dict(m)
+        vrec["gene"] = g
+        if g == primary_ber_sym:
+            if not vrec.get("hgvs_c") and t1.mbd4_hgvs_c:
+                vrec["hgvs_c"] = t1.mbd4_hgvs_c
+            if not vrec.get("hgvs_p") and not vrec.get("protein_change") and t1.mbd4_hgvs_p:
+                vrec["hgvs_p"] = t1.mbd4_hgvs_p
+            if (
+                vrec.get("sae_layer26_focal_peak") is None
+                and vrec.get("peak_sae") is None
+                and t1.mbd4_peak_sae is not None
+            ):
+                vrec["sae_layer26_focal_peak"] = float(t1.mbd4_peak_sae)
+
+        has_detail = any(
+            vrec.get(k) is not None and str(vrec.get(k)).strip() != ""
+            for k in (
+                "hgvs_p",
+                "protein_change",
+                "hgvs_c",
+                "consequence",
+                "variant_type",
+                "classification",
+                "clinical_significance",
+                "cna_type",
+                "copy_number",
+                "total_delta_nats",
+                "evo2_delta_nats",
+                "sae_layer26_focal_peak",
+                "peak_sae",
+                "calibrated_seq_percentile",
+            )
+        )
+        if not has_detail:
+            vrec["consequence"] = "loss_of_function"
+            vrec["classification"] = "pathogenic"
+        raw_variants.append(vrec)
+
+    def _add_synthesized_alt(sym: Optional[str], is_amp: bool, copy_number: Optional[float] = None) -> None:
         if not sym:
             return
         g = str(sym).strip().upper()
         if not g:
             return
-        anchor = f"{g}_amp" if is_amp else g
-        if anchor not in seen_anchors:
-            seen_anchors.add(anchor)
-            sl_anchors.append(anchor)
-        conseq = "amplification" if is_amp else "loss_of_function"
-        vkey = (g, conseq)
-        if vkey not in seen_vars:
-            seen_vars.add(vkey)
-            variants.append(
-                {"gene": g, "consequence": conseq, "classification": "pathogenic"}
-            )
-
-    for m in t1.mutations or []:
-        if isinstance(m, dict):
-            raw_conseq = str(m.get("consequence") or "").lower()
-            _add_alt(
-                m.get("gene") or m.get("hugo_symbol"),
-                is_amp=("amp" in raw_conseq),
-            )
+        if g in explicit_genes and not is_amp:
+            return
+        vrec: Dict[str, Any] = {
+            "gene": g,
+            "consequence": "amplification" if is_amp else "loss_of_function",
+            "classification": "pathogenic",
+        }
+        if is_amp:
+            vrec["cna_type"] = "AMP"
+        if copy_number is not None:
+            vrec["copy_number"] = float(copy_number)
+        if g == primary_ber_sym:
+            if t1.mbd4_hgvs_c:
+                vrec["hgvs_c"] = t1.mbd4_hgvs_c
+            if t1.mbd4_hgvs_p:
+                vrec["hgvs_p"] = t1.mbd4_hgvs_p
+            if t1.mbd4_peak_sae is not None:
+                vrec["sae_layer26_focal_peak"] = float(t1.mbd4_peak_sae)
+        raw_variants.append(vrec)
+        explicit_genes.add(g)
 
     for attr_name, gene_sym in _TIER1_BOOL_GENE_MAP.items():
         if bool(getattr(t1, attr_name, False)):
-            _add_alt(gene_sym, is_amp=(attr_name in _TIER1_AMP_BOOL_ATTRS))
+            _add_synthesized_alt(gene_sym, is_amp=(attr_name in _TIER1_AMP_BOOL_ATTRS))
 
     if t1.ccne1_cn is not None and _f(t1.ccne1_cn) >= 4.0:
-        _add_alt("CCNE1", is_amp=True)
+        _add_synthesized_alt(ccne1_sym, is_amp=True, copy_number=float(t1.ccne1_cn))
 
     for cna_gene, cna_val in (t1.cna or {}).items():
         if isinstance(cna_val, (int, float)):
             if float(cna_val) >= 4.0:
-                _add_alt(cna_gene, is_amp=True)
+                _add_synthesized_alt(cna_gene, is_amp=True, copy_number=float(cna_val))
             elif float(cna_val) <= 0.5:
-                _add_alt(cna_gene, is_amp=False)
+                _add_synthesized_alt(cna_gene, is_amp=False, copy_number=float(cna_val))
         elif isinstance(cna_val, str):
             norm_cna = cna_val.strip().lower()
             if norm_cna in {"amp", "amplification", "high_amp"}:
-                _add_alt(cna_gene, is_amp=True)
+                _add_synthesized_alt(cna_gene, is_amp=True)
             elif norm_cna in {"deep_deletion", "homozygous_deletion", "loss"}:
-                _add_alt(cna_gene, is_amp=False)
+                _add_synthesized_alt(cna_gene, is_amp=False)
 
-    return sl_anchors, variants
+    seq_score_list = list(t1.seq_scores or [])
+    emp_matrix = get_empirical_gene_drug_matrix()
+    alt_records, _ = emp_matrix.classify_patient_alterations(
+        variants=raw_variants,
+        seq_scores=seq_score_list,
+        use_sequence_signal=True,
+    )
+
+    sl_anchors: List[str] = []
+    seen_anchors: set[str] = set()
+    gene_dosage_weights: Dict[str, float] = {}
+    for rec in alt_records:
+        g = str(rec.get("gene") or "").strip().upper()
+        if not g:
+            continue
+        is_amp = str(rec.get("primary_mode") or "").upper() == "AMP"
+        anchor = f"{g}_amp" if is_amp else g
+        w = float(rec.get("dosage_weight", 0.0))
+        is_disr = bool(rec.get("is_disrupted", False))
+        gene_dosage_weights[anchor] = max(gene_dosage_weights.get(anchor, 0.0), w)
+        gene_dosage_weights[g] = max(gene_dosage_weights.get(g, 0.0), w)
+        if is_disr and w > 0.0 and anchor not in seen_anchors:
+            seen_anchors.add(anchor)
+            sl_anchors.append(anchor)
+
+    return sl_anchors, raw_variants, gene_dosage_weights
+
+
+def _extract_tier1_alterations(
+    t1: Tier1GenomicInput, ber_active: bool = False
+) -> Tuple[List[str], List[Dict[str, Any]]]:
+    """Extract structured (sl_anchors, empirical_variants) preserving amplification vs LOF."""
+    sl_anchors, raw_variants, _ = _extract_tier1_alterations_with_dosage(
+        t1, ber_active=ber_active
+    )
+    return sl_anchors, raw_variants
 
 
 def _extract_tier1_altered_genes(t1: Tier1GenomicInput, ber_active: bool = False) -> List[str]:
@@ -607,6 +700,7 @@ def _score_door1_candidate_from_artifacts(
     v14_drug: Optional[str],
     altered_genes: List[str],
     variants: List[Dict[str, Any]],
+    gene_dosage_weights: Optional[Dict[str, float]] = None,
     v14_prob_by_drug: Dict[str, float],
     b_score: float,
     moa: Optional[Dict[str, float]] = None,
@@ -669,20 +763,27 @@ def _score_door1_candidate_from_artifacts(
             },
         )
 
-    # Trained Stage-1 SL ML ensemble (`crispro_sl_ml_v1_portable.json`)
+    # Trained Stage-1 SL ML ensemble (`crispro_sl_ml_v1_portable.json`) weighted by continuous Evo2/SAE dosage w_g in [0, 1]
     ml = get_crispro_unified_ml()
+    dosage_map = gene_dosage_weights or {}
     sl_scores: List[float] = []
     sl_gene_hits: Dict[str, float] = {}
+    sl_dosage_used: Dict[str, float] = {}
     for d_tok in drug_keys:
         for g in altered_genes:
+            w_g = float(dosage_map.get(g, 1.0))
+            if w_g <= 0.0:
+                continue
             res = ml.predict_sl_s2(g, d_tok, eval_mode="loao_heldout")
             if isinstance(res, dict) and res.get("score_ensemble") is not None:
-                sc = float(res["score_ensemble"])
+                sc = float(res["score_ensemble"]) * w_g
                 sl_scores.append(sc)
                 sl_gene_hits[f"{g}:{d_tok}"] = round(sc, 6)
+                sl_dosage_used[g] = round(w_g, 6)
     sl_prob: Optional[float] = max(sl_scores) if sl_scores else None
 
-    # De-confounded empirical gene-drug matrix (`empirical_gene_drug_matrix_v1.json`)
+    # De-confounded empirical gene-drug matrix (`empirical_gene_drug_matrix_v1.json`) with live Evo2/SAE sequence signal
+    live_seq_scores = list((t1.seq_scores if t1 is not None else None) or [])
     emp_net: Optional[float] = None
     emp_prob: Optional[float] = None
     if variants:
@@ -690,9 +791,9 @@ def _score_door1_candidate_from_artifacts(
         for d_tok in drug_keys:
             emp_sig = resolve_gene_drug_empirical_signal(
                 variants=variants,
-                seq_scores=[],
+                seq_scores=live_seq_scores,
                 drug={"name": d_tok},
-                use_sequence_signal=False,
+                use_sequence_signal=True,
             )
             sup = float(emp_sig.get("support_score", 0.0))
             con = float(emp_sig.get("contradiction_score", 0.0))
@@ -779,6 +880,7 @@ def _score_door1_candidate_from_artifacts(
         {
             "sl_ml_loao_score": round(sl_prob, 6) if sl_prob is not None else None,
             "sl_ml_by_gene": sl_gene_hits,
+            "sl_dosage_weights": sl_dosage_used,
             "empirical_net_signal": round(emp_net, 6) if emp_net is not None else None,
             "pillar_e_v14_prob": round(v14_prob, 6) if v14_prob is not None else None,
             "v14_head_status": v14_head_status,
@@ -816,7 +918,9 @@ def build_door1_dynamic_ranked_drugs(
     sg["bevacizumab_add_on_gate"] = bev_gate
     sg["bevacizumab_gate"] = bev_gate
 
-    altered_genes, variants = _extract_tier1_alterations(t1, ber_active=ber_active)
+    altered_genes, variants, gene_dosage_weights = _extract_tier1_alterations_with_dosage(
+        t1, ber_active=ber_active
+    )
 
     v14_prob_by_drug: Dict[str, float] = {}
     if sg["H_clean"] is not None and sg["S_sen"] is not None:
@@ -901,6 +1005,7 @@ def build_door1_dynamic_ranked_drugs(
             v14_drug=raw_spec.get("v14_drug"),
             altered_genes=altered_genes,
             variants=variants,
+            gene_dosage_weights=gene_dosage_weights,
             v14_prob_by_drug=v14_prob_by_drug,
             b_score=b_score,
             moa=moa_dict,
@@ -914,6 +1019,14 @@ def build_door1_dynamic_ranked_drugs(
         merged_receipts = dict(receipts)
         merged_receipts.update(extra_rec)
         final_gate_status = gate_override or g_status
+        contra = evaluate_molecular_contraindication_gate(
+            drug={"name": drug_name, "moa": " ".join(moa_dict.keys())},
+            variants=variants,
+        )
+        if bool(contra.get("contraindicated")):
+            comp = round(comp * float(contra.get("gate_multiplier", 0.0)), 4)
+            final_gate_status = str(contra.get("code") or final_gate_status)
+            merged_receipts["molecular_contraindication_gate"] = contra
         provisional.append(
             RankedDrugV4(
                 rank=0,

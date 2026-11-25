@@ -15,8 +15,12 @@ class PGxProfile(BaseModel):
 
 
 class Tier1GenomicInput(BaseModel):
-    """Tier 1: DNA Mutations / CNA / S3 signature + PGx."""
+    """Tier 1: DNA Mutations / CNA / S3 signature + PGx + Live Evo2/SAE Sequence Disruption."""
     mutations: List[Dict[str, Any]] = Field(default_factory=list, description="Somatic/germline mutations")
+    seq_scores: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="Live Evo2/Layer-26 SAE per-variant sequence disruption telemetry forwarded from efficacy orchestrator",
+    )
     cna: Dict[str, Any] = Field(default_factory=dict, description="Copy number alterations")
     mbd4_lof: bool = False
     mbd4_hgvs_c: Optional[str] = None
@@ -316,7 +320,14 @@ class PillarEV14Receipt(BaseModel):
 
 class PARP1FalsificationReceipt(BaseModel):
     drug_names: List[str] = Field(default_factory=lambda: ["Olaparib", "Niraparib", "Rucaparib"])
-    status: Literal["GENOTYPE_FALSIFIED", "RESCUED_BY_PARP1_RNA", "RESCUED_BY_S3_DNA", "BRCA_MUT_ELIGIBLE", "HRD_ELIGIBLE"]
+    status: Literal[
+        "GENOTYPE_FALSIFIED",
+        "RESCUED_BY_PARP1_RNA",
+        "RESCUED_BY_S3_DNA",
+        "BRCA_MUT_ELIGIBLE",
+        "HRD_ELIGIBLE",
+        "EVO2_READING_FRAME_REVERSION_DETECTED",
+    ]
     falsified: bool
     reason: str
     parp1_upregulation_p: float = 0.605

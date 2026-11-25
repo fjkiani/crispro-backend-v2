@@ -208,15 +208,52 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
         return None
 
     is_post_nact = post_h is not None or (post_s_sen is not None and post_s_sen > 0.8242)
+    l1_muts_raw = ((l1_data.get("inputs_used") or {}).get("mutations")) or []
+    t1_mutations: List[Dict[str, Any]] = (
+        [dict(m) for m in l1_muts_raw if isinstance(m, dict)]
+        if isinstance(l1_muts_raw, list) and l1_muts_raw
+        else [
+            {"gene": "MBD4", "hgvs_c": "c.1293delA", "hgvs_p": "p.K431Nfs*54", "classification": "pathogenic"},
+            {"gene": "TP53", "hgvs_p": "p.R273H", "classification": "pathogenic"},
+        ]
+    )
+    eff_seq_scoring = (((l1_data.get("efficacy") or {}).get("provenance") or {}).get("sequence_scoring")) or {}
+    live_seq_scores: List[Dict[str, Any]] = [
+        dict(s) for s in (eff_seq_scoring.get("scored_variants") or []) if isinstance(s, dict)
+    ]
+    if not live_seq_scores:
+        mut_by_gene = {
+            str(m.get("gene") or "").strip().upper(): m
+            for m in t1_mutations
+            if isinstance(m, dict) and m.get("gene")
+        }
+        for es in ((l1_data.get("synthetic_lethality") or {}).get("essentiality_scores") or []):
+            if not isinstance(es, dict):
+                continue
+            g_sym = str(es.get("gene") or "").strip().upper()
+            fl = es.get("flags") or {}
+            cal_pct = fl.get("evo2_calibrated_disruption")
+            if cal_pct is None:
+                cal_pct = es.get("sequence_disruption")
+            t_nats = fl.get("evo2_delta_nats")
+            if g_sym and (cal_pct is not None or t_nats is not None):
+                live_seq_scores.append(
+                    {
+                        "gene": g_sym,
+                        "variant": dict(mut_by_gene.get(g_sym) or {"gene": g_sym}),
+                        "sequence_disruption": float(es.get("sequence_disruption") or cal_pct or 0.0),
+                        "calibrated_seq_percentile": float(cal_pct) if cal_pct is not None else None,
+                        "total_delta_nats": float(t_nats) if t_nats is not None else None,
+                        "scoring_strategy": {"total_delta_nats": float(t_nats) if t_nats is not None else None},
+                    }
+                )
     req_v4 = TherapyFitV4Request(
         patient_id="AK",
         cancer_type=cancer_type,
         stage="IVB",
         tier1_dna=Tier1GenomicInput(
-            mutations=[
-                {"gene": "MBD4", "hgvs_c": "c.1293delA", "hgvs_p": "p.K431Nfs*54", "classification": "pathogenic"},
-                {"gene": "TP53", "hgvs_p": "p.R273H", "classification": "pathogenic"},
-            ],
+            mutations=t1_mutations,
+            seq_scores=live_seq_scores,
             mbd4_lof=True,
             mbd4_hgvs_c="c.1293delA",
             tp53_mut=True,

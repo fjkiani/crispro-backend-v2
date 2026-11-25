@@ -86,9 +86,46 @@ def _is_truncating_hgvs(hgvs_p: str, hgvs_c: str) -> bool:
         return True
     if ("del" in c or "ins" in c or "dup" in c) and not p:
         return True
-    if re.search(r"[+-][12][acgt>]", c):
+    if re.search(r"[+-][12](?:[^0-9]|$)", c):
         return True
     return False
+
+
+_EXTENDED_SPLICE_OR_UTR_CONSEQUENCE_TOKENS = (
+    "splice_region",
+    "extended_splice",
+    "cryptic_splice",
+    "intronic_splice",
+    "5_prime_utr",
+    "5'utr",
+    "5-utr",
+    "promoter",
+    "upstream_gene",
+)
+
+
+def _is_extended_splice_or_regulatory_hgvs(hgvs_p: str, hgvs_c: str, consequence: str = "") -> bool:
+    if _is_truncating_hgvs(hgvs_p, hgvs_c):
+        return False
+    c = str(hgvs_c or "").strip().lower()
+    cons = str(consequence or "").strip().lower()
+    if re.search(r"[+-](?:[3-9]|1[0-9]|20)(?:[^0-9]|$)", c):
+        return True
+    if re.search(r"c\.-\d+", c):
+        return True
+    if any(tok in cons for tok in _EXTENDED_SPLICE_OR_UTR_CONSEQUENCE_TOKENS):
+        return True
+    return False
+
+
+def _opt_float(val: Any) -> Optional[float]:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        out = float(val)
+        return out if np.isfinite(out) else None
+    except (TypeError, ValueError):
+        return None
 
 
 class EmpiricalGeneDrugMatrixStore:
@@ -149,27 +186,52 @@ class EmpiricalGeneDrugMatrixStore:
         hgvs_p: str,
         hgvs_c: str,
         *,
+        consequence: str = "",
+        classification: str = "",
         is_known_pathogenic: bool = False,
+        is_del: bool = False,
+        total_delta_nats: Optional[float] = None,
+        sae_layer26_focal_peak: Optional[float] = None,
+        calibrated_seq_percentile: Optional[float] = None,
+        use_sequence_signal: bool = True,
     ) -> Dict[str, Any]:
         """
-        Generic UniProt/Pfam domain disruption evaluator backed strictly by
+        Generic UniProt/Pfam Domain x Evo2/Layer-26 SAE Shock evaluator backed strictly by
         `sl_5layer_feature_store_v1.json["structural_domain_catalog"]` across all SL anchor genes.
+
+        Rules (zero hardcoded gene literals):
+          1. Truncating (frameshift / nonsense / canonical splice [+-][12]) or homdel -> dosage_weight = 1.0
+             (TRUNCATING_OR_HOMDEL_LOF — never multiply Evo2 noise into obvious truncating hits).
+          2. Non-coding / extended splice (c.+3..+20 / 5'-UTR / promoter) + high Evo2 multi-window shock
+             (total_delta_nats >= 15.0) -> is_disrupted = True, dosage_weight in [0.75, 0.95]
+             (EVO2_CRYPTIC_SPLICE_LOF).
+          3. Coding missense inside UniProt essential catalytic domain + high Evo2/SAE shock
+             (total_delta_nats >= 12.0 or sae_layer26_focal_peak >= 1.2 or calibrated_seq_percentile >= 0.75)
+             -> is_disrupted = True, continuous dosage_weight in [0.80, 1.0] (EVO2_CATALYTIC_MISSENSE_RESCUED).
+          4. Coding missense inside catalytic domain + low/flat Evo2/SAE shock
+             (total_delta_nats < 4.0 and sae_layer26_focal_peak < 0.50 and calibrated_seq_percentile < 0.25)
+             -> is_disrupted = False, dosage_weight = 0.0 (BENIGN_IN_DOMAIN_EXCLUDED).
+          5. Coding missense outside essential domain -> missense_excluded_outside_domain = True,
+             dosage_weight = 0.0 (OUTSIDE_CATALYTIC_DOMAIN_EXCLUDED).
         """
         g_sym = str(gene or "").strip().upper()
         spec = self.structural_domain_catalog.get(g_sym)
         pos = _hgvs_protein_position(hgvs_p)
-        is_trunc = _is_truncating_hgvs(hgvs_p, hgvs_c)
-        if not spec:
-            return {
-                "cataloged": False,
-                "aa_position": pos,
-                "in_functional_domain": None,
-                "matched_domains": [],
-                "missense_excluded_outside_domain": False,
-            }
+        cons_lo = str(consequence or "").strip().lower()
+        cls_lo = str(classification or "").strip().lower()
+        is_trunc = _is_truncating_hgvs(hgvs_p, hgvs_c) or any(
+            t in cons_lo for t in _LOF_CONSEQUENCE_TOKENS
+        )
+        is_ext_splice = _is_extended_splice_or_regulatory_hgvs(hgvs_p, hgvs_c, cons_lo)
+
+        t_nats = _opt_float(total_delta_nats)
+        sae_pk = _opt_float(sae_layer26_focal_peak)
+        seq_pct = _opt_float(calibrated_seq_percentile)
+        is_clinvar_benign = any(tok in cls_lo for tok in ("benign", "likely_benign"))
+
         matched_all: List[str] = []
         matched_essential: List[str] = []
-        if pos is not None:
+        if spec and pos is not None:
             for dom in spec.get("domains") or []:
                 lo = int(dom.get("start_aa", 0))
                 hi = int(dom.get("end_aa", 0))
@@ -179,21 +241,99 @@ class EmpiricalGeneDrugMatrixStore:
                     if bool(dom.get("essential_for_sl_function", True)):
                         matched_essential.append(dname)
         in_essential = bool(matched_essential)
-        strict_gate = bool(spec.get("strict_catalytic_missense_gate", False))
+        strict_gate = bool(spec.get("strict_catalytic_missense_gate", False)) if spec else False
+
         missense_excluded = bool(
-            (not is_trunc)
+            spec is not None
+            and (not is_trunc)
+            and (not is_del)
             and (pos is not None)
             and (not in_essential)
             and (strict_gate or not is_known_pathogenic)
         )
+
+        verdict = "UNCATALOGED_OR_UNSCORED"
+        gate_is_disrupted: Optional[bool] = None
+        gate_dosage_weight: Optional[float] = None
+
+        if is_trunc or is_del:
+            verdict = "TRUNCATING_OR_HOMDEL_LOF"
+            gate_is_disrupted = True
+            gate_dosage_weight = 1.0
+        elif (
+            is_ext_splice
+            and use_sequence_signal
+            and t_nats is not None
+            and t_nats >= 15.0
+            and not is_clinvar_benign
+        ):
+            verdict = "EVO2_CRYPTIC_SPLICE_LOF"
+            gate_is_disrupted = True
+            shock_ext = min(1.0, max(0.0, (t_nats - 15.0) / 20.0))
+            gate_dosage_weight = float(np.clip(0.75 + 0.20 * shock_ext, 0.75, 0.95))
+        elif spec is not None and pos is not None:
+            if in_essential:
+                has_shock = use_sequence_signal and any(
+                    x is not None for x in (t_nats, sae_pk, seq_pct)
+                )
+                high_shock = (
+                    use_sequence_signal
+                    and (not is_clinvar_benign)
+                    and (
+                        (t_nats is not None and t_nats >= 12.0)
+                        or (sae_pk is not None and sae_pk >= 1.2)
+                        or (seq_pct is not None and seq_pct >= 0.75)
+                    )
+                )
+                low_shock = (
+                    has_shock
+                    and (t_nats is None or t_nats < 4.0)
+                    and (sae_pk is None or sae_pk < 0.50)
+                    and (seq_pct is None or seq_pct < 0.25)
+                )
+                if high_shock:
+                    verdict = "EVO2_CATALYTIC_MISSENSE_RESCUED"
+                    gate_is_disrupted = True
+                    n_s = min(1.0, max(0.0, (t_nats - 12.0) / 16.0)) if (t_nats is not None and t_nats >= 12.0) else 0.0
+                    s_s = min(1.0, max(0.0, (sae_pk - 1.2) / 1.2)) if (sae_pk is not None and sae_pk >= 1.2) else 0.0
+                    p_s = min(1.0, max(0.0, (seq_pct - 0.75) / 0.25)) if (seq_pct is not None and seq_pct >= 0.75) else 0.0
+                    gate_dosage_weight = float(np.clip(0.80 + 0.20 * max(n_s, s_s, p_s), 0.80, 1.0))
+                elif low_shock or is_clinvar_benign:
+                    verdict = "BENIGN_IN_DOMAIN_EXCLUDED"
+                    gate_is_disrupted = False
+                    gate_dosage_weight = 0.0
+                    missense_excluded = True
+                else:
+                    verdict = "IN_CATALYTIC_DOMAIN_UNSCORED"
+            elif missense_excluded:
+                verdict = "OUTSIDE_CATALYTIC_DOMAIN_EXCLUDED"
+                gate_is_disrupted = False
+                gate_dosage_weight = 0.0
+
+        if not spec:
+            return {
+                "cataloged": False,
+                "aa_position": pos,
+                "in_functional_domain": True if (is_trunc or is_del) else None,
+                "matched_domains": [],
+                "matched_essential_domains": [],
+                "missense_excluded_outside_domain": False,
+                "verdict": verdict,
+                "gate_is_disrupted": gate_is_disrupted,
+                "gate_dosage_weight": gate_dosage_weight,
+            }
+
         return {
             "cataloged": True,
             "uniprot_id": spec.get("uniprot_id"),
             "aa_position": pos,
-            "in_functional_domain": True if is_trunc else (in_essential if pos is not None else None),
+            "in_functional_domain": True if (is_trunc or is_del) else (in_essential if pos is not None else None),
             "matched_domains": matched_all,
             "matched_essential_domains": matched_essential,
             "missense_excluded_outside_domain": missense_excluded,
+            "verdict": verdict,
+            "gate_is_disrupted": gate_is_disrupted,
+            "gate_dosage_weight": gate_dosage_weight,
         }
 
     def resolve_canonical_drugs(self, drug_candidates: Sequence[str]) -> List[str]:
@@ -259,18 +399,44 @@ class EmpiricalGeneDrugMatrixStore:
         Returns:
             (alteration_records, has_any_disrupted_driver)
         """
-        # Map gene -> max calibrated_seq_percentile across seq_scores
-        gene_max_pct: Dict[str, float] = {}
+        # Index SeqScore telemetry per (gene, hgvs_p/hgvs_c/pos) and per gene
+        variant_seq_telemetry: Dict[Tuple[str, str], Dict[str, Optional[float]]] = {}
+        gene_best_telemetry: Dict[str, Dict[str, Optional[float]]] = {}
         for sc in seq_scores or []:
-            v_sc = getattr(sc, "variant", None) if not isinstance(sc, dict) else sc.get("variant")
-            g_sc = str((v_sc or {}).get("gene") or "").strip().upper()
-            pct = (
-                getattr(sc, "calibrated_seq_percentile", None)
-                if not isinstance(sc, dict)
-                else sc.get("calibrated_seq_percentile")
+            is_d = isinstance(sc, dict)
+            v_sc = (sc.get("variant") if is_d else getattr(sc, "variant", None)) or {}
+            strat = (sc.get("scoring_strategy") if is_d else getattr(sc, "scoring_strategy", None)) or {}
+            g_sc = str(v_sc.get("gene") or (sc.get("gene") if is_d else "") or "").strip().upper()
+            if not g_sc:
+                continue
+            pct = _opt_float(
+                sc.get("calibrated_seq_percentile") if is_d else getattr(sc, "calibrated_seq_percentile", None)
             )
-            if g_sc and pct is not None:
-                gene_max_pct[g_sc] = max(gene_max_pct.get(g_sc, 0.0), float(pct or 0.0))
+            t_nats = _opt_float(
+                (sc.get("total_delta_nats") if is_d else None)
+                or strat.get("total_delta_nats")
+                or v_sc.get("total_delta_nats")
+                or v_sc.get("evo2_delta_nats")
+            )
+            sae_pk = _opt_float(
+                (sc.get("sae_layer26_focal_peak") if is_d else None)
+                or strat.get("sae_layer26_focal_peak")
+                or v_sc.get("sae_layer26_focal_peak")
+                or v_sc.get("composite_peak_delta_sum")
+            )
+            tel = {"pct": pct, "nats": t_nats, "sae": sae_pk}
+            for tok_raw in (
+                v_sc.get("hgvs_p"),
+                v_sc.get("protein_change"),
+                v_sc.get("hgvs_c"),
+                str(v_sc.get("pos") or ""),
+            ):
+                tok = str(tok_raw or "").strip().upper()
+                if tok:
+                    variant_seq_telemetry[(g_sc, tok)] = tel
+            prev = gene_best_telemetry.get(g_sc)
+            if prev is None or (pct or -1.0) > (prev.get("pct") or -1.0):
+                gene_best_telemetry[g_sc] = tel
 
         records: List[Dict[str, Any]] = []
         has_disrupted = False
@@ -289,10 +455,40 @@ class EmpiricalGeneDrugMatrixStore:
             cna_type = str(v.get("cna_type") or v.get("copy_number_alteration") or "").strip().upper()
             copy_number = v.get("copy_number")
 
-            seq_pct = gene_max_pct.get(gene)
+            matched_tel: Optional[Dict[str, Optional[float]]] = None
+            for cand_tok in (hgvs_p, hgvs_c, str(v.get("pos") or "")):
+                ct = str(cand_tok or "").strip().upper()
+                if ct and (gene, ct) in variant_seq_telemetry:
+                    matched_tel = variant_seq_telemetry[(gene, ct)]
+                    break
+            if matched_tel is None:
+                matched_tel = gene_best_telemetry.get(gene) or {}
+
+            seq_pct = _opt_float(v.get("calibrated_seq_percentile"))
             if seq_pct is None:
-                raw_pct = v.get("calibrated_seq_percentile")
-                seq_pct = float(raw_pct) if raw_pct is not None else None
+                seq_pct = matched_tel.get("pct")
+
+            total_nats = _opt_float(
+                v.get("total_delta_nats")
+                if v.get("total_delta_nats") is not None
+                else v.get("evo2_delta_nats")
+            )
+            if total_nats is None:
+                total_nats = matched_tel.get("nats")
+
+            sae_peak = _opt_float(
+                v.get("sae_layer26_focal_peak")
+                if v.get("sae_layer26_focal_peak") is not None
+                else (
+                    v.get("composite_peak_delta_sum")
+                    if v.get("composite_peak_delta_sum") is not None
+                    else v.get("peak_sae")
+                )
+            )
+            if sae_peak is None:
+                sae_peak = matched_tel.get("sae")
+
+            has_any_shock_telemetry = any(x is not None for x in (seq_pct, total_nats, sae_peak))
 
             is_amp = cna_type == "AMP" or any(t in consequence for t in _AMP_TOKENS) or (
                 copy_number is not None and float(copy_number) >= 4.0
@@ -309,25 +505,41 @@ class EmpiricalGeneDrugMatrixStore:
             )
             is_explicit_benign_or_vus = any(t == classification or t in classification for t in _BENIGN_OR_VUS_TOKENS)
 
-            # Determine functional disruption without gene-name heuristics
-            if is_amp or is_del or is_trunc or is_known_path:
-                is_disrupted = True
-            elif use_sequence_signal and seq_pct is not None:
-                is_disrupted = float(seq_pct) >= 0.50
-            elif not use_sequence_signal and not is_explicit_benign_or_vus:
-                # P-only / E-only ablation where sequence channel is intentionally masked
-                is_disrupted = bool(hgvs_p or hgvs_c or consequence)
-            else:
-                is_disrupted = False
-
             dom_eval = self.evaluate_domain_disruption(
                 gene,
                 hgvs_p,
                 hgvs_c,
+                consequence=consequence,
+                classification=classification,
                 is_known_pathogenic=is_known_path,
+                is_del=is_del,
+                total_delta_nats=total_nats,
+                sae_layer26_focal_peak=sae_peak,
+                calibrated_seq_percentile=seq_pct,
+                use_sequence_signal=use_sequence_signal,
             )
             structural_missense_excluded = bool(dom_eval["missense_excluded_outside_domain"])
-            if structural_missense_excluded:
+
+            # Determine functional disruption without gene-name heuristics
+            if is_amp:
+                is_disrupted = True
+            elif dom_eval.get("gate_is_disrupted") is not None:
+                is_disrupted = bool(dom_eval["gate_is_disrupted"])
+            elif is_del or is_trunc or is_known_path:
+                is_disrupted = True
+            elif use_sequence_signal and has_any_shock_telemetry:
+                is_disrupted = bool(
+                    (seq_pct is not None and float(seq_pct) >= 0.50)
+                    or (total_nats is not None and float(total_nats) >= 12.0)
+                    or (sae_peak is not None and float(sae_peak) >= 1.2)
+                )
+            elif not is_explicit_benign_or_vus:
+                # P-only / E-only ablation or unmeasured structural variant without explicit VUS/benign flag
+                is_disrupted = bool(hgvs_p or hgvs_c or consequence)
+            else:
+                is_disrupted = False
+
+            if structural_missense_excluded and not is_amp:
                 is_disrupted = False
 
             prof = self.gene_profiles.get(gene) or {}
@@ -345,26 +557,25 @@ class EmpiricalGeneDrugMatrixStore:
                 primary_mode = "LOF"
                 alt_keys = [f"{gene}:LOF", f"{gene}:ANY"]
                 dosage_weight = 1.0
-            elif structural_missense_excluded:
+            elif not is_disrupted:
                 primary_mode = "ANY"
                 alt_keys = [f"{gene}:ANY"]
                 dosage_weight = 0.0
-            elif is_disrupted:
+            else:
                 if dom_mode in ("ACT", "LOF"):
                     primary_mode = dom_mode
                     alt_keys = [f"{gene}:{dom_mode}", f"{gene}:ANY"]
                 else:
                     primary_mode = "LOF"
                     alt_keys = [f"{gene}:LOF", f"{gene}:ACT", f"{gene}:ANY"]
-                eff_pct = float(seq_pct) if (use_sequence_signal and seq_pct is not None) else 0.85
-                if zygosity == "homozygous" or is_known_path or eff_pct >= 0.92:
-                    dosage_weight = float(np.clip(0.88 + 0.12 * eff_pct, 0.88, 1.0))
+                if dom_eval.get("gate_dosage_weight") is not None:
+                    dosage_weight = float(dom_eval["gate_dosage_weight"])
                 else:
-                    dosage_weight = float(np.clip(0.55 + 0.35 * eff_pct, 0.65, 0.90))
-            else:
-                primary_mode = "ANY"
-                alt_keys = [f"{gene}:ANY"]
-                dosage_weight = float(np.clip(seq_pct or 0.08, 0.02, 0.30))
+                    eff_pct = float(seq_pct) if (use_sequence_signal and seq_pct is not None) else 0.85
+                    if zygosity == "homozygous" or is_known_path or eff_pct >= 0.92:
+                        dosage_weight = float(np.clip(0.88 + 0.12 * eff_pct, 0.88, 1.0))
+                    else:
+                        dosage_weight = float(np.clip(0.55 + 0.35 * eff_pct, 0.65, 0.90))
 
             if is_disrupted:
                 has_disrupted = True
@@ -377,6 +588,9 @@ class EmpiricalGeneDrugMatrixStore:
                     "is_disrupted": is_disrupted,
                     "dosage_weight": dosage_weight,
                     "seq_pct": seq_pct,
+                    "total_delta_nats": total_nats,
+                    "sae_layer26_focal_peak": sae_peak,
+                    "domain_verdict": dom_eval.get("verdict"),
                     "domain_evaluation": dom_eval,
                 }
             )

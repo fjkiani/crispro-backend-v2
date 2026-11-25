@@ -71,10 +71,10 @@ def _resolve_drug_target_ontology(drug: Dict[str, Any]) -> tuple[frozenset[str],
 
 
 _EXPECTED_CONTRAINDICATION_MATRIX_RAW_SHA256 = (
-    "83b8faef154d2aae32c897ebc02443d970b8b4529689836f35b0af9a5d182ec3"
+    "004ca000cf61bdd631497ebd12e2458aae6a7b03e77eef55a7252c44cec927b7"
 )
 _EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256 = (
-    "3c61047ec04420c7578173de565f844dbebb657d4d4e73d860212266ee4085c2"
+    "e5cd67f51c861eff7c09cebc99dbe4d8cbd2148bad29fd7e3cf77d124a3e99be"
 )
 
 
@@ -104,15 +104,94 @@ def _load_molecular_contraindication_matrix() -> Dict[str, Any]:
     return payload
 
 
+def detect_evo2_reading_frame_reversion(
+    variants: List[Dict[str, Any]],
+    tc: Dict[str, Any],
+    rev_spec: Dict[str, Any],
+) -> bool:
+    """
+    Detect secondary reading-frame-restoring somatic reversion clones
+    (|Delta_LL(rev -> WT)| <= max_abs_delta_ll_rev_to_wt_nats -> 0)
+    declaratively from `molecular_contraindication_matrix_v1.json` bindings.
+    """
+    if (
+        bool(tc.get("reversion_detected"))
+        or bool(tc.get("reading_frame_reversion"))
+        or bool(tc.get("evo2_reading_frame_reversion_detected"))
+    ):
+        return True
+
+    rev_genes = frozenset(
+        str(x).strip().upper() for x in (rev_spec.get("genes") or ()) if x
+    )
+    if not rev_genes:
+        return False
+    max_rev_nats = float(rev_spec.get("max_abs_delta_ll_rev_to_wt_nats", 2.5))
+
+    per_gene_indel_shifts: Dict[str, List[int]] = {}
+    per_gene_haplotype_nats: Dict[str, List[float]] = {}
+
+    for v in (variants or []):
+        if not isinstance(v, dict):
+            continue
+        g = str(v.get("gene") or "").strip().upper()
+        if not g or g not in rev_genes:
+            continue
+        conseq = str(v.get("consequence") or v.get("variant_type") or "").lower()
+        if (
+            bool(v.get("reversion"))
+            or bool(v.get("is_reversion"))
+            or "reversion" in conseq
+            or "frame_restoring" in conseq
+            or "in_frame_restoration" in conseq
+        ):
+            return True
+
+        rev_ll = v.get("delta_ll_rev_to_wt_nats")
+        if rev_ll is None:
+            rev_ll = v.get("delta_ll_rev_to_wt")
+        if rev_ll is None:
+            rev_ll = v.get("evo2_delta_ll_rev_to_wt")
+        if rev_ll is not None:
+            try:
+                if abs(float(rev_ll)) <= max_rev_nats:
+                    return True
+            except (TypeError, ValueError):
+                pass
+
+        ref_nt = str(v.get("ref") or "").strip().upper()
+        alt_nt = str(v.get("alt") or "").strip().upper()
+        if ref_nt and alt_nt and len(ref_nt) != len(alt_nt):
+            per_gene_indel_shifts.setdefault(g, []).append(len(alt_nt) - len(ref_nt))
+            hap_nats = v.get("haplotype_delta_ll_nats")
+            if hap_nats is not None:
+                try:
+                    per_gene_haplotype_nats.setdefault(g, []).append(abs(float(hap_nats)))
+                except (TypeError, ValueError):
+                    pass
+
+    for g, shifts in per_gene_indel_shifts.items():
+        if len(shifts) >= 2 and (sum(shifts) % 3) == 0:
+            hap_vals = per_gene_haplotype_nats.get(g) or []
+            if not hap_vals or min(hap_vals) <= max_rev_nats:
+                return True
+
+    return False
+
+
 def _branch_predicate_matches(
     predicate: Dict[str, Any],
     genes_mut: Dict[str, List[str]],
     structural_classes: frozenset[str],
     tc: Dict[str, Any],
+    reading_frame_reversion_detected: bool = False,
 ) -> bool:
     """Evaluate a declarative patient alteration branch predicate from `molecular_contraindication_matrix_v1.json`."""
     if predicate.get("default_branch"):
         return True
+    if "reading_frame_reversion_detected" in predicate:
+        if bool(predicate["reading_frame_reversion_detected"]) != reading_frame_reversion_detected:
+            return False
     if "structural_classes_any" in predicate:
         req_any = frozenset(predicate["structural_classes_any"])
         if not bool(structural_classes & req_any):
@@ -168,6 +247,12 @@ def evaluate_molecular_contraindication_gate(
         for p in genes_mut.get(braf_gene_key, [])
         if p
     )
+    rev_spec = bindings.get("EVO2_READING_FRAME_REVERSION") or {}
+    reversion_detected = detect_evo2_reading_frame_reversion(
+        variants=variants or [],
+        tc=tc,
+        rev_spec=rev_spec,
+    )
 
     for rule in matrix.get("moa_contraindication_rules") or []:
         desc_subs = rule.get("descriptor_substrings_any") or ()
@@ -189,7 +274,13 @@ def evaluate_molecular_contraindication_gate(
 
         for branch in rule.get("alteration_branches") or []:
             pred = branch.get("predicate") or {}
-            if _branch_predicate_matches(pred, genes_mut, structural_classes, tc):
+            if _branch_predicate_matches(
+                pred,
+                genes_mut,
+                structural_classes,
+                tc,
+                reading_frame_reversion_detected=reversion_detected,
+            ):
                 g_mult = float(branch["gate_multiplier"])
                 return {
                     "gate": g_mult,
@@ -880,11 +971,19 @@ class DrugScorer:
         )
 
     def seq_score_to_dict(self, score: SeqScore) -> Dict[str, Any]:
-        """Convert SeqScore to dictionary for pathway aggregation."""
-        v = score.variant or {}
+        """Convert SeqScore to dictionary for pathway aggregation and Therapy Fit v4 Evo2 wiring."""
+        v = getattr(score, "variant", None) or {}
+        strat = getattr(score, "scoring_strategy", None) or {}
         return {
-            "sequence_disruption": score.sequence_disruption,
-            "calibrated_seq_percentile": score.calibrated_seq_percentile,
+            "sequence_disruption": getattr(score, "sequence_disruption", 0.0),
+            "calibrated_seq_percentile": getattr(score, "calibrated_seq_percentile", None),
+            "scoring_mode": getattr(score, "scoring_mode", None),
+            "impact_level": getattr(score, "impact_level", None),
+            "min_delta": getattr(score, "min_delta", None),
+            "exon_delta": getattr(score, "exon_delta", None),
+            "best_window_bp": getattr(score, "best_window_bp", None),
+            "scoring_strategy": strat,
+            "total_delta_nats": strat.get("total_delta_nats") if isinstance(strat, dict) else None,
             "variant": v,
             "pathway_weights": get_pathway_weights_for_gene(
                 v.get("gene", ""),

@@ -52,14 +52,16 @@ async def score_sequences_and_pathways(
             except Exception:
                 pass
 
-    # 1) Sequence scoring (+ engine receipts)
+    # 1) Sequence scoring (+ engine receipts + per-variant scored_variants for Therapy Fit v4)
     seq_scores, receipts = await sequence_processor.score_sequences(request, feature_flags)
+    scored_variant_dicts = [drug_scorer.seq_score_to_dict(score) for score in (seq_scores or [])]
     provenance = {
         # Manager-required receipts for "did we invoke Evo2?" and "did we silently fallback?"
         "sequence_scoring": {
             **(receipts or {}),
             "mode": seq_scores[0].scoring_mode if seq_scores else "none",
             "count": len(seq_scores),
+            "scored_variants": scored_variant_dicts,
         }
     }
     if coord_resolution_prov is not None:
@@ -68,9 +70,7 @@ async def score_sequences_and_pathways(
     
     # 2) Pathway aggregation
     # Even if seq_scores is empty, we must initialize pathway_scores for context boosts (HRD/TMB)
-    pathway_scores = aggregate_pathways(
-        [drug_scorer.seq_score_to_dict(score) for score in (seq_scores or [])]
-    )
+    pathway_scores = aggregate_pathways(scored_variant_dicts)
 
     # 3) Biomarker / Tumor Context Integration (Phase 0 Fix)
     # Ensure HRD/TMB/Expression context actually influences the pathway scores.

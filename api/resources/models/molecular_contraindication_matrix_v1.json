@@ -5,9 +5,57 @@
     "BRAF_STRUCTURAL_CLASS": {
       "gene": "BRAF",
       "classifier": "classify_braf_structural_class"
+    },
+    "EVO2_READING_FRAME_REVERSION": {
+      "genes": [
+        "BRCA1",
+        "BRCA2",
+        "PALB2",
+        "RAD51C",
+        "RAD51D",
+        "MBD4"
+      ],
+      "max_abs_delta_ll_rev_to_wt_nats": 2.5,
+      "classifier": "detect_evo2_reading_frame_reversion"
     }
   },
   "moa_contraindication_rules": [
+    {
+      "moa_class": "PARP_OR_PLATINUM_DNA_REPAIR_SYNTHETIC_LETHALITY",
+      "target_gene_set": [
+        "PARP1",
+        "PARP2",
+        "PARP3"
+      ],
+      "excluded_target_gene_set": [],
+      "descriptor_substrings_any": [
+        "PARP",
+        "PLATINUM",
+        "CARBOPLATIN",
+        "CISPLATIN",
+        "OXALIPLATIN",
+        "OLAPARIB",
+        "NIRAPARIB",
+        "RUCAPARIB",
+        "TALAZOPARIB"
+      ],
+      "descriptor_regex_any": [],
+      "descriptor_exclude_substrings": [],
+      "alteration_branches": [
+        {
+          "patient_alteration_class": "SECONDARY_READING_FRAME_REVERSION_CLONE",
+          "predicate": {
+            "reading_frame_reversion_detected": true
+          },
+          "gate_multiplier": 0.0,
+          "verdict": "CONTRAINDICATED",
+          "contraindicated": true,
+          "code": "EVO2_READING_FRAME_REVERSION_DETECTED",
+          "reason": "Secondary somatic reading-frame-restoring reversion indel restores open reading frame (|Delta_LL(rev->WT)| -> 0 nats) in BRCA1/2, PALB2, RAD51C/D, or MBD4, abolishing HRR/BER synthetic lethality and conferring acquired PARP/platinum resistance.",
+          "clinical_trial_evidence_ref": "PMID:18264088 (Edwards et al. Nature 2008); PMID:18264087 (Sakai et al. Nature 2008); PMID:30425037 (Lin et al. Cancer Discov 2019 ARIEL2 ctDNA reversions)"
+        }
+      ]
+    },
     {
       "moa_class": "BRAF_MONOMER_INHIBITOR",
       "target_gene_set": [
@@ -422,5 +470,5 @@
     "reason": "No contraindication gate triggered.",
     "clinical_trial_evidence_ref": null
   },
-  "canonical_payload_sha256": "3c61047ec04420c7578173de565f844dbebb657d4d4e73d860212266ee4085c2"
+  "canonical_payload_sha256": "e5cd67f51c861eff7c09cebc99dbe4d8cbd2148bad29fd7e3cf77d124a3e99be"
 }
