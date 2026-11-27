@@ -97,6 +97,38 @@ class RAGAnswer:
 
 
 # ---------------------------------------------------------------------------
+# Qdrant client helpers
+# ---------------------------------------------------------------------------
+
+
+def _qdrant_search(client, *, collection_name: str, query_vector: List[float], limit: int):
+    """Dense search compatible with qdrant-client 1.7+ and 1.12+ (query_points).
+
+    Older clients expose ``search(query_vector=…)``; newer ones removed it in
+    favor of ``query_points(query=…)``. Keep one call site for RAG retrieve.
+    """
+    if hasattr(client, "search"):
+        try:
+            return client.search(
+                collection_name=collection_name,
+                query_vector=query_vector,
+                limit=limit,
+                with_payload=True,
+            )
+        except (AttributeError, TypeError, NotImplementedError):
+            # Some stubs / new majors still advertise search but reject kwargs
+            pass
+
+    response = client.query_points(
+        collection_name=collection_name,
+        query=query_vector,
+        limit=limit,
+        with_payload=True,
+    )
+    return list(getattr(response, "points", response) or [])
+
+
+# ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
 
@@ -197,11 +229,11 @@ class RAGPipeline:
 
         for coll in targets:
             try:
-                hits = client.search(
+                hits = _qdrant_search(
+                    client,
                     collection_name=coll,
                     query_vector=vector,
                     limit=TOP_K_PER_COLLECTION,
-                    with_payload=True,
                 )
             except Exception as exc:
                 logger.warning("Qdrant search %s failed: %s", coll, exc)
