@@ -196,11 +196,9 @@ def score_pool(
             noise = [rng.uniform(-1.0, 1.0) for _ in range(8)]
             t_used = [a + 0.5 * b for a, b in zip(t_used, noise)]
 
-        score, base_dot, matched = _synergy_bilinear_score(
+        score, base_dot, bonus, micro, matched = _synergy_bilinear_score(
             p, t_used, trial, ctgov_d, door
         )
-        micro = micro_for(nct_id)
-        bonus = score - base_dot - micro
         bonus_audit, terms = door1_bonus_breakdown(trial, ctgov_d)
         rows.append(
             {
@@ -254,8 +252,45 @@ def main() -> None:
     api_pz = rank_trials_609_signed8d(P_Z, top_k=10, disease_query=DISEASE, active_door=DOOR)
     print(f"\nAPI status P_A={api_pa.get('status')} n_scored={api_pa.get('n_trials_scored')} door={api_pa.get('active_door')}")
     print(f"API status P_Z={api_pz.get('status')} n_scored={api_pz.get('n_trials_scored')} door={api_pz.get('active_door')}")
-    print("API P_A top10 NCT/score:", [(r["nct_id"], r["match_score"]) for r in api_pa["ranked"]])
-    print("API P_Z top10 NCT/score:", [(r["nct_id"], r["match_score"]) for r in api_pz["ranked"]])
+    print(
+        "API P_A top10 NCT/match/base_dot/bonus/micro:",
+        [
+            (r["nct_id"], r["match_score"], r.get("base_dot"), r.get("bonus"), r.get("micro"))
+            for r in api_pa["ranked"]
+        ],
+    )
+    print(
+        "API P_Z top10 NCT/match/base_dot/bonus/micro:",
+        [
+            (r["nct_id"], r["match_score"], r.get("base_dot"), r.get("bonus"), r.get("micro"))
+            for r in api_pz["ranked"]
+        ],
+    )
+
+    # API-returned split identity: round(base+bonus+micro,4)==match_score
+    def _api_split_identity(label: str, ranked: List[Dict[str, Any]]) -> None:
+        ok_round = True
+        for r in ranked:
+            bd = float(r["base_dot"])
+            bn = float(r["bonus"])
+            mi = float(r["micro"])
+            ms = float(r["match_score"])
+            if round(bd + bn + mi, 4) != ms:
+                ok_round = False
+                print(
+                    f"  FAIL {label} {r['nct_id']}: round({bd}+{bn}+{mi},4)="
+                    f"{round(bd + bn + mi, 4)} != match_score={ms}"
+                )
+        print(f"API {label} top{len(ranked)} round(base_dot+bonus+micro,4)==match_score: {ok_round}")
+
+    _api_split_identity("P_A", api_pa["ranked"])
+    _api_split_identity("P_Z", api_pz["ranked"])
+    if api_pz["ranked"]:
+        top_z = api_pz["ranked"][0]
+        print(
+            f"API P_Z top1: nct={top_z['nct_id']} match={top_z['match_score']} "
+            f"base_dot={top_z['base_dot']} bonus={top_z['bonus']} micro={top_z['micro']}"
+        )
 
     # ---- Experiment 1 ----
     print("\n" + "#" * 72)

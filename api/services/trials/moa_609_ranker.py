@@ -238,8 +238,11 @@ def _synergy_bilinear_score(
     *,
     v14_subgates: Optional[Dict[str, float]] = None,
     parp_falsified: bool = False,
-) -> Tuple[float, float, List[str]]:
-    """Synergy-Preserving Bilinear Score + Dynamic v14 Subgate Coupling."""
+) -> Tuple[float, float, float, float, List[str]]:
+    """Synergy-Preserving Bilinear Score + Dynamic v14 Subgate Coupling.
+
+    Returns (total, base_dot, bonus, micro, matched_drivers).
+    """
     base_dot = float(sum(a * b for a, b in zip(p, t)))
     w24 = trial.get("moa_24d_weights") or trial.get("moa_15d_weights") or {}
     blob = _trial_text_blob(trial, ctgov_row)
@@ -320,8 +323,9 @@ def _synergy_bilinear_score(
     nct_str = str(trial.get("nct_id") or "")
     nct_num = int(re.sub(r"\D", "", nct_str) or "0")
     micro = (nct_num % 997) * 1e-6
+    total = base_dot + bonus + micro
 
-    return base_dot + bonus + micro, base_dot, matched_drivers
+    return total, base_dot, bonus, micro, matched_drivers
 
 
 def _hard_disease_block(trial: Dict[str, Any], disease: Optional[str]) -> bool:
@@ -492,7 +496,7 @@ def rank_trials_609_signed8d(
         t = _trial_vec(trial)
         if math.sqrt(sum(x * x for x in t)) < 1e-9:
             continue
-        score, raw_dot, matched_drivers = _synergy_bilinear_score(
+        score, base_dot, bonus, micro, matched_drivers = _synergy_bilinear_score(
             p,
             t,
             trial,
@@ -505,8 +509,10 @@ def rank_trials_609_signed8d(
             "nct_id": nct_id,
             "title": trial.get("title"),
             "match_score": round(score, 4),
+            "base_dot": float(base_dot),
+            "bonus": float(bonus),
+            "micro": float(micro),
             "_sort_score": score,
-            "_raw_dot": raw_dot,
             "matched_targeted_drivers": matched_drivers,
             "learned_signed_8d": trial.get("learned_signed_8d"),
             "moa_vector": trial.get("moa_vector"),
@@ -527,12 +533,11 @@ def rank_trials_609_signed8d(
 
     for bucket in (active_rows, landmark_rows):
         bucket.sort(
-            key=lambda r: (r.get("_sort_score", 0.0), r.get("_raw_dot", 0.0), r.get("nct_id") or ""),
+            key=lambda r: (r.get("_sort_score", 0.0), r.get("base_dot", 0.0), r.get("nct_id") or ""),
             reverse=True,
         )
         for r in bucket:
             r.pop("_sort_score", None)
-            r.pop("_raw_dot", None)
 
     ranked = active_rows[:top_k]
     return {
