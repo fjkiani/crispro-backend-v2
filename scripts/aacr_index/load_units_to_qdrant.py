@@ -199,6 +199,7 @@ def ensure_collection(client, collection: str, vector_size: int) -> None:
                 f"expected {vector_size}"
             )
         logger.info("Collection %s already exists (vector_size=%s)", collection, size)
+        ensure_payload_indexes(client, collection)
         return
 
     client.create_collection(
@@ -206,6 +207,40 @@ def ensure_collection(client, collection: str, vector_size: int) -> None:
         vectors_config=qm.VectorParams(size=vector_size, distance=qm.Distance.COSINE),
     )
     logger.info("Created collection %s (size=%d, Cosine)", collection, vector_size)
+    ensure_payload_indexes(client, collection)
+
+
+def ensure_payload_indexes(client, collection: str) -> None:
+    """Keyword/bool indexes required for Qdrant Cloud filtered retrieve (Phase 1)."""
+    from qdrant_client.http import models as qm
+
+    keyword_fields = (
+        "unit_type",
+        "join_status",
+        "corpus",
+        "opportunity_type",
+        "priority",
+        "tumor_types",
+    )
+    for field in keyword_fields:
+        try:
+            client.create_payload_index(
+                collection_name=collection,
+                field_name=field,
+                field_schema=qm.PayloadSchemaType.KEYWORD,
+            )
+            logger.info("Payload index KEYWORD %s.%s", collection, field)
+        except Exception as exc:
+            logger.debug("Payload index %s.%s: %s", collection, field, exc)
+    try:
+        client.create_payload_index(
+            collection_name=collection,
+            field_name="indexable",
+            field_schema=qm.PayloadSchemaType.BOOL,
+        )
+        logger.info("Payload index BOOL %s.indexable", collection)
+    except Exception as exc:
+        logger.debug("Payload index %s.indexable: %s", collection, exc)
 
 
 def upsert_batches(
