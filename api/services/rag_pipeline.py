@@ -47,27 +47,6 @@ COLLECTIONS = [
     "brenus_p4_crispro_offer",
 ]
 
-# Opt-in AACR collections (not in default chat scope). Comma-separated env override.
-_AACR_DEFAULT = "aacr_2026_units"
-AACR_COLLECTIONS = [
-    c.strip()
-    for c in os.getenv("AACR_COLLECTIONS", _AACR_DEFAULT).split(",")
-    if c.strip()
-]
-
-# Payload keys allowed on retrieve filters (Phase 1).
-RETRIEVE_FILTER_KEYS = frozenset(
-    {
-        "unit_type",
-        "join_status",
-        "indexable",
-        "priority",
-        "tumor_types",
-        "opportunity_type",
-        "corpus",
-    }
-)
-
 TOP_K_PER_COLLECTION = int(os.getenv("RAG_TOP_K", "5"))
 PASS_THRESHOLD = float(os.getenv("RAG_PASS_THRESHOLD", "0.70"))
 JUDGE_CHARS_PER_CHUNK = int(os.getenv("RAG_JUDGE_CHARS", "1500"))
@@ -122,49 +101,8 @@ class RAGAnswer:
 # ---------------------------------------------------------------------------
 
 
-def _parse_aacr_collections_env() -> List[str]:
-    return list(AACR_COLLECTIONS)
-
-
-def build_payload_filter(filters: Optional[Dict[str, Any]]):
-    """Build a Qdrant Filter from an allow-listed payload map. Returns None if empty."""
-    if not filters:
-        return None
-
-    from qdrant_client.http import models as qm
-
-    must = []
-    for key, value in filters.items():
-        if key not in RETRIEVE_FILTER_KEYS or value is None:
-            continue
-        if isinstance(value, list):
-            if not value:
-                continue
-            must.append(
-                qm.FieldCondition(key=key, match=qm.MatchAny(any=list(value)))
-            )
-        else:
-            must.append(
-                qm.FieldCondition(key=key, match=qm.MatchValue(value=value))
-            )
-    if not must:
-        return None
-    return qm.Filter(must=must)
-
-
-def _qdrant_search(
-    client,
-    *,
-    collection_name: str,
-    query_vector: List[float],
-    limit: int,
-    query_filter=None,
-):
-    """Dense search compatible with qdrant-client 1.7+ and 1.12+ (query_points).
-
-    Older clients expose ``search(query_vector=…)``; newer ones removed it in
-    favor of ``query_points(query=…)``. Keep one call site for RAG retrieve.
-    """
+def _qdrant_search(client, *, collection_name: str, query_vector: List[float], limit: int):
+    """Dense search compatible with qdrant-client 1.7+ and 1.12+ (query_points)."""
     if hasattr(client, "search"):
         try:
             return client.search(
@@ -172,10 +110,8 @@ def _qdrant_search(
                 query_vector=query_vector,
                 limit=limit,
                 with_payload=True,
-                query_filter=query_filter,
             )
         except (AttributeError, TypeError, NotImplementedError):
-            # Some stubs / new majors still advertise search but reject kwargs
             pass
 
     response = client.query_points(
@@ -183,7 +119,6 @@ def _qdrant_search(
         query=query_vector,
         limit=limit,
         with_payload=True,
-        query_filter=query_filter,
     )
     return list(getattr(response, "points", response) or [])
 
@@ -249,17 +184,13 @@ class RAGPipeline:
     # ---- health -----------------------------------------------------------
 
     def health(self) -> Dict[str, Any]:
-        aacr = _parse_aacr_collections_env()
         return {
             "status": "healthy" if self.is_ready() else "degraded",
             "gen_model": GEN_MODEL,
             "judge_model": JUDGE_MODEL,
             "embed_model": EMBED_MODEL,
             "collections": COLLECTIONS,
-            "aacr_collections": aacr,
-            "default_scope": "brenus",
             "top_k": TOP_K_PER_COLLECTION,
-            "retrieve_filter_keys": sorted(RETRIEVE_FILTER_KEYS),
             "qdrant_configured": bool(QDRANT_URL and QDRANT_API_KEY),
             "groq_configured": bool(GROQ_API_KEY),
             "error": self._ready_error,
@@ -267,10 +198,6 @@ class RAGPipeline:
 
     def is_ready(self) -> bool:
         return bool(GROQ_API_KEY and QDRANT_URL and QDRANT_API_KEY)
-
-    def is_retrieve_ready(self) -> bool:
-        """Retrieve-only readiness (no Groq required)."""
-        return bool(QDRANT_URL and QDRANT_API_KEY)
 
     # ---- retrieval --------------------------------------------------------
 
@@ -281,13 +208,7 @@ class RAGPipeline:
         vec = model.encode(text, normalize_embeddings=True)
         return vec.tolist() if hasattr(vec, "tolist") else list(vec)
 
-    def _retrieve(
-        self,
-        query: str,
-        collections: Optional[List[str]] = None,
-        filters: Optional[Dict[str, Any]] = None,
-        top_k: Optional[int] = None,
-    ) -> List[RetrievedChunk]:
+    def _retrieve(self, query: str, collections: Optional[List[str]] = None) -> List[RetrievedChunk]:
         client = self._ensure_qdrant()
         if client is None:
             return []
@@ -300,8 +221,6 @@ class RAGPipeline:
 
         results: List[RetrievedChunk] = []
         targets = collections or COLLECTIONS
-        limit = int(top_k) if top_k is not None else TOP_K_PER_COLLECTION
-        query_filter = build_payload_filter(filters)
 
         for coll in targets:
             try:
@@ -309,8 +228,7 @@ class RAGPipeline:
                     client,
                     collection_name=coll,
                     query_vector=vector,
-                    limit=limit,
-                    query_filter=query_filter,
+                    limit=TOP_K_PER_COLLECTION,
                 )
             except Exception as exc:
                 logger.warning("Qdrant search %s failed: %s", coll, exc)
@@ -335,24 +253,6 @@ class RAGPipeline:
 
         results.sort(key=lambda r: r.score, reverse=True)
         return results
-
-    def search(
-        self,
-        query: str,
-        collections: Optional[List[str]] = None,
-        filters: Optional[Dict[str, Any]] = None,
-        top_k: Optional[int] = None,
-    ) -> Dict[str, Any]:
-        """Retrieve-only (no Groq). For agents / Phase 1 search endpoint."""
-        t0 = time.time()
-        chunks = self._retrieve(query, collections=collections, filters=filters, top_k=top_k)
-        return {
-            "query": query,
-            "collections": collections or COLLECTIONS,
-            "filters": {k: v for k, v in (filters or {}).items() if k in RETRIEVE_FILTER_KEYS},
-            "citations": [c.to_dict() for c in chunks],
-            "latency_ms": int((time.time() - t0) * 1000),
-        }
 
     # ---- generation -------------------------------------------------------
 
@@ -455,15 +355,11 @@ class RAGPipeline:
         question: str,
         persona: str = "pharma",
         collections: Optional[List[str]] = None,
-        filters: Optional[Dict[str, Any]] = None,
     ) -> RAGAnswer:
         t0 = time.time()
 
         loop = asyncio.get_running_loop()
-        chunks = await loop.run_in_executor(
-            None,
-            lambda: self._retrieve(question, collections, filters),
-        )
+        chunks = await loop.run_in_executor(None, self._retrieve, question, collections)
 
         warnings: List[str] = []
         if not chunks:
@@ -513,7 +409,6 @@ class RAGPipeline:
         question: str,
         persona: str = "pharma",
         collections: Optional[List[str]] = None,
-        filters: Optional[Dict[str, Any]] = None,
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         Stream JSON events for a chat UI:
@@ -525,10 +420,7 @@ class RAGPipeline:
         t0 = time.time()
         loop = asyncio.get_running_loop()
         try:
-            chunks = await loop.run_in_executor(
-                None,
-                lambda: self._retrieve(question, collections, filters),
-            )
+            chunks = await loop.run_in_executor(None, self._retrieve, question, collections)
         except Exception as exc:
             yield {"type": "error", "message": f"Retrieval failed: {exc}"}
             return

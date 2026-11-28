@@ -1,0 +1,10 @@
+{
+  "phase": "0",
+  "status": "dry_run_ok_after_fetch",
+  "corpus_path": "data/aacr_2026/embeddings/all_units.jsonl",
+  "corpus_sha256": "c0ee864090cb852b1b810fca48991817218797763cc44150cc9ac98ba037432f",
+  "total_lines": 5311,
+  "indexable": 5287,
+  "collection": "aacr_2026_units",
+  "note": "Mapping/count only. Not a Qdrant upsert. Cloud upsert not re-proven this leash pass."
+}

@@ -1,0 +1,19 @@
+{
+  "phase": "0",
+  "clean_clone": {
+    "corpus_on_branch": false,
+    "reason": "data/ is gitignored; JSONL not vendored",
+    "fetch": "bash scripts/aacr_index/fetch_corpus.sh",
+    "manifest": "scripts/aacr_index/CORPUS_MANIFEST.json",
+    "expected_sha256": "c0ee864090cb852b1b810fca48991817218797763cc44150cc9ac98ba037432f",
+    "expected_lines": 5311,
+    "indexable_expected": 5287
+  },
+  "unit_tests": {
+    "path": "tests/unit/test_aacr_qdrant_loader.py",
+    "fixture": "tests/fixtures/aacr_units_sample.jsonl",
+    "note": "Mapping/mocked Qdrant only — not a 5287 upsert proof"
+  },
+  "quarantined_prior_receipts": "docs/proofs/_quarantine/",
+  "ci_note": "psa-*/cohere-harness/regression-diff failures are in .github/workflows/zeta_core_v4_release.yml (python 3.11.13) — outside aacr/qdrant/rag PR file leash; not claimed green this turn"
+}
