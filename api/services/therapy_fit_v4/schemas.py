@@ -360,3 +360,4 @@ class TherapyFitV4Response(BaseModel):
     artifact_locks: Dict[str, str]
     pillar_e_v12: Optional[PillarEV12Receipt] = None
     pillar_e_v14: Optional[PillarEV14Receipt] = None
+    sae_next_hit_trajectory: Optional[Dict[str, Any]] = None

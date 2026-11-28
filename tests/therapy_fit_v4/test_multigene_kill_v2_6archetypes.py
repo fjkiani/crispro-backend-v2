@@ -184,3 +184,30 @@ def test_six_clinical_archetypes_end_to_end_routing_and_trial_ranking() -> None:
     assert "Gemcitabine + Carboplatin" in bl_names_4
     assert "Zenosertib" in res_4.ranked_drugs[0].drug_name
     assert any("Raludotatug deruxtecan" in d.drug_name for d in res_4.ranked_drugs[:5])
+    emp = get_empirical_gene_drug_matrix()
+    olap_rev = emp.compute_noisy_or_regimen_hazard(
+        variants=[
+            {"gene": "BRCA1", "hgvs_p": "p.E23Vfs*17", "hgvs_c": "c.68_69delAG", "consequence": "frameshift_variant", "vaf": 0.84},
+            {"gene": "BRCA1", "hgvs_p": "p.E23_V24delinsV", "hgvs_c": "c.70delC", "consequence": "inframe_deletion", "reversion": True, "restores_reading_frame": True, "vaf": 0.34},
+            {"gene": "TP53", "hgvs_p": "p.R175H", "consequence": "missense_variant", "classification": "pathogenic", "vaf": 0.80},
+        ],
+        seq_scores=[],
+        drug_names=["olaparib"],
+        regimen_mode="monotherapy",
+    )
+    assert olap_rev["h_plus"] == pytest.approx(0.0, abs=1e-6)
+    assert olap_rev["p_kill"] == pytest.approx(0.0, abs=1e-6)
+    assert isinstance(olap_rev["classified_alterations"], list)
+    brca1_alts = [a for a in olap_rev["classified_alterations"] if a["gene"] == "BRCA1"]
+    assert len(brca1_alts) >= 1
+    assert all(a["verdict"] == "CIS_READING_FRAME_REVERSION_RESTORES_ORF" for a in brca1_alts)
+    assert all(a["dosage_weight"] == 0.0 for a in brca1_alts)
+
+    # Verify TherapyFitV4Response directly emits sae_next_hit_trajectory.v2_therapy_switch_hazards
+    assert res_4.sae_next_hit_trajectory is not None
+    v2_sw = res_4.sae_next_hit_trajectory["v2_therapy_switch_hazards"]
+    assert v2_sw["artifact_sha256"] == "b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b"
+    assert v2_sw["ber_gem_carbo_combo"]["h_plus"] == pytest.approx(1.86867, abs=1e-4)
+    assert v2_sw["reversion_wee1_adavosertib"]["h_plus"] == pytest.approx(0.45495, abs=1e-4)
+    assert v2_sw["reversion_wee1_adavosertib"]["p_kill"] == pytest.approx(0.3508, abs=1e-4)
+

@@ -274,6 +274,70 @@ class EmpiricalGeneDrugMatrixStore:
         self.v2_associations: Dict[str, Dict[str, Dict[str, Any]]] = (
             matrix_v2_payload.get("associations") or {}
         )
+        contra_path = models_dir / "molecular_contraindication_matrix_v1.json"
+        contra_payload = json.loads(contra_path.read_text(encoding="utf-8"))
+        self.reversion_binding_spec: Dict[str, Any] = (
+            (contra_payload.get("structural_classifier_bindings") or {}).get("EVO2_READING_FRAME_REVERSION") or {}
+        )
+
+    def _detect_reverted_genes(self, variants: Sequence[Dict[str, Any]]) -> frozenset[str]:
+        """Identify HRR genes whose primary LOF is functionally cancelled by cis ORF restoration."""
+        rev_genes = frozenset(
+            str(x).strip().upper() for x in (self.reversion_binding_spec.get("genes") or ()) if x
+        )
+        if not rev_genes:
+            return frozenset()
+        max_rev_nats = float(self.reversion_binding_spec.get("max_abs_delta_ll_rev_to_wt_nats", 2.5))
+        reverted: set[str] = set()
+        per_gene_indel_shifts: Dict[str, List[int]] = {}
+        per_gene_haplotype_nats: Dict[str, List[float]] = {}
+
+        for v in variants or []:
+            if not isinstance(v, dict):
+                continue
+            g = str(v.get("gene") or "").strip().upper()
+            if not g or g not in rev_genes:
+                continue
+            conseq = str(v.get("consequence") or v.get("variant_type") or "").lower()
+            if (
+                bool(v.get("reversion"))
+                or bool(v.get("is_reversion"))
+                or bool(v.get("restores_reading_frame"))
+                or "reversion" in conseq
+                or "frame_restoring" in conseq
+                or "in_frame_restoration" in conseq
+            ):
+                reverted.add(g)
+                continue
+            rev_ll = (
+                v.get("delta_ll_rev_to_wt_nats")
+                if v.get("delta_ll_rev_to_wt_nats") is not None
+                else (
+                    v.get("delta_ll_rev_to_wt")
+                    if v.get("delta_ll_rev_to_wt") is not None
+                    else v.get("evo2_delta_ll_rev_to_wt")
+                )
+            )
+            if rev_ll is not None:
+                val_ll = _opt_float(rev_ll)
+                if val_ll is not None and abs(val_ll) <= max_rev_nats:
+                    reverted.add(g)
+                    continue
+            ref_nt = str(v.get("ref") or "").strip().upper()
+            alt_nt = str(v.get("alt") or "").strip().upper()
+            if ref_nt and alt_nt and len(ref_nt) != len(alt_nt):
+                per_gene_indel_shifts.setdefault(g, []).append(len(alt_nt) - len(ref_nt))
+                hap_val = _opt_float(v.get("haplotype_delta_ll_nats"))
+                if hap_val is not None:
+                    per_gene_haplotype_nats.setdefault(g, []).append(abs(hap_val))
+
+        for g, shifts in per_gene_indel_shifts.items():
+            if len(shifts) >= 2 and (sum(shifts) % 3) == 0:
+                hap_vals = per_gene_haplotype_nats.get(g) or []
+                if not hap_vals or min(hap_vals) <= max_rev_nats:
+                    reverted.add(g)
+
+        return frozenset(reverted)
 
     def evaluate_domain_disruption(
         self,
@@ -569,6 +633,7 @@ class EmpiricalGeneDrugMatrixStore:
 
         records: List[Dict[str, Any]] = []
         has_disrupted = False
+        reverted_genes = self._detect_reverted_genes(variants)
 
         for v in variants or []:
             if not isinstance(v, dict):
@@ -717,6 +782,12 @@ class EmpiricalGeneDrugMatrixStore:
                 is_del=is_del,
                 tumor_context=tumor_context,
             )
+            domain_verdict_out = dom_eval.get("verdict")
+            if gene in reverted_genes and not is_amp:
+                is_disrupted = False
+                functional_dosage = 0.0
+                domain_verdict_out = "CIS_READING_FRAME_REVERSION_RESTORES_ORF"
+
             dosage_weight = float(round(functional_dosage * zyg_weight, 6)) if is_disrupted else 0.0
             locus_meta = self.driver_gene_loci_grch38.get(gene) or {}
             genomic_bin_2mb = str(locus_meta.get("genomic_bin_2mb") or f"unbinned:{gene}")
@@ -729,6 +800,7 @@ class EmpiricalGeneDrugMatrixStore:
             records.append(
                 {
                     "gene": gene,
+                    "hgvs_p": hgvs_p or None,
                     "primary_mode": primary_mode,
                     "alt_keys": alt_keys,
                     "is_disrupted": is_disrupted,
@@ -740,7 +812,8 @@ class EmpiricalGeneDrugMatrixStore:
                     "seq_pct": seq_pct,
                     "total_delta_nats": total_nats,
                     "sae_layer26_focal_peak": sae_peak,
-                    "domain_verdict": dom_eval.get("verdict"),
+                    "domain_verdict": domain_verdict_out,
+                    "verdict": domain_verdict_out,
                     "domain_evaluation": dom_eval,
                 }
             )
@@ -1229,6 +1302,7 @@ class EmpiricalGeneDrugMatrixStore:
                 "noisy_or_p_kill": 0.0,
                 "per_drug_hazards": {},
                 "genomic_bin_contributions": {},
+                "classified_alterations": alt_records,
             }
 
         per_drug: Dict[str, Dict[str, Any]] = {}
@@ -1338,6 +1412,7 @@ class EmpiricalGeneDrugMatrixStore:
             "noisy_or_p_kill": round(p_kill_tot, 5),
             "per_drug_hazards": per_drug,
             "genomic_bin_contributions": bin_trace_by_drug,
+            "classified_alterations": alt_records,
         }
 
 

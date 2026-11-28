@@ -1165,6 +1165,38 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         artifact_locks=artifact_locks,
     )
 
+    emp_store = get_empirical_gene_drug_matrix()
+    sae_next_hit_trajectory = {
+        "v2_therapy_switch_hazards": {
+            "artifact_sha256": emp_store.multigene_v2_canonical_sha256,
+            "ber_gem_carbo_combo": emp_store.compute_noisy_or_regimen_hazard(
+                variants=[
+                    {"gene": "MBD4", "consequence": "frameshift_variant", "zygosity": "homozygous"},
+                    {"gene": "TP53", "consequence": "missense_variant", "classification": "pathogenic"},
+                ],
+                seq_scores=[],
+                drug_names=["gemcitabine", "carboplatin"],
+                regimen_mode="combination",
+            ),
+            "reversion_atr_ceralasertib": emp_store.compute_noisy_or_regimen_hazard(
+                variants=[
+                    {"gene": "TP53", "consequence": "missense_variant", "classification": "pathogenic"},
+                ],
+                seq_scores=[],
+                drug_names=["ceralasertib"],
+                regimen_mode="monotherapy",
+            ),
+            "reversion_wee1_adavosertib": emp_store.compute_noisy_or_regimen_hazard(
+                variants=[
+                    {"gene": "TP53", "consequence": "missense_variant", "classification": "pathogenic"},
+                ],
+                seq_scores=[],
+                drug_names=["adavosertib", "lunresertib"],
+                regimen_mode="combination",
+            ),
+        }
+    }
+
     return TherapyFitV4Response(
         patient_id=req.patient_id,
         cancer_type=cancer,
@@ -1189,4 +1221,5 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         artifact_locks=artifact_locks,
         pillar_e_v12=pillar_e_v12,
         pillar_e_v14=pillar_e_v14,
+        sae_next_hit_trajectory=sae_next_hit_trajectory,
     )
