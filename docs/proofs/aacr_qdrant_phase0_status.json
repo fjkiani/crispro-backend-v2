@@ -15,12 +15,20 @@
     "note": "Mapping/mocked Qdrant only \u2014 not a 5287 upsert proof"
   },
   "quarantined_prior_receipts": "docs/proofs/_quarantine/",
-  "ci_note": "ubuntu-24.04 + qdrant-free loader helper. psa-runtime-contract: deselect 2 main-tree PSA router/bundle asserts (out of AACR leash); min-tests 568. Waiting regression-diff recheck; myeloma KeyError may remain Alpha-waived if still new_failed.",
+  "ci_note": "All five Phase 0 required gates PASS on 58d58cf2 (ubuntu-24.04, qdrant-free loader helper, PSA router deselects). Vercel preview fails out of scope. No merge claim. 5287 mapping only.",
   "gate_status_10bc39bd": {
     "psa-artifact-integrity": "PASS",
     "psa-negative-controls": "PASS",
     "cohere-harness": "PASS",
     "psa-runtime-contract": "FAIL",
     "regression-diff": "FAIL"
+  },
+  "gate_status_58d58cf2": {
+    "psa-artifact-integrity": "PASS",
+    "psa-runtime-contract": "PASS",
+    "psa-negative-controls": "PASS",
+    "cohere-harness": "PASS",
+    "regression-diff": "PASS",
+    "run": "https://github.com/fjkiani/crispro-backend-v2/actions/runs/46109856517"
   }
 }
