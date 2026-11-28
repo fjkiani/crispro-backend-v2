@@ -1,0 +1,144 @@
+{
+  "artifact_shas": {
+    "compiled_609_trials_bilinear_8d_v2.json": "864efa22a23881dfe8dbe1e4ace24973e902601bea32e8469f30218ca097731c",
+    "crispro_8d_bilinear_decoder_v2.json": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
+    "crispro_sl_ml_v1_portable.json": "1274e85222fbf8e8a3878e6a7bd0437e5bd2e52f01c03aab22399befda295ca0",
+    "sl_5layer_feature_store_v1.json": "cf91fc2f68f58ba33a8ec77f070454d6a987fdfc2a23bbc38b57d42eec71a6f4"
+  },
+  "base_sha": "8ee8a541566b529c261959af64ca65c7d7ee790c",
+  "branch": "cursor/vectorized-capabilities-v2-d26d",
+  "files_touched": [
+    "api/ml/crispro_unified_ml.py",
+    "api/services/rag_pipeline.py",
+    "api/routers/rag.py",
+    "api/services/trials/vector_trial_search.py",
+    "scripts/qdrant/build_crispro_trials_multivec.py",
+    "scripts/qdrant/build_crispro_sl_pathway_vectors.py",
+    "tests/test_bilinear_loto_and_ranking_honesty.py",
+    "tests/unit/test_rag_phase1_retrieve.py",
+    "tests/test_vector_trial_search_multivec.py",
+    "docs/proofs/vectorized_capabilities_v2_receipt.json"
+  ],
+  "gate0_honesty": {
+    "max_w_moa_abs_diff_gate": "<=1e-6",
+    "portable_standalone_sl_receipt": true,
+    "pytest": {
+      "failed": 0,
+      "file": "tests/test_bilinear_loto_and_ranking_honesty.py",
+      "passed": 6
+    },
+    "status": "PASS"
+  },
+  "gate1_rag": {
+    "aacr_collections": [
+      "aacr_2026_units"
+    ],
+    "pytest": {
+      "failed": 0,
+      "file": "tests/unit/test_rag_phase1_retrieve.py",
+      "passed": 5
+    },
+    "qdrant_env": {
+      "QDRANT_API_KEY_length": 0,
+      "QDRANT_API_KEY_present": false,
+      "QDRANT_URL_present": false,
+      "live_cloud_upsert": false,
+      "note": "No QDRANT_* credentials in this VM; verified via QdrantClient(':memory:') + real all-mpnet-base-v2"
+    },
+    "routes": [
+      "/api/rag/search",
+      "/api/rag/health",
+      "/api/rag/config",
+      "/api/rag/trials/vector-search"
+    ],
+    "sl_vector_collection": "crispro_sl_pathway_units_v1",
+    "status": "PASS",
+    "trial_vector_collection": "crispro_trials_multivec_v2"
+  },
+  "gate2_trials_multivec": {
+    "parity_max_abs_diff": 4.142613119206828e-08,
+    "receipt": {
+      "collection": "crispro_trials_multivec_v2",
+      "elapsed_sec": 29.282,
+      "embedder": "all-mpnet-base-v2",
+      "mechanism_parity": {
+        "max_abs_diff": 4.142613119206828e-08,
+        "mismatch_count": 0,
+        "mismatches": [],
+        "n_compared": 609,
+        "parity_ok": true
+      },
+      "mode": "memory",
+      "points_count": 609,
+      "qdrant_api_key_length": 0,
+      "qdrant_api_key_present": false,
+      "qdrant_host": null,
+      "upsert": {
+        "bilinear_decoder_sha256": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
+        "collection": "crispro_trials_multivec_v2",
+        "upserted": 609,
+        "zero_8d_count": 434
+      },
+      "zero_patient_all_base_dot_zero": true,
+      "zero_patient_invariant_ok": true
+    },
+    "status": "PASS",
+    "zero_patient_invariant_ok": true
+  },
+  "gate3_sl_pathway": {
+    "moa_classes": 24,
+    "points_count": 43,
+    "receipt": {
+      "collection": "crispro_sl_pathway_units_v1",
+      "elapsed_sec": 6.614,
+      "embedder": "all-mpnet-base-v2",
+      "mode": "memory",
+      "points_count": 43,
+      "qdrant_api_key_length": 0,
+      "qdrant_api_key_present": false,
+      "qdrant_host": null,
+      "smoke_hit_count": 5,
+      "smoke_top_kinds": [
+        "moa_class_24d",
+        "sl_gene_anchor",
+        "moa_class_24d",
+        "moa_class_24d",
+        "moa_class_24d"
+      ],
+      "upsert": {
+        "collection": "crispro_sl_pathway_units_v1",
+        "moa_classes": 24,
+        "shas": {
+          "bilinear": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
+          "feature_store": "cf91fc2f68f58ba33a8ec77f070454d6a987fdfc2a23bbc38b57d42eec71a6f4",
+          "portable": "1274e85222fbf8e8a3878e6a7bd0437e5bd2e52f01c03aab22399befda295ca0"
+        },
+        "sl_gene_anchors": 19,
+        "upserted": 43
+      }
+    },
+    "sl_gene_anchors": 19,
+    "status": "PASS"
+  },
+  "generated_at_utc": "2026-11-28T04:46:13.104152+00:00",
+  "pytest_aggregate": {
+    "honesty": {
+      "failed": 0,
+      "file": "tests/test_bilinear_loto_and_ranking_honesty.py",
+      "passed": 6
+    },
+    "rag_phase1": {
+      "failed": 0,
+      "file": "tests/unit/test_rag_phase1_retrieve.py",
+      "passed": 5
+    },
+    "total_failed": 0,
+    "total_passed": 16,
+    "vector_trials": {
+      "failed": 0,
+      "file": "tests/test_vector_trial_search_multivec.py",
+      "passed": 5
+    }
+  },
+  "schema_version": "vectorized_capabilities_v2.1"
+}

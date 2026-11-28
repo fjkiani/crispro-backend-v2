@@ -6,11 +6,14 @@ Ported from `brenus_rag_pipeline_v6.py` (Fahad Kiani, 2026-07-07) with:
   - Async `generate_stream()` for FastAPI SSE / WebSocket
   - Guardrails applied on the FINAL model output
   - Graceful degradation when qdrant/sentence-transformers are absent
+  - Phase-1 retrieve filters + AACR / trial / SL collection exposure
+  - `query_points` (qdrant-client 1.12+) + legacy `search` compatibility
 
 Public API:
   RAGPipeline() — construct once at import
   await pipeline.answer(question, ...) -> RAGAnswer
   async for chunk in pipeline.stream(question, ...) -> str
+  pipeline.retrieve_only(...) -> List[RetrievedChunk]
 """
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, List, Optional, Sequence
 
 from .rag_guardrails import apply_guardrails, check_context
 
@@ -40,6 +43,7 @@ JUDGE_FAST = os.getenv("RAG_JUDGE_FAST", "llama-3.1-8b-instant")
 
 EMBED_MODEL = os.getenv("RAG_EMBED_MODEL", "all-mpnet-base-v2")
 
+# Default Brenus chat scope — do not silently expand to AACR/trials/SL.
 COLLECTIONS = [
     "brenus_p1_benchmarks",
     "brenus_p2_trials_decoded",
@@ -47,10 +51,42 @@ COLLECTIONS = [
     "brenus_p4_crispro_offer",
 ]
 
+AACR_COLLECTIONS = [
+    "aacr_2026_units",
+]
+
+TRIAL_VECTOR_COLLECTION = "crispro_trials_multivec_v2"
+SL_VECTOR_COLLECTION = "crispro_sl_pathway_units_v1"
+
 TOP_K_PER_COLLECTION = int(os.getenv("RAG_TOP_K", "5"))
 PASS_THRESHOLD = float(os.getenv("RAG_PASS_THRESHOLD", "0.70"))
 JUDGE_CHARS_PER_CHUNK = int(os.getenv("RAG_JUDGE_CHARS", "1500"))
 JUDGE_TOTAL_CAP = int(os.getenv("RAG_JUDGE_CAP", "8000"))
+
+RETRIEVE_FILTER_KEYS = frozenset(
+    {
+        "unit_type",
+        "join_status",
+        "indexable",
+        "priority",
+        "tumor_types",
+        "opportunity_type",
+        "corpus",
+        "nct_id",
+        "overall_status",
+        "hgsoc_eligible",
+        "is_curated_59_ovarian",
+        "has_nonzero_8d",
+        "non_therapeutic_intervention",
+        "hard_blocked",
+        "door_category",
+        "cancer_types",
+        "unit_kind",
+        "gene_a",
+        "gene_b",
+        "moa_class",
+    }
+)
 
 
 # ---------------------------------------------------------------------------
@@ -97,6 +133,102 @@ class RAGAnswer:
 
 
 # ---------------------------------------------------------------------------
+# Qdrant helpers
+# ---------------------------------------------------------------------------
+
+
+def build_payload_filter(filters: Optional[Dict[str, Any]]):
+    """Build a qdrant Filter from a flat payload dict (allow-listed keys only)."""
+    if not filters:
+        return None
+    try:
+        from qdrant_client.http import models as qmodels
+    except Exception:
+        return None
+
+    conditions = []
+    for key, value in filters.items():
+        if key not in RETRIEVE_FILTER_KEYS:
+            continue
+        if value is None:
+            continue
+        if isinstance(value, (list, tuple, set)):
+            conditions.append(
+                qmodels.FieldCondition(
+                    key=key,
+                    match=qmodels.MatchAny(any=list(value)),
+                )
+            )
+        else:
+            conditions.append(
+                qmodels.FieldCondition(
+                    key=key,
+                    match=qmodels.MatchValue(value=value),
+                )
+            )
+    if not conditions:
+        return None
+    return qmodels.Filter(must=conditions)
+
+
+def _qdrant_search(
+    client,
+    *,
+    collection_name: str,
+    query_vector: List[float],
+    limit: int,
+    query_filter: Any = None,
+    using: Optional[str] = None,
+):
+    """Dense search compatible with qdrant-client 1.7+ and 1.12+ (query_points).
+
+    Older clients expose ``search(query_vector=…)``; newer ones removed it in
+    favor of ``query_points(query=…)``. Keep one call site for RAG retrieve.
+    """
+    search_kwargs: Dict[str, Any] = {
+        "collection_name": collection_name,
+        "query_vector": query_vector if using is None else (using, query_vector),
+        "limit": limit,
+        "with_payload": True,
+    }
+    if query_filter is not None:
+        search_kwargs["query_filter"] = query_filter
+
+    if hasattr(client, "search"):
+        try:
+            return client.search(**search_kwargs)
+        except (AttributeError, TypeError, NotImplementedError):
+            pass
+        except Exception:
+            # Fall through to query_points for API-shape mismatches.
+            pass
+
+    qp_kwargs: Dict[str, Any] = {
+        "collection_name": collection_name,
+        "query": query_vector,
+        "limit": limit,
+        "with_payload": True,
+    }
+    if query_filter is not None:
+        qp_kwargs["query_filter"] = query_filter
+    if using is not None:
+        qp_kwargs["using"] = using
+
+    response = client.query_points(**qp_kwargs)
+    return list(getattr(response, "points", response) or [])
+
+
+def qdrant_hostname() -> Optional[str]:
+    """Return redacted Qdrant host for health/config (never API keys)."""
+    url = (QDRANT_URL or "").strip()
+    if not url:
+        return None
+    if "@" in url:
+        url = "***@" + url.split("@", 1)[1]
+    return url
+
+
+# ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
 
@@ -117,6 +249,7 @@ class RAGPipeline:
             return self._embed_model
         try:
             from sentence_transformers import SentenceTransformer
+
             self._embed_model = SentenceTransformer(EMBED_MODEL)
             logger.info("Loaded embedding model %s", EMBED_MODEL)
         except Exception as exc:
@@ -132,8 +265,9 @@ class RAGPipeline:
             return None
         try:
             from qdrant_client import QdrantClient
+
             self._qdrant = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY, timeout=15.0)
-            logger.info("Connected to Qdrant at %s", QDRANT_URL)
+            logger.info("Connected to Qdrant at %s", qdrant_hostname())
         except Exception as exc:
             self._ready_error = f"qdrant-client init failed: {exc}"
             logger.warning(self._ready_error)
@@ -147,6 +281,7 @@ class RAGPipeline:
             return None
         try:
             from groq import Groq
+
             self._groq = Groq(api_key=GROQ_API_KEY)
             logger.info("Groq client ready (model=%s)", GEN_MODEL)
         except Exception as exc:
@@ -163,9 +298,16 @@ class RAGPipeline:
             "judge_model": JUDGE_MODEL,
             "embed_model": EMBED_MODEL,
             "collections": COLLECTIONS,
+            "aacr_collections": list(AACR_COLLECTIONS),
+            "trial_vector_collection": TRIAL_VECTOR_COLLECTION,
+            "sl_vector_collection": SL_VECTOR_COLLECTION,
             "top_k": TOP_K_PER_COLLECTION,
             "qdrant_configured": bool(QDRANT_URL and QDRANT_API_KEY),
+            "qdrant_host": qdrant_hostname(),
+            "qdrant_api_key_present": bool(QDRANT_API_KEY),
+            "qdrant_api_key_length": len(QDRANT_API_KEY) if QDRANT_API_KEY else 0,
             "groq_configured": bool(GROQ_API_KEY),
+            "retrieve_filter_keys": sorted(RETRIEVE_FILTER_KEYS),
             "error": self._ready_error,
         }
 
@@ -181,7 +323,14 @@ class RAGPipeline:
         vec = model.encode(text, normalize_embeddings=True)
         return vec.tolist() if hasattr(vec, "tolist") else list(vec)
 
-    def _retrieve(self, query: str, collections: Optional[List[str]] = None) -> List[RetrievedChunk]:
+    def _retrieve(
+        self,
+        query: str,
+        collections: Optional[List[str]] = None,
+        filters: Optional[Dict[str, Any]] = None,
+        top_k: Optional[int] = None,
+        using: Optional[str] = None,
+    ) -> List[RetrievedChunk]:
         client = self._ensure_qdrant()
         if client is None:
             return []
@@ -194,38 +343,64 @@ class RAGPipeline:
 
         results: List[RetrievedChunk] = []
         targets = collections or COLLECTIONS
+        limit = int(top_k or TOP_K_PER_COLLECTION)
+        query_filter = build_payload_filter(filters)
 
         for coll in targets:
             try:
-                hits = client.search(
+                hits = _qdrant_search(
+                    client,
                     collection_name=coll,
                     query_vector=vector,
-                    limit=TOP_K_PER_COLLECTION,
-                    with_payload=True,
+                    limit=limit,
+                    query_filter=query_filter,
+                    using=using,
                 )
             except Exception as exc:
                 logger.warning("Qdrant search %s failed: %s", coll, exc)
                 continue
 
             for h in hits:
-                payload = h.payload or {}
+                payload = getattr(h, "payload", None) or {}
                 text = (
                     payload.get("text")
                     or payload.get("content")
                     or payload.get("chunk")
+                    or payload.get("title")
                     or ""
                 )
                 results.append(
                     RetrievedChunk(
                         collection=coll,
-                        score=float(h.score),
+                        score=float(getattr(h, "score", 0.0) or 0.0),
                         text=text,
-                        metadata={k: v for k, v in payload.items() if k not in {"text", "content", "chunk"}},
+                        metadata={
+                            k: v
+                            for k, v in payload.items()
+                            if k not in {"text", "content", "chunk"}
+                        },
                     )
                 )
 
         results.sort(key=lambda r: r.score, reverse=True)
         return results
+
+    def retrieve_only(
+        self,
+        query: str,
+        collections: Optional[List[str]] = None,
+        filters: Optional[Dict[str, Any]] = None,
+        top_k: Optional[int] = None,
+        using: Optional[str] = None,
+    ) -> List[RetrievedChunk]:
+        """Retrieve-only path (no Groq). Used by POST /api/rag/search."""
+        return self._retrieve(
+            query,
+            collections=collections,
+            filters=filters,
+            top_k=top_k,
+            using=using,
+        )
 
     # ---- generation -------------------------------------------------------
 
@@ -251,12 +426,18 @@ class RAGPipeline:
             "PATH B is prohibited."
         )
         if persona == "pharma":
-            return base + " Speak to a pharma business-development audience: focus on "\
-                          "de-risking asset selection, MoA differentiation, and CrisPRO "\
-                          "positioning versus competitors."
+            return (
+                base
+                + " Speak to a pharma business-development audience: focus on "
+                "de-risking asset selection, MoA differentiation, and CrisPRO "
+                "positioning versus competitors."
+            )
         if persona == "oncologist":
-            return base + " Speak to a treating oncologist: prioritize clinical actionability "\
-                          "and safety."
+            return (
+                base
+                + " Speak to a treating oncologist: prioritize clinical actionability "
+                "and safety."
+            )
         return base
 
     def _generate(self, question: str, context: str, persona: str) -> str:
@@ -266,7 +447,13 @@ class RAGPipeline:
 
         messages = [
             {"role": "system", "content": self._system_prompt(persona)},
-            {"role": "user", "content": f"CONTEXT:\n{context}\n\nQUESTION:\n{question}\n\nAnswer with inline [Source N] citations."},
+            {
+                "role": "user",
+                "content": (
+                    f"CONTEXT:\n{context}\n\nQUESTION:\n{question}\n\n"
+                    "Answer with inline [Source N] citations."
+                ),
+            },
         ]
         completion = client.chat.completions.create(
             model=GEN_MODEL,
@@ -277,17 +464,19 @@ class RAGPipeline:
         return completion.choices[0].message.content or ""
 
     def _generate_stream(self, question: str, context: str, persona: str) -> AsyncIterator[str]:
-        """
-        Streaming variant. Returns an async iterator over token chunks.
-        Groq's SDK stream is synchronous; we wrap it to bridge to asyncio.
-        """
         client = self._ensure_groq()
         if client is None:
             raise RuntimeError(f"Groq client unavailable: {self._ready_error}")
 
         messages = [
             {"role": "system", "content": self._system_prompt(persona)},
-            {"role": "user", "content": f"CONTEXT:\n{context}\n\nQUESTION:\n{question}\n\nAnswer with inline [Source N] citations."},
+            {
+                "role": "user",
+                "content": (
+                    f"CONTEXT:\n{context}\n\nQUESTION:\n{question}\n\n"
+                    "Answer with inline [Source N] citations."
+                ),
+            },
         ]
 
         async def _iter():
@@ -336,7 +525,10 @@ class RAGPipeline:
 
         warnings: List[str] = []
         if not chunks:
-            answer = "I don't have relevant Brenus context to answer that question yet. Please add source documents or refine the question."
+            answer = (
+                "I don't have relevant Brenus context to answer that question yet. "
+                "Please add source documents or refine the question."
+            )
             final, notes = apply_guardrails(answer)
             return RAGAnswer(
                 question=question,
@@ -352,7 +544,9 @@ class RAGPipeline:
         warnings.extend(check_context(context_text))
 
         try:
-            raw_answer = await loop.run_in_executor(None, self._generate, question, context_text, persona)
+            raw_answer = await loop.run_in_executor(
+                None, self._generate, question, context_text, persona
+            )
         except Exception as exc:
             logger.exception("Generation failed")
             return RAGAnswer(
@@ -383,13 +577,6 @@ class RAGPipeline:
         persona: str = "pharma",
         collections: Optional[List[str]] = None,
     ) -> AsyncIterator[Dict[str, Any]]:
-        """
-        Stream JSON events for a chat UI:
-          {"type": "meta", "citations": [...]}
-          {"type": "token", "text": "..."}
-          {"type": "final", "answer": "...", "guardrail_notes": [...]}
-          {"type": "error", "message": "..."}
-        """
         t0 = time.time()
         loop = asyncio.get_running_loop()
         try:
@@ -404,7 +591,12 @@ class RAGPipeline:
             fallback = "I don't have relevant Brenus context to answer that question yet."
             final, notes = apply_guardrails(fallback)
             yield {"type": "token", "text": final}
-            yield {"type": "final", "answer": final, "guardrail_notes": notes, "latency_ms": int((time.time() - t0) * 1000)}
+            yield {
+                "type": "final",
+                "answer": final,
+                "guardrail_notes": notes,
+                "latency_ms": int((time.time() - t0) * 1000),
+            }
             return
 
         context_text = self._build_context(chunks)
@@ -421,7 +613,6 @@ class RAGPipeline:
         raw = "".join(buffered)
         final, notes = apply_guardrails(raw)
 
-        # If guardrails changed the text, publish the corrected version
         if final != raw:
             yield {"type": "correction", "answer": final, "guardrail_notes": notes}
 

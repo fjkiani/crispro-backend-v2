@@ -4,16 +4,20 @@ Brenus RAG endpoints.
 - GET  /api/rag/health   — pipeline readiness + config
 - GET  /api/rag/config   — public config (collections, models)
 - POST /api/rag/chat     — one-shot Q&A (returns full answer)
+- POST /api/rag/search   — retrieve-only (no Groq)
+- POST /api/rag/trials/vector-search — multivec trial search
 - WS   /ws/rag/stream    — streaming Q&A (token-by-token JSON events)
 
 Auth: `get_current_user` is required for POST /chat and the WebSocket.
 The Pharma API-key bypass (X-Pharma-API-Key) also works for the POST route.
 For WebSocket the token can be passed as `?token=<jwt>` query param.
+Search + trial vector-search are retrieve-only and do not require Groq.
 """
 from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, Query, Request
@@ -21,7 +25,14 @@ from pydantic import BaseModel, Field
 
 from ..middleware.auth_middleware import get_current_user
 from ..middleware.clerk_auth import verify_clerk_token, PHARMA_API_KEY
-from ..services.rag_pipeline import get_pipeline
+from ..services.rag_pipeline import (
+    AACR_COLLECTIONS,
+    COLLECTIONS,
+    RETRIEVE_FILTER_KEYS,
+    SL_VECTOR_COLLECTION,
+    TRIAL_VECTOR_COLLECTION,
+    get_pipeline,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +60,30 @@ class ChatResponse(BaseModel):
     warnings: List[str] = []
 
 
+class SearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=4000)
+    collections: Optional[List[str]] = None
+    filters: Optional[Dict[str, Any]] = None
+    top_k: int = Field(5, ge=1, le=50)
+    using: Optional[str] = None
+
+
+class TrialVectorSearchRequest(BaseModel):
+    query: Optional[str] = Field(None, max_length=4000)
+    patient_8d: Optional[Dict[str, float]] = None
+    subgate_24d: Optional[List[float]] = None
+    top_k: int = Field(25, ge=1, le=609)
+    exclude_non_therapeutic: bool = True
+    exclude_hard_blocked: bool = True
+    disease: Optional[str] = None
+    recruiting_only: bool = False
+    require_nonzero_8d: bool = False
+    memory: bool = Field(
+        False,
+        description="If true (or QdrANT unset), build/search an in-process :memory: collection",
+    )
+
+
 # ---------------------------------------------------------------------------
 # HTTP endpoints
 # ---------------------------------------------------------------------------
@@ -67,7 +102,15 @@ async def rag_config() -> Dict[str, Any]:
         "judge_model": h["judge_model"],
         "embed_model": h["embed_model"],
         "collections": h["collections"],
+        "aacr_collections": h.get("aacr_collections", list(AACR_COLLECTIONS)),
+        "trial_vector_collection": h.get("trial_vector_collection", TRIAL_VECTOR_COLLECTION),
+        "sl_vector_collection": h.get("sl_vector_collection", SL_VECTOR_COLLECTION),
+        "retrieve_filter_keys": h.get("retrieve_filter_keys", sorted(RETRIEVE_FILTER_KEYS)),
         "top_k": h["top_k"],
+        "qdrant_host": h.get("qdrant_host"),
+        "qdrant_configured": h.get("qdrant_configured"),
+        "qdrant_api_key_present": h.get("qdrant_api_key_present"),
+        "qdrant_api_key_length": h.get("qdrant_api_key_length"),
     }
 
 
@@ -80,6 +123,88 @@ async def rag_chat(payload: ChatRequest, user=Depends(get_current_user)) -> Chat
         collections=payload.collections,
     )
     return ChatResponse(**result.to_dict())
+
+
+@router.post("/search")
+async def rag_search(payload: SearchRequest) -> Dict[str, Any]:
+    """Retrieve-only RAG search (no Groq / generation)."""
+    pipeline = get_pipeline()
+    # Allow AACR / SL / trial collections when explicitly requested.
+    collections = payload.collections
+    if collections:
+        unknown = [
+            c
+            for c in collections
+            if c not in COLLECTIONS
+            and c not in AACR_COLLECTIONS
+            and c not in {TRIAL_VECTOR_COLLECTION, SL_VECTOR_COLLECTION}
+        ]
+        if unknown:
+            raise HTTPException(status_code=400, detail=f"Unknown collections: {unknown}")
+    if payload.filters:
+        bad = [k for k in payload.filters if k not in RETRIEVE_FILTER_KEYS]
+        if bad:
+            raise HTTPException(status_code=400, detail=f"Unsupported filter keys: {bad}")
+
+    hits = pipeline.retrieve_only(
+        query=payload.query,
+        collections=collections,
+        filters=payload.filters,
+        top_k=payload.top_k,
+        using=payload.using,
+    )
+    return {
+        "query": payload.query,
+        "collections": collections or COLLECTIONS,
+        "filters": payload.filters or {},
+        "hit_count": len(hits),
+        "hits": [h.to_dict() for h in hits],
+        "groq_required": False,
+    }
+
+
+@router.post("/trials/vector-search")
+async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[str, Any]:
+    """Named multi-vector trial search (semantic + mechanism_8d + moa_24d)."""
+    from qdrant_client import QdrantClient
+
+    from api.services.trials.vector_trial_search import (
+        deterministic_embedder_768,
+        upsert_compiled_trials,
+        vector_search_trials,
+    )
+
+    use_memory = payload.memory or not (os.getenv("QDRANT_URL") and os.getenv("QDRANT_API_KEY"))
+    if use_memory:
+        client = QdrantClient(":memory:")
+        upsert_compiled_trials(client, embedder=deterministic_embedder_768)
+    else:
+        pipeline = get_pipeline()
+        client = pipeline._ensure_qdrant()
+        if client is None:
+            raise HTTPException(status_code=503, detail="Qdrant not configured")
+
+    if payload.patient_8d is None and not payload.query and payload.subgate_24d is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide at least one of query, patient_8d, subgate_24d",
+        )
+
+    result = vector_search_trials(
+        client,
+        query=payload.query,
+        patient_8d=payload.patient_8d,
+        subgate_24d=payload.subgate_24d,
+        embedder=deterministic_embedder_768 if use_memory else None,
+        top_k=payload.top_k,
+        exclude_non_therapeutic=payload.exclude_non_therapeutic,
+        exclude_hard_blocked=payload.exclude_hard_blocked,
+        disease=payload.disease,
+        recruiting_only=payload.recruiting_only,
+        require_nonzero_8d=payload.require_nonzero_8d,
+    )
+    result["mode"] = "memory" if use_memory else "cloud"
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -136,7 +261,9 @@ async def rag_stream_ws(websocket: WebSocket):
             collections = data.get("collections")
 
             try:
-                async for event in pipeline.stream(question=question, persona=persona, collections=collections):
+                async for event in pipeline.stream(
+                    question=question, persona=persona, collections=collections
+                ):
                     await websocket.send_json(event)
             except Exception as exc:
                 logger.exception("Stream failure")

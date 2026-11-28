@@ -252,17 +252,10 @@ class CrisPROUnifiedMLEngine:
         )
         self.mm_weights = json.loads(mm.read_text(encoding="utf-8"))
 
-        # Stage-2 S2 SL: frozen LOAO receipt + joblib SHA (joblib runtime blocked; portable JSON live!)
+        # Stage-2 S2 SL: portable JSON is always required under api/resources/models/.
+        # Parent-monorepo receipt + joblib live at _REPO_ROOT/models/...; standalone
+        # checkouts (backend-only) fall back to portable source_artifacts SHAs.
         s2_lock = ARTIFACT_LOCKS["stage2_s2_sl_loao_receipt"]
-        s2_path = _REPO_ROOT / s2_lock["path"]
-        self.verified_shas["sl_s2_receipt"] = _verify(
-            s2_path, s2_lock["sha256"], "Stage-2-S2-SL-receipt"
-        )
-        self.sl_s2_receipt = json.loads(s2_path.read_text(encoding="utf-8"))
-        jpath = _REPO_ROOT / s2_lock["joblib_path"]
-        self.verified_shas["sl_s2_joblib"] = _verify(
-            jpath, s2_lock["joblib_sha256"], "Stage-2-S2-SL-joblib"
-        )
         p_portable = self.models_dir / s2_lock["portable_path"]
         self.verified_shas["sl_s2_portable"] = _verify(
             p_portable, s2_lock["portable_sha256"], "Stage-2-S2-SL-portable"
@@ -273,6 +266,64 @@ class CrisPROUnifiedMLEngine:
             p_fstore, s2_lock["feature_store_sha256"], "Stage-2-S2-SL-feature-store"
         )
         self.sl_feature_store = json.loads(p_fstore.read_text(encoding="utf-8"))
+
+        s2_path = _REPO_ROOT / s2_lock["path"]
+        jpath = _REPO_ROOT / s2_lock["joblib_path"]
+        if s2_path.is_file():
+            self.verified_shas["sl_s2_receipt"] = _verify(
+                s2_path, s2_lock["sha256"], "Stage-2-S2-SL-receipt"
+            )
+            self.sl_s2_receipt = json.loads(s2_path.read_text(encoding="utf-8"))
+            if jpath.is_file():
+                self.verified_shas["sl_s2_joblib"] = _verify(
+                    jpath, s2_lock["joblib_sha256"], "Stage-2-S2-SL-joblib"
+                )
+            else:
+                # Receipt present but joblib absent: still bind expected joblib SHA
+                # from portable provenance for lock continuity.
+                src = (
+                    self.sl_s2_portable.get("source_hashes")
+                    or self.sl_s2_portable.get("source_artifacts")
+                    or {}
+                )
+                if src.get("joblib_sha256") != s2_lock["joblib_sha256"]:
+                    raise RuntimeError(
+                        "Stage-2-S2-SL-joblib absent and portable joblib_sha256 "
+                        f"mismatch: {src.get('joblib_sha256')}"
+                    )
+                self.verified_shas["sl_s2_joblib"] = s2_lock["joblib_sha256"]
+        else:
+            src = (
+                self.sl_s2_portable.get("source_hashes")
+                or self.sl_s2_portable.get("source_artifacts")
+                or {}
+            )
+            if src.get("s2_metrics_sha256") != s2_lock["sha256"]:
+                raise RuntimeError(
+                    "Stage-2-S2-SL-receipt absent and portable s2_metrics_sha256 "
+                    f"mismatch: expected {s2_lock['sha256']}, got {src.get('s2_metrics_sha256')}"
+                )
+            if src.get("joblib_sha256") != s2_lock["joblib_sha256"]:
+                raise RuntimeError(
+                    "Stage-2-S2-SL-receipt absent and portable joblib_sha256 "
+                    f"mismatch: expected {s2_lock['joblib_sha256']}, got {src.get('joblib_sha256')}"
+                )
+            self.verified_shas["sl_s2_receipt"] = s2_lock["sha256"]
+            self.verified_shas["sl_s2_joblib"] = s2_lock["joblib_sha256"]
+            self.sl_s2_receipt = {
+                "schema_version": self.sl_s2_portable.get("schema_version"),
+                "model_name": self.sl_s2_portable.get("model_name"),
+                "version": self.sl_s2_portable.get("version"),
+                "ruo": self.sl_s2_portable.get("ruo"),
+                "exported_at_utc": self.sl_s2_portable.get("exported_at_utc"),
+                "trained_at_utc": self.sl_s2_portable.get("trained_at_utc"),
+                "source_artifacts": src,
+                "parity_verification": self.sl_s2_portable.get("parity_verification"),
+                "canonical_payload_sha256": self.sl_s2_portable.get("canonical_payload_sha256"),
+                "portable_standalone_mode": True,
+                "s2_metrics_sha256": s2_lock["sha256"],
+                "joblib_sha256": s2_lock["joblib_sha256"],
+            }
 
         # Stage-2B Pillar E v14 JSON model (SHA-verified)
         v14_lock = ARTIFACT_LOCKS["stage2b_pillar_e_v14"]
