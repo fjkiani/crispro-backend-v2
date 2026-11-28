@@ -1,13 +1,21 @@
 """609-trial signed-8D matching (W_MoA bilinear v2 8×24) — RUO.
 
-Synergy-Preserving Bilinear Score:
-  score = (p · t_synergy) + Targeted-Precision Bonus (+0.15 per Door-aligned targeted axis)
-where t_synergy = (W_MoA @ m) / max(1.0, sqrt(sum_positive_weights)).
+Pure Bilinear + Homogeneous Orthogonal Subgate Inner Product (Zero Flat Bonuses):
+  - When `v14_subgates is None` or `||p||_2 == 0`:
+      score = base_dot = p · t_synergy
+    so a zero patient `p = [0]*8` yields `match_score == 0.0`, `base_dot == 0.0`,
+    `orthogonal_subgate_dot == 0.0` across all 609 trials, and pure 8D calls sort
+    strictly by `(base_dot, nct_id)` with zero constant offsets or `micro` jitter.
+  - When measured Pillar E v14 orthogonal subgates are supplied (`||p||_2 > 0`):
+      score = (p · t_synergy) + (s_orth · m_24)
+    where `s_orth · m_24` is strictly homogeneous in measured patient subgates
+    (zero constant intercepts, zero drug-brand string lists).
+
 Enforces verbatim CT.gov recruiting status (`RECRUITING` / `NOT_YET_RECRUITING`),
-HGSOC disease gates, non-therapeutic gates, supportive/repurposed adjunct demotion,
-and patient contraindicated_blacklist gates. Completed/inactive landmark trials
-(`NCT03287271 ROCKIF`, `NCT05691504 Pelcitoclax`, `NCT00672295 GOG-170M`) are
-returned in `historical_landmark_trials` with their true verbatim CT.gov status.
+HGSOC disease gates, non-therapeutic gates, and patient `contraindicated_blacklist` gates.
+Completed/inactive landmark trials (`NCT03287271 ROCKIF`, `NCT05691504 Pelcitoclax`,
+`NCT00672295 GOG-170M`) are returned in `historical_landmark_trials` with their true
+verbatim CT.gov status.
 """
 from __future__ import annotations
 
@@ -21,8 +29,10 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from api.services.trials.moa_drug_mapper import (
     infer_cancer_types,
     map_drugs_to_moa15,
+    map_drugs_to_moa24,
     narrative_patient_8d_priors,
     normalize_disease_query,
+    project_signed_8d,
     trial_eligible_for_disease,
 )
 from api.services.trials.trial_status_enrichment import (
@@ -82,18 +92,6 @@ NON_THERAPEUTIC_INTERVENTION_PATTERNS = [
     r"\bmarcaine\b",
     r"\bscalp cooling\b",
     r"\bketogenic\b",
-]
-
-SUPPORTIVE_ADJUNCT_PATTERNS = [
-    r"\batovaquone\b",
-    r"\bmetformin\b",
-    r"\bitraconazole\b",
-    r"\bhydroxychloroquine\b",
-    r"\bchloroquine\b",
-    r"\bhipec\b",
-    r"\bhyperthermic intraperitoneal\b",
-    r"\bradspherin\b",
-    r"\bnt-175\b",
 ]
 
 CONTRAINDICATED_INTERVENTION_PATTERNS = [
@@ -229,99 +227,76 @@ def _trial_text_blob(trial: Dict[str, Any], ctgov_row: Optional[Dict[str, Any]])
     return " ".join(parts).lower()
 
 
-def _synergy_bilinear_score(
+def _bilinear_with_orthogonal_subgates(
     p: List[float],
     t: List[float],
     trial: Dict[str, Any],
     ctgov_row: Optional[Dict[str, Any]],
     door: str,
     *,
-    v14_subgates: Optional[Dict[str, float]] = None,
+    v14_subgates: Optional[Dict[str, Any]] = None,
     parp_falsified: bool = False,
-) -> Tuple[float, float, List[str]]:
-    """Synergy-Preserving Bilinear Score + Dynamic v14 Subgate Coupling."""
-    base_dot = float(sum(a * b for a, b in zip(p, t)))
-    w24 = trial.get("moa_24d_weights") or trial.get("moa_15d_weights") or {}
-    blob = _trial_text_blob(trial, ctgov_row)
-    bonus = 0.0
-    matched_drivers: List[str] = []
-    sg = v14_subgates or {}
+) -> Tuple[float, float, float, List[str]]:
+    """Compute `(score, base_dot, orthogonal_subgate_dot, matched_drivers)`.
 
+    Strict zero-biology & pure-8D contract:
+      - Zero constant offsets, zero brand-name lists, zero `micro` perturbation.
+      - When `||p||_2 < 1e-9` or `v14_subgates is None`, `orthogonal_subgate_dot == 0.0`
+        and `score == base_dot`.
+    """
+    base_dot = float(sum(a * b for a, b in zip(p, t)))
+    p_norm = math.sqrt(sum(x * x for x in p))
+    w24 = trial.get("moa_24d_weights") or trial.get("moa_15d_weights") or {}
     is_door2 = "DOOR_2" in door or "HIBERNATION" in door
+
+    matched_drivers: List[str] = []
     if is_door2:
-        buf = float(sg.get("buffer", 0.0))
-        d6_barrier = float(p[5]) if len(p) > 5 else 0.0
         for col in DOOR2_TARGETED_DRIVER_COLS:
             if float(w24.get(col, 0.0)) > 0.0:
-                bonus += 0.15
                 matched_drivers.append(col)
-        # Dynamic buffer &Src/FAK coupling:
-        # When buffer > 0 (Profile 4 EOC153), BCL-xL (DT2216) leads;
-        # When buffer < 0 & Src_FAK/VDR/d6 high (Profile 5 COV362/SNU-840), FAK/ROCK/Relacorilant outranks single-agent BCL-xL!
-        if float(w24.get("BCLxL_Dasatinib_Senolytic", 0.0)) > 0.0:
-            bonus += 0.30 + 0.35 * max(0.0, buf) - 0.65 * max(0.0, -buf)
-            matched_drivers.append("BH3_buffer_coupled")
-        if float(w24.get("FAK_ROCK_Inhibitor", 0.0)) > 0.0:
-            bonus += 0.50 + 0.45 * max(0.0, -buf) + 0.35 * max(0.0, d6_barrier)
-        if float(w24.get("mTORC2_Inhibitor", 0.0)) > 0.0:
-            bonus += 0.25
-        if float(w24.get("CDK2_PKMYT1", 0.0)) > 0.0 and not matched_drivers:
-            bonus -= 0.45
     else:
-        d1a_parp = float(sg.get("Door1A_PARP_Specific", 0.0))
-        d1b_cin = float(sg.get("Door1B_CDK2_PKMYT1_CIN_Specific", 0.0))
-        has_ccne1 = float(sg.get("has_ccne1", 0.0)) > 0.0
-        brca12_alt = float(sg.get("brca12_alt", 0.0)) > 0.0
-
         for col in DOOR1_TARGETED_DRIVER_COLS:
             if float(w24.get(col, 0.0)) > 0.0:
-                bonus += 0.15
                 matched_drivers.append(col)
         if not parp_falsified and float(w24.get("PARP_Inhibitor", 0.0)) > 0.0:
             matched_drivers.append("PARP_Inhibitor")
-            bonus += 0.15 + (0.45 * d1a_parp if brca12_alt else 0.0)
-        if float(w24.get("ATR_WEE1_Inhibitor", 0.0)) > 0.0:
-            bonus += 0.35
-        if float(w24.get("CDK2_PKMYT1", 0.0)) > 0.0:
-            # Dynamically surges when CCNE1/MYC/KIF18A (Profile 3) is high!
-            bonus += 0.60 + (0.35 * d1b_cin if has_ccne1 else 0.0)
-        if (float(w24.get("FOLR1_ADC", 0.0)) > 0.0 or float(w24.get("CDH6_ADC", 0.0)) > 0.0) and float(
-            w24.get("FOLFIRI_Irinotecan_TOP1", 0.0)
-        ) > 0.0:
-            bonus += 0.35
-        if float(w24.get("FOLR1_ADC", 0.0)) > 0.0 and float(w24.get("Anti_PD1_PDL1", 0.0)) > 0.0 and any(
-            k in blob for k in ("cemiplimab", "sarilumab", "tocilizumab", "regn4018")
-        ):
-            bonus += 0.65
-        if float(w24.get("CDH6_ADC", 0.0)) > 0.0 and float(w24.get("FOLFIRI_Irinotecan_TOP1", 0.0)) > 0.0:
-            bonus += 0.25
-        cond_str = " ".join(str(c) for c in (trial.get("conditions") or [])).lower()
-        if any(k in f"{blob} {cond_str}" for k in ("high-grade serous", "high grade serous", "ovarian", "fallopian", "peritoneal")):
-            bonus += 0.12
-        if any(
-            k in blob
-            for k in (
-                "azenosertib",
-                "etx-19477",
-                "ide161",
-                "vls-1488",
-                "kif18a",
-                "sofetabart",
-                "hs-20089",
-                "ubamatamab",
-            )
-        ):
-            bonus += 0.25
 
-    if trial.get("supportive_adjunct_or_hipec_only") or any(re.search(pat, blob) for pat in SUPPORTIVE_ADJUNCT_PATTERNS):
-        if not matched_drivers:
-            bonus -= 0.55
+    if p_norm < 1e-9 or v14_subgates is None:
+        return base_dot, base_dot, 0.0, matched_drivers
 
-    nct_str = str(trial.get("nct_id") or "")
-    nct_num = int(re.sub(r"\D", "", nct_str) or "0")
-    micro = (nct_num % 997) * 1e-6
+    sg = v14_subgates
+    subgate_dot = 0.0
+    if is_door2:
+        d2a = float(sg.get("Door2A_BCLXL_BH3_Specific") or 0.0)
+        d2b = float(sg.get("Door2B_SRC_FAK_EPHA2_Specific") or 0.0)
+        d2c = float(sg.get("Door2C_VDR_Differentiation_Specific") or 0.0)
+        d2d = float(sg.get("Door2D_PI3K_AKT_mTOR_Specific") or 0.0)
+        subgate_dot += 0.15 * d2a * float(w24.get("BCLxL_Dasatinib_Senolytic", 0.0))
+        subgate_dot += 0.15 * d2b * float(w24.get("FAK_ROCK_Inhibitor", 0.0))
+        subgate_dot += 0.15 * d2c * float(w24.get("VDR_Paricalcitol", 0.0))
+        subgate_dot += 0.15 * d2d * float(w24.get("mTORC2_Inhibitor", 0.0))
+        if d2a != 0.0 and float(w24.get("BCLxL_Dasatinib_Senolytic", 0.0)) > 0.0:
+            matched_drivers.append("BH3_buffer_coupled")
+    else:
+        d1a_parp = max(0.0, float(sg.get("Door1A_PARP_Specific") or 0.0))
+        d1b_cin = max(0.0, float(sg.get("Door1B_CDK2_PKMYT1_CIN_Specific") or 0.0))
+        z_kif18a = max(0.0, float(sg.get("z_KIF18A") or 0.0))
+        brca12_alt = float(sg.get("brca12_alt") or 0.0) > 0.0
 
-    return base_dot + bonus + micro, base_dot, matched_drivers
+        w_cdk2 = float(w24.get("CDK2_PKMYT1", 0.0))
+        if w_cdk2 > 0.0 and d1b_cin > 0.0:
+            subgate_dot += 0.35 * d1b_cin * w_cdk2
+            if z_kif18a > 0.0:
+                blob = _trial_text_blob(trial, ctgov_row)
+                _m24, extra24, _ = map_drugs_to_moa24(blob)
+                w_kif = float(extra24.get("KIF18A_Mitotic_Kinesin", 0.0))
+                if w_kif > 0.0:
+                    subgate_dot += 0.10 * z_kif18a * w_kif
+        if not parp_falsified and brca12_alt and float(w24.get("PARP_Inhibitor", 0.0)) > 0.0:
+            subgate_dot += 0.15 * d1a_parp * float(w24["PARP_Inhibitor"])
+
+    total_score = base_dot + subgate_dot
+    return total_score, base_dot, subgate_dot, matched_drivers
 
 
 def _hard_disease_block(trial: Dict[str, Any], disease: Optional[str]) -> bool:
@@ -427,10 +402,10 @@ def match_drug_to_patient(patient_8d: Dict[str, float], drug_name: str) -> Dict[
 
     contract = load_bilinear_contract_prefer_v2()
     w_moa = contract.get("W_MoA_matrix") or []
-    moa15, extra, matched = map_drugs_to_moa15(drug_name)
-    from api.services.trials.moa_drug_mapper import project_signed_8d
-
-    drug_vec = project_signed_8d(moa15, w_moa)
+    moa15, _extra15, _ = map_drugs_to_moa15(drug_name)
+    moa24, extra, matched = map_drugs_to_moa24(drug_name)
+    ncol = len(w_moa[0]) if (w_moa and w_moa[0]) else 15
+    drug_vec = project_signed_8d(moa24 if ncol >= 24 else moa15, w_moa)
     p = _patient_vec(patient_8d)
     t = [float(drug_vec.get(ax, 0.0)) for ax in SIGNED_AXIS_ORDER]
     score = _dot_score_normalized(p, t)
@@ -438,6 +413,7 @@ def match_drug_to_patient(patient_8d: Dict[str, float], drug_name: str) -> Dict[
         "status": "ok",
         "drug": drug_name,
         "match_score": round(score, 4),
+        "moa_24d_weights": moa24,
         "moa_15d_weights": moa15,
         "moa_extra_weights": extra,
         "learned_signed_8d": drug_vec,
@@ -449,18 +425,19 @@ def rank_trials_609_signed8d(
     patient_8d: Dict[str, float],
     top_k: int = 10,
     *,
+    disease: Optional[str] = None,
     disease_query: Optional[str] = None,
     active_door: Optional[str] = None,
     contraindicated_blacklist: Optional[Sequence[Any]] = None,
     parp_falsified: bool = False,
-    v14_subgates: Optional[Dict[str, float]] = None,
+    v14_subgates: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     data = _load_compiled_trials_cached(_CACHE_BUST)
     if not data:
         return {"status": "error", "error": "compiled_609_trials_bilinear_8d_v2.json not found"}
     trials_map = data.get("trials") or {}
     ctgov = _load_ctgov_cache()
-    disease = normalize_disease_query(disease_query)
+    resolved_disease = normalize_disease_query(disease) or normalize_disease_query(disease_query)
 
     if disease_query and not patient_8d:
         patient_8d = narrative_patient_8d_priors(disease_query)
@@ -475,7 +452,7 @@ def rank_trials_609_signed8d(
         ctgov_row = ctgov.get(nct_id) if isinstance(ctgov, dict) else None
         if _is_non_therapeutic_trial(trial, ctgov_row if isinstance(ctgov_row, dict) else None):
             continue
-        if _hard_disease_block(trial, disease):
+        if _hard_disease_block(trial, resolved_disease):
             continue
         if _has_contraindicated_intervention(
             trial,
@@ -492,7 +469,7 @@ def rank_trials_609_signed8d(
         t = _trial_vec(trial)
         if math.sqrt(sum(x * x for x in t)) < 1e-9:
             continue
-        score, raw_dot, matched_drivers = _synergy_bilinear_score(
+        score, raw_dot, subgate_dot, matched_drivers = _bilinear_with_orthogonal_subgates(
             p,
             t,
             trial,
@@ -505,12 +482,14 @@ def rank_trials_609_signed8d(
             "nct_id": nct_id,
             "title": trial.get("title"),
             "match_score": round(score, 4),
+            "base_dot": round(raw_dot, 4),
+            "orthogonal_subgate_dot": round(subgate_dot, 4),
             "_sort_score": score,
             "_raw_dot": raw_dot,
             "matched_targeted_drivers": matched_drivers,
             "learned_signed_8d": trial.get("learned_signed_8d"),
             "moa_vector": trial.get("moa_vector"),
-            "overall_status": status,  # True verbatim CT.gov status — NEVER forged!
+            "overall_status": status,
             "status_source": status_src,
             "recommendable": is_recruiting and (nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS),
             "partition": (
@@ -537,8 +516,8 @@ def rank_trials_609_signed8d(
     ranked = active_rows[:top_k]
     return {
         "status": "ok",
-        "engine": "moa_609_signed8d_v2_synergy",
-        "disease": disease,
+        "engine": "moa_609_signed8d_v2_bilinear",
+        "disease": resolved_disease,
         "active_door": door,
         "patient_8d": patient_8d,
         "ranked": ranked,

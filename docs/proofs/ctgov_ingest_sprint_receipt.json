@@ -1,0 +1,121 @@
+{
+  "generated_at_utc": "2026-11-17T06:07:30Z",
+  "agent": "Zo Agent 3 (post-Agent-2 completion)",
+  "mission": "Re-audit 609 shell after CT.gov status ingest + SQLite UPSERT",
+  "ingest_artifact": "docs/proofs/ctgov_status_ingest_540.json",
+  "ingest_summary": {
+    "n_requested": 540,
+    "n_resolved": 540,
+    "n_failed": 0,
+    "fetched_at": "2026-11-17T06:06:02.250761+00:00"
+  },
+  "clinical_trials_db": {
+    "path": "oncology-coPilot/oncology-backend-minimal/data/clinical_trials.db",
+    "clinical_trials_rows": 540,
+    "verified_at_utc": "2026-11-17T06:07:30Z"
+  },
+  "status_enrichment_before": {
+    "reference_audit_generated_at": "2026-11-17T05:58:21.660374+00:00",
+    "source": "docs/proofs/ctgov_ingest_framework_map.json + pre-sprint trial_609_shell_audit.json",
+    "total_trials": 609,
+    "resolved_status_count": 69,
+    "unresolved_count": 540,
+    "coverage_pct": 11.33,
+    "status_breakdown": {
+      "UNKNOWN/MISSING": 540,
+      "RECRUITING": 55,
+      "ACTIVE_NOT_RECRUITING": 13,
+      "COMPLETED": 1
+    },
+    "clinical_trials_db_rows_at_scout": 0
+  },
+  "status_enrichment_after": {
+    "source": "docs/proofs/trial_609_shell_audit.json",
+    "generated_at": "2026-11-17T06:06:56.999333+00:00",
+    "cache_path": "docs/proofs/trial_609_status_enrichment_cache.json",
+    "total_trials": 609,
+    "resolved_status_count": 609,
+    "unresolved_count": 0,
+    "coverage_pct": 100.0,
+    "source_breakdown": {
+      "clinical_trials_sqlite": 606,
+      "trial_decode_registry_v2": 1,
+      "trial_provenance": 2
+    },
+    "status_breakdown": {
+      "COMPLETED": 255,
+      "RECRUITING": 205,
+      "ACTIVE_NOT_RECRUITING": 85,
+      "UNKNOWN/MISSING": 46,
+      "TERMINATED/WITHDRAWN/SUSPENDED": 12,
+      "ENROLLING_BY_INVITATION": 6
+    },
+    "raw_status_breakdown": {
+      "COMPLETED": 255,
+      "RECRUITING": 205,
+      "ACTIVE_NOT_RECRUITING": 85,
+      "UNKNOWN": 46,
+      "TERMINATED": 10,
+      "SUSPENDED": 2,
+      "ENROLLING_BY_INVITATION": 6
+    }
+  },
+  "coverage_delta": {
+    "resolved_status_count_delta": 540,
+    "coverage_pct_delta": 88.67,
+    "unresolved_count_delta": -540
+  },
+  "drug_coverage_609_active_recruiting_ranker_strict_before": {
+    "Dasatinib": 9,
+    "Defactinib/Avutometinib": 0,
+    "Navitoclax/DT2216": 0,
+    "Paricalcitol/Doxercalciferol": 0,
+    "Ceralasertib": 11,
+    "APR-1051/Adavosertib": 11,
+    "Gemcitabine": 2,
+    "Mirvetuximab": 0,
+    "Raludotatug": 0,
+    "T-DXd": 1,
+    "Daraxonrasib": 6,
+    "STC-1010": 5,
+    "PRMT5/MAT2A": 0,
+    "EP300/CREBBP": 0
+  },
+  "drug_coverage_609_active_recruiting_ranker_strict_after": {
+    "Dasatinib": 36,
+    "Defactinib/Avutometinib": 0,
+    "Navitoclax/DT2216": 1,
+    "Paricalcitol/Doxercalciferol": 0,
+    "Ceralasertib": 18,
+    "APR-1051/Adavosertib": 18,
+    "Gemcitabine": 2,
+    "Mirvetuximab": 3,
+    "Raludotatug": 1,
+    "T-DXd": 1,
+    "Daraxonrasib": 18,
+    "STC-1010": 7,
+    "PRMT5/MAT2A": 0,
+    "EP300/CREBBP": 0
+  },
+  "commands_run": [
+    {
+      "command": "python3 scripts/audit/trial_609_shell_audit_run.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 -m pytest oncology-coPilot/oncology-backend-minimal/tests/test_moa_609_ranker_separation.py -q",
+      "exit_code": 0,
+      "summary": "2 passed in 4.19s"
+    }
+  ],
+  "artifacts_refreshed": [
+    "docs/proofs/trial_609_status_enrichment_cache.json",
+    "docs/proofs/trial_609_shell_audit.json",
+    "docs/proofs/trial_609_shell_audit_summary.csv"
+  ],
+  "registry_summary_after": {
+    "drug_matched_609": 351,
+    "unmapped_non_drug_609": 258,
+    "remaining_zero_vectors": 258
+  }
+}

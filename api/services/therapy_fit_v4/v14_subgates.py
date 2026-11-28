@@ -307,16 +307,19 @@ def _extract_tier1_alterations_with_dosage(
         vrec = dict(m)
         vrec["gene"] = g
         if g == primary_ber_sym:
-            if not vrec.get("hgvs_c") and t1.mbd4_hgvs_c:
-                vrec["hgvs_c"] = t1.mbd4_hgvs_c
-            if not vrec.get("hgvs_p") and not vrec.get("protein_change") and t1.mbd4_hgvs_p:
-                vrec["hgvs_p"] = t1.mbd4_hgvs_p
+            hgvs_c_top = getattr(t1, "mbd4_hgvs_c", None)
+            hgvs_p_top = getattr(t1, "mbd4_hgvs_p", None)
+            peak_sae_top = getattr(t1, "mbd4_peak_sae", None)
+            if not vrec.get("hgvs_c") and hgvs_c_top:
+                vrec["hgvs_c"] = hgvs_c_top
+            if not vrec.get("hgvs_p") and not vrec.get("protein_change") and hgvs_p_top:
+                vrec["hgvs_p"] = hgvs_p_top
             if (
                 vrec.get("sae_layer26_focal_peak") is None
                 and vrec.get("peak_sae") is None
-                and t1.mbd4_peak_sae is not None
+                and peak_sae_top is not None
             ):
-                vrec["sae_layer26_focal_peak"] = float(t1.mbd4_peak_sae)
+                vrec["sae_layer26_focal_peak"] = float(peak_sae_top)
 
         has_detail = any(
             vrec.get(k) is not None and str(vrec.get(k)).strip() != ""
@@ -360,12 +363,15 @@ def _extract_tier1_alterations_with_dosage(
         if copy_number is not None:
             vrec["copy_number"] = float(copy_number)
         if g == primary_ber_sym:
-            if t1.mbd4_hgvs_c:
-                vrec["hgvs_c"] = t1.mbd4_hgvs_c
-            if t1.mbd4_hgvs_p:
-                vrec["hgvs_p"] = t1.mbd4_hgvs_p
-            if t1.mbd4_peak_sae is not None:
-                vrec["sae_layer26_focal_peak"] = float(t1.mbd4_peak_sae)
+            hgvs_c_val = getattr(t1, "mbd4_hgvs_c", None)
+            hgvs_p_val = getattr(t1, "mbd4_hgvs_p", None)
+            peak_sae_val = getattr(t1, "mbd4_peak_sae", None)
+            if hgvs_c_val:
+                vrec["hgvs_c"] = hgvs_c_val
+            if hgvs_p_val:
+                vrec["hgvs_p"] = hgvs_p_val
+            if peak_sae_val is not None:
+                vrec["sae_layer26_focal_peak"] = float(peak_sae_val)
         raw_variants.append(vrec)
         explicit_genes.add(g)
 
@@ -533,6 +539,7 @@ def compute_v14_orthogonal_subgates(
         "z_CDH6": _opt_f(t2.z_CDH6),
         "z_ERBB2": _opt_f(t2.z_ERBB2),
         "z_MUC16": _opt_f(t2.z_MUC16),
+        "z_KIF18A": _opt_f(t2.z_KIF18A),
         "unmeasured_biomarkers": unmeasured,
         "artifact_source": "pillar_e_v14_model.json",
     }

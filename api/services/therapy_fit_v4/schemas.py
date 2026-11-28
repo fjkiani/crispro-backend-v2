@@ -24,6 +24,7 @@ class Tier1GenomicInput(BaseModel):
     cna: Dict[str, Any] = Field(default_factory=dict, description="Copy number alterations")
     mbd4_lof: bool = False
     mbd4_hgvs_c: Optional[str] = None
+    mbd4_hgvs_p: Optional[str] = None
     mbd4_peak_sae: Optional[float] = Field(
         default=None,
         description=(

@@ -1,0 +1,2465 @@
+{
+  "total_trials": 609,
+  "nct_rows": 609,
+  "resolved_status_count": 609,
+  "unresolved_count": 0,
+  "coverage_pct": 100.0,
+  "source_breakdown": {
+    "clinical_trials_sqlite": 606,
+    "trial_decode_registry_v2": 1,
+    "trial_provenance": 2
+  },
+  "status_breakdown": {
+    "COMPLETED": 255,
+    "RECRUITING": 205,
+    "ACTIVE_NOT_RECRUITING": 85,
+    "UNKNOWN": 46,
+    "TERMINATED": 10,
+    "SUSPENDED": 2,
+    "ENROLLING_BY_INVITATION": 6
+  },
+  "db_paths_considered": [
+    "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/data/clinical_trials.db",
+    "/Users/fahadkiani/Desktop/development/crispr-assistant-main/external/crispro-backend-v3-sl-audit/data/clinical_trials.db",
+    "/Users/fahadkiani/Desktop/development/crispr-assistant-main/external/crispro-backend-v3-slwire-audit/data/clinical_trials.db"
+  ],
+  "side_cache_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/docs/proofs/trial_609_status_enrichment_cache.json",
+  "by_nct": {
+    "NCT00005079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00005179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00006379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00021879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00055679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00072579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00170079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00171379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00263679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00271479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00293579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00313079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00339079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00372879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00453479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00501579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00515879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00574379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00575679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00589979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00604279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00636779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00652379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00714779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00722228": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00736879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00739479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00784979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00812279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00826579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00869479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00943579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00957879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00963079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00985179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT00987779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01000259": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01018979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01048879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01073579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01091779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01104779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01121679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01125579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01146379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01174121": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01216579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01226979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01247779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01294579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01312779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01321879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01355679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01366144": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01385579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01392079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01402479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01406379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01408979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01425879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01483079": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01506479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01507779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01561079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01584479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01596179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01606579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01609179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01632579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01637779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01713179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01757379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01824979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01835379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01862679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01867879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01889979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01938079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01956279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01961479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01965379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01970579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT01979679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02079779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02101775": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02203279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02214979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02233179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02240979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02244879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02253251": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02264678": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02298959": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02309879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02351479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02356679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02359279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02364479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02385279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02408679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02409979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02422979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02430779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02498379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02502266": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02506179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02571725": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02575079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02584179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02595892": {
+      "status": "COMPLETED",
+      "source": "trial_decode_registry_v2"
+    },
+    "NCT02637934": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02639650": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02655016": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02660879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02680379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02738879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02773979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02777879": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02803879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02840279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02859779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02873962": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02880579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02885779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02892279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02896452": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02898779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02911779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02914158": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02922179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT02945579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03031379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03039179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03053479": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03058679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03059173": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03067181": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03067779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03093779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03113487": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03115879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03144479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03152279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03160079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03169179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03183479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03235479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03236779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03274479": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03275194": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03284879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03287271": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03287479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03331679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03332979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03368079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03407079": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03408379": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03412279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03418779": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03435679": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03436979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03444779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03458221": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03470779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03472079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03478579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03479879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03522246": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03530579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03556228": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03564340": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03564379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03579316": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03591679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03594279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03600779": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03620279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03622879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03644979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03651206": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03659279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03672279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03675893": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03734692": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03735979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03740165": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03743779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03752879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03755739": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03773679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03782779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03789279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03820479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03821779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03824379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03842982": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03860272": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03878849": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03878979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03903679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03906279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03965481": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT03976479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04001023": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04007679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04024878": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04032379": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04034927": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04038502": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04044859": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04047251": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04063579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04065009": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04071379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04075279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04081779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04096079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04104776": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04119479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04123379": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04128579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04158479": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04159779": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04164979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04180579": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04193579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04236479": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04246879": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04274179": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04282044": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04284969": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04333979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04344379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04406779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04409379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04421963": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04430179": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04470479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04491279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04497779": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04503278": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04509479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04516447": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04519151": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04521179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04534179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04535479": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04569773": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04585750": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04591379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04595279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04614779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04616534": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04617379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04621279": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04626479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04633239": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04636879": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04640779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04649879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04656379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04660279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04665479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04670679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04691479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04701645": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04722679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04758000": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04766879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04770779": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04789694": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04801979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04804007": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04840589": {
+      "status": "SUSPENDED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04850079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04851119": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04865679": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04872179": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04938583": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04956640": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04960579": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04969835": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT04986579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05000879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05005403": {
+      "status": "RECRUITING",
+      "source": "trial_provenance"
+    },
+    "NCT05006079": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05025579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05039801": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05042479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05051696": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05065021": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05076279": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05077579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05078879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05080556": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05103579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05116189": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05123040": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05123807": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05128825": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05134779": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05147779": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05154279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05187338": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05190679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05200559": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05201079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05203679": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05208762": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05233982": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05239143": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05255471": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05263479": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05264779": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05277051": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05281471": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05305079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05327010": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05329662": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05332379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05338879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05341479": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05357079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05376579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05381779": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05393479": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05394142": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05403177": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05445778": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05450692": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05457595": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05467670": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05467891": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05468879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05472857": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05485779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05489211": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05497479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05500391": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05523479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05531279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05538091": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05546879": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05550779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05562479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05568680": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05579366": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05585281": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05605119": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05617079": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05617755": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05619913": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05626179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05638594": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05639179": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05646979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05652179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05656079": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05671679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05672459": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05675579": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05684679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05691504": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05700279": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05706779": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05721079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05731479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05733000": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05735080": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05735379": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05737303": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05739279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05740956": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05746897": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05759923": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05761379": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05763199": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05788679": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05796479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05797168": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05799079": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05800379": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05804370": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05821179": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05824975": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05827523": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05839379": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05855941": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05858879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05861830": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05869279": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05872204": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05877599": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05879926": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05887609": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05891093": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05891379": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05902988": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05903807": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05936879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05943379": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05949879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05950464": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05952453": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05955105": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05960279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05969041": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05976308": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05977179": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05985655": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05987579": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05990192": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05998135": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT05999279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06007079": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06009679": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06010979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06012279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06014190": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06014528": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06016062": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06023862": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06030479": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06032975": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06045260": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06047379": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06060379": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06069479": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06098079": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06101979": {
+      "status": "ENROLLING_BY_INVITATION",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06103916": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06107868": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06108479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06117579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06128551": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06148779": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06152731": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06154291": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06155279": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06157879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06173037": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06186479": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06189079": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06213779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06221579": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06225284": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06232863": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06233279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06234423": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06238479": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06238687": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06242379": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06242470": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06251310": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06253520": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06280079": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06291779": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06293898": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06297525": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06305299": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06306079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06315491": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06326879": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06330064": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06330779": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06331130": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06332079": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06334432": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06341907": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06342479": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06342986": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06355479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06358079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06363279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06373679": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06377579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06378905": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06380816": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06391879": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06395519": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06395779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06411379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06412510": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06412679": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06419179": {
+      "status": "ENROLLING_BY_INVITATION",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06423079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06429579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06431594": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06433219": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06451679": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06465069": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06466187": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06468098": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06468254": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06469281": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06473779": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06476379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06478979": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06483048": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06494150": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06499779": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06504147": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06508307": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06511479": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06513962": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06514079": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06525779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06526819": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06533059": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06533332": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06536179": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06537479": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06543979": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06545942": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06547840": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06556108": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06558279": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06572579": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06584279": {
+      "status": "UNKNOWN",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06595979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06597279": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06602479": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06619236": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06630325": {
+      "status": "TERMINATED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06631079": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06638879": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06639074": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06651879": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06666270": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06672679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06677190": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06680479": {
+      "status": "SUSPENDED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06681779": {
+      "status": "ENROLLING_BY_INVITATION",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06682988": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06684379": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06686030": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06690775": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06699979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06706479": {
+      "status": "ENROLLING_BY_INVITATION",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06720779": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06724679": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06732336": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06735326": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06737679": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06743867": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06748079": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06750679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06751329": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06759779": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06774079": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06774963": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06777979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06781983": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06784479": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06787612": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06799637": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06800170": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06803979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06827353": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06836128": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06840002": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06842524": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06843447": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06852365": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06856499": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06858579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06862479": {
+      "status": "ENROLLING_BY_INVITATION",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06881979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06883279": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06883487": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06890858": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06893679": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06906341": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06910657": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06915025": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06920979": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06926075": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06930079": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06940921": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06944379": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06953089": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06954584": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06957379": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06958679": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06962579": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06963879": {
+      "status": "ENROLLING_BY_INVITATION",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06964009": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06979596": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06982079": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06993779": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT06994195": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07005479": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07017179": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07018479": {
+      "status": "COMPLETED",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07023484": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07023731": {
+      "status": "ACTIVE_NOT_RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07029399": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07059845": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07069335": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07118176": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07125391": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07151391": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07156253": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07158021": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07159880": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07213791": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07213804": {
+      "status": "RECRUITING",
+      "source": "clinical_trials_sqlite"
+    },
+    "NCT07216105": {
+      "status": "RECRUITING",
+      "source": "trial_provenance"
+    }
+  }
+}

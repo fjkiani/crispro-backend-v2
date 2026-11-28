@@ -1,0 +1,488 @@
+{
+  "generated_at": "2026-11-17T06:57:01.574613+00:00",
+  "methodology": "Per-trial status via trial_status_enrichment (provenance clinical fields \u2192 side cache \u2192 clinical_trials.sqlite \u2192 REBUILT \u2192 restored 609 \u2192 decode registry); pipeline v2_status ignored; drug hits via title/moa_15d_weights/matched_drug",
+  "total_trials": 609,
+  "artifact_paths": {
+    "compiled_609": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/publications/02-trial-matching/artifacts/compiled_609_trials_bilinear_8d_v2.json",
+    "clinical_trials_db": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/data/clinical_trials.db",
+    "curated_59": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/publications/02-trial-matching/artifacts/trial_registry_59_ovarian_8d_nonzero.json",
+    "trial_decode_registry_v2": "/Users/fahadkiani/Desktop/development/Brenus-repo/engagements/brenus/trial_intelligence/trial_decode_registry_v2.json"
+  },
+  "registry_summary_from_artifact": {
+    "total_registry_trials": 609,
+    "curated_59_ovarian_trials_total": 59,
+    "legacy_zero_vectors_rescued": 91,
+    "remaining_zero_vectors": 256,
+    "rss_nonzero_trials": 312,
+    "explicit_keyword_matched_count_609": 353,
+    "fallback_from_legacy_only_count_609": 0,
+    "drug_matched_609": 353,
+    "unmapped_non_drug_609": 256,
+    "drug_matched_59": 59,
+    "unmapped_59": 0
+  },
+  "status_breakdown": {
+    "COMPLETED": 255,
+    "RECRUITING": 205,
+    "ACTIVE_NOT_RECRUITING": 85,
+    "UNKNOWN/MISSING": 46,
+    "TERMINATED/WITHDRAWN/SUSPENDED": 12,
+    "ENROLLING_BY_INVITATION": 6
+  },
+  "status_enrichment": {
+    "cache_path": "/Users/fahadkiani/Desktop/development/crispr-assistant-main/docs/proofs/trial_609_status_enrichment_cache.json",
+    "coverage_pct": 100.0,
+    "resolved_status_count": 609,
+    "unresolved_count": 0,
+    "source_breakdown": {
+      "clinical_trials_sqlite": 606,
+      "trial_decode_registry_v2": 1,
+      "trial_provenance": 2
+    },
+    "raw_status_breakdown": {
+      "COMPLETED": 255,
+      "RECRUITING": 205,
+      "ACTIVE_NOT_RECRUITING": 85,
+      "UNKNOWN": 46,
+      "TERMINATED": 10,
+      "SUSPENDED": 2,
+      "ENROLLING_BY_INVITATION": 6
+    },
+    "db_paths_used": [
+      "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/data/clinical_trials.db",
+      "/Users/fahadkiani/Desktop/development/crispr-assistant-main/external/crispro-backend-v3-sl-audit/data/clinical_trials.db",
+      "/Users/fahadkiani/Desktop/development/crispr-assistant-main/external/crispro-backend-v3-slwire-audit/data/clinical_trials.db"
+    ]
+  },
+  "field_completeness": {
+    "eligibility_gt50": 0,
+    "has_drugs_or_intervention": 355,
+    "has_phase_123": 8,
+    "has_start_or_completion_date": 0,
+    "blank_shell_heuristic_count": 22,
+    "total": 609
+  },
+  "zero_vector_count": 256,
+  "nonzero_vector_count": 353,
+  "samples_zero_15": [
+    {
+      "nct_id": "NCT02777879",
+      "title": "Lung Microbiome and Inflammation in Early COPD",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT00739479",
+      "title": "CCRC: Effects of Partially Hydrolyzed Whey Peptides (PHWP) On Weight Loss In Individuals With The Metabolic Syndrome (METS)",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT05000879",
+      "title": "How Does Mindful Mood Balance for Moms Work?",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04621279",
+      "title": "Cool Prime Comparative Effectiveness Study for Mild HIE",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04193579",
+      "title": "Listening to Mom 2: Neural, Clinical and Language Outcomes",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT03235479",
+      "title": "Safety and Efficacy Study in Adult Subjects With Acute Migraines",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT02584179",
+      "title": "Biparametric MRI for Detection of Significant Prostate Cancer",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "non_drug_intervention:mri",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT02203279",
+      "title": "Evaluation of Three Hard Relining Materials in Complete Dentures",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT06511479",
+      "title": "Jackson Heart Study Women's Hypertension Study",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT00943579",
+      "title": "Open-Label Extension Study of Kuvan for Autism",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT00869479",
+      "title": "Validation of a Questionnaire to Identify Signs and Symptoms of Nephrogenic Systemic Fibrosis",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "non_drug_intervention:questionnaire",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT02253251",
+      "title": "Clinical Validation of the Role of microRNA Binding Site Mutations in Cancer Risk, Prevention and Treatment",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04081779",
+      "title": "Survivorship Care Plans and Telehealth Education for the Improvement of Access to Cancer Survivorship, the IMPACT Study",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04535479",
+      "title": "Dry Needling for Spasticity in Stroke",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "zero_vector_no_moa_weights",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT00812279",
+      "title": "Investigate the Exposure to Selected Smoke Constituents in Smokers Switching to Distillation Based Smoking Article",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "non_drug_intervention:smoking",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    }
+  ],
+  "samples_matched_15": [
+    {
+      "nct_id": "NCT06508307",
+      "title": "A Phase I Clinical Study of Intratumoral Injection Oncolytic Vaccinia Virus GC001 in Patient With Advanced Solid Tumors",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04044859",
+      "title": "ADP-A2M4CD8 as Monotherapy or in Combination With Either Nivolumab or Pembrolizumab in HLA-A2+ Subjects With MAGE-A4 Positive Tumors (SURPAS",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT06940921",
+      "title": "SBRT-LDRT-Cadonilimab for Advanced Gastric, Colorectal and Ovarian Cancers With Peritoneal Metastases",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT06468254",
+      "title": "An Exploratory Clinical Study of Statins for Improving Chemotherapy and Maintenance in Patients With Ovarian Cancer",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "UNKNOWN/MISSING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT05861830",
+      "title": "Dalpiciclib With Endocrine Therapy for Advanced Breast Cancer After CDK4/6 Inhibitor Failure (DAWNA-FES)",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "UNKNOWN/MISSING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04236479",
+      "title": "Mesenchymal Stromal Cells for Infants With Congenital Heart Disease (MedCaP)",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT05977179",
+      "title": "Dietary Intervention to Mitigate Post-Acute COVID-19 Syndrome",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT06666270",
+      "title": "Study of SYN818 for the Treatment of Advanced or Metastatic Solid Tumors",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04969835",
+      "title": "A Study Evaluating the Safety, Pharmacokinetics and Early Efficacy of AVA6000 in Solid Tumours",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT00072579",
+      "title": "Sargramostim in Treating Patients With Chronic Phase Chronic Myelogenous Leukemia Who Are Not in Complete Cytogenetic Remission Following In",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT03522246",
+      "title": "A Study in Ovarian Cancer Patients Evaluating Rucaparib and Nivolumab as Maintenance Treatment Following Response to Front-Line Platinum-Bas",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT05872204",
+      "title": "Abemaciclib and Letrozole in Patients With Estrogen Receptor-positive Rare Ovarian Cancer",
+      "v2_status": "RESCUED_ZERO_VECTOR_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT05445778",
+      "title": "Mirvetuximab Soravtansine With Bevacizumab Versus Bevacizumab as Maintenance in Platinum-sensitive Epithelial Ovarian, Fallopian Tube, or Pe",
+      "v2_status": "CURATED_59_OVARIAN_8D_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT03472079",
+      "title": "TIMP2*IGFBP7 and Transient AKI",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    },
+    {
+      "nct_id": "NCT04164979",
+      "title": "Ph II Study of Cabozantinib With Pembrolizumab in Metastatic Gastric and Gastroesophageal Adenocarcinoma",
+      "v2_status": "COMPILED_NONZERO_VIA_W_MOA",
+      "zero_reason": "not_zero",
+      "status": "COMPLETED",
+      "status_source": "side_cache_json",
+      "eligibility_chars": 0,
+      "matched_drug": null
+    }
+  ],
+  "drug_coverage_609_total": {
+    "Dasatinib": 71,
+    "Defactinib/Avutometinib": 0,
+    "Navitoclax/DT2216": 2,
+    "Paricalcitol/Doxercalciferol": 2,
+    "Ceralasertib": 27,
+    "APR-1051/Adavosertib": 27,
+    "Gemcitabine": 5,
+    "Mirvetuximab": 4,
+    "Raludotatug": 1,
+    "T-DXd": 1,
+    "Daraxonrasib": 42,
+    "STC-1010": 21,
+    "PRMT5/MAT2A": 0,
+    "EP300/CREBBP": 0
+  },
+  "drug_coverage_609_active_family": {
+    "Dasatinib": 43,
+    "Defactinib/Avutometinib": 0,
+    "Navitoclax/DT2216": 2,
+    "Paricalcitol/Doxercalciferol": 0,
+    "Ceralasertib": 25,
+    "APR-1051/Adavosertib": 25,
+    "Gemcitabine": 4,
+    "Mirvetuximab": 4,
+    "Raludotatug": 1,
+    "T-DXd": 1,
+    "Daraxonrasib": 29,
+    "STC-1010": 13,
+    "PRMT5/MAT2A": 0,
+    "EP300/CREBBP": 0
+  },
+  "drug_coverage_609_active_recruiting_ranker_strict": {
+    "Dasatinib": 36,
+    "Defactinib/Avutometinib": 0,
+    "Navitoclax/DT2216": 1,
+    "Paricalcitol/Doxercalciferol": 0,
+    "Ceralasertib": 18,
+    "APR-1051/Adavosertib": 18,
+    "Gemcitabine": 2,
+    "Mirvetuximab": 3,
+    "Raludotatug": 1,
+    "T-DXd": 1,
+    "Daraxonrasib": 18,
+    "STC-1010": 7,
+    "PRMT5/MAT2A": 0,
+    "EP300/CREBBP": 0
+  },
+  "drug_coverage_sqlite_total": {
+    "Dasatinib": 2,
+    "Defactinib/Avutometinib": 5,
+    "Navitoclax/DT2216": 3,
+    "Paricalcitol/Doxercalciferol": 9,
+    "Ceralasertib": 17,
+    "APR-1051/Adavosertib": 16,
+    "Gemcitabine": 18,
+    "Mirvetuximab": 13,
+    "Raludotatug": 2,
+    "T-DXd": 8,
+    "Daraxonrasib": 1,
+    "STC-1010": 0,
+    "PRMT5/MAT2A": 1,
+    "EP300/CREBBP": 0
+  },
+  "drug_coverage_sqlite_active_recruiting_family": {
+    "Dasatinib": 0,
+    "Defactinib/Avutometinib": 0,
+    "Navitoclax/DT2216": 0,
+    "Paricalcitol/Doxercalciferol": 0,
+    "Ceralasertib": 0,
+    "APR-1051/Adavosertib": 0,
+    "Gemcitabine": 0,
+    "Mirvetuximab": 0,
+    "Raludotatug": 0,
+    "T-DXd": 0,
+    "Daraxonrasib": 0,
+    "STC-1010": 0,
+    "PRMT5/MAT2A": 0,
+    "EP300/CREBBP": 0
+  },
+  "curated_59_count": 59,
+  "decode_registry_v2_count": 42,
+  "vector_recruiting_crosstab": {
+    "keyword_matched_nonzero_vector": {
+      "active_family": 214,
+      "dead_or_unknown": 139,
+      "other": 0,
+      "total": 353
+    },
+    "zero_vector": {
+      "active_family": 82,
+      "dead_or_unknown": 174,
+      "other": 0,
+      "total": 256
+    }
+  },
+  "therapy_fit_v4_separation": {
+    "note": "609 ranker separation lives under moa_609_ranker + trial_status_enrichment (not therapy_fit_v4)",
+    "status": "PRESENT",
+    "files": [
+      "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/api/services/trials/moa_609_ranker.py",
+      "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/api/services/trials/trial_status_enrichment.py",
+      "/Users/fahadkiani/Desktop/development/crispr-assistant-main/oncology-coPilot/oncology-backend-minimal/tests/test_moa_609_ranker_separation.py"
+    ],
+    "response_keys": [
+      "active_recruiting_trials",
+      "historical_failure_decoder_benchmarks",
+      "ranked[].recommendable",
+      "ranked[].partition"
+    ]
+  },
+  "verdict": {
+    "is_empty_metadata_shell": false,
+    "has_rich_moa_vectors": true,
+    "ctgov_ops_fields_sparse": true,
+    "not_empty_shell_proof": true
+  }
+}

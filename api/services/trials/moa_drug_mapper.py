@@ -1,6 +1,8 @@
-"""Deterministic trial title/drug → moa_15d_weights (never reverse-project command-r7b).
+"""Deterministic trial title/drug → MoA weights (15D v1 and 24D v2; never reverse-project command-r7b).
 
-RUO. Extra slots (CDK4/6, FOLR1-DM4) live in moa_extra_weights so W_MoA 8×15 stays intact.
+RUO. `map_drugs_to_moa24` covers all 24 columns of `crispro_8d_bilinear_decoder_v2.json`
+(`MOA_15_CLASSES + MOA_9_EXT_CLASSES`), while `map_drugs_to_moa15` preserves backward-compatible
+15D + `moa_extra_weights` slots (`CDK4_6_Inhibitor`, `FOLR1_DM4_ADC`).
 """
 from __future__ import annotations
 
@@ -25,45 +27,189 @@ MOA_15_CLASSES = [
     "BACE1_GBM_Targeted",
 ]
 
-# (pattern, moa_15_slot|None, extra_slot|None, weight)
-# First match wins per drug family; multiple families can fire.
-_DRUG_RULES: List[Tuple[str, Optional[str], Optional[str], float]] = [
-    # CDK4/6 — NOT ATR
-    (r"\babemaciclib\b|\bpalbociclib\b|\bribociclib\b", None, "CDK4_6_Inhibitor", 1.0),
-    # FOLR1 DM4 ADC — NOT CEACAM5 TOP1
-    (r"\bmirvetuximab\b|\bsoravtansine\b|\bfolv\b", None, "FOLR1_DM4_ADC", 1.0),
-    # ATR / WEE1
-    (r"\bceralasertib\b|\bazd6738\b|\bberzosertib\b|\bm6620\b|\batr\s*inhib", "ATR_WEE1_Inhibitor", None, 1.0),
-    (r"\badavosertib\b|\bmk-?1775\b|\bwee1\b", "ATR_WEE1_Inhibitor", None, 1.0),
+MOA_9_EXT_CLASSES = [
+    "VDR_Paricalcitol",
+    "FAK_ROCK_Inhibitor",
+    "mTORC2_Inhibitor",
+    "PRMT5_MAT2A_MTAP",
+    "EP300_CREBBP",
+    "CDK2_PKMYT1",
+    "MCL1_BCLxL_TW37",
+    "FOLR1_ADC",
+    "CDH6_ADC",
+]
+
+MOA_24_CLASSES = MOA_15_CLASSES + MOA_9_EXT_CLASSES
+
+# (pattern, moa_15_slot|None, moa_24_slot|None, extra_slot|None, weight)
+_DRUG_RULES_24: List[Tuple[str, Optional[str], Optional[str], Optional[str], float]] = [
+    # CDK4/6 — NOT ATR, NOT CDK2/PKMYT1
+    (r"\babemaciclib\b|\bpalbociclib\b|\bribociclib\b", None, None, "CDK4_6_Inhibitor", 1.0),
+    # FOLR1 ADC (col 22 in 24D; extra FOLR1_DM4_ADC in 15D; NOT CEACAM5 TOP1)
+    (
+        r"\bmirvetuximab\b|\bsoravtansine\b|\belahere\b|\bimgn853\b|\bluveltamab\b|\bstro-?002\b|"
+        r"\brinatabart\b|\brina-?s\b|\bpro1184\b|\bfarletuzumab\b|\bsofetabart\b|\bfolr1\b|"
+        r"folate\s+receptor\s+alpha|\bfr-?alpha\b|\bfolv\b",
+        None,
+        "FOLR1_ADC",
+        "FOLR1_DM4_ADC",
+        1.0,
+    ),
+    # CDH6 ADC (col 23 in 24D)
+    (r"\braludotatug\b|\bds-?6000a?\b|\bcdh6\b|cadherin-?6", None, "CDH6_ADC", "CDH6_TOP1_ADC", 1.0),
+    # FAK / ROCK / Stromal-glucocorticoid-adhesion axis (col 16 in 24D)
+    (
+        r"\bdefactinib\b|\bvs-?6063\b|\bifebemtinib\b|\bin10018\b|\bavutometinib\b|\bvs-?6766\b|"
+        r"\bfasudil\b|\bripasudil\b|\bbelumosudil\b|\brelacorilant\b|\bfak\b.*inhib|inhib.*\bfak\b|"
+        r"\bptk2\b|\brock\s*inhib|\bdefactinib\b",
+        None,
+        "FAK_ROCK_Inhibitor",
+        None,
+        1.0,
+    ),
+    (r"\bdefactinib\b|\bfak\b|\brock1\b|\brock2\b", None, "FAK_ROCK_Inhibitor", None, 1.0),
+    # VDR differentiation (col 15 in 24D)
+    (r"\bparicalcitol\b|\bcalcitriol\b|\binecalcitol\b|vitamin\s+d\s+receptor|\bvdr\b", None, "VDR_Paricalcitol", None, 1.0),
+    # mTORC1/2 & RICTOR (col 17 in 24D)
+    (
+        r"\bsapanisertib\b|\btak-?228\b|\bvistusertib\b|\bazd2014\b|\bgedatolisib\b|\bonatasertib\b|"
+        r"\bcc-?223\b|\biacs-?6274\b|\bmtorc2\b|\bmtorc1/2\b|\brictor\b",
+        None,
+        "mTORC2_Inhibitor",
+        None,
+        1.0,
+    ),
+    # PRMT5 / MAT2A / MTAP (col 18 in 24D)
+    (
+        r"\bprmt5\b|\bmat2a\b|\bmtap\b|\bamg[\s-]*193\b|\bmrtx1719\b|\bbms-?986504\b|"
+        r"\btng462\b|\btng908\b|\bide397\b|\bag-?270\b",
+        None,
+        "PRMT5_MAT2A_MTAP",
+        None,
+        1.0,
+    ),
+    # EP300 / CREBBP (col 19 in 24D)
+    (r"\binobrodib\b|\bccs1477\b|\bft-?6876\b|\bep300\b|\bcrebbp\b|\bp300/cbp\b", None, "EP300_CREBBP", None, 1.0),
+    # CDK2 / PKMYT1 / KIF18A mitotic CIN (col 20 in 24D)
+    (
+        r"\bvls-?1488\b|\bsovilnesib\b|\bamg[\s-]*650\b|\bhtx-?201\b|\bkif18a\b",
+        None,
+        "CDK2_PKMYT1",
+        "KIF18A_Mitotic_Kinesin",
+        1.0,
+    ),
+    (
+        r"\blunresertib\b|\brp-?6306\b|\beci-?830\b|\binx-?315\b|\bpf-?07104091\b|"
+        r"\btagtociclib\b|\bincb123667\b|\bblu-?222\b|\barts-?021\b|\bnkt5097\b|\bcdk2\b|\bpkmyt1\b",
+        None,
+        "CDK2_PKMYT1",
+        None,
+        1.0,
+    ),
+    # MCL-1 / dual BCL-xL+MCL-1 (col 21 in 24D)
+    (
+        r"\btw-?37\b|\btapotoclax\b|\bamg[\s-]*176\b|\bmik665\b|\bs64315\b|\bazd5991\b|"
+        r"\bpelcitoclax\b|\bapg-?1252\b|\bmcl-?1\b",
+        None,
+        "MCL1_BCLxL_TW37",
+        None,
+        1.0,
+    ),
+    # ATR / WEE1 / CHK1 / PARG replication stress
+    (
+        r"\bceralasertib\b|\bazd6738\b|\bberzosertib\b|\bm6620\b|\btuvusertib\b|\bm1774\b|"
+        r"\belimusertib\b|\bbay\s*1895344\b|\bcamonsertib\b|\brp-?3500\b|\batr\s*inhib",
+        "ATR_WEE1_Inhibitor",
+        "ATR_WEE1_Inhibitor",
+        None,
+        1.0,
+    ),
+    (
+        r"\badavosertib\b|\bmk-?1775\b|\bazd1775\b|\bzenosertib\b|\bzn-?c3\b|\bapr-?1051\b|"
+        r"\bprexasertib\b|\bsyn818\b|\betx-?19477\b|\bide161\b|\bwee1\b",
+        "ATR_WEE1_Inhibitor",
+        "ATR_WEE1_Inhibitor",
+        None,
+        1.0,
+    ),
     # PARP
-    (r"\bolaparib\b|\bniraparib\b|\brucaparib\b|\btalazoparib\b|\bparp\b", "PARP_Inhibitor", None, 1.0),
+    (
+        r"\bolaparib\b|\bniraparib\b|\brucaparib\b|\btalazoparib\b|\bveliparib\b|"
+        r"\bsaruparib\b|\bazd5305\b|\bpamiparib\b|\bsenaparib\b|\bparp\b",
+        "PARP_Inhibitor",
+        "PARP_Inhibitor",
+        None,
+        1.0,
+    ),
     # PD-1 / PD-L1
-    (r"\bpembrolizumab\b|\bnivolumab\b|\bcemiplimab\b|\bdostarlimab\b|\bpembro\b", "Anti_PD1_PDL1", None, 1.0),
-    (r"\bdurvalumab\b|\batezolizumab\b|\bavelumab\b|\bpd-?l1\b", "Anti_PD1_PDL1", None, 1.0),
+    (
+        r"\bpembrolizumab\b|\bnivolumab\b|\bcemiplimab\b|\bdostarlimab\b|\bpembro\b",
+        "Anti_PD1_PDL1",
+        "Anti_PD1_PDL1",
+        None,
+        1.0,
+    ),
+    (
+        r"\bdurvalumab\b|\batezolizumab\b|\bavelumab\b|\bpd-?l1\b",
+        "Anti_PD1_PDL1",
+        "Anti_PD1_PDL1",
+        None,
+        1.0,
+    ),
     # CTLA-4
-    (r"\bipilimumab\b|\btremelimumab\b|\bctla-?4\b", "Anti_CTLA4", None, 1.0),
+    (r"\bipilimumab\b|\btremelimumab\b|\bctla-?4\b", "Anti_CTLA4", "Anti_CTLA4", None, 1.0),
     # EGFR
-    (r"\bcetuximab\b|\bpanitumumab\b|\banti-?egfr\b", "Anti_EGFR", None, 1.0),
+    (r"\bcetuximab\b|\bpanitumumab\b|\banti-?egfr\b", "Anti_EGFR", "Anti_EGFR", None, 1.0),
     # VEGF
-    (r"\bbevacizumab\b|\bbev\b|\baflibercept\b|\bramuscirumab\b", "Anti_VEGF_Bev", None, 1.0),
+    (
+        r"\bbevacizumab\b|\bbev\b|\baflibercept\b|\bramucirumab\b|\bramuscirumab\b|\blenvatinib\b|\bcediranib\b",
+        "Anti_VEGF_Bev",
+        "Anti_VEGF_Bev",
+        None,
+        1.0,
+    ),
     # RAS
-    (r"\bdaraxonrasib\b|\brmc-?6236\b|\badagrasib\b|\bsotorasib\b|\bpan-?ras\b", "Pan_RAS_Daraxonrasib", None, 1.0),
+    (
+        r"\bdaraxonrasib\b|\brmc-?6236\b|\badagrasib\b|\bsotorasib\b|\bpan-?ras\b",
+        "Pan_RAS_Daraxonrasib",
+        "Pan_RAS_Daraxonrasib",
+        None,
+        1.0,
+    ),
     # BRAF / MEK
-    (r"\bencorafenib\b|\bvemurafenib\b|\bdabrafenib\b", "BRAF_Encorafenib", None, 1.0),
-    (r"\bcobimetinib\b|\btrametinib\b|\bbinimetinib\b|\bmek\b", "MEK_Cobimetinib", None, 0.9),
+    (r"\bencorafenib\b|\bvemurafenib\b|\bdabrafenib\b", "BRAF_Encorafenib", "BRAF_Encorafenib", None, 1.0),
+    (r"\bcobimetinib\b|\btrametinib\b|\bbinimetinib\b|\bmek\b", "MEK_Cobimetinib", "MEK_Cobimetinib", None, 0.9),
     # Chemo
-    (r"\bfolfox\b|\boxaliplatin\b|\bcapox\b", "FOLFOX_Oxaliplatin", None, 0.9),
-    (r"\bfolfiri\b|\birinotecan\b|\btopotecan\b", "FOLFIRI_Irinotecan_TOP1", None, 0.9),
-    (r"\bcarboplatin\b|\bpaclitaxel\b|\btaxol\b", "FOLFOX_Oxaliplatin", None, 0.4),
+    (r"\bfolfox\b|\boxaliplatin\b|\bcapox\b", "FOLFOX_Oxaliplatin", "FOLFOX_Oxaliplatin", None, 0.9),
+    (r"\bfolfiri\b|\birinotecan\b|\btopotecan\b", "FOLFIRI_Irinotecan_TOP1", "FOLFIRI_Irinotecan_TOP1", None, 0.9),
+    (r"\bcarboplatin\b|\bpaclitaxel\b|\btaxol\b|\bgemcitabine\b", "FOLFOX_Oxaliplatin", "FOLFOX_Oxaliplatin", None, 0.4),
     # CEACAM5 TOP1 ADC / TROP2 TOP1
-    (r"\btusamitamab\b|\bsgn-?ceacam5\b|\bceacam5\b.*(?:adc|deruxtecan|top1)|(?:adc|deruxtecan).*ceacam5", "CEACAM5_TOP1_ADC", None, 1.0),
-    (r"\btrastuzumab\s+deruxtecan\b|\bt-?dxd\b|\bdatopotamab\b|\bsacituzumab\b", "CEACAM5_TOP1_ADC", None, 0.7),
+    (
+        r"\btusamitamab\b|\bsgn-?ceacam5\b|\bceacam5\b.*(?:adc|deruxtecan|top1)|(?:adc|deruxtecan).*ceacam5",
+        "CEACAM5_TOP1_ADC",
+        "CEACAM5_TOP1_ADC",
+        None,
+        1.0,
+    ),
+    (
+        r"\btrastuzumab\s+deruxtecan\b|\bt-?dxd\b|\bdatopotamab\b|\bsacituzumab\b",
+        "CEACAM5_TOP1_ADC",
+        "CEACAM5_TOP1_ADC",
+        None,
+        0.7,
+    ),
     # Vaccine / Brenus
-    (r"\bstc-?1010\b|\bbrenus\b|\bvaccine\b", "Vaccine_STC1010", None, 1.0),
-    # Senolytic
-    (r"\bdasatinib\b|\bnavitoclax\b|\bbcl-?x?l\b|\bsenolytic\b", "BCLxL_Dasatinib_Senolytic", None, 1.0),
+    (r"\bstc-?1010\b|\bbrenus\b|\bvaccine\b", "Vaccine_STC1010", "Vaccine_STC1010", None, 1.0),
+    # Senolytic / BCL-xL
+    (
+        r"\bdasatinib\b|\bnavitoclax\b|\bdt2216\b|\babt-?263\b|\babt-?737\b|\bbcl-?x?l\b|\bsenolytic\b",
+        "BCLxL_Dasatinib_Senolytic",
+        "BCLxL_Dasatinib_Senolytic",
+        None,
+        1.0,
+    ),
     # BACE1
-    (r"\bbace1\b", "BACE1_GBM_Targeted", None, 1.0),
+    (r"\bbace1\b", "BACE1_GBM_Targeted", "BACE1_GBM_Targeted", None, 1.0),
 ]
 
 _CANCER_PATTERNS: List[Tuple[str, str]] = [
@@ -95,6 +241,10 @@ def empty_moa15() -> Dict[str, float]:
     return {k: 0.0 for k in MOA_15_CLASSES}
 
 
+def empty_moa24() -> Dict[str, float]:
+    return {k: 0.0 for k in MOA_24_CLASSES}
+
+
 def infer_cancer_types(*texts: str) -> List[str]:
     blob = " ".join(t or "" for t in texts).lower()
     found: List[str] = []
@@ -119,12 +269,12 @@ def normalize_disease_query(text: Optional[str]) -> Optional[str]:
 
 
 def map_drugs_to_moa15(text: str) -> Tuple[Dict[str, float], Dict[str, float], List[str]]:
-    """Return (moa_15d_weights, moa_extra_weights, matched_rules)."""
+    """Return (moa_15d_weights, moa_extra_weights, matched_rules) for backward compatibility."""
     blob = text or ""
     weights = empty_moa15()
     extra: Dict[str, float] = {}
     matched: List[str] = []
-    for pat, slot15, slot_extra, w in _DRUG_RULES:
+    for pat, slot15, _slot24, slot_extra, w in _DRUG_RULES_24:
         if re.search(pat, blob, flags=re.I):
             matched.append(pat)
             if slot15:
@@ -134,8 +284,24 @@ def map_drugs_to_moa15(text: str) -> Tuple[Dict[str, float], Dict[str, float], L
     return weights, extra, matched
 
 
-def project_signed_8d(moa_15d: Dict[str, float], w_moa_matrix: List[List[float]]) -> Dict[str, float]:
-    """learned_signed_8d = W_MoA @ m (W is 8×15)."""
+def map_drugs_to_moa24(text: str) -> Tuple[Dict[str, float], Dict[str, float], List[str]]:
+    """Return (moa_24d_weights, moa_extra_weights, matched_rules) across all 24 W_MoA v2 columns."""
+    blob = text or ""
+    weights = empty_moa24()
+    extra: Dict[str, float] = {}
+    matched: List[str] = []
+    for pat, _slot15, slot24, slot_extra, w in _DRUG_RULES_24:
+        if re.search(pat, blob, flags=re.I):
+            matched.append(pat)
+            if slot24:
+                weights[slot24] = max(weights[slot24], float(w))
+            if slot_extra:
+                extra[slot_extra] = max(extra.get(slot_extra, 0.0), float(w))
+    return weights, extra, matched
+
+
+def project_signed_8d(moa_weights: Dict[str, float], w_moa_matrix: List[List[float]]) -> Dict[str, float]:
+    """learned_signed_8d = W_MoA @ m (supports both 8×24 v2 and 8×15 v1 matrices)."""
     axes = [
         "d1_ddr_rs",
         "d2_hibernation_sen",
@@ -146,11 +312,23 @@ def project_signed_8d(moa_15d: Dict[str, float], w_moa_matrix: List[List[float]]
         "d7_surface_adc_payload",
         "d8_angio_metabolic_safety",
     ]
-    m = [float(moa_15d.get(k, 0.0)) for k in MOA_15_CLASSES]
+    if not w_moa_matrix or not w_moa_matrix[0]:
+        return {ax: 0.0 for ax in axes}
+    ncol = len(w_moa_matrix[0])
+    if ncol >= 24:
+        m = [float(moa_weights.get(k, 0.0)) for k in MOA_24_CLASSES]
+        if m[22] == 0.0 and float(moa_weights.get("FOLR1_DM4_ADC", 0.0)) > 0.0:
+            m[22] = float(moa_weights["FOLR1_DM4_ADC"])
+        if m[23] == 0.0 and float(moa_weights.get("CDH6_TOP1_ADC", 0.0)) > 0.0:
+            m[23] = float(moa_weights["CDH6_TOP1_ADC"])
+        used_cols = 24
+    else:
+        m = [float(moa_weights.get(k, 0.0)) for k in MOA_15_CLASSES]
+        used_cols = min(ncol, 15)
     out: Dict[str, float] = {}
     for i, axis in enumerate(axes):
         row = w_moa_matrix[i]
-        out[axis] = float(sum(row[j] * m[j] for j in range(15)))
+        out[axis] = float(sum(row[j] * m[j] for j in range(used_cols)))
     return out
 
 
@@ -188,7 +366,7 @@ def narrative_patient_8d_priors(narrative: str) -> Dict[str, float]:
         axes["d4_ras_raf_oncogenic"] = max(axes["d4_ras_raf_oncogenic"], 0.4)
     if "her2" in t or "egfr" in t:
         axes["d3_rtk_egfr_addiction"] = max(axes["d3_rtk_egfr_addiction"], 0.4)
-    if "ceacam" in t or "adc" in t:
+    if "ceacam" in t or "adc" in t or "folr1" in t or "mirvetuximab" in t:
         axes["d7_surface_adc_payload"] = max(axes["d7_surface_adc_payload"], 0.4)
     if "msi" in t or "mmrd" in t or "dmmr" in t or "immunotherap" in t:
         axes["d5_io_effector"] = max(axes["d5_io_effector"], 0.45)
@@ -205,18 +383,15 @@ def trial_eligible_for_disease(trial: Dict[str, Any], disease: Optional[str]) ->
     if disease == "colorectal":
         if "colorectal" in types_l:
             return True
-        # allow solid_tumor ONLY if title also has CRC signal
         title = (trial.get("title") or "").lower()
         if any(k in title for k in ("colon", "colorectal", "crc", "rectal", "mcrc")):
             return True
-        # reject ovarian-only / gct-only for CRC queries
         if types_l & {"ovarian", "germ_cell"} and "colorectal" not in types_l:
             return False
         if types_l == {"unknown"} or types_l == {"solid_tumor"}:
-            # soft keep solid_tumor only if not clearly other disease
             if any(k in title for k in ("ovarian", "breast", "lung", "melanoma", "germ cell", "gct")):
                 return False
-            return False  # strict for CRC: require colorectal tag
+            return False
         return "colorectal" in types_l
     if disease == "ovarian":
         if trial.get("hgsoc_eligible") is True:
