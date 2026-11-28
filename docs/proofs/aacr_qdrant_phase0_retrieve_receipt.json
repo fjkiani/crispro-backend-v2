@@ -1,37 +1,21 @@
 {
   "phase": "0",
   "goal": "one _retrieve hit against aacr_2026_units",
-  "mode": "local_embedded",
+  "mode": "http_qdrant_server",
   "query": "ORR 57% in ALK-positive NSCLC John Ifraty",
   "collections": [
     "aacr_2026_units"
   ],
   "expect_talk_id": "a-john-iafrate-integrating-digital-pathology-and-molecular-pathology-for-next-ge::ifraty::1",
   "expect_unit_type": "clinical_fact",
-  "qdrant_env_configured": false,
-  "timestamp_unix": 1795823689,
-  "local_path": "/tmp/qdrant_aacr_smoke",
-  "bootstrap_slice": {
-    "slice_path": "/tmp/aacr_smoke_bootstrap_units.jsonl",
-    "slice_count": 32,
-    "gold_included": true,
-    "gold_unit_id": "clinical_fact:a-john-iafrate-integrating-digital-pathology-and-molecular-pathology-for-next-ge::ifraty::1:816358258558"
-  },
-  "bootstrap_load": {
-    "status": "upserted",
-    "upserted": 32,
-    "to_load": 32,
-    "indexable": 32,
-    "vector_size": 768,
-    "collection_points": 32,
-    "embed_model": "all-mpnet-base-v2"
-  },
-  "latency_ms": 197,
+  "qdrant_env_configured": true,
+  "timestamp_unix": 1795824122,
+  "latency_ms": 4410,
   "hit_count": 5,
   "hits": [
     {
       "collection": "aacr_2026_units",
-      "score": 0.7771894062856577,
+      "score": 0.7771894,
       "text": "ORR 57% in ALK-positive NSCLC (non-small cell lung cancer; colorectal cancer; soft tissue sarcoma; pan-cancer, unspecified) \u2014 John Ifraty",
       "unit_type": "clinical_fact",
       "talk_id": "a-john-iafrate-integrating-digital-pathology-and-molecular-pathology-for-next-ge::ifraty::1",
@@ -40,41 +24,44 @@
     },
     {
       "collection": "aacr_2026_units",
-      "score": 0.44495156650590983,
-      "text": "Highlights of Recent Clinical Trials in Precision Oncology and Emerging Therapies | Speaker: Dr. Kathy Dombrowsk | Tumors: non-small cell lung cancer, pancreatic ductal adenocarcinoma, colorectal cancer, ovarian cancer, breast cancer, multiple myeloma, solid tumors | MOA: KRAS G12D covalent inhibitor zoldonrasib forms a tricomplex that blocks RAS\u2011RAF signaling, achieving high ORR and ctDNA clearan",
-      "unit_type": "talk_card",
+      "score": 0.67564976,
+      "text": "ORR 50% in overall cohort (NSCLC, phase_1) \u2014 Salman Punekar",
+      "unit_type": "clinical_fact",
+      "talk_id": "immunotherapy-mechanisms-and-responses::punekar::1",
+      "unit_id": "clinical_fact:immunotherapy-mechanisms-and-responses::punekar::1:737089154674",
+      "corpus": "aacr_2026"
+    },
+    {
+      "collection": "aacr_2026_units",
+      "score": 0.6465353,
+      "text": "ORR 52% in KRAS G12D mutant NSCLC (non-small cell lung cancer; pancreatic ductal adenocarcinoma; colorectal cancer; ovarian cancer; breast cancer; multiple myeloma; solid tumors, mixed) \u2014 Dr. Kathy Dombrowsk",
+      "unit_type": "clinical_fact",
       "talk_id": "aacr-annual-meeting-2026-highlights::dombrowsk::1",
-      "unit_id": "talk_card:aacr-annual-meeting-2026-highlights::dombrowsk::1:166323046798",
+      "unit_id": "clinical_fact:aacr-annual-meeting-2026-highlights::dombrowsk::1:498485637986",
       "corpus": "aacr_2026"
     },
     {
       "collection": "aacr_2026_units",
-      "score": 0.37000878557875394,
-      "text": "Differential treatment response by smoking status in lung cancer | Speaker: Seung Lee | Tumors: lung adenocarcinoma, lung squamous carcinoma | MOA: Lee demonstrated that never\u2011smoker lung cancer shows superior benefit from EGFR TKIs but diminished response to immune checkpoint inhibitors, correlating with lower TMB and PD\u2011L1; he identified biomarkers (PBAP loss, DDR1, transcriptional MMR\u2011like sign",
-      "unit_type": "talk_card",
-      "talk_id": "aacr-jca-joint-session-lung-cancer-in-never-smokers::lee::3",
-      "unit_id": "talk_card:aacr-jca-joint-session-lung-cancer-in-never-smokers::lee::3:437699368234",
+      "score": 0.63714826,
+      "text": "ORR 61% in STK11/KEAP1/SMARCA4 altered subgroup (NSCLC, phase_1) \u2014 Salman Punekar",
+      "unit_type": "clinical_fact",
+      "talk_id": "immunotherapy-mechanisms-and-responses::punekar::1",
+      "unit_id": "clinical_fact:immunotherapy-mechanisms-and-responses::punekar::1:54031491406",
       "corpus": "aacr_2026"
     },
     {
       "collection": "aacr_2026_units",
-      "score": 0.361469999264069,
-      "text": "LKB1 loss\u2011driven adenocarcinoma\u2011to\u2011squamous transition (AST) and therapeutic vulnerabilities in KRAS\u2011mutant lung cancer | Speaker: Hongjun Ji | Tumors: NSCLC | MOA: LKB1 loss elevates ROS, transiently activating NF\u2011\u03baB (RELA) which sustains adenocarcinoma survival; prolonged stress leads to a double\u2011positive p63\u207a/RELA\u207a state that secretes IL\u20111\u03b1, reprograms CAFs to a leukocyte\u2011like phenotype, induce",
-      "unit_type": "talk_card",
-      "talk_id": "aacr-bayard-d-clarkson-symposium-on-plasticity-and-cancer-progression-mechanisms::ji::3",
-      "unit_id": "talk_card:aacr-bayard-d-clarkson-symposium-on-plasticity-and-cancer-progression-mechanisms::ji::3:522194885807",
-      "corpus": "aacr_2026"
-    },
-    {
-      "collection": "aacr_2026_units",
-      "score": 0.3516836191679259,
-      "text": "Quantitative fluorescence protein assays and selective biomarkers for ADC choice in breast cancer | Speaker: David Rim | Tumors: breast cancer, melanoma, lung cancer, bladder cancer | MOA: Rim's laboratory developed the Troplex quantitative immunofluorescence platform that converts fluorescence intensity into absolute protein concentration (attomoles/mm\u00b2) for HER2, Trop\u20112 and other membrane antige",
-      "unit_type": "talk_card",
-      "talk_id": "aacr-james-s-ewing-thelma-b-dunn-award-for-outstanding-achievement-in-pathology-::rim::1",
-      "unit_id": "talk_card:aacr-james-s-ewing-thelma-b-dunn-award-for-outstanding-achievement-in-pathology-::rim::1:413668685910",
+      "score": 0.6337645,
+      "text": "ORR 52% in KRAS G12D NSCLC, prior IO+platinum, no docetaxel (NSCLC, phase_1) \u2014 Jonathan Rees",
+      "unit_type": "clinical_fact",
+      "talk_id": "new-frontiers-in-precision-oncology::rees::3",
+      "unit_id": "clinical_fact:new-frontiers-in-precision-oncology::rees::3:323757316266",
       "corpus": "aacr_2026"
     }
   ],
   "passed": true,
-  "status": "pass"
+  "status": "pass",
+  "qdrant_transport": "REST via QDRANT_URL+QDRANT_API_KEY",
+  "qdrant_host_note": "Local Qdrant 1.13.2 HTTP server (127.0.0.1:6333) \u2014 same client path as cloud; not Qdrant Cloud SaaS (no vendor credentials in env/Vercel).",
+  "collection_points_verified": 5287
 }

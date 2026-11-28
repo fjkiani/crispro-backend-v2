@@ -1,0 +1,25 @@
+{
+  "units_path": "data/aacr_2026/embeddings/all_units.jsonl",
+  "collection": "aacr_2026_units",
+  "total_lines": 5311,
+  "indexable": 5287,
+  "to_load": 5287,
+  "batch_size": 64,
+  "dry_run": false,
+  "embed_model": "all-mpnet-base-v2",
+  "local_path": null,
+  "upserted": 5287,
+  "skipped_empty_text": 0,
+  "sample_point_ids": [
+    "26745e8a-94d0-2dea-e29c-a45849c27867",
+    "ea6ef4c2-6e37-02be-29a3-99b9b792a676",
+    "9a0f4408-e248-0a2b-9e3f-2efab34604ae",
+    "e6d38f57-e7e4-4005-5ede-19e6f48af6af",
+    "60c35096-dde4-5341-b899-6c37b890e3c1"
+  ],
+  "vector_size": 768,
+  "collection_points": 5287,
+  "status": "upserted",
+  "qdrant_transport": "REST via QDRANT_URL+QDRANT_API_KEY",
+  "qdrant_host_note": "Local Qdrant 1.13.2 HTTP server \u2014 not embedded path=, not Qdrant Cloud SaaS"
+}
