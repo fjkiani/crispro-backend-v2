@@ -142,6 +142,9 @@ def test_rag_search_route_retrieve_only_no_groq(monkeypatch):
 
     from api.routers import rag as rag_router
 
+    # Router binds get_pipeline at import time — patch the bound symbol too.
+    monkeypatch.setattr(rag_router, "get_pipeline", lambda: StubPipeline())
+
     app = FastAPI()
     app.include_router(rag_router.router)
     client = TestClient(app)
