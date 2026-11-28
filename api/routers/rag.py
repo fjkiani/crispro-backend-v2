@@ -72,6 +72,8 @@ class TrialVectorSearchRequest(BaseModel):
     query: Optional[str] = Field(None, max_length=4000)
     patient_8d: Optional[Dict[str, float]] = None
     subgate_24d: Optional[List[float]] = None
+    candidate_drugs: Optional[List[str]] = None
+    patient_narrative: Optional[str] = Field(None, max_length=8000)
     top_k: int = Field(25, ge=1, le=609)
     exclude_non_therapeutic: bool = True
     exclude_hard_blocked: bool = True
@@ -82,6 +84,26 @@ class TrialVectorSearchRequest(BaseModel):
         False,
         description="If true (or QdrANT unset), build/search an in-process :memory: collection",
     )
+
+
+class SLVectorSearchRequest(BaseModel):
+    genes: List[str] = Field(default_factory=list)
+    query: Optional[str] = Field(None, max_length=4000)
+    disease: Optional[str] = None
+    limit_sl: int = Field(10, ge=1, le=50)
+    limit_trials: int = Field(10, ge=1, le=100)
+    chain_trials: bool = True
+
+
+class BundleVectorEvidenceRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=4000)
+    genes: List[str] = Field(default_factory=list)
+    patient_8d: Optional[Dict[str, float]] = None
+    candidate_drugs: Optional[List[str]] = None
+    disease: Optional[str] = None
+    top_k_aacr: int = Field(5, ge=1, le=25)
+    top_k_sl: int = Field(10, ge=1, le=50)
+    top_k_trials: int = Field(10, ge=1, le=100)
 
 
 # ---------------------------------------------------------------------------
@@ -176,7 +198,7 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
 
     use_memory = payload.memory or not (os.getenv("QDRANT_URL") and os.getenv("QDRANT_API_KEY"))
     if use_memory:
-        client = QdrantClient(":memory:")
+        client = QdrantClient(":memory:", check_compatibility=False)
         upsert_compiled_trials(client, embedder=deterministic_embedder_768)
         embedder = deterministic_embedder_768
     else:
@@ -187,10 +209,16 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
         # Cloud vectors were built with all-mpnet-base-v2 — never hash-embed against them.
         embedder = pipeline._embed
 
-    if payload.patient_8d is None and not payload.query and payload.subgate_24d is None:
+    if (
+        payload.patient_8d is None
+        and not payload.query
+        and payload.subgate_24d is None
+        and not payload.candidate_drugs
+        and not payload.patient_narrative
+    ):
         raise HTTPException(
             status_code=400,
-            detail="Provide at least one of query, patient_8d, subgate_24d",
+            detail="Provide at least one of query, patient_8d, subgate_24d, candidate_drugs, patient_narrative",
         )
 
     result = vector_search_trials(
@@ -198,6 +226,8 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
         query=payload.query,
         patient_8d=payload.patient_8d,
         subgate_24d=payload.subgate_24d,
+        candidate_drugs=payload.candidate_drugs,
+        patient_narrative=payload.patient_narrative,
         embedder=embedder,
         top_k=payload.top_k,
         exclude_non_therapeutic=payload.exclude_non_therapeutic,
@@ -209,6 +239,107 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
     result["mode"] = "memory" if use_memory else "cloud"
     result["embedder"] = "deterministic_sha256_768" if use_memory else "pipeline._embed"
     return result
+
+
+@router.post("/sl/vector-search")
+async def rag_sl_vector_search(payload: SLVectorSearchRequest) -> Dict[str, Any]:
+    """SL pathway units → derived MoA/8D → optional chained trial multivec search."""
+    from api.services.trials.sl_vector_bridge import sl_vector_search
+
+    if not payload.genes and not payload.query:
+        raise HTTPException(status_code=400, detail="Provide genes and/or query")
+    return sl_vector_search(
+        genes=payload.genes,
+        query=payload.query,
+        disease=payload.disease,
+        limit_sl=payload.limit_sl,
+        limit_trials=payload.limit_trials,
+        chain_trials=payload.chain_trials,
+    )
+
+
+@router.post("/bundle/vector-evidence")
+async def rag_bundle_vector_evidence(payload: BundleVectorEvidenceRequest) -> Dict[str, Any]:
+    """Unified 3-corpus vector evidence: AACR + SL pathway + trials multivec."""
+    from api.services.trials.sl_vector_bridge import sl_vector_search
+    from api.services.trials.vector_trial_search import (
+        deterministic_embedder_768,
+        upsert_compiled_trials,
+        vector_search_trials,
+    )
+    from qdrant_client import QdrantClient
+
+    pipeline = get_pipeline()
+    aacr_evidence: Dict[str, Any]
+    try:
+        if not (os.getenv("QDRANT_URL") and os.getenv("QDRANT_API_KEY")):
+            # Offline / unit-test path: AACR cloud collection unavailable without embedder+creds.
+            aacr_evidence = {
+                "status": "unavailable",
+                "reason": "QDRANT_URL/QDRANT_API_KEY unset; aacr_2026_units not queried offline",
+                "hits": [],
+            }
+        else:
+            hits = pipeline.retrieve_only(
+                query=payload.query,
+                collections=list(AACR_COLLECTIONS),
+                filters={"indexable": True},
+                top_k=payload.top_k_aacr,
+            )
+            aacr_evidence = {
+                "status": "ok",
+                "collection": AACR_COLLECTIONS[0],
+                "hit_count": len(hits),
+                "hits": [h.to_dict() for h in hits],
+            }
+    except Exception as exc:
+        aacr_evidence = {"status": "unavailable", "reason": str(exc), "hits": []}
+
+    sl = sl_vector_search(
+        genes=payload.genes,
+        query=payload.query,
+        disease=payload.disease,
+        limit_sl=payload.top_k_sl,
+        limit_trials=payload.top_k_trials,
+        chain_trials=True,
+    )
+
+    use_memory = not (os.getenv("QDRANT_URL") and os.getenv("QDRANT_API_KEY"))
+    if use_memory:
+        client = QdrantClient(":memory:", check_compatibility=False)
+        upsert_compiled_trials(client, embedder=deterministic_embedder_768)
+        embedder = deterministic_embedder_768
+    else:
+        client = pipeline._ensure_qdrant()
+        if client is None:
+            raise HTTPException(status_code=503, detail="Qdrant not configured")
+        embedder = pipeline._embed
+
+    trials = vector_search_trials(
+        client,
+        query=payload.query,
+        patient_8d=payload.patient_8d or sl.get("derived_patient_8d"),
+        candidate_drugs=payload.candidate_drugs,
+        disease=payload.disease,
+        top_k=payload.top_k_trials,
+        embedder=embedder,
+    )
+
+    return {
+        "aacr_evidence": aacr_evidence,
+        "sl_mechanisms": sl,
+        "vector_trials": trials,
+        "provenance": {
+            "collections": {
+                "aacr": list(AACR_COLLECTIONS),
+                "sl": SL_VECTOR_COLLECTION,
+                "trials": TRIAL_VECTOR_COLLECTION,
+            },
+            "query": payload.query,
+            "genes": payload.genes,
+            "mode": "memory" if use_memory else "cloud",
+        },
+    }
 
 
 # ---------------------------------------------------------------------------

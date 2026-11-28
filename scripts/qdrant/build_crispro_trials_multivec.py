@@ -31,12 +31,12 @@ def _make_client(memory: bool = False, url: Optional[str] = None, api_key: Optio
     from qdrant_client import QdrantClient
 
     if memory:
-        return QdrantClient(":memory:")
+        return QdrantClient(":memory:", check_compatibility=False)
     url = url or os.getenv("QDRANT_URL") or ""
     api_key = api_key or os.getenv("QDRANT_API_KEY") or ""
     if not url or not api_key:
         raise RuntimeError("QDRANT_URL and QDRANT_API_KEY required for cloud upsert")
-    return QdrantClient(url=url, api_key=api_key, timeout=60.0)
+    return QdrantClient(url=url, api_key=api_key, timeout=60.0, check_compatibility=False)
 
 
 def run(memory: bool = False, use_mpnet: bool = False) -> Dict[str, Any]:

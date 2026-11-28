@@ -266,7 +266,12 @@ class RAGPipeline:
         try:
             from qdrant_client import QdrantClient
 
-            self._qdrant = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY, timeout=15.0)
+            self._qdrant = QdrantClient(
+                url=QDRANT_URL,
+                api_key=QDRANT_API_KEY,
+                timeout=15.0,
+                check_compatibility=False,
+            )
             logger.info("Connected to Qdrant at %s", qdrant_hostname())
         except Exception as exc:
             self._ready_error = f"qdrant-client init failed: {exc}"

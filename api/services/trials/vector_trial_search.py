@@ -35,7 +35,28 @@ __all__ = [
     "vector_search_trials",
     "assert_mechanism_parity_with_ranker",
     "deterministic_embedder_768",
+    "make_qdrant_client",
 ]
+
+
+def make_qdrant_client(
+    url: Optional[str] = None,
+    api_key: Optional[str] = None,
+    *,
+    memory: bool = False,
+    timeout: float = 60.0,
+):
+    """Construct a Qdrant client with check_compatibility=False (remote + memory)."""
+    from qdrant_client import QdrantClient
+
+    if memory or url in (None, "", ":memory:"):
+        return QdrantClient(":memory:", check_compatibility=False)
+    return QdrantClient(
+        url=url,
+        api_key=api_key,
+        timeout=timeout,
+        check_compatibility=False,
+    )
 
 EmbedderFn = Callable[[str], List[float]]
 
@@ -298,6 +319,8 @@ def vector_search_trials(
     query: Optional[str] = None,
     patient_8d: Optional[Any] = None,
     subgate_24d: Optional[Sequence[float]] = None,
+    candidate_drugs: Optional[List[str]] = None,
+    patient_narrative: Optional[str] = None,
     embedder: Optional[EmbedderFn] = None,
     collection: str = TRIAL_VECTOR_COLLECTION,
     top_k: int = 25,
@@ -313,9 +336,33 @@ def vector_search_trials(
     - patient_8d → `_qdrant_search(..., using="mechanism_8d")`; `base_dot` = Point.score (DOT)
     - subgate_24d → `_qdrant_search(..., using="moa_24d")`; `orthogonal_subgate_dot` = Point.score
     - query → `_qdrant_search(..., using="semantic_768d")`; `semantic_score` = Point.score
+    - candidate_drugs → derive subgate_24d via map_drugs_to_moa24 when subgate omitted
+    - patient_narrative → derive patient_8d via narrative_patient_8d_priors when patient omitted
     - Pure mechanism (query=None, subgate=None): match_score == base_dot
     - NEVER scroll + Python-dot for mechanism_8d / moa_24d
     """
+    from api.services.trials.moa_drug_mapper import (
+        map_drugs_to_moa24,
+        narrative_patient_8d_priors,
+        normalize_disease_query,
+    )
+
+    derived_patient_8d = None
+    derived_subgate_24d = None
+    derived_disease = None
+
+    if patient_8d is None and patient_narrative:
+        derived_patient_8d = narrative_patient_8d_priors(patient_narrative)
+        patient_8d = derived_patient_8d
+        if not disease:
+            derived_disease = normalize_disease_query(patient_narrative)
+            disease = derived_disease
+
+    if subgate_24d is None and candidate_drugs:
+        moa_w, _extra, _matched = map_drugs_to_moa24(" ".join(candidate_drugs))
+        derived_subgate_24d = [float(moa_w.get(c, 0.0)) for c in MOA_24_CLASSES]
+        subgate_24d = derived_subgate_24d
+
     filters: Dict[str, Any] = {}
     if exclude_non_therapeutic:
         filters["non_therapeutic_intervention"] = False
@@ -434,6 +481,11 @@ def vector_search_trials(
         "zero_patient_base_dot_invariant_ok": invariant_ok,
         "filters": filters,
         "native_qdrant_dot": True,
+        "derived_patient_8d": derived_patient_8d,
+        "derived_subgate_24d": derived_subgate_24d,
+        "derived_disease": derived_disease,
+        "candidate_drugs": list(candidate_drugs) if candidate_drugs else None,
+        "patient_narrative": patient_narrative,
     }
 
 

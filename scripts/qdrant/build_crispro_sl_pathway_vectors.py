@@ -69,6 +69,11 @@ def load_artifacts() -> Dict[str, Any]:
     }
 
 
+def build_sl_pathway_records(artifacts: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Public builder used by upsert scripts and the SL→trial bridge."""
+    return build_units(artifacts or load_artifacts())
+
+
 def build_units(artifacts: Dict[str, Any]) -> List[Dict[str, Any]]:
     fs = artifacts["feature_store"]
     bilinear = artifacts["bilinear"]
@@ -79,6 +84,11 @@ def build_units(artifacts: Dict[str, Any]) -> List[Dict[str, Any]]:
     anchors_meta = fs.get("anchors_meta") or {}
     pairs = fs.get("pairs") or {}
     feature_columns = fs.get("feature_columns") or []
+    partners_meta = {
+        (p.get("partner_id") if isinstance(p, dict) else None): p
+        for p in (fs.get("partners_meta") or [])
+        if isinstance(p, dict) and p.get("partner_id")
+    }
 
     # LOAO OOF hint from portable parity block (if present)
     parity = portable.get("parity_verification") or {}
@@ -88,6 +98,23 @@ def build_units(artifacts: Dict[str, Any]) -> List[Dict[str, Any]]:
         am = anchors_meta.get(gene) or {}
         gene_pairs = pairs.get(gene) or {}
         pair_names = list(gene_pairs.keys())[:12]
+        # Prefer first partner drug → MoA mapping for bridge aggregation
+        moa_class = None
+        moa_24d_slot = None
+        if pair_names:
+            partner = partners_meta.get(pair_names[0]) or {}
+            drug = str(partner.get("drug_name") or pair_names[0].split("__")[0])
+            try:
+                from api.services.trials.moa_drug_mapper import map_drugs_to_moa24
+
+                moa_w, _e, _m = map_drugs_to_moa24(drug)
+                for cls, w in moa_w.items():
+                    if float(w) > 0:
+                        moa_class = cls
+                        moa_24d_slot = cls
+                        break
+            except Exception:
+                moa_class = None
         text = (
             f"SL anchor gene {gene}. Pathway={am.get('anchor_pathway')}. "
             f"Mode={am.get('anchor_mode')}. UniProt={(meta or {}).get('uniprot_id')}. "
@@ -103,11 +130,13 @@ def build_units(artifacts: Dict[str, Any]) -> List[Dict[str, Any]]:
                     "unit_kind": "sl_gene_anchor",
                     "gene_a": gene,
                     "gene_b": None,
-                    "moa_class": None,
+                    "moa_class": moa_class,
+                    "moa_24d_slot": moa_24d_slot,
                     "corpus": "crispro_sl_v1",
                     "indexable": True,
                     "anchor_pathway": am.get("anchor_pathway"),
                     "n_pairs": len(gene_pairs),
+                    "partner_ids": pair_names,
                     "loao_oof_auroc": oof_auroc,
                 },
             }
@@ -211,12 +240,12 @@ def _make_client(memory: bool = False):
     from qdrant_client import QdrantClient
 
     if memory:
-        return QdrantClient(":memory:")
+        return QdrantClient(":memory:", check_compatibility=False)
     url = os.getenv("QDRANT_URL") or ""
     key = os.getenv("QDRANT_API_KEY") or ""
     if not url or not key:
         raise RuntimeError("QDRANT_URL and QDRANT_API_KEY required for cloud upsert")
-    return QdrantClient(url=url, api_key=key, timeout=60.0)
+    return QdrantClient(url=url, api_key=key, timeout=60.0, check_compatibility=False)
 
 
 def run(memory: bool = False, use_mpnet: bool = False) -> Dict[str, Any]:

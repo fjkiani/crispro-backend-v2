@@ -1,106 +1,54 @@
 {
-  "artifact_shas": {
-    "compiled_609_trials_bilinear_8d_v2.json": "864efa22a23881dfe8dbe1e4ace24973e902601bea32e8469f30218ca097731c",
-    "crispro_8d_bilinear_decoder_v2.json": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
-    "crispro_sl_ml_v1_portable.json": "1274e85222fbf8e8a3878e6a7bd0437e5bd2e52f01c03aab22399befda295ca0",
-    "sl_5layer_feature_store_v1.json": "cf91fc2f68f58ba33a8ec77f070454d6a987fdfc2a23bbc38b57d42eec71a6f4"
+  "anti_answer_key_summary": {
+    "NCT03564340_match_score": 0.0,
+    "def_positive_hits": 3,
+    "mirv_positive_hits": 13,
+    "n_trials_609": 609,
+    "parity_max_abs_diff": 4.1426131303090585e-08,
+    "published_log_hr_contrast": 0.583146,
+    "recomputed_wt_minus_mut_delta": 0.18340429999999994
   },
-  "base_sha": "8ee8a541566b529c261959af64ca65c7d7ee790c",
+  "artifact_shas": {
+    "anti_answer_key_and_vector_ablation_v2_receipt.json": "3ee25d4030ec21f2362d8336d7006d639a81b42e853e7f7d883359a02d77cf14",
+    "compiled_609_trials_bilinear_8d_v2.json": "864efa22a23881dfe8dbe1e4ace24973e902601bea32e8469f30218ca097731c",
+    "crispro_8d_bilinear_decoder_v2.json": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571"
+  },
   "branch": "cursor/vectorized-capabilities-v2-d26d",
   "ci": {
+    "min_tests_runtime_contract": 568,
+    "psa_runtime_contract_deselects": [
+      "tests/unit/test_tumor_marker_kinetics_router.py::test_module_declares_exactly_one_router",
+      "tests/unit/test_tumor_marker_kinetics_router.py::test_bundle_attaches_kinetics_additively_without_bumping_contract_version"
+    ],
     "zeta_core_v4_release_runs_on": "ubuntu-24.04"
   },
-  "gate0_honesty": {
-    "pytest_passed": 6,
-    "status": "PASS"
-  },
-  "gate1_rag": {
-    "auto_using_semantic_768d": true,
-    "pytest_passed": 7,
-    "qdrant_env": {
-      "QDRANT_API_KEY_length": 0,
-      "QDRANT_API_KEY_present": false,
-      "QDRANT_URL_present": false,
-      "live_cloud_upsert": false
-    },
-    "status": "PASS"
-  },
-  "gate2_trials_multivec": {
-    "native_qdrant_dot": true,
-    "parity_max_abs_diff": 4.1426131303090585e-08,
-    "receipt": {
-      "collection": "crispro_trials_multivec_v2",
-      "elapsed_sec": 0.682,
-      "embedder": "deterministic_sha256_768",
-      "mechanism_parity": {
-        "max_abs_diff": 4.1426131303090585e-08,
-        "mismatch_count": 0,
-        "mismatches": [],
-        "n_compared": 609,
-        "native_using": "mechanism_8d",
-        "parity_ok": true
-      },
-      "mode": "memory",
-      "points_count": 609,
-      "qdrant_api_key_length": 0,
-      "qdrant_api_key_present": false,
-      "qdrant_host": null,
-      "upsert": {
-        "bilinear_decoder_sha256": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
-        "collection": "crispro_trials_multivec_v2",
-        "upserted": 609,
-        "zero_8d_count": 434
-      },
-      "zero_patient_all_base_dot_zero": true,
-      "zero_patient_invariant_ok": true
-    },
-    "status": "PASS",
-    "zero_patient_invariant_ok": true
-  },
-  "gate3_sl_pathway": {
-    "receipt": {
-      "collection": "crispro_sl_pathway_units_v1",
-      "elapsed_sec": 0.497,
-      "embedder": "deterministic_sha256_768",
-      "mode": "memory",
-      "points_count": 43,
-      "qdrant_api_key_length": 0,
-      "qdrant_api_key_present": false,
-      "qdrant_host": null,
-      "smoke_hit_count": 5,
-      "smoke_top_kinds": [
-        "moa_class_24d",
-        "moa_class_24d",
-        "moa_class_24d",
-        "moa_class_24d",
-        "moa_class_24d"
-      ],
-      "upsert": {
-        "collection": "crispro_sl_pathway_units_v1",
-        "moa_classes": 24,
-        "shas": {
-          "bilinear": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
-          "feature_store": "cf91fc2f68f58ba33a8ec77f070454d6a987fdfc2a23bbc38b57d42eec71a6f4",
-          "portable": "1274e85222fbf8e8a3878e6a7bd0437e5bd2e52f01c03aab22399befda295ca0"
-        },
-        "sl_gene_anchors": 19,
-        "upserted": 43
-      }
-    },
-    "status": "PASS"
-  },
-  "generated_at_utc": "2026-11-28T04:53:51.799120+00:00",
-  "parent_commit": "c436cae2d3b2987ce4e9e35df7690e30564d4d17",
+  "generated_at_utc": "2026-11-28T05:22:40.600113+00:00",
+  "parent_commit": "4b6aaeacea02d7be377d1af5c9f22b3073f90d51",
   "pytest_aggregate": {
+    "suites": [
+      "tests/unit/test_vector_capabilities_v2.py",
+      "tests/unit/test_anti_answer_key_and_092.py",
+      "tests/test_vector_trial_search_multivec.py",
+      "tests/unit/test_rag_phase1_retrieve.py"
+    ],
     "total_failed": 0,
-    "total_passed": 19
+    "total_passed": 26
   },
-  "round2_fixes": [
-    "native_qdrant_mechanism_8d_moa_24d_dot_no_scroll",
-    "cloud_embedder_pipeline_embed",
-    "auto_using_semantic_768d_for_trials_collection",
-    "zeta_workflow_ubuntu_24_04",
-    "close_stale_pr_22"
-  ],
-  "schema_version": "vectorized_capabilities_v2.2"
+  "round3_deliverables": {
+    "anti_answer_key_ablation_ok": true,
+    "bundle_vector_evidence": true,
+    "check_compatibility_false": true,
+    "ci_deselect_fix": true,
+    "fake_092_floor_removed": true,
+    "gates_ABCD": {
+      "A": true,
+      "B": true,
+      "C": true,
+      "D": true
+    },
+    "sl_vector_bridge": true,
+    "validate_092_kind": "measured_mechanism_separation",
+    "vector_api_candidate_drugs_narrative": true
+  },
+  "schema_version": "vectorized_capabilities_v2.3"
 }
