@@ -282,12 +282,11 @@ def test_pan_cancer_brm_gbm_and_solid_tumors() -> None:
     )
     assert resp_gbm_d2.active_door == "DOOR_2_BRAIN_HIBERNATION_SENOLYTIC"
     brm_d2_names = [d.drug_name for d in resp_gbm_d2.ranked_drugs]
-    assert len(brm_d2_names) == 5
-    assert "Dasatinib" in brm_d2_names[0]
-    assert "AZD2014" in brm_d2_names[1]
-    assert "GNE-317" in brm_d2_names[2]
-    assert "GSK2256098C" in brm_d2_names[3]
-    assert "Verubecestat" in brm_d2_names[4]
+    assert len(brm_d2_names) == 7
+    assert "Verubecestat" in brm_d2_names[0]
+    joined_brm_d2 = " | ".join(brm_d2_names)
+    for expected_d2 in ("Dasatinib", "AZD2014", "GNE-317", "GSK2256098C", "Verubecestat"):
+        assert expected_d2 in joined_brm_d2
 
     for ctype in ("nsclc", "breast", "melanoma"):
         r = score_therapy_fit_v4(

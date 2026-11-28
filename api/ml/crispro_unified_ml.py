@@ -74,6 +74,48 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
         "git_commit_prefix": "9c3a525a",
         "metric": "CpG->TpG_next_hit_trajectory≈0.757",
     },
+    "stage1_evo2_sae_variant_dosage_v1": {
+        "path": "evo2_sae_variant_dosage_v1.json",
+        "sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
+        "expected_sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
+        "canonical_payload_sha256": "413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c",
+        "metric": "3tier_functional_dosage_plus_two_domain_zygosity_locked",
+    },
+    "evo2_sae_variant_dosage_v1": {
+        "path": "evo2_sae_variant_dosage_v1.json",
+        "sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
+        "expected_sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
+        "canonical_payload_sha256": "413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c",
+        "metric": "3tier_functional_dosage_plus_two_domain_zygosity_locked",
+    },
+    "stage2_multigene_kill_v2": {
+        "path": "crispro_multigene_kill_v2.json",
+        "sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
+        "expected_sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
+        "canonical_payload_sha256": "b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b",
+        "metric": "5fold_OOF_top1_kill=+0.4123SD; lift=+0.1152SD(p=0.01396)",
+    },
+    "crispro_multigene_kill_v2": {
+        "path": "crispro_multigene_kill_v2.json",
+        "sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
+        "expected_sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
+        "canonical_payload_sha256": "b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b",
+        "metric": "5fold_OOF_top1_kill=+0.4123SD; lift=+0.1152SD(p=0.01396)",
+    },
+    "stage2_empirical_gene_drug_matrix_v2": {
+        "path": "empirical_gene_drug_matrix_v2.json",
+        "sha256": "01abed34a0e75662a9af9462a100945838b9f1ec9e330d6c072a558838fa6572",
+        "expected_sha256": "01abed34a0e75662a9af9462a100945838b9f1ec9e330d6c072a558838fa6572",
+        "canonical_payload_sha256": "5eb8028a569f25ee1cc1ee9205b7d05b96a3ba5d1425187a41c55899e611d9c6",
+        "metric": "demined_FWL_SmythHC2_ashr_bilateral_matrix_v2",
+    },
+    "empirical_gene_drug_matrix_v2": {
+        "path": "empirical_gene_drug_matrix_v2.json",
+        "sha256": "01abed34a0e75662a9af9462a100945838b9f1ec9e330d6c072a558838fa6572",
+        "expected_sha256": "01abed34a0e75662a9af9462a100945838b9f1ec9e330d6c072a558838fa6572",
+        "canonical_payload_sha256": "5eb8028a569f25ee1cc1ee9205b7d05b96a3ba5d1425187a41c55899e611d9c6",
+        "metric": "demined_FWL_SmythHC2_ashr_bilateral_matrix_v2",
+    },
 }
 
 
@@ -186,6 +228,9 @@ class CrisPROUnifiedMLEngine:
     sl_s2_portable: Dict[str, Any] = field(default_factory=dict, repr=False)
     sl_feature_store: Dict[str, Any] = field(default_factory=dict, repr=False)
     pillar_v14_model: Dict[str, Any] = field(default_factory=dict, repr=False)
+    evo2_sae_dosage_v1: Dict[str, Any] = field(default_factory=dict, repr=False)
+    multigene_kill_v2: Dict[str, Any] = field(default_factory=dict, repr=False)
+    empirical_matrix_v2_meta: Dict[str, Any] = field(default_factory=dict, repr=False)
     verified_shas: Dict[str, str] = field(default_factory=dict)
     _s2_pred_cache: Dict[Tuple[str, str, str], Optional[Dict[str, Any]]] = field(
         default_factory=dict, repr=False
@@ -252,17 +297,10 @@ class CrisPROUnifiedMLEngine:
         )
         self.mm_weights = json.loads(mm.read_text(encoding="utf-8"))
 
-        # Stage-2 S2 SL: frozen LOAO receipt + joblib SHA (joblib runtime blocked; portable JSON live!)
+        # Stage-2 S2 SL: portable JSON is always required under api/resources/models/.
+        # Parent-monorepo receipt + joblib live at _REPO_ROOT/models/...; standalone
+        # checkouts (backend-only) fall back to portable source_artifacts SHAs.
         s2_lock = ARTIFACT_LOCKS["stage2_s2_sl_loao_receipt"]
-        s2_path = _REPO_ROOT / s2_lock["path"]
-        self.verified_shas["sl_s2_receipt"] = _verify(
-            s2_path, s2_lock["sha256"], "Stage-2-S2-SL-receipt"
-        )
-        self.sl_s2_receipt = json.loads(s2_path.read_text(encoding="utf-8"))
-        jpath = _REPO_ROOT / s2_lock["joblib_path"]
-        self.verified_shas["sl_s2_joblib"] = _verify(
-            jpath, s2_lock["joblib_sha256"], "Stage-2-S2-SL-joblib"
-        )
         p_portable = self.models_dir / s2_lock["portable_path"]
         self.verified_shas["sl_s2_portable"] = _verify(
             p_portable, s2_lock["portable_sha256"], "Stage-2-S2-SL-portable"
@@ -273,6 +311,64 @@ class CrisPROUnifiedMLEngine:
             p_fstore, s2_lock["feature_store_sha256"], "Stage-2-S2-SL-feature-store"
         )
         self.sl_feature_store = json.loads(p_fstore.read_text(encoding="utf-8"))
+
+        s2_path = _REPO_ROOT / s2_lock["path"]
+        jpath = _REPO_ROOT / s2_lock["joblib_path"]
+        if s2_path.is_file():
+            self.verified_shas["sl_s2_receipt"] = _verify(
+                s2_path, s2_lock["sha256"], "Stage-2-S2-SL-receipt"
+            )
+            self.sl_s2_receipt = json.loads(s2_path.read_text(encoding="utf-8"))
+            if jpath.is_file():
+                self.verified_shas["sl_s2_joblib"] = _verify(
+                    jpath, s2_lock["joblib_sha256"], "Stage-2-S2-SL-joblib"
+                )
+            else:
+                # Receipt present but joblib absent: still bind expected joblib SHA
+                # from portable provenance for lock continuity.
+                src = (
+                    self.sl_s2_portable.get("source_hashes")
+                    or self.sl_s2_portable.get("source_artifacts")
+                    or {}
+                )
+                if src.get("joblib_sha256") != s2_lock["joblib_sha256"]:
+                    raise RuntimeError(
+                        "Stage-2-S2-SL-joblib absent and portable joblib_sha256 "
+                        f"mismatch: {src.get('joblib_sha256')}"
+                    )
+                self.verified_shas["sl_s2_joblib"] = s2_lock["joblib_sha256"]
+        else:
+            src = (
+                self.sl_s2_portable.get("source_hashes")
+                or self.sl_s2_portable.get("source_artifacts")
+                or {}
+            )
+            if src.get("s2_metrics_sha256") != s2_lock["sha256"]:
+                raise RuntimeError(
+                    "Stage-2-S2-SL-receipt absent and portable s2_metrics_sha256 "
+                    f"mismatch: expected {s2_lock['sha256']}, got {src.get('s2_metrics_sha256')}"
+                )
+            if src.get("joblib_sha256") != s2_lock["joblib_sha256"]:
+                raise RuntimeError(
+                    "Stage-2-S2-SL-receipt absent and portable joblib_sha256 "
+                    f"mismatch: expected {s2_lock['joblib_sha256']}, got {src.get('joblib_sha256')}"
+                )
+            self.verified_shas["sl_s2_receipt"] = s2_lock["sha256"]
+            self.verified_shas["sl_s2_joblib"] = s2_lock["joblib_sha256"]
+            self.sl_s2_receipt = {
+                "schema_version": self.sl_s2_portable.get("schema_version"),
+                "model_name": self.sl_s2_portable.get("model_name"),
+                "version": self.sl_s2_portable.get("version"),
+                "ruo": self.sl_s2_portable.get("ruo"),
+                "exported_at_utc": self.sl_s2_portable.get("exported_at_utc"),
+                "trained_at_utc": self.sl_s2_portable.get("trained_at_utc"),
+                "source_artifacts": src,
+                "parity_verification": self.sl_s2_portable.get("parity_verification"),
+                "canonical_payload_sha256": self.sl_s2_portable.get("canonical_payload_sha256"),
+                "portable_standalone_mode": True,
+                "s2_metrics_sha256": s2_lock["sha256"],
+                "joblib_sha256": s2_lock["joblib_sha256"],
+            }
 
         # Stage-2B Pillar E v14 JSON model (SHA-verified)
         v14_lock = ARTIFACT_LOCKS["stage2b_pillar_e_v14"]
@@ -305,6 +401,27 @@ class CrisPROUnifiedMLEngine:
                 self.diamond_receipt = payload
             else:
                 self.trajectory_receipt = payload
+
+        # Stage-1/2 v2 Multi-Gene De-Mined Combination Kill & Functional Dosage (SHA-verified)
+        for key, sha_label, attr in (
+            ("stage1_evo2_sae_variant_dosage_v1", "evo2_sae_dosage_v1", "evo2_sae_dosage_v1"),
+            ("stage2_multigene_kill_v2", "multigene_kill_v2", "multigene_kill_v2"),
+            ("stage2_empirical_gene_drug_matrix_v2", "empirical_matrix_v2", None),
+        ):
+            lock = ARTIFACT_LOCKS[key]
+            p_v2 = self.models_dir / lock["path"]
+            self.verified_shas[sha_label] = _verify(p_v2, lock["sha256"], key)
+            payload_v2 = json.loads(p_v2.read_text(encoding="utf-8"))
+            if str(payload_v2.get("canonical_payload_sha256") or "") != lock["canonical_payload_sha256"]:
+                raise RuntimeError(f"{key}: canonical_payload_sha256 mismatch on {p_v2.name}")
+            if attr is not None:
+                setattr(self, attr, payload_v2)
+            else:
+                self.empirical_matrix_v2_meta = {
+                    "version": payload_v2.get("version"),
+                    "summary": payload_v2.get("summary"),
+                    "canonical_payload_sha256": payload_v2.get("canonical_payload_sha256"),
+                }
         return self
 
     # ------------------------------------------------------------------
@@ -765,6 +882,129 @@ class CrisPROUnifiedMLEngine:
 
         return get_empirical_gene_drug_matrix()
 
+    def score_multigene_kill_v2(
+        self,
+        *,
+        variants: Sequence[Dict[str, Any]],
+        seq_scores: Sequence[Dict[str, Any]] = (),
+        candidate_drugs: Sequence[str],
+        tumor_purity: Optional[float] = None,
+        regimen_mode: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Stage-2 v2 Bilateral Noisy-OR Multi-Gene Selective Kill Operator.
+
+        Delegates to `EmpiricalGeneDrugMatrixStore.compute_noisy_or_regimen_hazard`
+        over SHA-locked `crispro_multigene_kill_v2.json` + `evo2_sae_variant_dosage_v1.json`:
+          - 2.0 Mb GRCh38 genomic-bin max-pooling on co-amplified / linked drivers
+          - Two-domain clinical zygosity law (monoallelic carrier 0.25 vs biallelic/LOH 1.0)
+          - Cumulative combination hazard H^+(P, D) = sum_{d in D} h^+(P, d)
+          - Resistance attenuation G_contra(P, D) and P_kill(P, D) = G_contra * (1 - exp(-H^+))
+        """
+        emp_mat = self.empirical_gene_drug_matrix()
+        drug_list = [str(d) for d in (candidate_drugs or ()) if str(d).strip()]
+        eff_mode = regimen_mode or ("combination" if len(drug_list) > 1 else "monotherapy")
+
+        purity_floor = 0.25
+        eff_purity = max(purity_floor, float(tumor_purity)) if tumor_purity is not None else None
+        adj_variants: List[Dict[str, Any]] = []
+        for raw_v in variants or ():
+            if not isinstance(raw_v, dict):
+                continue
+            v_copy = dict(raw_v)
+            if (
+                eff_purity is not None
+                and v_copy.get("vaf") is not None
+                and not v_copy.get("zygosity")
+                and v_copy.get("loh") is None
+            ):
+                try:
+                    corr_vaf = float(v_copy["vaf"]) / max(eff_purity, 0.25)
+                    if corr_vaf >= 0.65:
+                        v_copy["loh"] = True
+                except (TypeError, ValueError):
+                    pass
+            adj_variants.append(v_copy)
+
+        v2_res = emp_mat.compute_noisy_or_regimen_hazard(
+            variants=adj_variants,
+            seq_scores=list(seq_scores or []),
+            drug_names=drug_list,
+            regimen_mode=eff_mode,
+            use_sequence_signal=True,
+        )
+        h_p = float(v2_res.get("cumulative_hazard_h_plus") or 0.0)
+        c_max = float(v2_res.get("max_contradiction_score") or 0.0)
+        p_k = float(v2_res.get("noisy_or_p_kill") or 0.0)
+        g_c = float(v2_res.get("g_contra") if v2_res.get("g_contra") is not None else 1.0)
+        return {
+            "assessed": bool(v2_res.get("assessed", False)),
+            "regimen_mode": eff_mode,
+            "h_plus": round(h_p, 6),
+            "h_minus": round(c_max, 6),
+            "p_kill": round(p_k, 6),
+            "contradiction_score": round(c_max, 6),
+            "g_contra": round(g_c, 6),
+            "cumulative_hazard_h_plus": round(h_p, 6),
+            "noisy_or_p_kill": round(p_k, 6),
+            "max_contradiction_score": round(c_max, 6),
+            "per_drug_hazards": v2_res.get("per_drug_hazards") or {},
+            "genomic_bin_contributions": v2_res.get("genomic_bin_contributions") or {},
+        }
+
+    def compute_patient_v2_moa24_hazards(
+        self,
+        *,
+        variants: Sequence[Dict[str, Any]],
+        seq_scores: Sequence[Dict[str, Any]] = (),
+        tumor_purity: Optional[float] = None,
+    ) -> Dict[str, float]:
+        """Project patient v2 Noisy-OR selective kill hazards & bilateral contradictions onto the 24 MoA trial channels."""
+        moa_probe_panels: Dict[str, Tuple[Tuple[str, ...], ...]] = {
+            "PARP_Inhibitor": (("olaparib",), ("talazoparib",), ("rucaparib",), ("niraparib",)),
+            "ATR_WEE1_Inhibitor": (("ceralasertib",), ("adavosertib",), ("berzosertib",)),
+            "CDK2_PKMYT1": (("tagtociclib",), ("lunresertib",), ("adavosertib",)),
+            "FOLFOX_Oxaliplatin": (("gemcitabine", "carboplatin"), ("oxaliplatin", "5-fluorouracil"), ("gemcitabine",)),
+            "Platinum_Carbo_Cis": (("gemcitabine", "carboplatin"), ("cisplatin",), ("carboplatin",)),
+            "FOLFIRI_Irinotecan_TOP1": (("camptothecin",), ("irinotecan",), ("topotecan",), ("sn-38",)),
+            "PRMT5_MAT2A_MTAP": (("amg-193",), ("ag-270",)),
+            "EP300_CREBBP": (("arid1b_degrader",), ("prt3789",), ("inobrodib",), ("tazemetostat",)),
+            "Anti_EGFR": (("osimertinib",), ("afatinib",), ("lapatinib",), ("erlotinib",), ("gefitinib",)),
+            "MEK_Cobimetinib": (("trametinib",), ("pd0325901",), ("sch772984",), ("dabrafenib",)),
+            "Pan_RAS_Daraxonrasib": (("trametinib",), ("pd0325901",), ("sch772984",)),
+            "KRAS_G12C_SwitchII": (("kras_g12c_inhibitor_12",), ("trametinib",)),
+            "mTORC2_Inhibitor": (("azd8186",), ("capivasertib",), ("ipatasertib",), ("alpelisib",), ("azd2014",)),
+            "BCLxL_Dasatinib_Senolytic": (("navitoclax",), ("abt-737",), ("dasatinib",)),
+            "FAK_ROCK_Inhibitor": (("gsk269962a",), ("dasatinib",), ("foretinib",)),
+            "Taxane_Microtubule": (("paclitaxel",), ("docetaxel",)),
+        }
+        out: Dict[str, float] = {}
+        for moa_cls, probe_tuples in moa_probe_panels.items():
+            best_pkill = 0.0
+            best_probe_h_minus = 0.0
+            max_contra = 0.0
+            for probe in probe_tuples:
+                res = self.score_multigene_kill_v2(
+                    variants=variants,
+                    seq_scores=seq_scores,
+                    candidate_drugs=probe,
+                    tumor_purity=tumor_purity,
+                )
+                pk = float(res.get("p_kill") or 0.0)
+                hm = float(res.get("h_minus") or 0.0)
+                cs = float(res.get("contradiction_score") or 0.0)
+                if pk > best_pkill:
+                    best_pkill = pk
+                    best_probe_h_minus = hm
+                max_contra = max(max_contra, cs)
+            if max_contra >= 0.35 and best_pkill < 0.20:
+                out[moa_cls] = round(-max_contra, 4)
+            else:
+                # best_pkill already incorporates G_contra(P, D) for the winning probe
+                net_val = best_pkill if best_pkill >= 0.15 else (best_pkill - 0.50 * min(1.0, best_probe_h_minus))
+                if abs(net_val) > 1e-4:
+                    out[moa_cls] = round(net_val, 4)
+        return out
+
     def universal_admissibility_operator(self):
         """4-inequality Door-2 admissibility operator over door2_empirical_admissibility_v1.json."""
         from api.services.therapy_fit_v4.empirical_admissibility import (
@@ -802,6 +1042,21 @@ class CrisPROUnifiedMLEngine:
             "ruo": True,
         }
 
+    def verify_artifact_locks(self) -> Dict[str, str]:
+        """Return verified SHA-256 locks for all v1 and v2 model artifacts."""
+        if not self.verified_shas:
+            self.load()
+        v1_mat_path = self.models_dir / "empirical_gene_drug_matrix_v1.json"
+        v1_mat_sha = _sha256_file(v1_mat_path) if v1_mat_path.exists() else ""
+        return {
+            "empirical_gene_drug_matrix_v1": v1_mat_sha,
+            "crispro_8d_bilinear_decoder_v2": self.verified_shas.get("bilinear", ""),
+            "evo2_sae_variant_dosage_v1": self.verified_shas.get("evo2_sae_dosage_v1", ""),
+            "crispro_multigene_kill_v2": self.verified_shas.get("multigene_kill_v2", ""),
+            "empirical_gene_drug_matrix_v2": self.verified_shas.get("empirical_matrix_v2", ""),
+            **self.verified_shas,
+        }
+
     def summary_table(self) -> List[Dict[str, str]]:
         rows = []
         for key, lock in ARTIFACT_LOCKS.items():
@@ -820,6 +1075,9 @@ class CrisPROUnifiedMLEngine:
                             "stage2_s2_sl_loao_receipt": "sl_s2_portable",
                             "stage3_diamond_sae": "diamond",
                             "stage3_mbd4_trajectory": "trajectory",
+                            "stage1_evo2_sae_variant_dosage_v1": "evo2_sae_dosage_v1",
+                            "stage2_multigene_kill_v2": "multigene_kill_v2",
+                            "stage2_empirical_gene_drug_matrix_v2": "empirical_matrix_v2",
                         }.get(key, ""),
                         "",
                     )[:16],

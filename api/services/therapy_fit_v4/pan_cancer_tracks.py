@@ -428,126 +428,248 @@ def score_non_ovarian_pan_cancer_track(
                 }
         return active_door, door_rationale, ranked_drugs, blacklisted, two_door_receipt, pan_cancer_routing
 
-    if cancer in {"gbm", "brm", "glioblastoma", "brain_metastasis"}:
+    if cancer in {"gbm", "brm", "glioblastoma", "brain_metastasis", "cns", "brain"}:
+        mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
+        has_egfr = bool(t1.egfr_activating_mut or ("EGFR" in mut_genes))
+        has_kras = bool(t1.kras_mut or t1.nras_mut or (mut_genes & {"KRAS", "NRAS", "HRAS"}))
+        has_pten_or_pi3k = bool(t1.pten_loss or t1.pik3ca_mut or (mut_genes & {"PTEN", "PIK3CA", "PIK3R1"}))
+
         two_door_receipt = {
             "contract": brm_contract.get("contract_version", "brm_gbm_two_door_v1"),
             "door_1_proliferative_ddr_egfr": brm_contract.get("door_1_proliferative_ddr_egfr"),
             "door_2_brain_adapted_hibernation_senolytic": brm_contract.get("door_2_brain_adapted_hibernation_senolytic"),
             "door_2_myeloid_microglia_axis": brm_contract.get("door_2_myeloid_microglia_axis"),
+            "u6_zeb1_itgav_resolution": {
+                "nsclc_n95": {"delta": -0.734, "p": 1.45e-11, "fdr": 0.013, "status": "VALIDATED_IN_NSCLC"},
+                "gbm_n45": {"rho": 0.085, "p": 0.581, "status": "NULL_SINGLE_GENE_CONFOUNDED_BY_SOX2_STEMNESS", "glass_n123_sox2_itgav_rho": 0.681},
+                "cns_two_door_rescue_n80": {
+                    "FERMT2": {"rho": -0.472, "bh_q": 0.00021, "mwu_p": 0.0015},
+                    "PTK2_FAK1": {"rho": -0.388, "bh_q": 0.0040, "mwu_p": 0.0020},
+                    "ITGB5": {"rho": -0.372, "bh_q": 0.0047, "mwu_p": 0.0056},
+                    "BCL2L1": {"rho": -0.258, "mwu_p": 0.0258},
+                },
+            },
         }
         is_brm_door2 = bool(is_door2_rna or t2.fak1_ptk2_high or t2.mtor_pi3k_brain_high or t2.bace1_tmem119_high)
         if is_brm_door2:
             active_door = "DOOR_2_BRAIN_HIBERNATION_SENOLYTIC"
             door_rationale = (
                 "BrM/GBM Door 2 Brain-Adapted Hibernation / Astrocytic-Microglial Lock: "
-                "Routes to Dasatinib (14.5x in GBM, q=0.013), AZD2014 (8.33x, p=0.0004), "
-                "GNE-317 (4.85x, p=0.0012), GSK2256098C (FAK1i, 2.78x, p=0.0411), and Verubecestat (BACE1 dual lock)."
+                "Routes dynamically across Dasatinib (14.5x in GBM, q=0.013), ABT-737/Navitoclax (11.2x, p=0.00031), "
+                "AZD2014 (8.33x, p=0.0004), GNE-317 (4.85x, p=0.0012), Foretinib (4.46x, p=0.0021), "
+                "GSK2256098C (FAK1i, 2.78x, p=0.0411), and Verubecestat (BACE1 dual lock)."
             )
+            src_bonus = 0.22 if ((t2.z_SRC is not None and t2.z_SRC > 0.5) or (t2.z_YES1 is not None and t2.z_YES1 > 0.5)) else 0.0
+            bclxl_bonus = 0.22 if ((t2.z_BCL2L1 is not None and t2.z_BCL2L1 > 0.8) or (t2.post_S_sen is not None and t2.post_S_sen > 1.8)) else 0.0
+            mtor_bonus = 0.26 if (t2.mtor_pi3k_brain_high or has_pten_or_pi3k or (t2.z_RICTOR is not None and t2.z_RICTOR > 0.5)) else 0.0
+            fak_bonus = 0.24 if (t2.fak1_ptk2_high or (t2.z_PTK2 is not None and t2.z_PTK2 > 0.5) or (t2.z_FERMT2 is not None and t2.z_FERMT2 > 0.5)) else 0.0
+            bace1_bonus = 0.38 if t2.bace1_tmem119_high else 0.0
+
             brm_door2 = [
                 {
                     "drug_name": "Dasatinib",
                     "drug_class": "SRC/YES1 Brain-Penetrant Senolytic Kinase Inhibitor",
                     "fda_approved": True,
-                    "moa": {"SRC_FAK_SENOLYTIC": 1.0},
-                    "boost": 0.96,
-                    "evidence_summary": "GBM/BrM Door 2 Senolytic (#1): 14.5x enrichment in GBM mesenchymal/hibernation state (BH q = 0.013).",
-                    "receipts": {"gbm_fold_enrichment": 14.5, "q": 0.013, "delta_ic50_um": -17.34, "p": 0.000185},
+                    "moa": {"BCLxL_Dasatinib_Senolytic": 1.0},
+                    "boost": 0.92 + src_bonus,
+                    "evidence_summary": "GBM/BrM Door 2 Senolytic: 14.5x enrichment in GBM mesenchymal/hibernation state (BH q = 0.013; GDSC2 CNS GBM rho = -0.6571, p = 0.00066, n = 23).",
+                    "receipts": {"gbm_fold_enrichment": 14.5, "q": 0.013, "delta_ic50_um": -17.34, "p": 0.000185, "gdsc2_cns_gbm_rho_ln_ic50": -0.6571, "gdsc2_cns_gbm_n": 23},
+                },
+                {
+                    "drug_name": "ABT-737 / Navitoclax (BCL-xL)",
+                    "drug_class": "BCL-xL / BCL-2 / BCL-w BH3 Mimetic Senolytic",
+                    "fda_approved": False,
+                    "moa": {"BCLxL_Dasatinib_Senolytic": 1.0},
+                    "boost": 0.88 + bclxl_bonus,
+                    "evidence_summary": "BrM/GBM Door 2 BCL-xL Senolytic: 11.2x (ABT-737, p = 0.000312) and 4.95x (Navitoclax, p = 0.00389) enrichment in high-S_sen/BCL2L1 hibernation state.",
+                    "receipts": {"abt737_fold_enrichment": 11.2, "abt737_p": 0.000312, "navitoclax_fold_enrichment": 4.95, "navitoclax_p": 0.00389, "depmap_bcl2l1_mwu_p": 0.0258},
                 },
                 {
                     "drug_name": "AZD2014 (Vistusertib)",
                     "drug_class": "Dual mTORC1/2 Inhibitor",
                     "fda_approved": False,
-                    "moa": {"PI3K_AKT_MTOR": 1.0},
-                    "boost": 0.92,
-                    "evidence_summary": "BrM/GBM Door 2 mTORC1/2 Inhibitor (#2): 8.33x enrichment in brain-adapted state (p = 0.0004).",
+                    "moa": {"mTORC2_Inhibitor": 1.0},
+                    "boost": 0.89 + mtor_bonus,
+                    "evidence_summary": "BrM/GBM Door 2 mTORC1/2 Inhibitor: 8.33x enrichment in brain-adapted PI3K/mTOR state (p = 0.000412).",
                     "receipts": {"fold_enrichment": 8.33, "p": 0.000412, "delta_ic50_um": -3.14},
                 },
                 {
                     "drug_name": "GNE-317",
                     "drug_class": "BBB-Penetrant Dual PI3K/mTOR Inhibitor",
                     "fda_approved": False,
-                    "moa": {"PI3K_AKT_MTOR": 1.0},
-                    "boost": 0.89,
-                    "evidence_summary": "BrM/GBM Door 2 BBB-Penetrant PI3K/mTORi (#3): Engineered to bypass P-gp/BCRP efflux (4.85x, p = 0.0012).",
-                    "receipts": {"fold_enrichment": 4.85, "p": 0.0012},
+                    "moa": {"mTORC2_Inhibitor": 1.0},
+                    "boost": 0.86 + mtor_bonus,
+                    "evidence_summary": "BrM/GBM Door 2 BBB-Penetrant PI3K/mTORi: Engineered to bypass P-gp/BCRP efflux at the blood-brain barrier (4.85x, p = 0.0012).",
+                    "receipts": {"fold_enrichment": 4.85, "p": 0.0012, "bbb_efflux_bypass": True},
                 },
                 {
                     "drug_name": "GSK2256098C",
                     "drug_class": "FAK1 (PTK2) Inhibitor (Alliance A071401 Validated)",
                     "fda_approved": False,
-                    "moa": {"SRC_FAK_SENOLYTIC": 1.0},
-                    "boost": 0.86,
-                    "evidence_summary": "BrM/GBM Door 2 FAK1 Inhibitor (#4): 2.78x sensitivity shift in brain-metastatic lines (p = 0.0411).",
-                    "receipts": {"fold_enrichment": 2.78, "p": 0.0411, "delta_ic50_um": -23.16},
+                    "moa": {"FAK_ROCK_Inhibitor": 1.0},
+                    "boost": 0.84 + fak_bonus,
+                    "evidence_summary": "BrM/GBM Door 2 FAK1 Inhibitor: 2.78x sensitivity shift in brain-metastatic lines (p = 0.0411; DepMap CNS n=80 FERMT2 rho = -0.472, PTK2 rho = -0.388).",
+                    "receipts": {"fold_enrichment": 2.78, "p": 0.0411, "delta_ic50_um": -23.16, "depmap_cns_ptk2_rho": -0.388, "depmap_cns_fermt2_rho": -0.472},
+                },
+                {
+                    "drug_name": "Foretinib",
+                    "drug_class": "Multi-Kinase MET / AXL / VEGFR2 Inhibitor",
+                    "fda_approved": False,
+                    "moa": {"FAK_ROCK_Inhibitor": 0.6, "Anti_VEGF_Bev": 0.4},
+                    "boost": 0.82 + 0.5 * fak_bonus,
+                    "evidence_summary": "BrM/GBM Door 2 Mesenchymal AXL/MET Inhibitor: 4.46x sensitivity enrichment in ZEB1/H_clean-high mesenchymal state (p = 0.00214).",
+                    "receipts": {"fold_enrichment": 4.46, "p": 0.00214, "delta_ic50_um": -1.89},
                 },
                 {
                     "drug_name": "Verubecestat (MK-8931)",
                     "drug_class": "BBB-Penetrant BACE1 Inhibitor (Dual Tumor/Myeloid Lock)",
                     "fda_approved": False,
-                    "moa": {"BACE1_MYELOID_REPROGRAM": 1.0},
-                    "boost": 0.84,
-                    "evidence_summary": "BrM/GBM Door 2 BACE1 Inhibitor (#5): Dual tumor-intrinsic + TMEM119+ microglial myeloid reprogramming.",
-                    "receipts": {"bace1_brain_vs_extracranial_p": 0.0252, "microglia_bace1_tmem119_rho": 0.677, "microglia_p": 2.49e-13},
+                    "moa": {"BACE1_GBM_Targeted": 1.0, "FAK_ROCK_Inhibitor": 0.55 if t2.bace1_tmem119_high else 0.0},
+                    "boost": 0.83 + bace1_bonus,
+                    "evidence_summary": "BrM/GBM Door 2 BACE1 Inhibitor: Dual tumor-intrinsic + TMEM119+ microglial myeloid reprogramming (GSE223499 immune_aggregate padj = 0.0162).",
+                    "receipts": {"bace1_brain_vs_extracranial_p": 0.0252, "microglia_bace1_tmem119_rho": 0.677, "microglia_p": 2.49e-13, "gse223499_immune_padj": 0.0162},
                 },
             ]
-            for idx, item in enumerate(brm_door2, start=1):
+            for item in brm_door2:
                 b_score = score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract)
+                comp = round(0.75 * item["boost"] + 0.25 * max(-0.25, b_score), 4)
                 ranked_drugs.append(
                     RankedDrugV4(
-                        rank=idx,
+                        rank=0,
                         drug_name=item["drug_name"],
                         drug_class=item["drug_class"],
                         door="DOOR_2",
                         fda_approved=item["fda_approved"],
                         bilinear_8d_score=b_score,
-                        composite_score=round(0.95 * item["boost"] + 0.05 * max(0.0, b_score), 4),
+                        composite_score=comp,
                         evidence_summary=item["evidence_summary"],
                         statistical_receipts=item["receipts"],
                         gate_status="BRM_GBM_DOOR_2",
                         pgx_status=pgx_flag,
                     )
                 )
-        else:
-            active_door = "DOOR_1_PROLIFERATIVE_RTK_DDR"
-            door_rationale = "BrM/GBM Door 1 Proliferative / RTK-Addicted or Replication-Stressed State: Routes to Osimertinib / Zorifertinib / Ceralasertib."
-            brm_door1 = [
+            ranked_drugs.sort(key=lambda d: (-d.composite_score, -d.bilinear_8d_score))
+            for idx, d in enumerate(ranked_drugs, 1):
+                d.rank = idx
+            blacklisted = [
                 {
-                    "drug_name": "Osimertinib / Zorifertinib (AZD3759)",
-                    "drug_class": "CNS-Penetrant 3rd-Gen EGFR TKI",
-                    "fda_approved": True,
-                    "moa": {"EGFR_HER2_RTK": 1.0},
-                    "boost": 0.94,
-                    "evidence_summary": "Door 1 CNS-Penetrant EGFR TKI (#1): 12.1x sensitivity enrichment in EGFR-driven lines (p = 0.0085).",
-                    "receipts": {"fold_enrichment": 12.1, "p": 0.00851, "delta_ic50_um": -11.55},
+                    "drug_name": "Venetoclax",
+                    "status": "CONTRAINDICATED_DOOR_2_DECOY",
+                    "reason": "BCL-2 selective decoy fails Door 2 BCL-xL/BCL2L1 dependency (2.14x MORE RESISTANT in high-S_sen/H_clean, p = 0.0418).",
                 },
                 {
-                    "drug_name": "Ceralasertib (AZD6738)",
-                    "drug_class": "CNS-Active ATR Kinase Inhibitor",
-                    "fda_approved": False,
-                    "moa": {"ATR_WEE1_DDR": 1.0},
-                    "boost": 0.89,
-                    "evidence_summary": "Door 1 Replication Stress ATRi (#2): Targets proliferative DDR dependency in brain metastases.",
-                    "receipts": {"bilinear_loto_auroc": 0.665, "bilinear_loto_p": 0.0172},
+                    "drug_name": "AZD5991",
+                    "status": "CONTRAINDICATED_DOOR_2_DECOY",
+                    "reason": "MCL1-selective inhibitor fails when BCL-xL is the primary survival buffer (7.81x MORE RESISTANT, p = 0.0082).",
+                },
+                {
+                    "drug_name": "Osimertinib / Zorifertinib monotherapy",
+                    "status": "CONTRAINDICATED_DOOR_2_EMT_ESCAPE",
+                    "reason": "Door 2 ZEB1/H_clean-high mesenchymal EMT bypasses EGFR addiction (10.1x / 7.89x MORE RESISTANT, p = 0.0038 / p = 0.0086).",
+                },
+                {
+                    "drug_name": "Temozolomide / Ceralasertib / Olaparib monotherapy",
+                    "status": "CONTRAINDICATED_DOOR_2_HIBERNATION",
+                    "reason": "Dormant/quiescent Door 2 hibernation state evades S-phase replication-stress and alkylating/PARP cytotoxicity.",
                 },
             ]
-            for idx, item in enumerate(brm_door1, start=1):
+        else:
+            active_door = "DOOR_1_PROLIFERATIVE_RTK_DDR"
+            door_rationale = "BrM/GBM Door 1 Proliferative / RTK-Addicted or Replication-Stressed State: Routes dynamically to Osimertinib/Zorifertinib (when EGFR-driven and non-KRAS/PTEN-null) or Ceralasertib (ATRi)."
+            egfr_contraindicated = bool((has_kras or has_pten_or_pi3k) and not has_egfr)
+            brm_door1 = []
+            if not egfr_contraindicated:
+                brm_door1.append(
+                    {
+                        "drug_name": "Osimertinib / Zorifertinib (AZD3759)",
+                        "drug_class": "CNS-Penetrant 3rd-Gen EGFR TKI",
+                        "fda_approved": True,
+                        "moa": {"Anti_EGFR": 1.0},
+                        "boost": 0.94 if has_egfr else 0.80,
+                        "evidence_summary": "Door 1 CNS-Penetrant EGFR TKI: 12.1x (Osimertinib, p = 0.00851) and 9.42x (Zorifertinib, p = 0.0142) sensitivity enrichment in EGFR-driven lines.",
+                        "receipts": {"fold_enrichment": 12.1, "p": 0.00851, "delta_ic50_um": -11.55, "zorifertinib_fold_enrichment": 9.42, "zorifertinib_p": 0.0142},
+                    }
+                )
+            else:
+                blacklisted.append(
+                    {
+                        "drug_name": "Erlotinib / Gefitinib / EGFR-TKI monotherapy",
+                        "status": "CONTRAINDICATED_BY_GATE",
+                        "reason": "CONTRAINDICATED_BY_GATE: KRAS/MAPK bypass or PTEN-null PI3K/mTOR activation abolishes EGFR-TKI monotherapy benefit in BrM/GBM.",
+                    }
+                )
+            brm_door1.extend(
+                [
+                    {
+                        "drug_name": "Ceralasertib (AZD6738)",
+                        "drug_class": "CNS-Active ATR Kinase Inhibitor",
+                        "fda_approved": False,
+                        "moa": {"ATR_WEE1_Inhibitor": 1.0},
+                        "boost": 0.91 if ber_status["active"] else 0.89,
+                        "evidence_summary": "Door 1 Replication Stress ATRi: Targets proliferative DDR/FAM72A dependency in brain metastases (Bilinear LOTO AUROC = 0.665, p = 0.0172; DepMap GBM FAM72A vs DDR rho = +0.544).",
+                        "receipts": {"bilinear_loto_auroc": 0.665, "bilinear_loto_p": 0.0172, "gbm_fam72a_ddr_rho": 0.544},
+                    },
+                    {
+                        "drug_name": "Temozolomide (TMZ)",
+                        "drug_class": "CNS-Penetrant DNA Alkylating Agent",
+                        "fda_approved": True,
+                        "moa": {"FOLFOX_Oxaliplatin": 0.6},
+                        "boost": 0.78,
+                        "evidence_summary": "Door 1 Proliferative DNA Alkylating Backbone: 1.63x enrichment in high-DDR proliferative GBM/BrM (p = 0.0312).",
+                        "receipts": {"fold_enrichment": 1.63, "p": 0.0312},
+                    },
+                ]
+            )
+            for item in brm_door1:
                 b_score = score_moa_bilinear_fn(patient_8d, item["moa"], bilinear_contract)
+                comp = round(0.65 * item["boost"] + 0.35 * max(-0.25, b_score), 4)
                 ranked_drugs.append(
                     RankedDrugV4(
-                        rank=idx,
+                        rank=0,
                         drug_name=item["drug_name"],
                         drug_class=item["drug_class"],
                         door="DOOR_1",
                         fda_approved=item["fda_approved"],
                         bilinear_8d_score=b_score,
-                        composite_score=round(0.85 * item["boost"] + 0.15 * max(0.0, b_score), 4),
+                        composite_score=comp,
                         evidence_summary=item["evidence_summary"],
                         statistical_receipts=item["receipts"],
                         gate_status="BRM_GBM_DOOR_1",
                         pgx_status=pgx_flag,
                     )
                 )
-        pan_cancer_routing = {"tumor_track": "BRM_GBM_TWO_DOOR", "active_door": active_door}
+            ranked_drugs.sort(key=lambda d: (-d.composite_score, -d.bilinear_8d_score))
+            for idx, d in enumerate(ranked_drugs, 1):
+                d.rank = idx
+            blacklisted.extend(
+                [
+                    {
+                        "drug_name": "Venetoclax",
+                        "status": "CONTRAINDICATED_DECOY",
+                        "reason": "BCL-2 selective decoy (p = 0.0418).",
+                    },
+                    {
+                        "drug_name": "AZD5991",
+                        "status": "CONTRAINDICATED_DECOY",
+                        "reason": "MCL1-selective decoy (7.81x resistant, p = 0.0082).",
+                    },
+                ]
+            )
+        pan_cancer_routing = {
+            "tumor_track": "BRM_GBM_TWO_DOOR",
+            "active_door": active_door,
+            "top_recommendation": ranked_drugs[0].drug_name if ranked_drugs else None,
+            "u6_zeb1_itgav_resolution": two_door_receipt["u6_zeb1_itgav_resolution"],
+            "immunotherapy_v12_lrp1_myeloid_sink": {
+                "zhang2022_time_b_lrp1_linear_fc": 3.50,
+                "zhang2022_time_b_lrp1_q": 1.48e-6,
+                "zhang2022_time_b_mmp2_linear_fc": 3.66,
+                "zhang2022_time_b_mmp2_q": 7.82e-7,
+                "zhang2022_time_b_cd163_linear_fc": 6.39,
+                "zhang2022_time_b_cd163_q": 2.86e-10,
+                "nanocarrier_gate": "MMP2_BACE1_PROTEASE_CLEAVABLE_AND_GATE_REQUIRED" if t2.bace1_tmem119_high else "STANDARD_BBB_SMALL_MOLECULE",
+            },
+        }
         return active_door, door_rationale, ranked_drugs, blacklisted, two_door_receipt, pan_cancer_routing
 
     # Track D: NSCLC, Breast, Melanoma

@@ -36,6 +36,24 @@ _EXPECTED_EMPIRICAL_MATRIX_RAW_SHA256 = (
 _EXPECTED_EMPIRICAL_MATRIX_CANONICAL_SHA256 = (
     "51bc8a2e758189dfd3167fa643684c64e3ea4586630b176602905e1f8fc267dc"
 )
+_EXPECTED_DOSAGE_V1_RAW_SHA256 = (
+    "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd"
+)
+_EXPECTED_DOSAGE_V1_CANONICAL_SHA256 = (
+    "413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c"
+)
+_EXPECTED_KILL_V2_RAW_SHA256 = (
+    "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743"
+)
+_EXPECTED_KILL_V2_CANONICAL_SHA256 = (
+    "b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b"
+)
+_EXPECTED_MATRIX_V2_RAW_SHA256 = (
+    "01abed34a0e75662a9af9462a100945838b9f1ec9e330d6c072a558838fa6572"
+)
+_EXPECTED_MATRIX_V2_CANONICAL_SHA256 = (
+    "5eb8028a569f25ee1cc1ee9205b7d05b96a3ba5d1425187a41c55899e611d9c6"
+)
 
 _LOF_CONSEQUENCE_TOKENS = (
     "frameshift",
@@ -176,8 +194,85 @@ class EmpiricalGeneDrugMatrixStore:
                 f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, "
                 f"got {self.ml_engine.verified_shas.get('sl_s2_feature_store')}"
             )
-        self.structural_domain_catalog: Dict[str, Dict[str, Any]] = (
+        self.structural_domain_catalog: Dict[str, Dict[str, Any]] = dict(
             self.ml_engine.sl_feature_store.get("structural_domain_catalog") or {}
+        )
+
+        # Load side-by-side Stage-1 Variant Dosage + Zygosity v1 & Stage-2 Multi-Gene Kill v2
+        dosage_path = models_dir / "evo2_sae_variant_dosage_v1.json"
+        dosage_bytes = dosage_path.read_bytes()
+        self.dosage_v1_raw_sha256 = hashlib.sha256(dosage_bytes).hexdigest()
+        if self.dosage_v1_raw_sha256 != _EXPECTED_DOSAGE_V1_RAW_SHA256:
+            raise RuntimeError(
+                f"evo2_sae_variant_dosage_v1.json SHA mismatch: "
+                f"expected {_EXPECTED_DOSAGE_V1_RAW_SHA256}, got {self.dosage_v1_raw_sha256}"
+            )
+        dosage_payload = json.loads(dosage_bytes.decode("utf-8"))
+        self.dosage_v1_canonical_sha256 = str(dosage_payload.get("canonical_payload_sha256") or "")
+        if self.dosage_v1_canonical_sha256 != _EXPECTED_DOSAGE_V1_CANONICAL_SHA256:
+            raise RuntimeError(
+                f"evo2_sae_variant_dosage_v1.json canonical SHA mismatch: "
+                f"expected {_EXPECTED_DOSAGE_V1_CANONICAL_SHA256}, got {self.dosage_v1_canonical_sha256}"
+            )
+        for g_cat, dom_spec in (dosage_payload.get("structural_domain_catalog") or {}).items():
+            if g_cat not in self.structural_domain_catalog:
+                self.structural_domain_catalog[g_cat] = dom_spec
+        self.evo2_sae_receipt_variants: Dict[str, Dict[str, Any]] = (
+            dosage_payload.get("evo2_sae_receipt_variants") or {}
+        )
+        self.truncation_boundaries: Dict[str, Dict[str, Any]] = (
+            dosage_payload.get("truncation_boundaries") or {}
+        )
+        self.clinical_zygosity_law: Dict[str, Any] = (
+            (dosage_payload.get("two_domain_zygosity_law") or {}).get("clinical_runtime") or {}
+        )
+
+        kill_v2_path = models_dir / "crispro_multigene_kill_v2.json"
+        kill_v2_bytes = kill_v2_path.read_bytes()
+        self.kill_v2_raw_sha256 = hashlib.sha256(kill_v2_bytes).hexdigest()
+        if self.kill_v2_raw_sha256 != _EXPECTED_KILL_V2_RAW_SHA256:
+            raise RuntimeError(
+                f"crispro_multigene_kill_v2.json SHA mismatch: "
+                f"expected {_EXPECTED_KILL_V2_RAW_SHA256}, got {self.kill_v2_raw_sha256}"
+            )
+        kill_v2_payload = json.loads(kill_v2_bytes.decode("utf-8"))
+        self.kill_v2_canonical_sha256 = str(kill_v2_payload.get("canonical_payload_sha256") or "")
+        self.multigene_v2_canonical_sha256 = self.kill_v2_canonical_sha256
+        if self.kill_v2_canonical_sha256 != _EXPECTED_KILL_V2_CANONICAL_SHA256:
+            raise RuntimeError(
+                f"crispro_multigene_kill_v2.json canonical SHA mismatch: "
+                f"expected {_EXPECTED_KILL_V2_CANONICAL_SHA256}, got {self.kill_v2_canonical_sha256}"
+            )
+        self.v2_bilateral_hazards: Dict[str, Dict[str, Dict[str, Any]]] = (
+            kill_v2_payload.get("bilateral_hazards") or {}
+        )
+        self.noisy_or_law: Dict[str, Any] = kill_v2_payload.get("noisy_or_combination_law") or {}
+        self.driver_gene_loci_grch38: Dict[str, Dict[str, Any]] = (
+            kill_v2_payload.get("driver_gene_loci_grch38") or {}
+        )
+        self.v2_held_out_cv: Dict[str, Any] = (
+            kill_v2_payload.get("held_out_5fold_cell_line_cv") or {}
+        )
+
+        matrix_v2_path = models_dir / "empirical_gene_drug_matrix_v2.json"
+        matrix_v2_bytes = matrix_v2_path.read_bytes()
+        self.matrix_v2_raw_sha256 = hashlib.sha256(matrix_v2_bytes).hexdigest()
+        if self.matrix_v2_raw_sha256 != _EXPECTED_MATRIX_V2_RAW_SHA256:
+            raise RuntimeError(
+                f"empirical_gene_drug_matrix_v2.json SHA mismatch: "
+                f"expected {_EXPECTED_MATRIX_V2_RAW_SHA256}, got {self.matrix_v2_raw_sha256}"
+            )
+        matrix_v2_payload = json.loads(matrix_v2_bytes.decode("utf-8"))
+        self.matrix_v2_canonical_sha256 = str(matrix_v2_payload.get("canonical_payload_sha256") or "")
+        if self.matrix_v2_canonical_sha256 != _EXPECTED_MATRIX_V2_CANONICAL_SHA256:
+            raise RuntimeError(
+                f"empirical_gene_drug_matrix_v2.json canonical SHA mismatch: "
+                f"expected {_EXPECTED_MATRIX_V2_CANONICAL_SHA256}, got {self.matrix_v2_canonical_sha256}"
+            )
+        self.v2_drug_synonyms: Dict[str, str] = matrix_v2_payload.get("drug_synonyms") or {}
+        self.v2_drug_registry: Dict[str, Dict[str, Any]] = matrix_v2_payload.get("drug_registry") or {}
+        self.v2_associations: Dict[str, Dict[str, Dict[str, Any]]] = (
+            matrix_v2_payload.get("associations") or {}
         )
 
     def evaluate_domain_disruption(
@@ -256,7 +351,41 @@ class EmpiricalGeneDrugMatrixStore:
         gate_is_disrupted: Optional[bool] = None
         gate_dosage_weight: Optional[float] = None
 
-        if is_trunc or is_del:
+        p_norm = str(hgvs_p or "").strip()
+        p_prefixed = p_norm if p_norm.startswith("p.") else (f"p.{p_norm}" if p_norm else "")
+        rec_v = (
+            self.evo2_sae_receipt_variants.get(f"{g_sym}:{p_prefixed}")
+            or self.evo2_sae_receipt_variants.get(f"{g_sym}:{p_norm}")
+        )
+        tb_spec = self.truncation_boundaries.get(g_sym)
+
+        if rec_v is not None and use_sequence_signal:
+            d_v = float(rec_v.get("dosage_d_v", 0.0))
+            raw_v_str = str(rec_v.get("verdict") or "EVO2_SAE_RECEIPT")
+            gate_is_disrupted = bool(d_v > 0.0)
+            gate_dosage_weight = float(np.clip(d_v, 0.0, 1.0))
+            if is_trunc or is_del:
+                verdict = "TRUNCATING_OR_HOMDEL_LOF" if d_v > 0.0 else raw_v_str
+            elif d_v > 0.0:
+                verdict = "EVO2_CRYPTIC_SPLICE_LOF" if is_ext_splice else "EVO2_CATALYTIC_MISSENSE_RESCUED"
+            else:
+                verdict = "BENIGN_IN_DOMAIN_EXCLUDED" if in_essential else "OUTSIDE_CATALYTIC_DOMAIN_EXCLUDED"
+                missense_excluded = True
+        elif (
+            is_trunc
+            and (not is_del)
+            and tb_spec is not None
+            and pos is not None
+            and pos > int(tb_spec.get("functional_end_aa", 999999))
+        ):
+            verdict = str(tb_spec.get("excluded_verdict") or "BENIGN_CTERM_POLYMORPHIC_TRUNCATION_EXCLUDED")
+            gate_is_disrupted = False
+            gate_dosage_weight = 0.0
+        elif is_trunc and (not is_del) and is_clinvar_benign:
+            verdict = "BENIGN_POLYMORPHIC_TRUNCATION_EXCLUDED"
+            gate_is_disrupted = False
+            gate_dosage_weight = 0.0
+        elif is_trunc or is_del:
             verdict = "TRUNCATING_OR_HOMDEL_LOF"
             gate_is_disrupted = True
             gate_dosage_weight = 1.0
@@ -548,19 +677,23 @@ class EmpiricalGeneDrugMatrixStore:
             if is_amp:
                 primary_mode = "AMP"
                 alt_keys = [f"{gene}:AMP", f"{gene}:ACT", f"{gene}:ANY"]
-                dosage_weight = 1.0
+                functional_dosage = 1.0
             elif is_del:
                 primary_mode = "DEL"
                 alt_keys = [f"{gene}:DEL", f"{gene}:LOF", f"{gene}:ANY"]
-                dosage_weight = 1.0
-            elif is_trunc:
-                primary_mode = "LOF"
-                alt_keys = [f"{gene}:LOF", f"{gene}:ANY"]
-                dosage_weight = 1.0
+                functional_dosage = 1.0
             elif not is_disrupted:
                 primary_mode = "ANY"
                 alt_keys = [f"{gene}:ANY"]
-                dosage_weight = 0.0
+                functional_dosage = 0.0
+            elif is_trunc:
+                primary_mode = "LOF"
+                alt_keys = [f"{gene}:LOF", f"{gene}:ANY"]
+                functional_dosage = float(
+                    dom_eval["gate_dosage_weight"]
+                    if dom_eval.get("gate_dosage_weight") is not None
+                    else 1.0
+                )
             else:
                 if dom_mode in ("ACT", "LOF"):
                     primary_mode = dom_mode
@@ -569,16 +702,29 @@ class EmpiricalGeneDrugMatrixStore:
                     primary_mode = "LOF"
                     alt_keys = [f"{gene}:LOF", f"{gene}:ACT", f"{gene}:ANY"]
                 if dom_eval.get("gate_dosage_weight") is not None:
-                    dosage_weight = float(dom_eval["gate_dosage_weight"])
+                    functional_dosage = float(dom_eval["gate_dosage_weight"])
                 else:
                     eff_pct = float(seq_pct) if (use_sequence_signal and seq_pct is not None) else 0.85
                     if zygosity == "homozygous" or is_known_path or eff_pct >= 0.92:
-                        dosage_weight = float(np.clip(0.88 + 0.12 * eff_pct, 0.88, 1.0))
+                        functional_dosage = float(np.clip(0.88 + 0.12 * eff_pct, 0.88, 1.0))
                     else:
-                        dosage_weight = float(np.clip(0.55 + 0.35 * eff_pct, 0.65, 0.90))
+                        functional_dosage = float(np.clip(0.55 + 0.35 * eff_pct, 0.65, 0.90))
 
-            if is_disrupted:
+            zyg_weight, zyg_status = self.compute_clinical_zygosity_weight(
+                v,
+                primary_mode=primary_mode,
+                is_amp=is_amp,
+                is_del=is_del,
+                tumor_context=tumor_context,
+            )
+            dosage_weight = float(round(functional_dosage * zyg_weight, 6)) if is_disrupted else 0.0
+            locus_meta = self.driver_gene_loci_grch38.get(gene) or {}
+            genomic_bin_2mb = str(locus_meta.get("genomic_bin_2mb") or f"unbinned:{gene}")
+
+            if is_disrupted and dosage_weight > 0.0:
                 has_disrupted = True
+            else:
+                is_disrupted = False
 
             records.append(
                 {
@@ -587,6 +733,10 @@ class EmpiricalGeneDrugMatrixStore:
                     "alt_keys": alt_keys,
                     "is_disrupted": is_disrupted,
                     "dosage_weight": dosage_weight,
+                    "functional_dosage_d_v": round(functional_dosage, 6),
+                    "zygosity_weight": round(zyg_weight, 6),
+                    "zygosity_status": zyg_status,
+                    "genomic_bin_2mb": genomic_bin_2mb,
                     "seq_pct": seq_pct,
                     "total_delta_nats": total_nats,
                     "sae_layer26_focal_peak": sae_peak,
@@ -940,6 +1090,254 @@ class EmpiricalGeneDrugMatrixStore:
             "badges": badges,
             "rationale_notes": notes,
             "pairs_evaluated": pairs_evaluated,
+        }
+
+    def compute_clinical_zygosity_weight(
+        self,
+        variant: Dict[str, Any],
+        *,
+        primary_mode: str,
+        is_amp: bool = False,
+        is_del: bool = False,
+        tumor_context: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[float, str]:
+        """Two-Domain Clinical Zygosity resolver driven by `evo2_sae_variant_dosage_v1.json`."""
+        law = self.clinical_zygosity_law
+        w_act = float(law.get("oncogene_act_amp_weight", 1.0))
+        w_bi = float(law.get("tsg_biallelic_weight", 1.0))
+        w_mono = float(law.get("tsg_monoallelic_carrier_weight", 0.25))
+        w_unspec = float(law.get("tsg_unspecified_legacy_weight", 1.0))
+        tol = float(law.get("loh_vaf_tolerance", 0.08))
+
+        if is_amp or primary_mode in ("ACT", "AMP"):
+            return (w_act, "ONCOGENE_DOMINANT_GAIN")
+        if is_del:
+            return (w_bi, "HOMDEL_BIALLELIC_LOSS")
+
+        bi_tokens = {str(t).strip().lower() for t in (law.get("explicit_biallelic_tokens") or [])}
+        mono_tokens = {str(t).strip().lower() for t in (law.get("explicit_monoallelic_tokens") or [])}
+
+        zyg_raw = str(variant.get("zygosity") or "").strip().lower().replace("-", "_").replace(" ", "_")
+        loh_flag = variant.get("loh")
+        bi_flag = variant.get("biallelic")
+        cn_val = _opt_float(variant.get("copy_number"))
+        vaf_val = _opt_float(
+            variant.get("vaf")
+            if variant.get("vaf") is not None
+            else variant.get("allele_fraction")
+        )
+        tc = tumor_context if isinstance(tumor_context, dict) else {}
+        purity_val = _opt_float(
+            variant.get("tumor_purity")
+            if variant.get("tumor_purity") is not None
+            else tc.get("tumor_purity")
+        )
+
+        if loh_flag is True or bi_flag is True or (zyg_raw and zyg_raw in bi_tokens):
+            return (w_bi, "BIALLELIC_TWO_HIT_LOF")
+        if cn_val is not None and cn_val <= 1.2:
+            return (w_bi, "CN_LOH_BIALLELIC_LOF")
+        if loh_flag is False or bi_flag is False or (zyg_raw and zyg_raw in mono_tokens):
+            return (w_mono, "MONOALLELIC_CARRIER_NO_LOH")
+
+        if vaf_val is not None:
+            if purity_val is not None and 0.05 <= purity_val <= 1.0:
+                exp_germ_loh = 1.0 / (2.0 - purity_val)
+                exp_som_loh = purity_val / (purity_val + 2.0 * (1.0 - purity_val))
+                if vaf_val >= min(exp_germ_loh, exp_som_loh) - tol:
+                    return (w_bi, "VAF_PURITY_CONSISTENT_LOH")
+                if vaf_val < max(0.35, exp_som_loh - tol):
+                    return (w_mono, "LOW_VAF_SUBCLONAL_OR_MONOALLELIC_NO_LOH")
+            else:
+                if vaf_val >= 0.55:
+                    return (w_bi, "HIGH_VAF_BIALLELIC_OR_LOH")
+                if vaf_val < 0.35:
+                    return (w_mono, "LOW_VAF_NO_LOH")
+
+        return (w_unspec, "UNSPECIFIED_LEGACY_DEFAULT")
+
+    def resolve_v2_canonical_drug(self, raw_drug: str) -> str:
+        tok = _norm_token(raw_drug)
+        if tok in self.v2_drug_synonyms:
+            return self.v2_drug_synonyms[tok]
+        base = _norm_token(str(raw_drug or "").split("(")[0].split("/")[0].split("+")[0])
+        if base in self.v2_drug_synonyms:
+            return self.v2_drug_synonyms[base]
+        if tok in self.drug_synonyms:
+            mapped = self.drug_synonyms[tok]
+            return self.v2_drug_synonyms.get(_norm_token(mapped), mapped)
+        return tok
+
+    def compute_noisy_or_regimen_hazard(
+        self,
+        *,
+        variants: Sequence[Dict[str, Any]],
+        seq_scores: Sequence[Any] = (),
+        drug_names: Sequence[str],
+        regimen_mode: str = "monotherapy",
+        tumor_context: Optional[Dict[str, Any]] = None,
+        use_sequence_signal: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Compute de-mined Noisy-OR Multi-Gene / Multi-Drug Kill Probability from
+        `crispro_multigene_kill_v2.json` with 2 Mb genomic-bin max-pooling and
+        Two-Domain Zygosity attenuation.
+        """
+        alpha = float(self.noisy_or_law.get("alpha_hazard_scale", 0.95))
+        beta_contra = float(self.noisy_or_law.get("beta_contra_scale", 0.85))
+
+        alt_records, has_disrupted = self.classify_patient_alterations(
+            variants=variants,
+            seq_scores=seq_scores,
+            tumor_context=tumor_context,
+            use_sequence_signal=use_sequence_signal,
+        )
+
+        # Deduplicate per (gene, mode) taking max dosage_weight
+        dedup_alts: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        for rec in alt_records:
+            if not rec["is_disrupted"] or float(rec["dosage_weight"]) <= 0.0:
+                continue
+            key = (str(rec["gene"]), str(rec["primary_mode"]))
+            prev = dedup_alts.get(key)
+            if prev is None or float(rec["dosage_weight"]) > float(prev["dosage_weight"]):
+                dedup_alts[key] = rec
+
+        canon_list: List[str] = []
+        seen_cd: set[str] = set()
+        for raw_d in drug_names or []:
+            if not raw_d:
+                continue
+            cd = self.resolve_v2_canonical_drug(raw_d)
+            if cd and cd not in seen_cd:
+                seen_cd.add(cd)
+                canon_list.append(cd)
+
+        if not dedup_alts or not canon_list:
+            return {
+                "assessed": False,
+                "regimen_mode": regimen_mode,
+                "canonical_drugs_evaluated": canon_list,
+                "h_plus": 0.0,
+                "h_minus": 0.0,
+                "p_kill": 0.0,
+                "g_contra": 1.0,
+                "cumulative_hazard_h_plus": 0.0,
+                "cumulative_resistance_h_minus": 0.0,
+                "max_contradiction_score": 0.0,
+                "g_contra_attenuation": 1.0,
+                "noisy_or_p_kill": 0.0,
+                "per_drug_hazards": {},
+                "genomic_bin_contributions": {},
+            }
+
+        per_drug: Dict[str, Dict[str, Any]] = {}
+        bin_trace_by_drug: Dict[str, Dict[str, Dict[str, Any]]] = {}
+
+        for cd in canon_list:
+            bin_plus: Dict[str, Tuple[float, str, float]] = {}
+            bin_minus: Dict[str, float] = {}
+            bin_contra: Dict[str, float] = {}
+            drug_assessed = False
+
+            for (gene, mode), rec in dedup_alts.items():
+                x_a = float(rec["dosage_weight"])
+                g_bin = str(rec.get("genomic_bin_2mb") or f"unbinned:{gene}")
+                candidate_keys = [f"{gene}:{mode}"]
+                if mode == "DEL":
+                    candidate_keys.append(f"{gene}:LOF")
+
+                best_cell: Optional[Dict[str, Any]] = None
+                matched_ak = candidate_keys[0]
+                for ak in candidate_keys:
+                    haz_map = self.v2_bilateral_hazards.get(ak)
+                    if haz_map and cd in haz_map:
+                        best_cell = haz_map[cd]
+                        matched_ak = ak
+                        break
+                if best_cell is None:
+                    continue
+
+                drug_assessed = True
+                dp = float(best_cell.get("delta_plus", 0.0))
+                dm = float(best_cell.get("delta_minus", 0.0))
+                cs = float(best_cell.get("contradiction_score", 0.0))
+                lfsr = float(best_cell.get("lfsr", 1.0))
+
+                eff_plus = x_a * dp
+                eff_minus = x_a * dm
+                eff_contra = x_a * cs
+
+                prev_p = bin_plus.get(g_bin)
+                if prev_p is None or eff_plus > prev_p[0]:
+                    bin_plus[g_bin] = (eff_plus, matched_ak, lfsr)
+                bin_minus[g_bin] = max(bin_minus.get(g_bin, 0.0), eff_minus)
+                bin_contra[g_bin] = max(bin_contra.get(g_bin, 0.0), eff_contra)
+
+            h_plus_d = float(sum(v[0] for v in bin_plus.values()))
+            h_minus_d = float(sum(bin_minus.values()))
+            max_c_d = float(max(bin_contra.values())) if bin_contra else 0.0
+            contra_prod = 1.0
+            for c_val in bin_contra.values():
+                if c_val >= 0.35:
+                    contra_prod *= float(max(0.05, 1.0 - 0.80 * c_val))
+            g_contra_d = float(np.exp(-beta_contra * h_minus_d) * contra_prod)
+            p_kill_d = float(g_contra_d * (1.0 - np.exp(-alpha * h_plus_d)))
+
+            per_drug[cd] = {
+                "assessed": drug_assessed,
+                "h_plus": round(h_plus_d, 5),
+                "h_minus": round(h_minus_d, 5),
+                "max_contradiction": round(max_c_d, 4),
+                "g_contra": round(g_contra_d, 5),
+                "p_kill": round(p_kill_d, 5),
+            }
+            bin_trace_by_drug[cd] = {
+                b: {
+                    "winning_alteration": meta[1],
+                    "effective_delta_plus": round(meta[0], 5),
+                    "lfsr": round(meta[2], 5),
+                }
+                for b, meta in bin_plus.items()
+                if meta[0] > 0.0
+            }
+
+        any_assessed = any(v["assessed"] for v in per_drug.values())
+        if str(regimen_mode or "").strip().lower() == "combination":
+            h_plus_tot = float(sum(v["h_plus"] for v in per_drug.values()))
+            h_minus_tot = float(sum(v["h_minus"] for v in per_drug.values()))
+            max_contra_tot = float(max((v["max_contradiction"] for v in per_drug.values()), default=0.0))
+            g_contra_tot = float(np.prod([v["g_contra"] for v in per_drug.values()])) if per_drug else 1.0
+            p_kill_tot = float(g_contra_tot * (1.0 - np.exp(-alpha * h_plus_tot)))
+            selected_drugs = canon_list
+        else:
+            best_cd = max(
+                canon_list,
+                key=lambda d: (per_drug[d]["p_kill"], -per_drug[d]["h_minus"], -per_drug[d]["max_contradiction"]),
+            )
+            h_plus_tot = float(per_drug[best_cd]["h_plus"])
+            h_minus_tot = float(per_drug[best_cd]["h_minus"])
+            max_contra_tot = float(per_drug[best_cd]["max_contradiction"])
+            g_contra_tot = float(per_drug[best_cd]["g_contra"])
+            p_kill_tot = float(per_drug[best_cd]["p_kill"])
+            selected_drugs = [best_cd]
+
+        return {
+            "assessed": any_assessed,
+            "regimen_mode": regimen_mode,
+            "canonical_drugs_evaluated": canon_list,
+            "selected_drugs": selected_drugs,
+            "h_plus": round(h_plus_tot, 5),
+            "h_minus": round(h_minus_tot, 5),
+            "p_kill": round(p_kill_tot, 5),
+            "g_contra": round(g_contra_tot, 5),
+            "cumulative_hazard_h_plus": round(h_plus_tot, 5),
+            "cumulative_resistance_h_minus": round(h_minus_tot, 5),
+            "max_contradiction_score": round(max_contra_tot, 4),
+            "g_contra_attenuation": round(g_contra_tot, 5),
+            "noisy_or_p_kill": round(p_kill_tot, 5),
+            "per_drug_hazards": per_drug,
+            "genomic_bin_contributions": bin_trace_by_drug,
         }
 
 

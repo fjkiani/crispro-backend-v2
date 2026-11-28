@@ -71,10 +71,10 @@ def _resolve_drug_target_ontology(drug: Dict[str, Any]) -> tuple[frozenset[str],
 
 
 _EXPECTED_CONTRAINDICATION_MATRIX_RAW_SHA256 = (
-    "004ca000cf61bdd631497ebd12e2458aae6a7b03e77eef55a7252c44cec927b7"
+    "76c246e1ec404ea1f7e6048df635bcc6c776a2adc77dcded8f4de73672945000"
 )
 _EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256 = (
-    "e5cd67f51c861eff7c09cebc99dbe4d8cbd2148bad29fd7e3cf77d124a3e99be"
+    "b6762ccc0c0f0d973e30320ebf99c37e060c9b417b8e2640472cbc08b2f68c8c"
 )
 
 
@@ -896,6 +896,18 @@ class DrugScorer:
                 }
             )
         if empirical_sig is not None and g_val > 0.0:
+            v2_regimen_rec: Optional[Dict[str, Any]] = None
+            try:
+                emp_store_v2 = get_empirical_gene_drug_matrix()
+                v2_regimen_rec = emp_store_v2.compute_noisy_or_regimen_hazard(
+                    variants=variants_for_gate,
+                    seq_scores=(full_seq_scores if full_seq_scores is not None else seq_scores),
+                    drug_names=[str(drug.get("name") or "")],
+                    regimen_mode="monotherapy",
+                    use_sequence_signal=use_s_channel,
+                )
+            except Exception:
+                v2_regimen_rec = None
             rationale.append(
                 {
                     "type": "empirical_pharmacogenomic_matrix",
@@ -906,6 +918,7 @@ class DrugScorer:
                     "confidence_cap": emp_cap,
                     "notes": empirical_sig.get("rationale_notes") or [],
                     "pairs_evaluated": empirical_sig.get("pairs_evaluated") or [],
+                    "v2_noisy_or_regimen": v2_regimen_rec,
                 }
             )
 

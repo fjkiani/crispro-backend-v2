@@ -129,6 +129,7 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
 
     bilinear_data = json.loads(_BILINEAR_JSON_PATH.read_text(encoding="utf-8"))
     brm_data = json.loads(_BRM_GBM_JSON_PATH.read_text(encoding="utf-8"))
+    emp_store = get_empirical_gene_drug_matrix()
     locks = {
         "crispro_8d_bilinear_decoder_v2.json": bilinear_sha,
         "ovarian_two_door_standalone_v9.py": v9_sha,
@@ -136,7 +137,10 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
         "pillar_e_v12_model.json": pillar_model_sha,
         "pillar_e_v12_standalone.py": pillar_standalone_sha,
         "door2_empirical_admissibility_v1.json": get_universal_admissibility_operator().canonical_payload_sha256,
-        "empirical_gene_drug_matrix_v1.json": get_empirical_gene_drug_matrix().canonical_payload_sha256,
+        "empirical_gene_drug_matrix_v1.json": emp_store.canonical_payload_sha256,
+        "evo2_sae_variant_dosage_v1.json": emp_store.dosage_v1_canonical_sha256,
+        "crispro_multigene_kill_v2.json": emp_store.multigene_v2_canonical_sha256,
+        "empirical_gene_drug_matrix_v2.json": emp_store.matrix_v2_canonical_sha256,
     }
     locks.update(verify_pillar_e_v14_artifact_locks())
     return bilinear_data, brm_data, locks
@@ -198,7 +202,7 @@ def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
             w_val = float(rec.get("dosage_weight", 0.0))
             if v_str == "TRUNCATING_OR_HOMDEL_LOF":
                 trunc = True
-                evo2_dosage = 1.0
+                evo2_dosage = max(evo2_dosage or 0.0, w_val if w_val > 0.0 else 1.0)
             elif v_str in ("EVO2_CATALYTIC_MISSENSE_RESCUED", "EVO2_CRYPTIC_SPLICE_LOF"):
                 evo2_rescued = True
                 catalytic = True
@@ -247,7 +251,7 @@ def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
         "aa_pos": aa,
         "peak_sae": peak,
         "nature_sae_sum": nature,
-        "dosage_weight": 1.0 if trunc else evo2_dosage,
+        "dosage_weight": evo2_dosage if evo2_dosage is not None else (1.0 if trunc else None),
     }
 
 
@@ -408,9 +412,11 @@ def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
 
     mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
     mbd4_status = resolve_mbd4_lof_status(t1)
-    has_mbd4 = mbd4_status["active_lof"] or ("MBD4" in mut_genes) or ("1293delA" in str(t1.mbd4_hgvs_c or ""))
+    has_mbd4 = bool(mbd4_status["active_lof"]) or ("1293delA" in str(t1.mbd4_hgvs_c or ""))
+    mbd4_dosage_w = float(mbd4_status.get("dosage_weight") if mbd4_status.get("dosage_weight") is not None else 1.0)
     has_tp53 = t1.tp53_mut or ("TP53" in mut_genes)
-    has_brca = (not t1.brca_wt) or t1.brca1_mut or t1.brca2_mut or bool(mut_genes & {"BRCA1", "BRCA2"})
+    parp_receipt_for_8d = evaluate_parp_falsification_gate(req)
+    has_brca = parp_receipt_for_8d.status == "BRCA_MUT_ELIGIBLE"
     has_kras = t1.kras_mut or t1.nras_mut or bool(mut_genes & {"KRAS", "NRAS", "HRAS"})
     has_braf = t1.braf_mut or ("BRAF" in mut_genes)
     has_egfr = t1.egfr_activating_mut or ("EGFR" in mut_genes)
@@ -422,7 +428,7 @@ def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
 
     d1 = 0.0
     if has_mbd4 and has_tp53:
-        d1 += 0.85
+        d1 += 0.45 + 0.40 * mbd4_dosage_w
     elif has_tp53:
         d1 += 0.45
     if has_brca or (t1.hrd_score is not None and t1.hrd_score >= 42.0):
@@ -594,7 +600,15 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
             bool(r.get("is_disrupted")) and float(r.get("dosage_weight", 0.0)) > 0.0
             for r in alt_recs
         )
-    has_brca = (not t1.brca_wt) or t1.brca1_mut or t1.brca2_mut or disrupted_brca_from_muts
+        brca1_in_muts = any(str(m.get("gene") or "").strip().upper() == "BRCA1" for m in brca_muts)
+        brca2_in_muts = any(str(m.get("gene") or "").strip().upper() == "BRCA2" for m in brca_muts)
+        has_brca = (
+            disrupted_brca_from_muts
+            or (bool(t1.brca1_mut) and not brca1_in_muts)
+            or (bool(t1.brca2_mut) and not brca2_in_muts)
+        )
+    else:
+        has_brca = (not t1.brca_wt) or t1.brca1_mut or t1.brca2_mut
 
     if has_brca:
         return PARP1FalsificationReceipt(
@@ -757,6 +771,8 @@ def _fuse_ml_and_claim8_two_regime(
 
     emp_matrix = get_empirical_gene_drug_matrix()
     adm_op = get_universal_admissibility_operator()
+    from api.ml.crispro_unified_ml import get_crispro_unified_ml
+    ml_v2_engine = get_crispro_unified_ml()
 
     for d in ranked_drugs:
         tokens = [
@@ -775,6 +791,18 @@ def _fuse_ml_and_claim8_two_regime(
             drug={"name": d.drug_name, "representative_drugs": tokens},
             use_sequence_signal=False,
         )
+        v2_res = ml_v2_engine.score_multigene_kill_v2(
+            variants=synth_variants,
+            seq_scores=list(getattr(t1, "seq_scores", None) or []),
+            candidate_drugs=tokens,
+            tumor_purity=getattr(t1, "tumor_purity", None),
+        )
+        if "h_plus_v2" not in d.statistical_receipts:
+            d.statistical_receipts["h_plus_v2"] = v2_res.get("h_plus")
+            d.statistical_receipts["h_minus_v2"] = v2_res.get("h_minus")
+            d.statistical_receipts["p_kill_v2"] = v2_res.get("p_kill")
+            d.statistical_receipts["contradiction_score_v2"] = v2_res.get("contradiction_score")
+            d.statistical_receipts["g_contra_v2"] = v2_res.get("g_contra")
 
         adm_verdicts = {}
         if d.door == "DOOR_2":
@@ -795,6 +823,11 @@ def _fuse_ml_and_claim8_two_regime(
             "empirical_support_score": emp_res.get("support_score"),
             "empirical_contradiction_score": emp_res.get("contradiction_score"),
             "empirical_net_signal": emp_res.get("net_signal"),
+            "h_plus_v2": v2_res.get("h_plus"),
+            "h_minus_v2": v2_res.get("h_minus"),
+            "p_kill_v2": v2_res.get("p_kill"),
+            "contradiction_score_v2": v2_res.get("contradiction_score"),
+            "g_contra_v2": v2_res.get("g_contra"),
             "universal_admissibility": adm_verdicts or None,
         }
 
@@ -1002,7 +1035,7 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                 blacklisted.append(
                     {
                         "drug_name": "Olaparib / Niraparib",
-                        "status": "GENOTYPE_FALSIFIED",
+                        "status": parp_gate.status,
                         "reason": parp_gate.reason,
                         "statistical_receipts": {
                             "parp1_upregulation_p": 0.605,
@@ -1013,6 +1046,15 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
                         },
                     }
                 )
+            for d_cand in d1_drugs:
+                if d_cand.gate_status == "EVO2_READING_FRAME_REVERSION_DETECTED":
+                    blacklisted.append(
+                        {
+                            "drug_name": d_cand.drug_name,
+                            "status": "EVO2_READING_FRAME_REVERSION_DETECTED",
+                            "reason": "Secondary reading-frame-restoring somatic reversion clone detected; platinum/PARP cross-resistant.",
+                        }
+                    )
             if immuno_status["flagged"]:
                 blacklisted.append(
                     {
@@ -1064,6 +1106,11 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
         "tier3_kinetics_present": bool(t3.kelim_k is not None or t3.ca125_baseline is not None or t3.ca125_series),
     }
 
+    if "v14_orthogonal_subgates" not in two_door_receipt:
+        two_door_receipt["v14_orthogonal_subgates"] = compute_v14_orthogonal_subgates(
+            t1, t2, t3, ber_active=ber_status["active"]
+        )
+
     ranked_trials_8d = ranked_trials_8d_for_active_door(active_door)
     table4_lift = door_lift_table4_receipt(active_door)
 
@@ -1094,6 +1141,18 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     if pan_cancer_routing is None:
         pan_cancer_routing = {}
     pan_cancer_routing["aacr2026_mechanistic_sl"] = aacr_sl_notes
+
+    from api.services.trials.moa_609_ranker import rank_trials_609_signed8d
+    trials_609_res = rank_trials_609_signed8d(
+        patient_8d,
+        top_k=10,
+        disease_query=cancer,
+        active_door=active_door,
+        contraindicated_blacklist=blacklisted,
+        parp_falsified=bool(parp_gate.falsified) if cancer in {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs", "ovarian_hgsoc"} else False,
+        v14_subgates=two_door_receipt.get("v14_orthogonal_subgates"),
+    )
+    pan_cancer_routing["ranked_trials_609_top10"] = trials_609_res.get("ranked") or []
 
     claim8_two_regime = _fuse_ml_and_claim8_two_regime(
         ranked_drugs=ranked_drugs,

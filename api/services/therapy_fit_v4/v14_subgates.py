@@ -63,7 +63,7 @@ from .schemas import (
 _MODELS_DIR = Path(__file__).resolve().parents[2] / "resources" / "models"
 _CLINICAL_GATE_CATALOG_PATH = _MODELS_DIR / "therapy_fit_v4_clinical_gate_catalog_v1.json"
 _EXPECTED_CLINICAL_GATE_CATALOG_SHA256 = (
-    "8f1e636f2822dcd2e3abb9dc106c48e554a5610b0746f84f403870194862c050"
+    "ae65861ac2e1589e743158a0411038406e91d2b50807530a50ee038623b2f9b8"
 )
 
 
@@ -403,12 +403,35 @@ def _extract_tier1_alterations_with_dosage(
         use_sequence_signal=True,
     )
 
+    # Check if secondary reading-frame reversion restores HRR/BER open reading frame
+    from api.services.efficacy_orchestrator.drug_scorer import (
+        _load_molecular_contraindication_matrix,
+        detect_evo2_reading_frame_reversion,
+    )
+    contra_mat = _load_molecular_contraindication_matrix()
+    rev_spec = (contra_mat.get("structural_classifier_bindings") or {}).get("EVO2_READING_FRAME_REVERSION") or {}
+    reversion_active = detect_evo2_reading_frame_reversion(
+        variants=list(t1.mutations or []),
+        tc={},
+        rev_spec=rev_spec,
+    )
+    reverted_gene_set: frozenset[str] = (
+        frozenset(str(x).upper() for x in (rev_spec.get("genes") or ()))
+        if reversion_active
+        else frozenset()
+    )
+
     sl_anchors: List[str] = []
     seen_anchors: set[str] = set()
     gene_dosage_weights: Dict[str, float] = {}
     for rec in alt_records:
         g = str(rec.get("gene") or "").strip().upper()
         if not g:
+            continue
+        if reversion_active and g in reverted_gene_set:
+            rec["is_disrupted"] = False
+            rec["dosage_weight"] = 0.0
+            gene_dosage_weights[g] = 0.0
             continue
         is_amp = str(rec.get("primary_mode") or "").upper() == "AMP"
         anchor = f"{g}_amp" if is_amp else g
@@ -419,6 +442,12 @@ def _extract_tier1_alterations_with_dosage(
         if is_disr and w > 0.0 and anchor not in seen_anchors:
             seen_anchors.add(anchor)
             sl_anchors.append(anchor)
+
+    if reversion_active:
+        raw_variants = [
+            v for v in raw_variants
+            if str(v.get("gene") or "").strip().upper() not in reverted_gene_set
+        ]
 
     return sl_anchors, raw_variants, gene_dosage_weights
 
@@ -483,10 +512,22 @@ def compute_v14_orthogonal_subgates(
     """Extract standardized mechanistic sub-gates from SHA-locked Pillar E v14 + measured Tier-1/Tier-2 biomarkers."""
     del t3
 
-    altered_anchors, _ = _extract_tier1_alterations(t1, ber_active=ber_active)
+    altered_anchors, raw_variants = _extract_tier1_alterations(t1, ber_active=ber_active)
     anchor_set = set(altered_anchors)
     has_ccne1 = float(bool(anchor_set & _CIN_ANCHOR_KEYS))
     brca12_alt = float(bool(anchor_set & _HRR_CORE_ANCHOR_KEYS))
+
+    from api.services.efficacy_orchestrator.drug_scorer import (
+        _load_molecular_contraindication_matrix,
+        detect_evo2_reading_frame_reversion,
+    )
+    contra_mat = _load_molecular_contraindication_matrix()
+    rev_spec = (contra_mat.get("structural_classifier_bindings") or {}).get("EVO2_READING_FRAME_REVERSION") or {}
+    reversion_active = detect_evo2_reading_frame_reversion(
+        variants=list(t1.mutations or []),
+        tc={},
+        rev_spec=rev_spec,
+    )
 
     cin_vals = [
         float(v)
@@ -514,6 +555,18 @@ def compute_v14_orthogonal_subgates(
     h_clean = _opt_f(t2.post_H_clean)
     s_sen = _opt_f(t2.post_S_sen)
     buffer_val = (s_sen - h_clean) if (h_clean is not None and s_sen is not None) else None
+    fap_z_val = _opt_f(t2.z_FAP)
+    stromal_wall_pen = round(max(0.0, fap_z_val), 4) if fap_z_val is not None else None
+
+    ml_engine = get_crispro_unified_ml()
+    v2_moa24 = ml_engine.compute_patient_v2_moa24_hazards(
+        variants=raw_variants,
+        seq_scores=list(t1.seq_scores or []),
+        tumor_purity=_opt_f(getattr(t1, "tumor_purity", None)),
+    )
+    if reversion_active:
+        for rev_moa_k in ("PARP_Inhibitor", "Platinum_Carbo_Cis", "FOLFOX_Oxaliplatin"):
+            v2_moa24[rev_moa_k] = -1.0
 
     subgates: Dict[str, Any] = {
         "status": "ASSESSABLE" if (rna_present and h_clean is not None and s_sen is not None) else "NOT_ASSESSABLE_MISSING_INPUT",
@@ -523,6 +576,8 @@ def compute_v14_orthogonal_subgates(
         "buffer": buffer_val,
         "has_ccne1": has_ccne1,
         "brca12_alt": brca12_alt,
+        "reading_frame_reversion": bool(reversion_active),
+        "v2_moa24_hazards": v2_moa24,
         "Door1_Backbone": None,
         "Door1A_PARP_Specific": _opt_f(t2.parp1_rna_z),
         "Door1B_ATR_WEE1_RS_Specific": _opt_f(t2.z_CHEK1),
@@ -534,12 +589,18 @@ def compute_v14_orthogonal_subgates(
         "Door2D_PI3K_AKT_mTOR_Specific": None,
         "TOP1_Payload_Index": None,
         "DM4_Taxane_Index": None,
+        "Stromal_Wall_Penalty": stromal_wall_pen,
         "z_FOLR1": _opt_f(t2.z_FOLR1),
         "z_TACSTD2": _opt_f(t2.z_TACSTD2),
         "z_CDH6": _opt_f(t2.z_CDH6),
+        "z_CEACAM5": _opt_f(getattr(t2, "ceacam5_expr", None)),
         "z_ERBB2": _opt_f(t2.z_ERBB2),
         "z_MUC16": _opt_f(t2.z_MUC16),
         "z_KIF18A": _opt_f(t2.z_KIF18A),
+        "z_TOP1": _opt_f(t2.z_TOP1),
+        "z_SLFN11": _opt_f(t2.z_SLFN11),
+        "z_ABCB1": _opt_f(t2.z_ABCB1),
+        "z_TUBB3": _opt_f(t2.z_TUBB3),
         "unmeasured_biomarkers": unmeasured,
         "artifact_source": "pillar_e_v14_model.json",
     }
@@ -553,6 +614,25 @@ def compute_v14_orthogonal_subgates(
         if isinstance(surf_rep, dict):
             subgates["TOP1_Payload_Index"] = _opt_f(surf_rep.get("TOP1_Payload_Index"))
             subgates["DM4_Taxane_Index"] = _opt_f(surf_rep.get("DM4_Taxane_Index"))
+
+    # Direct measured Gate-2 Bomb fallbacks when full 4-gene Pillar E surface panel is partial
+    if subgates["TOP1_Payload_Index"] is None:
+        top1_parts = [
+            float(x)
+            for x in (_opt_f(t2.z_TOP1), _opt_f(t2.z_SLFN11), _opt_f(getattr(t2, "top1_slfn11_score", None)))
+            if x is not None
+        ]
+        if top1_parts:
+            subgates["TOP1_Payload_Index"] = round(sum(top1_parts) / float(len(top1_parts)), 4)
+
+    if subgates["DM4_Taxane_Index"] is None:
+        abcb1_v = _opt_f(t2.z_ABCB1)
+        tubb3_v = _opt_f(t2.z_TUBB3)
+        if abcb1_v is not None or tubb3_v is not None:
+            subgates["DM4_Taxane_Index"] = round(
+                -0.60 * float(abcb1_v or 0.0) - 0.40 * float(tubb3_v or 0.0),
+                4,
+            )
 
     if h_clean is None or s_sen is None:
         return subgates
@@ -704,6 +784,7 @@ def _score_door1_candidate_from_artifacts(
     *,
     canonical_drug: str,
     canonical_drugs: Optional[Tuple[str, ...]] = None,
+    regimen_combination_mode: str = "monotherapy",
     v14_drug: Optional[str],
     altered_genes: List[str],
     variants: List[Dict[str, Any]],
@@ -718,7 +799,7 @@ def _score_door1_candidate_from_artifacts(
     t1: Optional[Tier1GenomicInput] = None,
     t2: Optional[Tier2TranscriptomicInput] = None,
 ) -> Tuple[float, str, str, Dict[str, Any]]:
-    """Compute Door-1 composite score strictly from trained SL ML, empirical matrix, Pillar E v14, and signed 8D bilinear."""
+    """Compute Door-1 composite score strictly from trained SL ML, empirical matrix, v2 Noisy-OR, Pillar E v14, and signed 8D bilinear."""
     cat = _load_clinical_gate_catalog()
     trap_cal = cat["parp1_rnf144a_gdsc2_trapping_calibration"]
     s3_cal = cat["macintyre_s3_hrd_calibration"]
@@ -727,6 +808,7 @@ def _score_door1_candidate_from_artifacts(
     b_prob = _sigmoid(float(b_score))
     signed_b_contrib = round(0.15 * (b_prob - 0.5), 6)
     drug_keys: Tuple[str, ...] = canonical_drugs if canonical_drugs else (canonical_drug,)
+    is_combo_regimen = str(regimen_combination_mode or "monotherapy").strip().lower() == "combination"
 
     # Pure surface ADC path: fail closed (NOT_ASSESSABLE_MISSING_INPUT) when target antigen RNA is unmeasured.
     if adc_antigens:
@@ -750,11 +832,12 @@ def _score_door1_candidate_from_artifacts(
             )
         antigen_z = max(measured_antigens)
         payload_z = _opt_f(subgates.get(adc_payload_key)) if adc_payload_key else None
+        wall_pen = float(_opt_f(subgates.get("Stromal_Wall_Penalty")) or 0.0)
         if payload_z is None:
             warnings.append("UNMEASURED_PAYLOAD_INDEX_ANTIGEN_ONLY")
-            adc_logit = antigen_z
+            adc_logit = antigen_z - 0.35 * wall_pen
         else:
-            adc_logit = 0.5 * (antigen_z + payload_z)
+            adc_logit = 0.55 * antigen_z + 0.45 * payload_z - 0.35 * wall_pen
         base_prob = _sigmoid(adc_logit)
         comp = round(0.85 * base_prob + 0.15 * b_prob, 4)
         return (
@@ -765,18 +848,53 @@ def _score_door1_candidate_from_artifacts(
                 "status": "ASSESSABLE",
                 "max_antigen_z": round(antigen_z, 4),
                 "payload_index": round(payload_z, 4) if payload_z is not None else None,
+                "stromal_wall_penalty": round(wall_pen, 4),
+                "adc_3gate_operator": {
+                    "gate1_mailbox_z": round(antigen_z, 4),
+                    "gate2_bomb_index": round(payload_z, 4) if payload_z is not None else None,
+                    "gate3_stromal_wall_penalty": round(wall_pen, 4),
+                },
                 "warnings": warnings,
                 "signed_bilinear_contribution": signed_b_contrib,
             },
         )
 
+    # Hard Molecular Contraindication Gate (e.g., secondary cis reading-frame reversion on PARP/Platinum)
+    if t1 is not None and t1.mutations:
+        from api.services.efficacy_orchestrator.drug_scorer import evaluate_molecular_contraindication_gate
+
+        contra_check = evaluate_molecular_contraindication_gate(
+            drug={"name": " ".join(drug_keys)},
+            variants=list(t1.mutations or []),
+        )
+        if bool(contra_check.get("contraindicated")) and float(contra_check.get("gate_multiplier", 1.0)) == 0.0:
+            c_code = str(contra_check.get("code") or "MOLECULAR_CONTRAINDICATED")
+            warnings.append(c_code)
+            return (
+                0.0,
+                c_code,
+                "molecular_contraindication_matrix_v1",
+                {
+                    "status": "CONTRAINDICATED",
+                    "contraindication": contra_check,
+                    "h_plus_v2": 0.0,
+                    "h_minus_v2": 0.0,
+                    "p_kill_v2": 0.0,
+                    "contradiction_score_v2": 1.0,
+                    "g_contra_v2": 0.0,
+                    "warnings": warnings,
+                    "signed_bilinear_contribution": 0.0,
+                },
+            )
+
     # Trained Stage-1 SL ML ensemble (`crispro_sl_ml_v1_portable.json`) weighted by continuous Evo2/SAE dosage w_g in [0, 1]
     ml = get_crispro_unified_ml()
     dosage_map = gene_dosage_weights or {}
-    sl_scores: List[float] = []
+    sl_by_drug: Dict[str, float] = {}
     sl_gene_hits: Dict[str, float] = {}
     sl_dosage_used: Dict[str, float] = {}
     for d_tok in drug_keys:
+        best_d_sl: Optional[float] = None
         for g in altered_genes:
             w_g = float(dosage_map.get(g, 1.0))
             if w_g <= 0.0:
@@ -784,17 +902,47 @@ def _score_door1_candidate_from_artifacts(
             res = ml.predict_sl_s2(g, d_tok, eval_mode="loao_heldout")
             if isinstance(res, dict) and res.get("score_ensemble") is not None:
                 sc = float(res["score_ensemble"]) * w_g
-                sl_scores.append(sc)
                 sl_gene_hits[f"{g}:{d_tok}"] = round(sc, 6)
                 sl_dosage_used[g] = round(w_g, 6)
-    sl_prob: Optional[float] = max(sl_scores) if sl_scores else None
+                if best_d_sl is None or sc > best_d_sl:
+                    best_d_sl = sc
+        if best_d_sl is not None:
+            sl_by_drug[d_tok] = best_d_sl
 
-    # De-confounded empirical gene-drug matrix (`empirical_gene_drug_matrix_v1.json`) with live Evo2/SAE sequence signal
+    sl_prob: Optional[float] = None
+    if sl_by_drug:
+        if is_combo_regimen and len(sl_by_drug) > 1:
+            surv_sl = 1.0
+            for s_val in sl_by_drug.values():
+                surv_sl *= max(0.0, 1.0 - min(0.95, float(s_val)))
+            sl_prob = 1.0 - surv_sl
+        else:
+            sl_prob = max(sl_by_drug.values())
+
+    # De-confounded empirical gene-drug matrix (`empirical_gene_drug_matrix_v1.json`) + v2 Noisy-OR Multi-Gene Selective Kill (`crispro_multigene_kill_v2.json`)
     live_seq_scores = list((t1.seq_scores if t1 is not None else None) or [])
+    v2_kill = ml.score_multigene_kill_v2(
+        variants=variants,
+        seq_scores=live_seq_scores,
+        candidate_drugs=drug_keys,
+        tumor_purity=_opt_f(getattr(t1, "tumor_purity", None)) if t1 is not None else None,
+        regimen_mode=regimen_combination_mode,
+    )
+    h_plus_v2 = float(v2_kill.get("h_plus") or 0.0)
+    h_minus_v2 = float(v2_kill.get("h_minus") or 0.0)
+    p_kill_v2 = float(v2_kill.get("p_kill") or 0.0)
+    contra_v2 = float(v2_kill.get("contradiction_score") or 0.0)
+    g_contra_v2 = float(v2_kill.get("g_contra") if v2_kill.get("g_contra") is not None else 1.0)
+    v2_prob: Optional[float] = (
+        max(0.0, min(1.0, 0.5 + 0.5 * (p_kill_v2 - contra_v2)))
+        if (bool(v2_kill.get("assessed")) and (h_plus_v2 > 0.0 or contra_v2 >= 0.25))
+        else None
+    )
+
     emp_net: Optional[float] = None
     emp_prob: Optional[float] = None
     if variants:
-        best_emp_net: Optional[float] = None
+        emp_net_per_drug: List[float] = []
         for d_tok in drug_keys:
             emp_sig = resolve_gene_drug_empirical_signal(
                 variants=variants,
@@ -805,12 +953,17 @@ def _score_door1_candidate_from_artifacts(
             sup = float(emp_sig.get("support_score", 0.0))
             con = float(emp_sig.get("contradiction_score", 0.0))
             if sup > 0.0 or con > 0.0:
-                cand_net = sup - con
-                if best_emp_net is None or cand_net > best_emp_net:
-                    best_emp_net = cand_net
-        if best_emp_net is not None:
-            emp_net = best_emp_net
-            emp_prob = 0.5 + 0.5 * emp_net
+                emp_net_per_drug.append(sup - con)
+        if emp_net_per_drug:
+            pos_nets = [n_v for n_v in emp_net_per_drug if n_v > 0.0]
+            if is_combo_regimen and pos_nets:
+                net_surv = 1.0
+                for n_v in pos_nets:
+                    net_surv *= max(0.0, 1.0 - min(0.98, n_v))
+                emp_net = 1.0 - net_surv
+            else:
+                emp_net = max(emp_net_per_drug)
+            emp_prob = max(0.0, min(1.0, 0.5 + 0.5 * emp_net))
 
     # Trained Stage-2B Pillar E v14 probability when drug has a true v14 head (never proxy-substituted)
     v14_prob: Optional[float] = v14_prob_by_drug.get(v14_drug) if v14_drug else None
@@ -856,9 +1009,15 @@ def _score_door1_candidate_from_artifacts(
         if sl_prob is not None:
             model_components.append(sl_prob)
             sources.append("crispro_sl_ml_v1_portable")
-        if emp_prob is not None:
+        if emp_prob is not None and v2_prob is not None:
+            model_components.append(max(emp_prob, v2_prob))
+            sources.append("empirical_gene_drug_matrix_v1+crispro_multigene_kill_v2")
+        elif emp_prob is not None:
             model_components.append(emp_prob)
             sources.append("empirical_gene_drug_matrix_v1")
+        elif v2_prob is not None:
+            model_components.append(v2_prob)
+            sources.append("crispro_multigene_kill_v2")
         if v14_prob is not None:
             model_components.append(v14_prob)
             sources.append("pillar_e_v14_model")
@@ -870,11 +1029,15 @@ def _score_door1_candidate_from_artifacts(
 
     if model_components:
         base_prob = sum(model_components) / float(len(model_components))
+        if contra_v2 >= 0.35:
+            base_prob = base_prob * g_contra_v2
         comp = round(0.98 * base_prob + 0.02 * b_prob, 4)
         signed_b_contrib = round(0.02 * (b_prob - 0.5), 6)
     else:
         base_prob = b_prob
-        comp = round(b_prob, 4)
+        if contra_v2 >= 0.35:
+            base_prob = base_prob * g_contra_v2
+        comp = round(base_prob, 4)
         signed_b_contrib = round(b_prob - 0.5, 6)
         sources.append("crispro_8d_bilinear_decoder_v2_only")
         warnings.append("NO_DIRECT_SL_OR_EMPIRICAL_PAIR_COVERAGE")
@@ -885,10 +1048,20 @@ def _score_door1_candidate_from_artifacts(
         "DOOR_1_PRIMARY_SL",
         "+".join(sources),
         {
+            "regimen_combination_mode": regimen_combination_mode,
             "sl_ml_loao_score": round(sl_prob, 6) if sl_prob is not None else None,
             "sl_ml_by_gene": sl_gene_hits,
             "sl_dosage_weights": sl_dosage_used,
             "empirical_net_signal": round(emp_net, 6) if emp_net is not None else None,
+            "h_plus_v2": round(h_plus_v2, 4),
+            "h_minus_v2": round(h_minus_v2, 4),
+            "p_kill_v2": round(p_kill_v2, 4),
+            "contradiction_score_v2": round(contra_v2, 4),
+            "g_contra_v2": round(g_contra_v2, 4),
+            "v2_cumulative_hazard_h_plus": round(h_plus_v2, 6),
+            "v2_noisy_or_p_kill": round(p_kill_v2, 6),
+            "v2_per_drug_hazards": v2_kill.get("per_drug_hazards"),
+            "v2_genomic_bin_contributions": v2_kill.get("genomic_bin_contributions"),
             "pillar_e_v14_prob": round(v14_prob, 6) if v14_prob is not None else None,
             "v14_head_status": v14_head_status,
             "cin_rna_prob": round(cin_rna_prob, 6) if cin_rna_prob is not None else None,
@@ -1009,6 +1182,7 @@ def build_door1_dynamic_ranked_drugs(
         comp, g_status, eng_src, receipts = _score_door1_candidate_from_artifacts(
             canonical_drug=str(raw_spec["canonical_drug"]),
             canonical_drugs=cand_drugs_tup,
+            regimen_combination_mode=str(raw_spec.get("regimen_combination_mode") or "monotherapy"),
             v14_drug=raw_spec.get("v14_drug"),
             altered_genes=altered_genes,
             variants=variants,
@@ -1026,9 +1200,13 @@ def build_door1_dynamic_ranked_drugs(
         merged_receipts = dict(receipts)
         merged_receipts.update(extra_rec)
         final_gate_status = gate_override or g_status
+        contra_vars = list(t1.mutations or []) + [
+            v for v in variants if v not in (t1.mutations or [])
+        ]
+        primary_moa_keys = [k for k, v_w in moa_dict.items() if float(v_w or 0.0) >= 0.90]
         contra = evaluate_molecular_contraindication_gate(
-            drug={"name": drug_name, "moa": " ".join(moa_dict.keys())},
-            variants=variants,
+            drug={"name": drug_name, "moa": f"{drug_class} {' '.join(primary_moa_keys)}"},
+            variants=contra_vars,
         )
         if bool(contra.get("contraindicated")):
             comp = round(comp * float(contra.get("gate_multiplier", 0.0)), 4)

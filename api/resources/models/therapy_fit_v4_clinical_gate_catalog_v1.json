@@ -2,7 +2,7 @@
   "artifact_id": "therapy_fit_v4_clinical_gate_catalog_v1",
   "schema_version": "1.0.0",
   "description": "SHA-locked clinical gate audit statistics, Door-1 / Door-2 candidate menus, and per-drug RNA biomarker requirements for Therapy Fit v4 (zero hardcoded float literals or proxy-drug substitutions in Python).",
-  "canonical_payload_sha256": "8f1e636f2822dcd2e3abb9dc106c48e554a5610b0746f84f403870194862c050",
+  "canonical_payload_sha256": "ae65861ac2e1589e743158a0411038406e91d2b50807530a50ee038623b2f9b8",
   "external_cutpoints": {
     "gse165897_post_nact_h_cut": 1.016541
   },
@@ -84,7 +84,11 @@
     {
       "id": "gem_carbo_backbone",
       "canonical_drug": "gemcitabine",
-      "canonical_drugs": null,
+      "canonical_drugs": [
+        "gemcitabine",
+        "carboplatin"
+      ],
+      "regimen_combination_mode": "combination",
       "v14_drug": "gemcitabine",
       "fda_approved": true,
       "bevacizumab_modulated": true,
@@ -177,6 +181,7 @@
         "adavosertib",
         "wee1_inhibitor"
       ],
+      "regimen_combination_mode": "class_alternatives",
       "v14_drug": null,
       "drug_class": "PLK1/2-Sparing Selective WEE1 Kinase Inhibitor",
       "fda_approved": false,
@@ -196,9 +201,10 @@
       "drug_name": "ECI-830 (CDK2i) / Lunresertib (PKMYT1i) / Camonsertib",
       "canonical_drug": "camonsertib",
       "canonical_drugs": [
-        "lunresertib",
-        "dinaciclib"
+        "tagtociclib",
+        "lunresertib"
       ],
+      "regimen_combination_mode": "class_alternatives",
       "v14_drug": null,
       "drug_class": "G1/S & Mitotic Chromosomal Instability (CCNE1 / CIN) Synthetic Lethality",
       "fda_approved": false,
@@ -313,7 +319,11 @@
       "id": "olaparib_niraparib",
       "drug_name": "Olaparib / Niraparib",
       "canonical_drug": "olaparib",
-      "canonical_drugs": null,
+      "canonical_drugs": [
+        "olaparib",
+        "niraparib"
+      ],
+      "regimen_combination_mode": "class_alternatives",
       "v14_drug": "olaparib",
       "drug_class": "PARP1/2 Trapping Inhibitor (Door 1A HRD / PARP1-Trapping Specific)",
       "fda_approved": true,

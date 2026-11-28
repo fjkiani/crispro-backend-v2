@@ -470,5 +470,33 @@
     "reason": "No contraindication gate triggered.",
     "clinical_trial_evidence_ref": null
   },
-  "canonical_payload_sha256": "e5cd67f51c861eff7c09cebc99dbe4d8cbd2148bad29fd7e3cf77d124a3e99be"
+  "bilateral_parp_and_platinum_cross_calibration": {
+    "platinum_adduct_equivalence": {
+      "primary_gdsc2_screen": "cisplatin",
+      "cross_calibrated_clinical_agent": "carboplatin",
+      "between_platinum_sd_tau": 0.08,
+      "civic_clinical_anchor": {
+        "genes": [
+          "BRCA1",
+          "BRCA2"
+        ],
+        "evidence_level": "B",
+        "pmid": "25847936",
+        "trial": "TNT Phase III RCT (Tutt et al. Nat Med 2018)"
+      }
+    },
+    "bilateral_contradiction_attenuation": {
+      "formula": "G_contra(P, D) = prod_{d in D} (1 - contradiction_score(P, d))",
+      "mbd4_lof_parpi_hard_negative_min_contradiction": 0.35,
+      "rb1_lof_cdk46i_empirical_contradiction_drug": "palbociclib"
+    },
+    "cterminal_benign_polymorph_exclusions": {
+      "BRCA2": {
+        "functional_rad51_ctd_end_aa": 3308,
+        "excluded_polymorph_example": "p.K3326*",
+        "pmid": "27153395"
+      }
+    }
+  },
+  "canonical_payload_sha256": "b6762ccc0c0f0d973e30320ebf99c37e060c9b417b8e2640472cbc08b2f68c8c"
 }

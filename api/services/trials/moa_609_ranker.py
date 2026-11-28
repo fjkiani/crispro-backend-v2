@@ -62,6 +62,11 @@ HARD_BLOCK_NCTS: Set[str] = {
     "NCT04180579",  # Scalp cooling cap
     "NCT01965379",  # Phosphorus diet
     "NCT03067181",  # Germ cell
+    "NCT02896452",  # Astronaut Vision Issues (non-oncology)
+    "NCT03408379",  # Intracranial Aneurysm (non-oncology)
+    "NCT04032379",  # Idiopathic Intracranial Hypertension (non-oncology)
+    "NCT05500391",  # Continuous Glucose Monitoring (non-oncology)
+    "NCT06595979",  # Intracranial Infections (non-oncology)
 }
 
 HISTORICAL_LANDMARK_NCTS: Set[str] = set(HISTORICAL_FAILURE_BENCHMARK_NCTS) | {
@@ -130,6 +135,7 @@ DOOR1_TARGETED_DRIVER_COLS = (
     "FOLR1_ADC",
     "CDH6_ADC",
     "CEACAM5_TOP1_ADC",
+    "Anti_EGFR",
 )
 
 DOOR2_TARGETED_DRIVER_COLS = (
@@ -140,6 +146,7 @@ DOOR2_TARGETED_DRIVER_COLS = (
     "mTORC2_Inhibitor",
     "FOLR1_ADC",
     "CDH6_ADC",
+    "BACE1_GBM_Targeted",
 )
 
 _CACHE_BUST = 0
@@ -271,12 +278,16 @@ def _bilinear_with_orthogonal_subgates(
         d2b = float(sg.get("Door2B_SRC_FAK_EPHA2_Specific") or 0.0)
         d2c = float(sg.get("Door2C_VDR_Differentiation_Specific") or 0.0)
         d2d = float(sg.get("Door2D_PI3K_AKT_mTOR_Specific") or 0.0)
+        d2e = float(sg.get("Door2E_BACE1_Myeloid_Specific") or 0.0)
         subgate_dot += 0.15 * d2a * float(w24.get("BCLxL_Dasatinib_Senolytic", 0.0))
         subgate_dot += 0.15 * d2b * float(w24.get("FAK_ROCK_Inhibitor", 0.0))
         subgate_dot += 0.15 * d2c * float(w24.get("VDR_Paricalcitol", 0.0))
         subgate_dot += 0.15 * d2d * float(w24.get("mTORC2_Inhibitor", 0.0))
+        subgate_dot += 0.15 * d2e * float(w24.get("BACE1_GBM_Targeted", 0.0))
         if d2a != 0.0 and float(w24.get("BCLxL_Dasatinib_Senolytic", 0.0)) > 0.0:
             matched_drivers.append("BH3_buffer_coupled")
+        if d2e != 0.0 and float(w24.get("BACE1_GBM_Targeted", 0.0)) > 0.0:
+            matched_drivers.append("BACE1_myeloid_coupled")
     else:
         d1a_parp = max(0.0, float(sg.get("Door1A_PARP_Specific") or 0.0))
         d1b_cin = max(0.0, float(sg.get("Door1B_CDK2_PKMYT1_CIN_Specific") or 0.0))
@@ -294,6 +305,101 @@ def _bilinear_with_orthogonal_subgates(
                     subgate_dot += 0.10 * z_kif18a * w_kif
         if not parp_falsified and brca12_alt and float(w24.get("PARP_Inhibitor", 0.0)) > 0.0:
             subgate_dot += 0.15 * d1a_parp * float(w24["PARP_Inhibitor"])
+
+    # Pre-check 3-Gate "Mailbox x Bomb x Wall" ADC status before applying v2 payload hazards
+    blob_adc = _trial_text_blob(trial, ctgov_row)
+    _m24_adc, extra_adc, _ = map_drugs_to_moa24(blob_adc)
+    w_folr1 = float(w24.get("FOLR1_ADC", 0.0))
+    w_cdh6 = float(w24.get("CDH6_ADC", 0.0))
+    w_ceacam5 = float(w24.get("CEACAM5_TOP1_ADC", 0.0))
+    w_trop2 = float(extra_adc.get("TACSTD2_TOP1_ADC", 0.0))
+    adc_total_w = max(w_folr1, w_cdh6, w_ceacam5, w_trop2)
+    mailbox_z: Optional[float] = None
+    if adc_total_w > 0.0:
+        z_folr1 = sg.get("z_FOLR1")
+        z_cdh6 = sg.get("z_CDH6")
+        z_tacstd2 = sg.get("z_TACSTD2")
+        z_ceacam5 = sg.get("z_CEACAM5")
+        if w_folr1 > 0.0 and z_folr1 is not None:
+            mailbox_z = float(z_folr1)
+        elif w_cdh6 > 0.0 and z_cdh6 is not None:
+            mailbox_z = float(z_cdh6)
+        elif w_trop2 > 0.0 and z_tacstd2 is not None:
+            mailbox_z = float(z_tacstd2)
+        elif w_ceacam5 > 0.0 and z_ceacam5 is not None:
+            mailbox_z = float(z_ceacam5)
+
+    # Couple Stage-2 v2 Bilateral Noisy-OR Multi-Gene Selective Hazards (`v2_moa24_hazards`)
+    # Under the Two-Door Theorem, proliferative S-phase genomic hazards apply outside Door-2 hibernation.
+    v2_hazards = sg.get("v2_moa24_hazards") if not is_door2 else None
+    if isinstance(v2_hazards, dict) and v2_hazards:
+        for moa_cls, h_val_raw in v2_hazards.items():
+            w_cls = float(w24.get(moa_cls, 0.0))
+            if w_cls <= 0.0:
+                continue
+            # Do not credit conjugated ADC TOP1/chemo payload when Gate 1 surface antigen mailbox is unmeasured
+            if adc_total_w >= 0.70 and mailbox_z is None and moa_cls in ("FOLFIRI_Irinotecan_TOP1", "FOLFOX_Oxaliplatin"):
+                continue
+            h_val = float(h_val_raw or 0.0)
+            if h_val <= -0.30:
+                subgate_dot += 0.65 * h_val * w_cls
+            elif h_val > 0.0:
+                gain = 0.70 if moa_cls in ("EP300_CREBBP", "PRMT5_MAT2A_MTAP") else 0.25
+                subgate_dot += gain * h_val * w_cls
+                if f"v2_kill:{moa_cls}" not in matched_drivers:
+                    matched_drivers.append(f"v2_kill:{moa_cls}")
+
+        # When v2 selective kill strongly favors nucleoside/platinum + ATR/WEE1 while PARP is contradicted/falsified,
+        # boost non-PARP replication-stress / nucleoside-platinum trials (excluding unmeasured-mailbox ADCs)
+        folfox_h = float(v2_hazards.get("FOLFOX_Oxaliplatin") or 0.0)
+        atr_h = float(v2_hazards.get("ATR_WEE1_Inhibitor") or 0.0)
+        parp_h = float(v2_hazards.get("PARP_Inhibitor") or 0.0)
+        if (parp_falsified or parp_h <= -0.35) and float(w24.get("PARP_Inhibitor", 0.0)) == 0.0:
+            w_atr = float(w24.get("ATR_WEE1_Inhibitor", 0.0))
+            w_chemo = float(w24.get("FOLFOX_Oxaliplatin", 0.0))
+            if w_atr > 0.0 and atr_h > 0.40:
+                subgate_dot += 0.22 * atr_h * w_atr
+            if w_chemo > 0.0 and folfox_h > 0.60 and (adc_total_w == 0.0 or mailbox_z is not None):
+                subgate_dot += 0.35 * folfox_h * w_chemo
+
+    # Couple 3-Gate "Mailbox x Bomb x Wall" ADC Payload Operator
+    if adc_total_w > 0.0:
+        if mailbox_z is not None:
+            # Gate 1: Mailbox (Surface Antigen expression z-score)
+            subgate_dot += 0.22 * mailbox_z * adc_total_w
+            matched_drivers.append("ADC_Gate1_Mailbox_Measured")
+
+            # Gate 2: Bomb (TOP1 exatecan/deruxtecan vs DM4/microtubule efflux resistance)
+            top1_idx = sg.get("TOP1_Payload_Index")
+            dm4_idx = sg.get("DM4_Taxane_Index")
+            is_top1_adc = bool(
+                float(extra_adc.get("FOLR1_TOP1_ADC", 0.0)) > 0.0
+                or float(extra_adc.get("CEACAM5_TOP1_ADC", 0.0)) > 0.0
+                or float(extra_adc.get("TACSTD2_TOP1_ADC", 0.0)) > 0.0
+                or float(extra_adc.get("CDH6_TOP1_ADC", 0.0)) > 0.0
+                or float(extra_adc.get("SURFACE_TOP1_ADC", 0.0)) > 0.0
+                or w_cdh6 > 0.0
+            )
+            is_dm4_adc = bool(
+                float(extra_adc.get("FOLR1_DM4_ADC", 0.0)) > 0.0
+                or float(extra_adc.get("CEACAM5_DM4_ADC", 0.0)) > 0.0
+            )
+            if is_top1_adc and top1_idx is not None:
+                subgate_dot += 0.22 * float(top1_idx) * adc_total_w
+                matched_drivers.append("ADC_Gate2_TOP1_Bomb")
+            elif is_dm4_adc and dm4_idx is not None:
+                subgate_dot += 0.22 * float(dm4_idx) * adc_total_w
+                matched_drivers.append("ADC_Gate2_DM4_Bomb")
+
+            # Gate 3: Stromal Wall (FAP / TGF-beta penetration barrier)
+            wall_pen = float(sg.get("Stromal_Wall_Penalty") or 0.0)
+            if wall_pen > 0.0:
+                subgate_dot -= 0.15 * wall_pen * adc_total_w
+                matched_drivers.append("ADC_Gate3_Stromal_Wall")
+        elif isinstance(v2_hazards, dict) and v2_hazards:
+            # Gate 1 unmeasured when patient has active v2 genomic drivers -> dampen unverified ADC
+            subgate_dot -= 0.35 * adc_total_w
+            matched_drivers.append("ADC_Gate1_NOT_ASSESSABLE_MISSING_INPUT")
 
     total_score = base_dot + subgate_dot
     return total_score, base_dot, subgate_dot, matched_drivers
@@ -355,6 +461,7 @@ def _has_contraindicated_intervention(
     ctgov_row: Optional[Dict],
     contraindicated_blacklist: Optional[Sequence[Any]] = None,
     parp_falsified: bool = False,
+    reading_frame_reversion: bool = False,
 ) -> bool:
     blob = _trial_text_blob(trial, ctgov_row)
     if any(re.search(p, blob) for p in CONTRAINDICATED_INTERVENTION_PATTERNS):
@@ -369,8 +476,16 @@ def _has_contraindicated_intervention(
             bl_names.append(item.lower())
     bl_blob = " ".join(bl_names)
 
-    if parp_falsified or any(k in bl_blob for k in ("olaparib", "niraparib", "talazoparib", "parp")):
+    if parp_falsified or reading_frame_reversion or any(k in bl_blob for k in ("olaparib", "niraparib", "talazoparib", "parp")):
         if float(w24.get("PARP_Inhibitor", 0.0)) > 0.0 or any(re.search(p, blob) for p in PARP_DRUG_PATTERNS):
+            return True
+
+    if reading_frame_reversion:
+        has_salvage = any(
+            float(w24.get(c, 0.0)) > 0.0
+            for c in ("ATR_WEE1_Inhibitor", "CDK2_PKMYT1", "FOLR1_ADC", "CDH6_ADC", "CEACAM5_TOP1_ADC", "EP300_CREBBP")
+        )
+        if not has_salvage and float(w24.get("FOLFOX_Oxaliplatin", 0.0)) > 0.0:
             return True
 
     for token in ("vismodegib", "venetoclax", "vorinostat", "atorvastatin"):
@@ -390,10 +505,30 @@ def _enrich_trial_from_ctgov(trial: Dict[str, Any], ctgov: Dict[str, Any]) -> Di
         if st:
             out.setdefault("provenance", {})["overall_status"] = st
             out["overall_status"] = st
-    out["cancer_types"] = out.get("cancer_types") or infer_cancer_types(
-        str(out.get("title") or ""),
-        " ".join(str(c) for c in (out.get("conditions") or [])),
+    existing_ctypes = [str(c) for c in (out.get("cancer_types") or []) if str(c).lower() != "unknown"]
+    interv_list = out.get("interventions_list") or []
+    interv_str = " ".join(
+        str(x.get("name") if isinstance(x, dict) else x)
+        for x in interv_list
     )
+    cond_str = " ".join(str(c) for c in (out.get("conditions") or []))
+    title_str = str(out.get("title") or "")
+    out["cancer_types"] = existing_ctypes or infer_cancer_types(
+        title_str,
+        f"{interv_str} {cond_str}",
+    )
+    # Dynamically rescue zero-vector targeted trials in memory using updated 24D drug mapper
+    t_vec = _trial_vec(out)
+    if all(abs(x) < 1e-12 for x in t_vec):
+        moa24, extra24, matched24 = map_drugs_to_moa24(f"{title_str} {interv_str}")
+        if matched24:
+            from api.services.trials.bilinear_ml_loto import load_bilinear_contract_prefer_v2
+            contract = load_bilinear_contract_prefer_v2()
+            w_moa = contract.get("W_MoA_matrix") or []
+            if w_moa and any(v > 0.0 for v in moa24.values()):
+                out["moa_24d_weights"] = moa24
+                out["moa_extra_weights"] = extra24
+                out["learned_signed_8d"] = project_signed_8d(moa24, w_moa)
     return out
 
 
@@ -459,6 +594,7 @@ def rank_trials_609_signed8d(
             ctgov_row if isinstance(ctgov_row, dict) else None,
             contraindicated_blacklist=contraindicated_blacklist,
             parp_falsified=parp_falsified,
+            reading_frame_reversion=bool((v14_subgates or {}).get("reading_frame_reversion")),
         ):
             continue
         status, status_src = enriched_status_with_source(trial)
