@@ -277,9 +277,11 @@ def score_non_ovarian_pan_cancer_track(
         is_gate2_hot = bool(
             (t2.hobit_gnly_score is not None and t2.hobit_gnly_score >= 0.5)
             or t1.msi_status == "MSI-H"
+            or bool(mut_genes & {"POLE", "POLD1"})
+            or (t1.tmb_score is not None and float(t1.tmb_score) >= 25.0)
         )
         is_gate2_cold_measured = bool(
-            t2.hobit_gnly_score is not None and float(t2.hobit_gnly_score) < 0.5 and t1.msi_status != "MSI-H"
+            t2.hobit_gnly_score is not None and not is_gate2_hot
         )
         is_triple_wt_cold = bool(is_gate2_cold_measured and not has_ras and not has_braf and not is_ceacam5_adc)
         is_braf_cold = bool(has_braf and not has_ras and not is_gate2_hot and not is_ceacam5_adc)

@@ -193,7 +193,19 @@ def _load_compiled_trials_cached(cache_key: int) -> Optional[Dict[str, Any]]:
     del cache_key
     for path in _compiled_json_paths():
         if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8"))
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            ctgov = _load_ctgov_cache()
+            trials_map = raw.get("trials") or {}
+            enriched_trials: Dict[str, Any] = {}
+            for nct_id, trial in trials_map.items():
+                enriched = _enrich_trial_from_ctgov(trial, ctgov)
+                ctgov_row = ctgov.get(nct_id) if isinstance(ctgov, dict) else None
+                enriched["_cached_non_therapeutic"] = _is_non_therapeutic_trial(
+                    enriched, ctgov_row if isinstance(ctgov_row, dict) else None
+                )
+                enriched_trials[nct_id] = enriched
+            raw["trials"] = enriched_trials
+            return raw
     return None
 
 
@@ -638,9 +650,8 @@ def rank_trials_609_signed8d(
     landmark_rows: List[Dict[str, Any]] = []
 
     for nct_id, trial in trials_map.items():
-        trial = _enrich_trial_from_ctgov(trial, ctgov)
         ctgov_row = ctgov.get(nct_id) if isinstance(ctgov, dict) else None
-        if _is_non_therapeutic_trial(trial, ctgov_row if isinstance(ctgov_row, dict) else None):
+        if trial.get("_cached_non_therapeutic"):
             continue
         if _hard_disease_block(trial, resolved_disease):
             continue

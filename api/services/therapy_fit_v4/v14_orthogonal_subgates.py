@@ -1,0 +1,375 @@
+"""Orthogonal Mechanistic Sub-Gates & ICON7 Bevacizumab Gate (RUO).
+
+Computes standardized Pillar E v14 sub-gates, 3-Gate ADC (`Mailbox × Epithelial-Bomb × Stromal-Wall`),
+Evo2 reading-frame reversion status, and Evo2-weighted v2 24-MoA hazards (`v2_moa24_hazards`).
+"""
+from __future__ import annotations
+
+import math
+from typing import Any, Dict, List, Optional
+
+from api.ml.crispro_unified_ml import get_crispro_unified_ml
+
+from .empirical_admissibility import get_universal_admissibility_operator
+from .pillar_e_v14_integration import (
+    _load_pillar_model as _load_v14_model,
+    _load_v14_module,
+    build_adc_surface_from_tier2,
+    build_molecular_inputs_v14,
+)
+from .schemas import (
+    Tier1GenomicInput,
+    Tier2TranscriptomicInput,
+    Tier3KineticsInput,
+)
+from .v14_artifact_loaders import (
+    EXTERNAL_GSE165897_H_CUT,
+    _CIN_ANCHOR_KEYS,
+    _CIN_TRANSCRIPTOMIC_ATTRS,
+    _HRR_CORE_ANCHOR_KEYS,
+    _TIER2_RNA_FIELDS,
+    _V14_GATE_ALIAS_MAP,
+    _load_adc_ras_empirical_model,
+    _load_clinical_gate_catalog,
+    _opt_f,
+)
+from .v14_evo2_tier1_dosage import (
+    _extract_tier1_alterations_with_dosage,
+)
+
+
+def is_tier2_rna_present(t2: Optional[Tier2TranscriptomicInput]) -> bool:
+    """Return True iff at least one measured Tier-2 RNA biomarker or molecular override is present."""
+    if t2 is None:
+        return False
+    if t2.pillar_e_molecular:
+        for v in t2.pillar_e_molecular.values():
+            if _opt_f(v) is not None:
+                return True
+    if t2.tcga_subtype is not None and str(t2.tcga_subtype).strip():
+        return True
+    for fname in _TIER2_RNA_FIELDS:
+        if _opt_f(getattr(t2, fname, None)) is not None:
+            return True
+    return False
+
+
+def assay_discordance_flag_for_drug_key(drug_key: str) -> Optional[str]:
+    """Delegate assay discordance check to UniversalAdmissibilityOperator."""
+    op = get_universal_admissibility_operator()
+    ev = op.evaluate_compound(drug_key)
+    if ev.verdict == "QUARANTINE_ASSAY_DISCORDANT":
+        return str(ev.metrics.get("assay_flag") or "ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR")
+    return None
+
+
+def compute_v14_orthogonal_subgates(
+    t1: Tier1GenomicInput,
+    t2: Tier2TranscriptomicInput,
+    t3: Tier3KineticsInput,
+    *,
+    ber_active: bool = False,
+) -> Dict[str, Any]:
+    """Extract standardized mechanistic sub-gates from SHA-locked Pillar E v14 + measured Tier-1/Tier-2 biomarkers."""
+    del t3
+
+    altered_anchors, raw_variants, gene_dosage_weights = _extract_tier1_alterations_with_dosage(
+        t1, ber_active=ber_active
+    )
+    anchor_set = set(altered_anchors)
+    has_ccne1 = float(bool(anchor_set & _CIN_ANCHOR_KEYS))
+    brca12_alt = float(bool(anchor_set & _HRR_CORE_ANCHOR_KEYS))
+
+    from api.services.efficacy_orchestrator.drug_scorer import (
+        _load_molecular_contraindication_matrix,
+        detect_evo2_reading_frame_reversion,
+    )
+    contra_mat = _load_molecular_contraindication_matrix()
+    rev_spec = (contra_mat.get("structural_classifier_bindings") or {}).get("EVO2_READING_FRAME_REVERSION") or {}
+    reversion_active = detect_evo2_reading_frame_reversion(
+        variants=list(t1.mutations or []),
+        tc={},
+        rev_spec=rev_spec,
+    )
+
+    cin_vals = [
+        float(v)
+        for v in (_opt_f(getattr(t2, attr, None)) for attr in _CIN_TRANSCRIPTOMIC_ATTRS)
+        if v is not None
+    ]
+    cin_stouffer_z: Optional[float] = (sum(cin_vals) / math.sqrt(float(len(cin_vals)))) if cin_vals else None
+
+    rna_present = is_tier2_rna_present(t2)
+    unmeasured: List[str] = []
+    for antigen_field, gene_name in (
+        ("z_FOLR1", "FOLR1"),
+        ("z_TACSTD2", "TACSTD2"),
+        ("z_CDH6", "CDH6"),
+        ("z_ERBB2", "ERBB2"),
+        ("z_MUC16", "MUC16"),
+        ("z_SLFN11", "SLFN11"),
+        ("z_TOP1", "TOP1"),
+        ("z_ABCB1", "ABCB1"),
+        ("z_TUBB3", "TUBB3"),
+    ):
+        if _opt_f(getattr(t2, antigen_field, None)) is None and gene_name not in (t2.pillar_e_molecular or {}):
+            unmeasured.append(gene_name)
+
+    h_clean = _opt_f(t2.post_H_clean)
+    s_sen = _opt_f(t2.post_S_sen)
+    buffer_val = (s_sen - h_clean) if (h_clean is not None and s_sen is not None) else None
+    fap_z_val = _opt_f(t2.z_FAP)
+    stromal_wall_pen = round(max(0.0, fap_z_val), 4) if fap_z_val is not None else None
+
+    adc_emp = _load_adc_ras_empirical_model()
+    ols_two = adc_emp["stromal_residualization_ols"]["crc_tcga_n483"]["two_var_fap_tgfb1_only"]
+    raw_slfn11 = _opt_f(t2.z_SLFN11)
+    tgfb1_z_val = _opt_f((t2.pillar_e_molecular or {}).get("TGFB1"))
+    slfn11_resid_z: Optional[float] = raw_slfn11
+    if raw_slfn11 is not None and fap_z_val is not None:
+        pred_stromal_slfn11 = float(ols_two["intercept"]) + float(ols_two["beta_FAP"]) * fap_z_val
+        if tgfb1_z_val is not None:
+            pred_stromal_slfn11 += float(ols_two["beta_TGFB1"]) * tgfb1_z_val
+        slfn11_resid_z = round(raw_slfn11 - pred_stromal_slfn11, 4)
+
+    contra_genes_ras = set(
+        adc_emp["gdsc2_payload_and_allele_matrix"]["within_kras_comutation_modifiers"][
+            "ras_braf_anti_egfr_contraindication"
+        ]["contraindicated_genes"]
+    )
+    ras_anti_egfr_contraindicated = bool(anchor_set & contra_genes_ras)
+
+    ml_engine = get_crispro_unified_ml()
+    v2_moa24 = ml_engine.compute_patient_v2_moa24_hazards(
+        variants=raw_variants,
+        seq_scores=list(t1.seq_scores or []),
+        tumor_purity=_opt_f(getattr(t1, "tumor_purity", None)),
+    )
+    if reversion_active:
+        for rev_moa_k in ("PARP_Inhibitor", "Platinum_Carbo_Cis", "FOLFOX_Oxaliplatin"):
+            v2_moa24[rev_moa_k] = -1.0
+
+    subgates: Dict[str, Any] = {
+        "status": "ASSESSABLE" if (rna_present and h_clean is not None and s_sen is not None) else "NOT_ASSESSABLE_MISSING_INPUT",
+        "tier2_rna_present": rna_present,
+        "H_clean": h_clean,
+        "S_sen": s_sen,
+        "buffer": buffer_val,
+        "has_ccne1": has_ccne1,
+        "brca12_alt": brca12_alt,
+        "reading_frame_reversion": bool(reversion_active),
+        "ras_anti_egfr_contraindicated": ras_anti_egfr_contraindicated,
+        "evo2_gene_dosage_weights": gene_dosage_weights,
+        "v2_moa24_hazards": v2_moa24,
+        "Door1_Backbone": None,
+        "Door1A_PARP_Specific": _opt_f(t2.parp1_rna_z),
+        "Door1B_ATR_WEE1_RS_Specific": _opt_f(t2.z_CHEK1),
+        "Door1B_CDK2_PKMYT1_CIN_Specific": round(cin_stouffer_z, 4) if cin_stouffer_z is not None else None,
+        "Door1C_Platinum_Taxane_Specific": None,
+        "Door2A_BCLXL_BH3_Specific": None,
+        "Door2B_SRC_FAK_EPHA2_Specific": None,
+        "Door2C_VDR_Differentiation_Specific": None,
+        "Door2D_PI3K_AKT_mTOR_Specific": None,
+        "TOP1_Payload_Index": None,
+        "DM4_Taxane_Index": None,
+        "Stromal_Wall_Penalty": stromal_wall_pen,
+        "z_FOLR1": _opt_f(t2.z_FOLR1),
+        "z_TACSTD2": _opt_f(t2.z_TACSTD2),
+        "z_CDH6": _opt_f(t2.z_CDH6),
+        "z_CEACAM5": _opt_f(getattr(t2, "ceacam5_expr", None)),
+        "z_ERBB2": _opt_f(t2.z_ERBB2),
+        "z_MUC16": _opt_f(t2.z_MUC16),
+        "z_KIF18A": _opt_f(t2.z_KIF18A),
+        "z_TOP1": _opt_f(t2.z_TOP1),
+        "z_SLFN11": raw_slfn11,
+        "z_SLFN11_resid": slfn11_resid_z,
+        "z_ABCB1": _opt_f(t2.z_ABCB1),
+        "z_TUBB3": _opt_f(t2.z_TUBB3),
+        "unmeasured_biomarkers": unmeasured,
+        "artifact_source": "pillar_e_v14_model.json+adc_and_ras_two_door_empirical_v1.json+evo2_sae_variant_dosage_v1.json",
+    }
+
+    surface = build_adc_surface_from_tier2(t2) if rna_present else {}
+    pe14 = _load_v14_module()
+    m14 = _load_v14_model()
+
+    if surface and hasattr(pe14, "_surface_report"):
+        surf_rep = pe14._surface_report(surface, m14)
+        if isinstance(surf_rep, dict):
+            subgates["TOP1_Payload_Index"] = _opt_f(surf_rep.get("TOP1_Payload_Index"))
+            subgates["DM4_Taxane_Index"] = _opt_f(surf_rep.get("DM4_Taxane_Index"))
+
+    top1_w_cfg = adc_emp["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]["epithelial_top1_weights"]
+    dm4_w_cfg = adc_emp["gdsc2_payload_and_allele_matrix"]["dm4_microtubule_efflux_resistance"]
+    z_top1_v = _opt_f(t2.z_TOP1)
+    abcb1_v = _opt_f(t2.z_ABCB1)
+    tubb3_v = _opt_f(t2.z_TUBB3)
+
+    if z_top1_v is not None and slfn11_resid_z is not None:
+        efflux_pen = float(top1_w_cfg["w_z_ABCB1_efflux_penalty"]) * max(0.0, float(abcb1_v or 0.0))
+        subgates["TOP1_Payload_Index"] = round(
+            float(top1_w_cfg["w_z_TOP1"]) * z_top1_v
+            + float(top1_w_cfg["w_z_SLFN11_resid"]) * slfn11_resid_z
+            - efflux_pen,
+            4,
+        )
+    elif subgates["TOP1_Payload_Index"] is None:
+        top1_parts = [
+            float(x)
+            for x in (z_top1_v, slfn11_resid_z, _opt_f(getattr(t2, "top1_slfn11_score", None)))
+            if x is not None
+        ]
+        if top1_parts:
+            subgates["TOP1_Payload_Index"] = round(sum(top1_parts) / float(len(top1_parts)), 4)
+
+    if abcb1_v is not None or tubb3_v is not None:
+        subgates["DM4_Taxane_Index"] = round(
+            float(dm4_w_cfg["abcb1_penalty_weight"]) * float(abcb1_v or 0.0)
+            + float(dm4_w_cfg["tubb3_penalty_weight"]) * float(tubb3_v or 0.0),
+            4,
+        )
+
+    if h_clean is None or s_sen is None:
+        return subgates
+
+    mol14 = build_molecular_inputs_v14(
+        t2,
+        post_h_clean=h_clean,
+        post_s_sen=s_sen,
+        strict=False,
+        menu="all28",
+    )
+    rows = pe14.predict(
+        mol14,
+        drugs=m14["training_menus"]["all28"],
+        head="v14_unified_all28_ridge_positive",
+        model=m14,
+        explain=True,
+        surface=surface if surface else None,
+    )
+    for row in rows:
+        db = row.get("driver_breakdown") or {}
+        if subgates["Door1_Backbone"] is None and db.get("door1_backbone") is not None:
+            subgates["Door1_Backbone"] = _opt_f(db.get("door1_backbone"))
+        raw_gate = str(db.get("active_gate") or "")
+        mapped_gate = _V14_GATE_ALIAS_MAP.get(raw_gate)
+        if mapped_gate and subgates.get(mapped_gate) is None and db.get("active_driver_standardized") is not None:
+            subgates[mapped_gate] = _opt_f(db.get("active_driver_standardized"))
+        adc_rec = row.get("adc_surface_payload_recommendations")
+        if isinstance(adc_rec, dict):
+            if subgates["TOP1_Payload_Index"] is None:
+                subgates["TOP1_Payload_Index"] = _opt_f(adc_rec.get("TOP1_Payload_Index"))
+            if subgates["DM4_Taxane_Index"] is None:
+                subgates["DM4_Taxane_Index"] = _opt_f(adc_rec.get("DM4_Taxane_Index"))
+
+    return subgates
+
+
+def evaluate_bevacizumab_add_on_gate(
+    *,
+    stage: str,
+    t2: Tier2TranscriptomicInput,
+    t3: Tier3KineticsInput,
+    h_clean: Optional[float] = None,
+    s_sen: Optional[float] = None,
+) -> Dict[str, Any]:
+    """ICON7 (N=380) multivariable PFS Bevacizumab gate driven by SHA-locked catalog audit constants."""
+    cat = _load_clinical_gate_catalog()
+    icon7 = cat["icon7_bevacizumab_gate_audit"]
+    ca125_cut = float(icon7["high_risk_ca125_threshold"])
+    kelim_cut = float(icon7["high_risk_kelim_k_threshold"])
+    cxcl10_min = float(icon7["immunoreactive_cxcl10_min_z"])
+    fap_max = float(icon7["immunoreactive_fap_max_z"])
+    emt_min = float(icon7["mesenchymal_rebound_emt_min_z"])
+    s_med = float(icon7["s_sen_median_cutpoint"])
+    h_med = float(icon7["h_clean_median_cutpoint"])
+
+    st = (stage or "").strip().upper()
+    high_risk_clinical = bool(
+        st in {"IV", "IVA", "IVB", "IIIC_SUBOPTIMAL"}
+        or (
+            st.startswith("III")
+            and t3.ca125_baseline is not None
+            and float(t3.ca125_baseline) >= ca125_cut
+            and t3.kelim_k is not None
+            and float(t3.kelim_k) < kelim_cut
+        )
+    )
+
+    subtype_norm = (t2.tcga_subtype or "").strip().lower()
+    fap_z = _opt_f(t2.z_FAP)
+    cxcl10_z = _opt_f(t2.z_CXCL10)
+    is_immunoreactive = False
+    immuno_source: Optional[str] = None
+    if subtype_norm in {"immunoreactive", "c2", "c2_immunoreactive", "tothill_c2"}:
+        is_immunoreactive = True
+        immuno_source = "tcga_tothill_cluster"
+    elif (not high_risk_clinical) and cxcl10_z is not None and fap_z is not None and cxcl10_z >= cxcl10_min and fap_z <= fap_max:
+        is_immunoreactive = True
+        immuno_source = "cxcl10_fap_surrogate"
+
+    h_val = h_clean if h_clean is not None else _opt_f(t2.post_H_clean)
+    s_val = s_sen if s_sen is not None else _opt_f(t2.post_S_sen)
+
+    base_receipt: Dict[str, Any] = {
+        "derivation_status": icon7["derivation_status"],
+        "angio_vegf_index_interaction_status": icon7["angio_vegf_index_interaction_status"],
+        "molecular_threshold_policy": {
+            "s_sen_median_cutpoint": s_med,
+            "h_clean_median_cutpoint": h_med,
+            "external_gse165897_cutpoint": round(EXTERNAL_GSE165897_H_CUT, 4),
+            "or_high_risk_clinical_in_molecular_rule": False,
+        },
+        "prespecified_continuous_interactions": dict(icon7["prespecified_continuous_interactions"]),
+        "stratified_clinical_risk_pfs_os": dict(icon7["stratified_clinical_risk_pfs_os"]),
+        "multivariable_confounder_audit": dict(icon7["multivariable_confounder_audit"]),
+        "is_immunoreactive": is_immunoreactive,
+        "immunoreactive_branch_source": immuno_source,
+        "high_risk_clinical": high_risk_clinical,
+        "s_sen": s_val,
+        "h_clean": h_val,
+        "mesenchymal_rebound_watch": bool(
+            _opt_f(t2.post_EMT_z) is not None and float(t2.post_EMT_z) >= emt_min
+        ),
+    }
+
+    if is_immunoreactive:
+        base_receipt["status"] = "ASSESSABLE"
+        base_receipt["door2_hibernation_high"] = bool(
+            (s_val is not None and s_val > s_med)
+            or (h_val is not None and h_val > EXTERNAL_GSE165897_H_CUT)
+        )
+        base_receipt["decision"] = "WITHHOLD_BEVACIZUMAB"
+        base_receipt["reason"] = "Immunoreactive subtype shows no PFS benefit from Bevacizumab in ICON7."
+        return base_receipt
+
+    if s_val is None and h_val is None:
+        base_receipt["status"] = "NOT_ASSESSABLE_MISSING_INPUT"
+        base_receipt["door2_hibernation_high"] = None
+        base_receipt["decision"] = "NOT_ASSESSABLE_MISSING_INPUT"
+        base_receipt["reason"] = (
+            "NOT_ASSESSABLE_MISSING_INPUT: Measured S_sen / H_clean transcriptomics required "
+            "for ICON7 multivariable PFS Bevacizumab gate (fabricated defaults purged)."
+        )
+        return base_receipt
+
+    door2_hibernation_high = bool(
+        (s_val is not None and s_val > s_med)
+        or (h_val is not None and h_val > h_med)
+        or (h_val is not None and h_val > EXTERNAL_GSE165897_H_CUT)
+    )
+    base_receipt["status"] = "ASSESSABLE"
+    base_receipt["door2_hibernation_high"] = door2_hibernation_high
+    if door2_hibernation_high:
+        base_receipt["decision"] = "WITHHOLD_BEVACIZUMAB"
+        base_receipt["reason"] = (
+            "ICON7 multivariable PFS interaction: high S_sen / H_clean (> median or > external GSE165897 cutpoint) "
+            "attenuates Bevacizumab benefit."
+        )
+    else:
+        base_receipt["decision"] = "ADD_BEVACIZUMAB"
+        base_receipt["reason"] = (
+            "ICON7 multivariable PFS interaction: low S_sen <= median and low H_clean <= median "
+            "predict significant Bevacizumab PFS benefit."
+        )
+    return base_receipt

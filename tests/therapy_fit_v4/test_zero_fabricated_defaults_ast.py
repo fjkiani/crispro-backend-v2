@@ -8,6 +8,18 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 SUBGATES = _ROOT / "api/services/therapy_fit_v4/v14_subgates.py"
+SUBGATE_MODULES = [
+    _ROOT / "api/services/therapy_fit_v4/v14_subgates.py",
+    _ROOT / "api/services/therapy_fit_v4/v14_artifact_loaders.py",
+    _ROOT / "api/services/therapy_fit_v4/v14_evo2_tier1_dosage.py",
+    _ROOT / "api/services/therapy_fit_v4/v14_orthogonal_subgates.py",
+    _ROOT / "api/services/therapy_fit_v4/v14_door1_scorer.py",
+    _ROOT / "api/services/therapy_fit_v4/v14_door2_scorer.py",
+]
+
+
+def _combined_subgates_source() -> str:
+    return "\n".join(p.read_text(encoding="utf-8") for p in SUBGATE_MODULES if p.exists())
 
 FORBIDDEN_SUBSTRINGS = [
     "has_depmap_triad",
@@ -46,33 +58,34 @@ REQUIRED_SUBSTRINGS = [
 
 
 def test_m3_ast_walk_zero_legacy_nodes_and_imports() -> None:
-    text = SUBGATES.read_text(encoding="utf-8")
-    tree = ast.parse(text, filename=str(SUBGATES))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Name):
-            assert node.id not in FORBIDDEN_AST_NAMES, (
-                f"Forbidden AST variable/callable {node.id!r} at line {node.lineno}"
-            )
-        elif isinstance(node, ast.Import):
-            for alias in node.names:
-                for banned in FORBIDDEN_IMPORT_MODULES:
-                    assert banned not in alias.name, (
-                        f"Forbidden import {alias.name!r} at line {node.lineno}"
-                    )
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            for banned in FORBIDDEN_IMPORT_MODULES:
-                assert banned not in node.module, (
-                    f"Forbidden from-import {node.module!r} at line {node.lineno}"
+    for mod_path in SUBGATE_MODULES:
+        text = mod_path.read_text(encoding="utf-8")
+        tree = ast.parse(text, filename=str(mod_path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                assert node.id not in FORBIDDEN_AST_NAMES, (
+                    f"Forbidden AST variable/callable {node.id!r} in {mod_path.name} at line {node.lineno}"
                 )
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    for banned in FORBIDDEN_IMPORT_MODULES:
+                        assert banned not in alias.name, (
+                            f"Forbidden import {alias.name!r} in {mod_path.name} at line {node.lineno}"
+                        )
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                for banned in FORBIDDEN_IMPORT_MODULES:
+                    assert banned not in node.module, (
+                        f"Forbidden from-import {node.module!r} in {mod_path.name} at line {node.lineno}"
+                    )
 
 
 @pytest.mark.parametrize("needle", FORBIDDEN_SUBSTRINGS)
 def test_m3_forbidden_patterns_absent(needle: str) -> None:
-    text = SUBGATES.read_text(encoding="utf-8")
-    assert needle not in text, f"forbidden pattern {needle!r} found in v14_subgates.py"
+    text = _combined_subgates_source()
+    assert needle not in text, f"forbidden pattern {needle!r} found in v14_subgates modules"
 
 
 @pytest.mark.parametrize("needle", REQUIRED_SUBSTRINGS)
 def test_m3_required_patterns_present(needle: str) -> None:
-    text = SUBGATES.read_text(encoding="utf-8")
-    assert needle in text, f"required pattern {needle!r} missing from v14_subgates.py"
+    text = _combined_subgates_source()
+    assert needle in text, f"required pattern {needle!r} missing from v14_subgates modules"
