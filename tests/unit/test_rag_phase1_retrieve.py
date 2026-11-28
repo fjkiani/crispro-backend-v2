@@ -180,3 +180,91 @@ def test_sl_pathway_retrieval_memory():
     assert len(hits) >= 1
     kinds = {(h.payload or {}).get("unit_kind") for h in hits}
     assert kinds & {"sl_gene_anchor", "moa_class_24d"}
+
+
+def test_retrieve_defaults_using_semantic_768d_for_trial_collection():
+    """POST /api/rag/search on crispro_trials_multivec_v2 must auto-select semantic_768d."""
+    from api.services import rag_pipeline as rp
+
+    calls = []
+
+    class CapturingQdrant:
+        def search(self, **kwargs):
+            raise TypeError("force query_points")
+
+        def query_points(self, **kwargs):
+            calls.append(kwargs)
+            return type("Resp", (), {"points": []})()
+
+    pipe = rp.RAGPipeline()
+    pipe._qdrant = CapturingQdrant()
+    pipe._embed_model = type(
+        "E",
+        (),
+        {"encode": lambda self, text, normalize_embeddings=True: [0.01] * 768},
+    )()
+
+    pipe._retrieve("PARP inhibitor ovarian", collections=[rp.TRIAL_VECTOR_COLLECTION], top_k=3)
+    assert calls, "expected a Qdrant query"
+    assert calls[0].get("using") == "semantic_768d"
+
+
+def test_trials_vector_search_cloud_mode_uses_pipeline_embed_never_deterministic(monkeypatch):
+    """Cloud mode must pass pipeline._embed — never deterministic_embedder_768."""
+    from fastapi import FastAPI
+
+    from api.services import rag_pipeline as rp
+    from api.services.trials import vector_trial_search as vts
+    import api.routers.rag as rag_mod
+
+    captured = {}
+
+    class FakePipeline:
+        def _ensure_qdrant(self):
+            return object()
+
+        def _embed(self, text: str):
+            return [0.02] * 768
+
+    fake_pipeline = FakePipeline()
+
+    def fake_vector_search_trials(client, **kwargs):
+        captured["embedder"] = kwargs.get("embedder")
+        return {
+            "status": "ok",
+            "ranked": [],
+            "ranked_count": 0,
+            "scanned": 0,
+            "zero_patient_base_dot_invariant_ok": True,
+            "filters": {},
+        }
+
+    monkeypatch.setenv("QDRANT_URL", "https://example.cloud.qdrant.io")
+    monkeypatch.setenv("QDRANT_API_KEY", "x" * 32)
+    # Router binds get_pipeline at import time — patch the router module symbol.
+    monkeypatch.setattr(rag_mod, "get_pipeline", lambda: fake_pipeline)
+    monkeypatch.setattr(
+        "api.services.trials.vector_trial_search.vector_search_trials",
+        fake_vector_search_trials,
+    )
+
+    app = FastAPI()
+    app.include_router(rag_mod.router)
+    client = TestClient(app)
+    resp = client.post(
+        "/api/rag/trials/vector-search",
+        json={
+            "memory": False,
+            "query": "ovarian PARP",
+            "top_k": 5,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["mode"] == "cloud"
+    assert body["embedder"] == "pipeline._embed"
+    # Bound methods are re-created on attribute access — compare func + self.
+    assert captured["embedder"].__func__ is FakePipeline._embed
+    assert captured["embedder"].__self__ is fake_pipeline
+    assert captured["embedder"] is not vts.deterministic_embedder_768
+    assert getattr(captured["embedder"], "__name__", "") == "_embed"

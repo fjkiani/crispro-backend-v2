@@ -178,11 +178,14 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
     if use_memory:
         client = QdrantClient(":memory:")
         upsert_compiled_trials(client, embedder=deterministic_embedder_768)
+        embedder = deterministic_embedder_768
     else:
         pipeline = get_pipeline()
         client = pipeline._ensure_qdrant()
         if client is None:
             raise HTTPException(status_code=503, detail="Qdrant not configured")
+        # Cloud vectors were built with all-mpnet-base-v2 — never hash-embed against them.
+        embedder = pipeline._embed
 
     if payload.patient_8d is None and not payload.query and payload.subgate_24d is None:
         raise HTTPException(
@@ -195,7 +198,7 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
         query=payload.query,
         patient_8d=payload.patient_8d,
         subgate_24d=payload.subgate_24d,
-        embedder=deterministic_embedder_768 if use_memory else None,
+        embedder=embedder,
         top_k=payload.top_k,
         exclude_non_therapeutic=payload.exclude_non_therapeutic,
         exclude_hard_blocked=payload.exclude_hard_blocked,
@@ -204,6 +207,7 @@ async def rag_trials_vector_search(payload: TrialVectorSearchRequest) -> Dict[st
         require_nonzero_8d=payload.require_nonzero_8d,
     )
     result["mode"] = "memory" if use_memory else "cloud"
+    result["embedder"] = "deterministic_sha256_768" if use_memory else "pipeline._embed"
     return result
 
 

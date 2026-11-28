@@ -269,6 +269,29 @@ def ranker_base_dot_map(patient_8d: Any) -> Dict[str, float]:
     return out
 
 
+def _disease_match(payload: Dict[str, Any], disease_l: str) -> bool:
+    ctypes = [str(c).lower() for c in (payload.get("cancer_types") or [])]
+    title = str(payload.get("title") or "").lower()
+    if disease_l in " ".join(ctypes) or disease_l in title:
+        return True
+    if disease_l in {"ovarian", "hgsoc"} and (
+        payload.get("hgsoc_eligible") or "ovarian" in ctypes or "ovarian" in title
+    ):
+        return True
+    return False
+
+
+def _hits_by_nct(hits) -> Dict[str, Tuple[float, Dict[str, Any]]]:
+    out: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+    for h in hits:
+        payload = getattr(h, "payload", None) or {}
+        nct = payload.get("nct_id")
+        if not nct:
+            continue
+        out[str(nct)] = (float(getattr(h, "score", 0.0) or 0.0), payload)
+    return out
+
+
 def vector_search_trials(
     client,
     *,
@@ -285,12 +308,13 @@ def vector_search_trials(
     require_nonzero_8d: bool = False,
     limit_scan: int = 609,
 ) -> Dict[str, Any]:
-    """Hybrid / mechanism trial search.
+    """Hybrid / mechanism trial search via native Qdrant named-vector scores.
 
-    - If patient_8d provided: score includes Qdrant DOT mechanism_8d (= base_dot).
-    - If query provided: semantic_768d cosine contributes as semantic_score.
-    - If subgate_24d provided: orthogonal_subgate_dot = subgate · moa_24d.
-    - Pure mechanism (query=None, subgate=None): match_score == base_dot.
+    - patient_8d → `_qdrant_search(..., using="mechanism_8d")`; `base_dot` = Point.score (DOT)
+    - subgate_24d → `_qdrant_search(..., using="moa_24d")`; `orthogonal_subgate_dot` = Point.score
+    - query → `_qdrant_search(..., using="semantic_768d")`; `semantic_score` = Point.score
+    - Pure mechanism (query=None, subgate=None): match_score == base_dot
+    - NEVER scroll + Python-dot for mechanism_8d / moa_24d
     """
     filters: Dict[str, Any] = {}
     if exclude_non_therapeutic:
@@ -303,69 +327,69 @@ def vector_search_trials(
         filters["has_nonzero_8d"] = True
 
     query_filter = build_payload_filter(filters) if filters else None
-    embed = embedder or deterministic_embedder_768
-
-    semantic_hits: Dict[str, float] = {}
-    if query:
-        qvec = embed(query)
-        hits = _qdrant_search(
-            client,
-            collection_name=collection,
-            query_vector=qvec,
-            limit=min(limit_scan, top_k * 4 if top_k else limit_scan),
-            query_filter=query_filter,
-            using="semantic_768d",
-        )
-        for h in hits:
-            payload = getattr(h, "payload", None) or {}
-            nct = payload.get("nct_id")
-            if nct:
-                semantic_hits[str(nct)] = float(getattr(h, "score", 0.0) or 0.0)
-
-    # Always materialize mechanism scores from payload+vectors via scroll when patient given
-    # or when we need full parity / filtering.
-    from qdrant_client.http import models as qmodels
-
-    records, _ = client.scroll(
-        collection_name=collection,
-        scroll_filter=query_filter,
-        limit=limit_scan,
-        with_payload=True,
-        with_vectors=["mechanism_8d", "moa_24d"],
-    )
+    limit = int(limit_scan)
 
     p_vec = _patient_vector(patient_8d) if patient_8d is not None else None
     sg = [float(x) for x in subgate_24d] if subgate_24d is not None else None
     if sg is not None and len(sg) != 24:
         raise ValueError("subgate_24d must have length 24")
 
+    mech_by: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+    if p_vec is not None:
+        mech_by = _hits_by_nct(
+            _qdrant_search(
+                client,
+                collection_name=collection,
+                query_vector=p_vec,
+                limit=limit,
+                query_filter=query_filter,
+                using="mechanism_8d",
+            )
+        )
+
+    moa_by: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+    if sg is not None:
+        moa_by = _hits_by_nct(
+            _qdrant_search(
+                client,
+                collection_name=collection,
+                query_vector=sg,
+                limit=limit,
+                query_filter=query_filter,
+                using="moa_24d",
+            )
+        )
+
+    sem_by: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+    if query:
+        # Cloud / production must never silently fall back to deterministic hashes.
+        embed = embedder if embedder is not None else default_mpnet_embedder()
+        qvec = embed(query)
+        sem_by = _hits_by_nct(
+            _qdrant_search(
+                client,
+                collection_name=collection,
+                query_vector=qvec,
+                limit=min(limit, top_k * 4 if top_k else limit),
+                query_filter=query_filter,
+                using="semantic_768d",
+            )
+        )
+
+    payloads: Dict[str, Dict[str, Any]] = {}
+    for src in (mech_by, moa_by, sem_by):
+        for nct, (_score, payload) in src.items():
+            payloads.setdefault(nct, payload)
+
     disease_l = (disease or "").strip().lower() or None
     rows: List[Dict[str, Any]] = []
-    for rec in records:
-        payload = rec.payload or {}
-        nct = str(payload.get("nct_id") or "")
-        if disease_l:
-            ctypes = [str(c).lower() for c in (payload.get("cancer_types") or [])]
-            title = str(payload.get("title") or "").lower()
-            if disease_l not in " ".join(ctypes) and disease_l not in title:
-                # allow ovarian≈hgsoc soft match
-                if not (
-                    disease_l in {"ovarian", "hgsoc"}
-                    and (payload.get("hgsoc_eligible") or "ovarian" in ctypes or "ovarian" in title)
-                ):
-                    continue
+    for nct, payload in payloads.items():
+        if disease_l and not _disease_match(payload, disease_l):
+            continue
+        bd = float(mech_by[nct][0]) if nct in mech_by else 0.0
+        sub_dot = float(moa_by[nct][0]) if nct in moa_by else 0.0
+        sem = float(sem_by[nct][0]) if nct in sem_by else 0.0
 
-        vectors = rec.vector or {}
-        if isinstance(vectors, dict):
-            mech = [float(x) for x in (vectors.get("mechanism_8d") or [0.0] * 8)]
-            moa = [float(x) for x in (vectors.get("moa_24d") or [0.0] * 24)]
-        else:
-            mech = [0.0] * 8
-            moa = [0.0] * 24
-
-        bd = base_dot(p_vec, mech) if p_vec is not None else 0.0
-        sub_dot = float(sum(a * b for a, b in zip(sg, moa))) if sg is not None else 0.0
-        sem = float(semantic_hits.get(nct, 0.0))
         if p_vec is not None and query is None and sg is None:
             match_score = bd
         elif p_vec is not None:
@@ -390,16 +414,13 @@ def vector_search_trials(
                 "has_nonzero_8d": payload.get("has_nonzero_8d"),
                 "door_category": payload.get("door_category"),
                 "cancer_types": payload.get("cancer_types"),
+                "score_source": "qdrant_native_named_vector",
             }
         )
 
     rows.sort(key=lambda r: (-r["match_score"], r["nct_id"]))
-    if top_k:
-        ranked = rows[: int(top_k)]
-    else:
-        ranked = rows
+    ranked = rows[: int(top_k)] if top_k else rows
 
-    # Anti-answer-key invariant check when zero patient requested
     invariant_ok = True
     if p_vec is not None and all(abs(x) < 1e-15 for x in p_vec):
         invariant_ok = all(abs(r["base_dot"]) < 1e-15 for r in rows)
@@ -412,6 +433,7 @@ def vector_search_trials(
         "ranked": ranked,
         "zero_patient_base_dot_invariant_ok": invariant_ok,
         "filters": filters,
+        "native_qdrant_dot": True,
     }
 
 
@@ -422,35 +444,40 @@ def assert_mechanism_parity_with_ranker(
     collection: str = TRIAL_VECTOR_COLLECTION,
     atol: float = 1e-6,
 ) -> Dict[str, Any]:
-    """Compare Qdrant mechanism_8d DOT vs moa_609_ranker base_dot for all trials."""
-    result = vector_search_trials(
+    """Assert native Qdrant `mechanism_8d` DOT Point.score == moa_609_ranker base_dot."""
+    p_vec = _patient_vector(patient_8d)
+    hits = _qdrant_search(
         client,
-        patient_8d=patient_8d,
-        query=None,
-        subgate_24d=None,
-        collection=collection,
-        top_k=609,
-        exclude_non_therapeutic=False,
-        exclude_hard_blocked=False,
-        limit_scan=609,
+        collection_name=collection,
+        query_vector=p_vec,
+        limit=609,
+        query_filter=None,
+        using="mechanism_8d",
     )
     ranker = ranker_base_dot_map(patient_8d)
     max_abs = 0.0
     mismatches = []
-    for row in result["ranked"]:
-        nct = row["nct_id"]
-        expected = ranker.get(nct)
-        if expected is None:
+    compared = 0
+    for h in hits:
+        payload = getattr(h, "payload", None) or {}
+        nct = str(payload.get("nct_id") or "")
+        if not nct or nct not in ranker:
             continue
-        diff = abs(row["base_dot"] - expected)
+        qdrant_score = float(getattr(h, "score", 0.0) or 0.0)
+        expected = float(ranker[nct])
+        diff = abs(qdrant_score - expected)
+        compared += 1
         if diff > max_abs:
             max_abs = diff
         if diff > atol:
-            mismatches.append({"nct_id": nct, "qdrant": row["base_dot"], "ranker": expected, "diff": diff})
+            mismatches.append(
+                {"nct_id": nct, "qdrant_score": qdrant_score, "ranker": expected, "diff": diff}
+            )
     return {
         "max_abs_diff": max_abs,
         "mismatch_count": len(mismatches),
         "mismatches": mismatches[:10],
-        "parity_ok": max_abs <= atol and not mismatches,
-        "n_compared": len(result["ranked"]),
+        "parity_ok": max_abs <= atol and not mismatches and compared == 609,
+        "n_compared": compared,
+        "native_using": "mechanism_8d",
     }

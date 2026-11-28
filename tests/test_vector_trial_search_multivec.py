@@ -57,11 +57,12 @@ def test_mechanism_parity_with_moa_609_ranker(memory_trials_client):
         "d8_angio_metabolic_safety": 0.40,
     }
     parity = assert_mechanism_parity_with_ranker(memory_trials_client, p)
+    assert parity["native_using"] == "mechanism_8d"
     assert parity["parity_ok"] is True
     assert parity["max_abs_diff"] <= 1e-6
     assert parity["n_compared"] == 609
 
-    # Pure mechanism mode: match_score == base_dot
+    # Pure mechanism mode: match_score == base_dot from native Qdrant DOT
     out = vector_search_trials(
         memory_trials_client,
         patient_8d=p,
@@ -71,8 +72,38 @@ def test_mechanism_parity_with_moa_609_ranker(memory_trials_client):
         exclude_non_therapeutic=False,
         exclude_hard_blocked=False,
     )
+    assert out.get("native_qdrant_dot") is True
     for r in out["ranked"]:
         assert abs(r["match_score"] - r["base_dot"]) < 1e-12
+        assert r.get("score_source") == "qdrant_native_named_vector"
+
+
+def test_vector_search_does_not_call_scroll(memory_trials_client, monkeypatch):
+    """Regression: mechanism/moa scores must come from named-vector search, not scroll."""
+    calls = {"scroll": 0}
+
+    real_scroll = memory_trials_client.scroll
+
+    def boom(*args, **kwargs):
+        calls["scroll"] += 1
+        raise AssertionError("client.scroll must not be used for mechanism/moa scoring")
+
+    monkeypatch.setattr(memory_trials_client, "scroll", boom)
+    p = {ax: 0.0 for ax in SIGNED_AXIS_ORDER}
+    p["d1_ddr_rs"] = 1.0
+    out = vector_search_trials(
+        memory_trials_client,
+        patient_8d=p,
+        subgate_24d=[0.0] * 23 + [1.0],
+        top_k=10,
+        exclude_non_therapeutic=False,
+        exclude_hard_blocked=False,
+    )
+    assert calls["scroll"] == 0
+    assert out["native_qdrant_dot"] is True
+    assert out["ranked_count"] == 10
+    # silence unused
+    del real_scroll
 
 
 def test_non_therapeutic_and_hard_block_filters(memory_trials_client):

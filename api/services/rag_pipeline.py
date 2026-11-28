@@ -347,6 +347,9 @@ class RAGPipeline:
         query_filter = build_payload_filter(filters)
 
         for coll in targets:
+            coll_using = using
+            if coll == TRIAL_VECTOR_COLLECTION and coll_using is None:
+                coll_using = "semantic_768d"
             try:
                 hits = _qdrant_search(
                     client,
@@ -354,7 +357,7 @@ class RAGPipeline:
                     query_vector=vector,
                     limit=limit,
                     query_filter=query_filter,
-                    using=using,
+                    using=coll_using,
                 )
             except Exception as exc:
                 logger.warning("Qdrant search %s failed: %s", coll, exc)
