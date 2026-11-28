@@ -208,6 +208,23 @@ def ensure_collection(client, collection: str, vector_size: int) -> None:
     logger.info("Created collection %s (size=%d, Cosine)", collection, vector_size)
 
 
+def _point_struct(pid: str, vector: Sequence[float], payload: Dict[str, Any]):
+    """Build a Qdrant PointStruct, or a duck-typed stand-in for hermetic tests.
+
+    ``qdrant-client`` is intentionally absent from ``ci/requirements.ci.txt``
+    (declared but not exercised by the zeta pin set). Dry-run and MagicMock
+    upsert paths must not hard-require the package at import/call time.
+    """
+    try:
+        from qdrant_client.http import models as qm
+
+        return qm.PointStruct(id=pid, vector=vector, payload=payload)
+    except ImportError:  # pragma: no cover - exercised under CI pin set
+        from types import SimpleNamespace
+
+        return SimpleNamespace(id=pid, vector=vector, payload=payload)
+
+
 def upsert_batches(
     client,
     collection: str,
@@ -217,8 +234,6 @@ def upsert_batches(
     batch_size: int = DEFAULT_BATCH,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
-    from qdrant_client.http import models as qm
-
     buffered_units: List[Dict[str, Any]] = []
     upserted = 0
     skipped_empty = 0
@@ -244,7 +259,7 @@ def upsert_batches(
 
         vectors = embed_texts(model, texts)
         points = [
-            qm.PointStruct(id=pid, vector=vec, payload=payload)
+            _point_struct(pid, vec, payload)
             for (pid, payload, _), vec in zip(parts, vectors)
         ]
         client.upsert(collection_name=collection, points=points, wait=True)

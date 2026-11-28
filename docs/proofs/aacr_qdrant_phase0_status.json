@@ -15,5 +15,12 @@
     "note": "Mapping/mocked Qdrant only \u2014 not a 5287 upsert proof"
   },
   "quarantined_prior_receipts": "docs/proofs/_quarantine/",
-  "ci_note": "zeta_core_v4_release.yml: pin runs-on ubuntu-24.04 so setup-python can install exact 3.11.13 (ubuntu-latest\u219226.04 lacked that build). Aim: green psa-*/cohere/regression or document Alpha-waiver with receipts."
+  "ci_note": "ubuntu-24.04 pin landed. psa-artifact/negative + cohere PASS. psa-runtime-contract FAIL (pre-existing PSA router/contract asserts; Alpha-waive). regression-diff: aacr loader ModuleNotFoundError fixed by deferring qdrant import; residual may include unrelated test_predict_myeloma_success flake.",
+  "gate_status_10bc39bd": {
+    "psa-artifact-integrity": "PASS",
+    "psa-negative-controls": "PASS",
+    "cohere-harness": "PASS",
+    "psa-runtime-contract": "FAIL",
+    "regression-diff": "FAIL"
+  }
 }
