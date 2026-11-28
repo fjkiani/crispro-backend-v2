@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .schemas import RankedDrugV4, Tier1GenomicInput, Tier2TranscriptomicInput, Tier3KineticsInput
+from .v14_subgates import _load_adc_ras_empirical_model
 
 _GI_LINEAGES = {
     "crc",
@@ -233,17 +234,67 @@ def score_non_ovarian_pan_cancer_track(
     pan_cancer_routing: Dict[str, Any] = {}
 
     if cancer in {"crc", "colorectal", "colorectal_cancer", "coadread"}:
+        adc_emp = _load_adc_ras_empirical_model()
+        crc_part = adc_emp["crc_485_1l_2l_partition"]
+        ols_crc = adc_emp["stromal_residualization_ols"]["crc_tcga_n483"]["two_var_fap_tgfb1_only"]
+        comut_mod = adc_emp["gdsc2_payload_and_allele_matrix"]["within_kras_comutation_modifiers"]
+
         mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
-        has_ras = t1.kras_mut or t1.nras_mut or bool(mut_genes & {"KRAS", "NRAS"})
+        has_ras = bool(t1.kras_mut or t1.nras_mut or (mut_genes & {"KRAS", "NRAS"}))
+        has_braf = bool(t1.braf_mut or getattr(t1, "braf_v600e", False) or ("BRAF" in mut_genes))
+        has_tp53 = bool(t1.tp53_mut or ("TP53" in mut_genes))
+        has_pik3ca = bool(t1.pik3ca_mut or ("PIK3CA" in mut_genes))
+        has_smad4 = bool("SMAD4" in mut_genes)
         pgx_backbone_flags = evaluate_crc_pgx_backbone_safety(t1)
+
+        # Stromal-residualized SLFN11 and 3-Gate CEACAM5 TOP1 evaluation from artifact
+        raw_slfn11 = t2.z_SLFN11
+        fap_z = t2.z_FAP
+        slfn11_resid = raw_slfn11
+        if raw_slfn11 is not None and fap_z is not None:
+            slfn11_resid = round(
+                float(raw_slfn11) - (float(ols_crc["intercept"]) + float(ols_crc["beta_FAP"]) * float(fap_z)),
+                4,
+            )
+        eff_top1_score = t2.top1_slfn11_score
+        if eff_top1_score is None and (t2.z_TOP1 is not None or slfn11_resid is not None):
+            top1_w = adc_emp["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]["epithelial_top1_weights"]
+            eff_top1_score = round(
+                float(top1_w["w_z_TOP1"]) * float(t2.z_TOP1 or 0.0)
+                + float(top1_w["w_z_SLFN11_resid"]) * float(slfn11_resid or 0.0)
+                - float(top1_w["w_z_ABCB1_efflux_penalty"]) * max(0.0, float(t2.z_ABCB1 or 0.0)),
+                4,
+            )
+        stromal_obstructed = bool((fap_z is not None and float(fap_z) >= 0.5) or has_smad4)
         is_ceacam5_adc = bool(
             t2.ceacam5_top1_high
-            or (t2.ceacam5_expr is not None and t2.ceacam5_expr >= 1.0 and (t2.top1_slfn11_score is None or t2.top1_slfn11_score >= 0.5))
+            or (
+                t2.ceacam5_expr is not None
+                and t2.ceacam5_expr >= 1.0
+                and (eff_top1_score is None or eff_top1_score >= 0.0)
+            )
         )
         is_gate2_hot = bool(
             (t2.hobit_gnly_score is not None and t2.hobit_gnly_score >= 0.5)
             or t1.msi_status == "MSI-H"
         )
+        is_gate2_cold_measured = bool(
+            t2.hobit_gnly_score is not None and float(t2.hobit_gnly_score) < 0.5 and t1.msi_status != "MSI-H"
+        )
+        is_triple_wt_cold = bool(is_gate2_cold_measured and not has_ras and not has_braf and not is_ceacam5_adc)
+        is_braf_cold = bool(has_braf and not has_ras and not is_gate2_hot and not is_ceacam5_adc)
+
+        if has_ras or has_braf:
+            blacklisted.append(
+                {
+                    "drug_name": "Panitumumab / Cetuximab Anti-EGFR Monotherapy (PRIME Gate)",
+                    "status": "NCCN_PRIME_CONTRAINDICATED_RAS_BRAF_MUT",
+                    "gate_multiplier": float(
+                        comut_mod["ras_braf_anti_egfr_contraindication"]["gate_multiplier"]
+                    ),
+                    "reason": str(comut_mod["ras_braf_anti_egfr_contraindication"]["nccn_prime_rule"]),
+                }
+            )
         if is_door2_rna:
             d2_cands, d2_bl = build_pan_cancer_door2_senolytic_candidates()
             active_door = "DOOR_2_HIBERNATION_SENOLYTIC"
@@ -347,20 +398,88 @@ def score_non_ovarian_pan_cancer_track(
                 },
                 {
                     "drug_name": "SGN-CEACAM5C (Precemtabart tocentecan / M9140)",
-                    "drug_class": "Anti-CEACAM5 TOP1i Antibody-Drug Conjugate",
+                    "drug_class": "Anti-CEACAM5 TOP1i Antibody-Drug Conjugate (2L+ 3-Gate Epithelial-TOP1)",
                     "door": "GATE_2_ADC",
                     "fda_approved": False,
                     "moa": {"ADC_SURFACE_TOP1": 1.0},
                     "priority": 1 if is_ceacam5_adc else 3,
-                    "evidence_summary": "CEACAM5-Hi + TOP1/SLFN11+ Payload-Sensitive CRC (n = 102).",
+                    "evidence_summary": (
+                        "CEACAM5-Hi + Stromal-Residualized TOP1/SLFN11+ Payload-Sensitive CRC "
+                        "(n = 106 after OLS stromal residualization: 62 Unobstructed vs 44 Stromal-Excluded)."
+                    ),
                     "receipts": {
                         "cohort_n": 102,
+                        "stromal_residualized_responders_n": 106,
+                        "g3_unobstructed_n": 62,
+                        "g3_stromal_excluded_n": 44,
+                        "patient_g3_stratum": "G3_STROMAL_EXCLUDED_ADD_FAP_TGFB_COMBO" if stromal_obstructed else "G3_UNOBSTRUCTED_MONOTHERAPY",
+                        "z_SLFN11_resid": slfn11_resid,
+                        "effective_top1_payload_score": eff_top1_score,
                         "gate": "CEACAM5-Hi + TOP1/SLFN11+",
                     },
+                },
+                {
+                    "drug_name": "Encorafenib + Cetuximab + FOLFOX (BEACON / BREAKWATER)",
+                    "drug_class": "BRAF V600E + Anti-EGFR + Oxaliplatin Triplet (1L Gate-2 Cold BRAF)",
+                    "door": "PAN_CANCER",
+                    "fda_approved": True,
+                    "moa": {"BRAF_Encorafenib": 1.0},
+                    "priority": 1 if is_braf_cold else 4,
+                    "evidence_summary": "1L Gate-2 Cold MSS BRAF V600E CRC (n = 4 in 485-patient partition; GDSC2 Dabrafenib delta_ln_IC50 = -2.238, p = 7.45e-14).",
+                    "receipts": {
+                        "cohort_n": 4,
+                        "gdsc2_dabrafenib_delta_ln_ic50": -2.238,
+                        "gate": "Gate-2 Cold BRAF V600E",
+                        "crc_gate_lane": "GATE_2_BRAF_BEACON",
+                    },
+                },
+                {
+                    "drug_name": "FOLFOX + Panitumumab / Cetuximab (PRIME)",
+                    "drug_class": "Anti-EGFR + Oxaliplatin Backbone (1L Gate-2 Cold Triple-WT)",
+                    "door": "PAN_CANCER",
+                    "fda_approved": True,
+                    "moa": {"Anti_EGFR": 1.0, "FOLFOX_Oxaliplatin": 0.8},
+                    "priority": 1 if is_triple_wt_cold else 5,
+                    "evidence_summary": "1L Gate-2 Cold MSS RAS/BRAF Triple-WT CRC (n = 169 in 485-patient partition; CMS2 100% [65/65] Chr 20q12 TOP1 gain).",
+                    "receipts": {
+                        "cohort_n": 169,
+                        "cms2_chr20q12_top1_gain_rate": "65/65 (100%)",
+                        "gate": "Gate-2 Cold Triple-WT PRIME",
+                        "crc_gate_lane": "GATE_2_TRIPLE_WT_PRIME",
+                    },
+                },
+                {
+                    "drug_name": "APR-1051 (Next-Gen WEE1i) + Irinotecan / FOLFIRI (NCT06260514)",
+                    "drug_class": "PLK1-Sparing WEE1 Kinase Inhibitor + TOP1 Backbone (2L+ TP53+ Replication Stress)",
+                    "door": "DOOR_1",
+                    "fda_approved": False,
+                    "moa": {"ATR_WEE1_DDR": 1.0, "FOLFIRI_Irinotecan_TOP1": 0.6},
+                    "priority": 2 if (has_ras and has_tp53) else 4,
+                    "evidence_summary": "2L+ Post-Daraxonrasib / Post-PRIME TP53-Mutant CRC (n = 123 inside Cold RAS; NCT06260514 APR-1051).",
+                    "receipts": {
+                        "nct_id": "NCT06260514",
+                        "cold_ras_tp53_n": 123,
+                        "line_of_therapy": "2L+",
+                        "crc_gate_lane": "GATE_2L_WEE1_TP53",
+                    },
+                },
+                {
+                    "drug_name": "Ceralasertib (AZD6738 ATRi) + FOLFIRI",
+                    "drug_class": "ATR Kinase Inhibitor + TOP1 Backbone (2L+ KRAS+PIK3CA Co-Mutant Rescue)",
+                    "door": "DOOR_1",
+                    "fda_approved": False,
+                    "moa": {"ATR_WEE1_DDR": 1.0, "FOLFIRI_Irinotecan_TOP1": 0.5},
+                    "priority": 2 if (has_ras and has_pik3ca) else 5,
+                    "evidence_summary": (
+                        "2L+ KRAS+PIK3CA Co-Mutant CRC (n = 47 inside Cold RAS): PIK3CA co-mutation causes MEKi resistance "
+                        "(Selumetinib delta_ln_IC50 = +1.355) while sensitizing to AZD6738 ATRi (delta_ln_IC50 = -0.790, p = 0.0304)."
+                    ),
+                    "receipts": {**dict(comut_mod["KRAS_plus_PIK3CA"]), "crc_gate_lane": "GATE_2L_ATR_KRAS_PIK3CA"},
                 },
             ]
             crc_rna_or_dna_assessable = bool(
                 has_ras
+                or has_braf
                 or is_gate2_hot
                 or is_ceacam5_adc
                 or t2.hobit_gnly_score is not None
@@ -422,7 +541,25 @@ def score_non_ovarian_pan_cancer_track(
                     "tumor_track": "CRC_3_ARM_ARBITER",
                     "status": "ASSESSABLE",
                     "selected_arm": crc_arms[0]["drug_name"],
-                    "cohorts": {"STC-1010_Gate2_Hot_n": 146, "Daraxonrasib_Gate2_Cold_RAS_n": 151, "SGN_CEACAM5C_TOP1_n": 102},
+                    "cohorts": {
+                        "STC-1010_Gate2_Hot_n": 146,
+                        "Daraxonrasib_Gate2_Cold_RAS_n": 151,
+                        "SGN_CEACAM5C_TOP1_n": 102,
+                        "SGN_CEACAM5C_Stromal_Residualized_n": 106,
+                        "PRIME_Cold_Triple_WT_n": 169,
+                        "BEACON_Cold_BRAF_V600E_n": 4,
+                    },
+                    "crc_485_1l_2l_partition": {
+                        "partition_1l_summary": crc_part["partition_1l_summary"],
+                        "line_1l_primary": crc_arms[0]["drug_name"],
+                        "line_2l_plus_options": [
+                            d["drug_name"]
+                            for d in crc_arms[1:]
+                            if "2L+" in d["drug_class"] or "SGN-CEACAM5C" in d["drug_name"]
+                        ],
+                        "kras_pik3ca_atr_rescue_eligible": bool(has_ras and has_pik3ca),
+                        "kras_tp53_wee1_apr1051_eligible": bool(has_ras and has_tp53),
+                    },
                     "pgx_backbone_flags": pgx_backbone_flags,
                     "standard_backbone_router_status": "STRIPPED_UNVALIDATED_HEURISTIC",
                 }

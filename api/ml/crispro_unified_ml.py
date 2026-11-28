@@ -116,6 +116,20 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
         "canonical_payload_sha256": "5eb8028a569f25ee1cc1ee9205b7d05b96a3ba5d1425187a41c55899e611d9c6",
         "metric": "demined_FWL_SmythHC2_ashr_bilateral_matrix_v2",
     },
+    "stage2d_adc_and_ras_two_door_empirical_v1": {
+        "path": "adc_and_ras_two_door_empirical_v1.json",
+        "sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
+        "expected_sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
+        "canonical_payload_sha256": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+        "metric": "OLS_stromal_SLFN11_R2=0.4734;GDSC2_CPT_rho=-0.3714;CRC_485_21row_1L_2L",
+    },
+    "adc_and_ras_two_door_empirical_v1": {
+        "path": "adc_and_ras_two_door_empirical_v1.json",
+        "sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
+        "expected_sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
+        "canonical_payload_sha256": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+        "metric": "OLS_stromal_SLFN11_R2=0.4734;GDSC2_CPT_rho=-0.3714;CRC_485_21row_1L_2L",
+    },
 }
 
 
@@ -231,6 +245,7 @@ class CrisPROUnifiedMLEngine:
     evo2_sae_dosage_v1: Dict[str, Any] = field(default_factory=dict, repr=False)
     multigene_kill_v2: Dict[str, Any] = field(default_factory=dict, repr=False)
     empirical_matrix_v2_meta: Dict[str, Any] = field(default_factory=dict, repr=False)
+    adc_ras_empirical_v1: Dict[str, Any] = field(default_factory=dict, repr=False)
     verified_shas: Dict[str, str] = field(default_factory=dict)
     _s2_pred_cache: Dict[Tuple[str, str, str], Optional[Dict[str, Any]]] = field(
         default_factory=dict, repr=False
@@ -407,6 +422,7 @@ class CrisPROUnifiedMLEngine:
             ("stage1_evo2_sae_variant_dosage_v1", "evo2_sae_dosage_v1", "evo2_sae_dosage_v1"),
             ("stage2_multigene_kill_v2", "multigene_kill_v2", "multigene_kill_v2"),
             ("stage2_empirical_gene_drug_matrix_v2", "empirical_matrix_v2", None),
+            ("stage2d_adc_and_ras_two_door_empirical_v1", "adc_ras_empirical_v1", "adc_ras_empirical_v1"),
         ):
             lock = ARTIFACT_LOCKS[key]
             p_v2 = self.models_dir / lock["path"]
@@ -1054,6 +1070,7 @@ class CrisPROUnifiedMLEngine:
             "evo2_sae_variant_dosage_v1": self.verified_shas.get("evo2_sae_dosage_v1", ""),
             "crispro_multigene_kill_v2": self.verified_shas.get("multigene_kill_v2", ""),
             "empirical_gene_drug_matrix_v2": self.verified_shas.get("empirical_matrix_v2", ""),
+            "adc_and_ras_two_door_empirical_v1": self.verified_shas.get("adc_ras_empirical_v1", ""),
             **self.verified_shas,
         }
 
@@ -1078,6 +1095,7 @@ class CrisPROUnifiedMLEngine:
                             "stage1_evo2_sae_variant_dosage_v1": "evo2_sae_dosage_v1",
                             "stage2_multigene_kill_v2": "multigene_kill_v2",
                             "stage2_empirical_gene_drug_matrix_v2": "empirical_matrix_v2",
+                            "stage2d_adc_and_ras_two_door_empirical_v1": "adc_ras_empirical_v1",
                         }.get(key, ""),
                         "",
                     )[:16],

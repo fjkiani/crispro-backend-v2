@@ -65,6 +65,27 @@ _CLINICAL_GATE_CATALOG_PATH = _MODELS_DIR / "therapy_fit_v4_clinical_gate_catalo
 _EXPECTED_CLINICAL_GATE_CATALOG_SHA256 = (
     "ae65861ac2e1589e743158a0411038406e91d2b50807530a50ee038623b2f9b8"
 )
+_ADC_RAS_EMPIRICAL_PATH = _MODELS_DIR / "adc_and_ras_two_door_empirical_v1.json"
+_EXPECTED_ADC_RAS_EMPIRICAL_SHA256 = (
+    "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914"
+)
+
+
+@lru_cache(maxsize=1)
+def _load_adc_ras_empirical_model() -> Dict[str, Any]:
+    """Load and SHA-256 verify `adc_and_ras_two_door_empirical_v1.json`."""
+    payload = json.loads(_ADC_RAS_EMPIRICAL_PATH.read_text(encoding="utf-8"))
+    core = {k: v for k, v in payload.items() if k != "canonical_payload_sha256"}
+    computed = hashlib.sha256(
+        json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    recorded = str(payload.get("canonical_payload_sha256") or "")
+    if computed != _EXPECTED_ADC_RAS_EMPIRICAL_SHA256 or recorded != _EXPECTED_ADC_RAS_EMPIRICAL_SHA256:
+        raise RuntimeError(
+            f"SHA-256 mismatch on adc_and_ras_two_door_empirical_v1.json: "
+            f"computed={computed}, recorded={recorded}, expected={_EXPECTED_ADC_RAS_EMPIRICAL_SHA256}"
+        )
+    return payload
 
 
 @lru_cache(maxsize=1)
@@ -558,6 +579,24 @@ def compute_v14_orthogonal_subgates(
     fap_z_val = _opt_f(t2.z_FAP)
     stromal_wall_pen = round(max(0.0, fap_z_val), 4) if fap_z_val is not None else None
 
+    adc_emp = _load_adc_ras_empirical_model()
+    ols_two = adc_emp["stromal_residualization_ols"]["crc_tcga_n483"]["two_var_fap_tgfb1_only"]
+    raw_slfn11 = _opt_f(t2.z_SLFN11)
+    tgfb1_z_val = _opt_f((t2.pillar_e_molecular or {}).get("TGFB1"))
+    slfn11_resid_z: Optional[float] = raw_slfn11
+    if raw_slfn11 is not None and fap_z_val is not None:
+        pred_stromal_slfn11 = float(ols_two["intercept"]) + float(ols_two["beta_FAP"]) * fap_z_val
+        if tgfb1_z_val is not None:
+            pred_stromal_slfn11 += float(ols_two["beta_TGFB1"]) * tgfb1_z_val
+        slfn11_resid_z = round(raw_slfn11 - pred_stromal_slfn11, 4)
+
+    contra_genes_ras = set(
+        adc_emp["gdsc2_payload_and_allele_matrix"]["within_kras_comutation_modifiers"][
+            "ras_braf_anti_egfr_contraindication"
+        ]["contraindicated_genes"]
+    )
+    ras_anti_egfr_contraindicated = bool(anchor_set & contra_genes_ras)
+
     ml_engine = get_crispro_unified_ml()
     v2_moa24 = ml_engine.compute_patient_v2_moa24_hazards(
         variants=raw_variants,
@@ -577,6 +616,7 @@ def compute_v14_orthogonal_subgates(
         "has_ccne1": has_ccne1,
         "brca12_alt": brca12_alt,
         "reading_frame_reversion": bool(reversion_active),
+        "ras_anti_egfr_contraindicated": ras_anti_egfr_contraindicated,
         "v2_moa24_hazards": v2_moa24,
         "Door1_Backbone": None,
         "Door1A_PARP_Specific": _opt_f(t2.parp1_rna_z),
@@ -598,11 +638,12 @@ def compute_v14_orthogonal_subgates(
         "z_MUC16": _opt_f(t2.z_MUC16),
         "z_KIF18A": _opt_f(t2.z_KIF18A),
         "z_TOP1": _opt_f(t2.z_TOP1),
-        "z_SLFN11": _opt_f(t2.z_SLFN11),
+        "z_SLFN11": raw_slfn11,
+        "z_SLFN11_resid": slfn11_resid_z,
         "z_ABCB1": _opt_f(t2.z_ABCB1),
         "z_TUBB3": _opt_f(t2.z_TUBB3),
         "unmeasured_biomarkers": unmeasured,
-        "artifact_source": "pillar_e_v14_model.json",
+        "artifact_source": "pillar_e_v14_model.json+adc_and_ras_two_door_empirical_v1.json",
     }
 
     surface = build_adc_surface_from_tier2(t2) if rna_present else {}
@@ -615,24 +656,36 @@ def compute_v14_orthogonal_subgates(
             subgates["TOP1_Payload_Index"] = _opt_f(surf_rep.get("TOP1_Payload_Index"))
             subgates["DM4_Taxane_Index"] = _opt_f(surf_rep.get("DM4_Taxane_Index"))
 
-    # Direct measured Gate-2 Bomb fallbacks when full 4-gene Pillar E surface panel is partial
-    if subgates["TOP1_Payload_Index"] is None:
+    top1_w_cfg = adc_emp["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]["epithelial_top1_weights"]
+    dm4_w_cfg = adc_emp["gdsc2_payload_and_allele_matrix"]["dm4_microtubule_efflux_resistance"]
+    z_top1_v = _opt_f(t2.z_TOP1)
+    abcb1_v = _opt_f(t2.z_ABCB1)
+    tubb3_v = _opt_f(t2.z_TUBB3)
+
+    # Stromal-residualized Epithelial-TOP1 index (overrides raw bulk SLFN11 when z_TOP1 or z_SLFN11 is measured)
+    if z_top1_v is not None and slfn11_resid_z is not None:
+        efflux_pen = float(top1_w_cfg["w_z_ABCB1_efflux_penalty"]) * max(0.0, float(abcb1_v or 0.0))
+        subgates["TOP1_Payload_Index"] = round(
+            float(top1_w_cfg["w_z_TOP1"]) * z_top1_v
+            + float(top1_w_cfg["w_z_SLFN11_resid"]) * slfn11_resid_z
+            - efflux_pen,
+            4,
+        )
+    elif subgates["TOP1_Payload_Index"] is None:
         top1_parts = [
             float(x)
-            for x in (_opt_f(t2.z_TOP1), _opt_f(t2.z_SLFN11), _opt_f(getattr(t2, "top1_slfn11_score", None)))
+            for x in (z_top1_v, slfn11_resid_z, _opt_f(getattr(t2, "top1_slfn11_score", None)))
             if x is not None
         ]
         if top1_parts:
             subgates["TOP1_Payload_Index"] = round(sum(top1_parts) / float(len(top1_parts)), 4)
 
-    if subgates["DM4_Taxane_Index"] is None:
-        abcb1_v = _opt_f(t2.z_ABCB1)
-        tubb3_v = _opt_f(t2.z_TUBB3)
-        if abcb1_v is not None or tubb3_v is not None:
-            subgates["DM4_Taxane_Index"] = round(
-                -0.60 * float(abcb1_v or 0.0) - 0.40 * float(tubb3_v or 0.0),
-                4,
-            )
+    if abcb1_v is not None or tubb3_v is not None:
+        subgates["DM4_Taxane_Index"] = round(
+            float(dm4_w_cfg["abcb1_penalty_weight"]) * float(abcb1_v or 0.0)
+            + float(dm4_w_cfg["tubb3_penalty_weight"]) * float(tubb3_v or 0.0),
+            4,
+        )
 
     if h_clean is None or s_sen is None:
         return subgates
@@ -833,17 +886,29 @@ def _score_door1_candidate_from_artifacts(
         antigen_z = max(measured_antigens)
         payload_z = _opt_f(subgates.get(adc_payload_key)) if adc_payload_key else None
         wall_pen = float(_opt_f(subgates.get("Stromal_Wall_Penalty")) or 0.0)
+        adc_op_w = _load_adc_ras_empirical_model()["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]
+        w_g1 = float(adc_op_w["gate1_mailbox_antigen_weight_door1_logit"])
+        w_g2 = float(adc_op_w["gate2_bomb_payload_weight_door1_logit"])
+        w_g3 = float(adc_op_w["gate3_stromal_wall_penalty_weight_door1_logit"])
+        w_diff = float(adc_op_w["gate2_top1_vs_dm4_differential_weight"])
+        w_base_prob = float(adc_op_w["door1_adc_base_prob_weight"])
+        w_bil_prob = float(adc_op_w["door1_adc_bilinear_prob_weight"])
+        alt_payload_key = "DM4_Taxane_Index" if adc_payload_key == "TOP1_Payload_Index" else "TOP1_Payload_Index"
+        alt_payload_z = _opt_f(subgates.get(alt_payload_key))
+        diff_term = 0.0
         if payload_z is None:
             warnings.append("UNMEASURED_PAYLOAD_INDEX_ANTIGEN_ONLY")
-            adc_logit = antigen_z - 0.35 * wall_pen
+            adc_logit = antigen_z - w_g3 * wall_pen
         else:
-            adc_logit = 0.55 * antigen_z + 0.45 * payload_z - 0.35 * wall_pen
+            if alt_payload_z is not None:
+                diff_term = w_diff * (payload_z - alt_payload_z)
+            adc_logit = w_g1 * antigen_z + w_g2 * payload_z + diff_term - w_g3 * wall_pen
         base_prob = _sigmoid(adc_logit)
-        comp = round(0.85 * base_prob + 0.15 * b_prob, 4)
+        comp = round(w_base_prob * base_prob + w_bil_prob * b_prob, 4)
         return (
             comp,
             "DOOR_1_ADC_BIOMARKER_MEASURED",
-            "pillar_e_v14_surface_payload+crispro_8d_bilinear_v2",
+            "pillar_e_v14_surface_payload+adc_3gate_empirical_v1+crispro_8d_bilinear_v2",
             {
                 "status": "ASSESSABLE",
                 "max_antigen_z": round(antigen_z, 4),
@@ -852,7 +917,9 @@ def _score_door1_candidate_from_artifacts(
                 "adc_3gate_operator": {
                     "gate1_mailbox_z": round(antigen_z, 4),
                     "gate2_bomb_index": round(payload_z, 4) if payload_z is not None else None,
+                    "gate2_payload_differential": round(diff_term, 4),
                     "gate3_stromal_wall_penalty": round(wall_pen, 4),
+                    "z_SLFN11_resid": _opt_f(subgates.get("z_SLFN11_resid")),
                 },
                 "warnings": warnings,
                 "signed_bilinear_contribution": signed_b_contrib,

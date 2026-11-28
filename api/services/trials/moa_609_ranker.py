@@ -19,6 +19,7 @@ verbatim CT.gov status.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -54,6 +55,26 @@ SIGNED_AXIS_ORDER = [
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 _REPO_ROOT = _BACKEND_ROOT.parents[1]
+_ADC_RAS_EMPIRICAL_PATH = _BACKEND_ROOT / "api" / "resources" / "models" / "adc_and_ras_two_door_empirical_v1.json"
+_EXPECTED_ADC_RAS_EMPIRICAL_SHA256 = (
+    "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914"
+)
+
+
+@lru_cache(maxsize=1)
+def _load_adc_ras_empirical_model() -> Dict[str, Any]:
+    payload = json.loads(_ADC_RAS_EMPIRICAL_PATH.read_text(encoding="utf-8"))
+    core = {k: v for k, v in payload.items() if k != "canonical_payload_sha256"}
+    computed = hashlib.sha256(
+        json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    recorded = str(payload.get("canonical_payload_sha256") or "")
+    if computed != _EXPECTED_ADC_RAS_EMPIRICAL_SHA256 or recorded != _EXPECTED_ADC_RAS_EMPIRICAL_SHA256:
+        raise RuntimeError(
+            f"SHA-256 mismatch on adc_and_ras_two_door_empirical_v1.json: "
+            f"computed={computed}, recorded={recorded}, expected={_EXPECTED_ADC_RAS_EMPIRICAL_SHA256}"
+        )
+    return payload
 
 HARD_BLOCK_NCTS: Set[str] = {
     "NCT01970579",  # PAD balloon
@@ -329,6 +350,21 @@ def _bilinear_with_orthogonal_subgates(
         elif w_ceacam5 > 0.0 and z_ceacam5 is not None:
             mailbox_z = float(z_ceacam5)
 
+    adc_emp = _load_adc_ras_empirical_model()
+    adc_op_w = adc_emp["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]
+    comut_mod = adc_emp["gdsc2_payload_and_allele_matrix"]["within_kras_comutation_modifiers"]
+    w_g1_609 = float(adc_op_w["trial_609_gate1_mailbox_weight"])
+    w_g2_top1_609 = float(adc_op_w["trial_609_gate2_top1_bomb_weight"])
+    w_g2_dm4_609 = float(adc_op_w["trial_609_gate2_dm4_bomb_weight"])
+    w_contrast_609 = float(adc_op_w["trial_609_top1_vs_dm4_contrast_weight"])
+    w_g3_609 = float(adc_op_w["trial_609_gate3_stromal_wall_weight"])
+    w_unmeas_609 = float(adc_op_w["trial_609_unmeasured_mailbox_dampen"])
+    v2_contra_gain = float(adc_op_w["trial_609_v2_contra_gain"])
+    v2_chrom_gain = float(adc_op_w["trial_609_v2_chromatin_prmt5_gain"])
+    v2_std_gain = float(adc_op_w["trial_609_v2_default_kill_gain"])
+    v2_atr_rescue_gain = float(adc_op_w["trial_609_v2_non_parp_atr_boost"])
+    v2_chemo_rescue_gain = float(adc_op_w["trial_609_v2_non_parp_chemo_boost"])
+
     # Couple Stage-2 v2 Bilateral Noisy-OR Multi-Gene Selective Hazards (`v2_moa24_hazards`)
     # Under the Two-Door Theorem, proliferative S-phase genomic hazards apply outside Door-2 hibernation.
     v2_hazards = sg.get("v2_moa24_hazards") if not is_door2 else None
@@ -342,9 +378,9 @@ def _bilinear_with_orthogonal_subgates(
                 continue
             h_val = float(h_val_raw or 0.0)
             if h_val <= -0.30:
-                subgate_dot += 0.65 * h_val * w_cls
+                subgate_dot += v2_contra_gain * h_val * w_cls
             elif h_val > 0.0:
-                gain = 0.70 if moa_cls in ("EP300_CREBBP", "PRMT5_MAT2A_MTAP") else 0.25
+                gain = v2_chrom_gain if moa_cls in ("EP300_CREBBP", "PRMT5_MAT2A_MTAP") else v2_std_gain
                 subgate_dot += gain * h_val * w_cls
                 if f"v2_kill:{moa_cls}" not in matched_drivers:
                     matched_drivers.append(f"v2_kill:{moa_cls}")
@@ -358,15 +394,24 @@ def _bilinear_with_orthogonal_subgates(
             w_atr = float(w24.get("ATR_WEE1_Inhibitor", 0.0))
             w_chemo = float(w24.get("FOLFOX_Oxaliplatin", 0.0))
             if w_atr > 0.0 and atr_h > 0.40:
-                subgate_dot += 0.22 * atr_h * w_atr
+                subgate_dot += v2_atr_rescue_gain * atr_h * w_atr
             if w_chemo > 0.0 and folfox_h > 0.60 and (adc_total_w == 0.0 or mailbox_z is not None):
-                subgate_dot += 0.35 * folfox_h * w_chemo
+                subgate_dot += v2_chemo_rescue_gain * folfox_h * w_chemo
+
+    # NCCN / PRIME RAS/BRAF -> Anti-EGFR monotherapy contraindication (preserves BRAF + Anti-EGFR BEACON combinations)
+    if bool(sg.get("ras_anti_egfr_contraindicated")):
+        w_anti_egfr = float(w24.get("Anti_EGFR", 0.0))
+        w_braf_enc = float(w24.get("BRAF_Encorafenib", 0.0))
+        if w_anti_egfr > 0.0 and w_braf_enc == 0.0:
+            anti_egfr_pen = float(comut_mod["ras_braf_anti_egfr_contraindication"]["trial_609_anti_egfr_penalty"])
+            subgate_dot += anti_egfr_pen * w_anti_egfr
+            matched_drivers.append("NCCN_PRIME_RAS_AntiEGFR_Contraindicated")
 
     # Couple 3-Gate "Mailbox x Bomb x Wall" ADC Payload Operator
     if adc_total_w > 0.0:
         if mailbox_z is not None:
             # Gate 1: Mailbox (Surface Antigen expression z-score)
-            subgate_dot += 0.22 * mailbox_z * adc_total_w
+            subgate_dot += w_g1_609 * mailbox_z * adc_total_w
             matched_drivers.append("ADC_Gate1_Mailbox_Measured")
 
             # Gate 2: Bomb (TOP1 exatecan/deruxtecan vs DM4/microtubule efflux resistance)
@@ -385,20 +430,30 @@ def _bilinear_with_orthogonal_subgates(
                 or float(extra_adc.get("CEACAM5_DM4_ADC", 0.0)) > 0.0
             )
             if is_top1_adc and top1_idx is not None:
-                subgate_dot += 0.22 * float(top1_idx) * adc_total_w
+                contrast_term = (
+                    w_contrast_609 * (float(top1_idx) - float(dm4_idx))
+                    if dm4_idx is not None
+                    else 0.0
+                )
+                subgate_dot += (w_g2_top1_609 * float(top1_idx) + contrast_term) * adc_total_w
                 matched_drivers.append("ADC_Gate2_TOP1_Bomb")
             elif is_dm4_adc and dm4_idx is not None:
-                subgate_dot += 0.22 * float(dm4_idx) * adc_total_w
+                contrast_term = (
+                    w_contrast_609 * (float(dm4_idx) - float(top1_idx))
+                    if top1_idx is not None
+                    else 0.0
+                )
+                subgate_dot += (w_g2_dm4_609 * float(dm4_idx) + contrast_term) * adc_total_w
                 matched_drivers.append("ADC_Gate2_DM4_Bomb")
 
             # Gate 3: Stromal Wall (FAP / TGF-beta penetration barrier)
             wall_pen = float(sg.get("Stromal_Wall_Penalty") or 0.0)
             if wall_pen > 0.0:
-                subgate_dot -= 0.15 * wall_pen * adc_total_w
+                subgate_dot -= w_g3_609 * wall_pen * adc_total_w
                 matched_drivers.append("ADC_Gate3_Stromal_Wall")
         elif isinstance(v2_hazards, dict) and v2_hazards:
             # Gate 1 unmeasured when patient has active v2 genomic drivers -> dampen unverified ADC
-            subgate_dot -= 0.35 * adc_total_w
+            subgate_dot -= w_unmeas_609 * adc_total_w
             matched_drivers.append("ADC_Gate1_NOT_ASSESSABLE_MISSING_INPUT")
 
     total_score = base_dot + subgate_dot

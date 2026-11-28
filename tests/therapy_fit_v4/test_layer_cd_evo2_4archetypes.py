@@ -36,7 +36,15 @@ from api.services.therapy_fit_v4.schemas import (
     Tier2TranscriptomicInput,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+_CANDIDATE_ROOTS = [
+    Path(__file__).resolve().parents[2],
+    Path(__file__).resolve().parents[4],
+    Path(__file__).resolve().parents[3] / "crispr-assistant-main",
+]
+REPO_ROOT = next(
+    (r for r in _CANDIDATE_ROOTS if (r / "docs/benchmarks/ak_bundle_sl_evo2_fixed.json").exists()),
+    Path(__file__).resolve().parents[2],
+)
 
 
 def test_archetype_1_ak_truncating_mbd4_and_passenger_pdgfra_live_bundle():

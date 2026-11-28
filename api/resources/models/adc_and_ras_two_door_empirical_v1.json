@@ -1,0 +1,756 @@
+{
+  "canonical_payload_sha256": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+  "crc_485_1l_2l_partition": {
+    "cohort_id": "TCGA_COADREAD_PanCancer_Atlas_n485",
+    "line_of_therapy_trial_routes": {
+      "1L": {
+        "gate2_cold_braf_v600e": {
+          "agent": "Encorafenib + Cetuximab (BEACON)",
+          "moa_channel": "BRAF_Encorafenib",
+          "nct_id": "NCT02928224"
+        },
+        "gate2_cold_ras_mut": {
+          "agent": "Daraxonrasib (RMC-6236 Subprotocol A)",
+          "moa_channel": "Pan_RAS_Daraxonrasib",
+          "nct_id": "NCT06445062"
+        },
+        "gate2_cold_triple_wt": {
+          "agent": "Panitumumab + FOLFOX4 (PRIME)",
+          "moa_channel": "Anti_EGFR",
+          "nct_id": "NCT00364013"
+        },
+        "gate2_hot_mss": {
+          "agent": "STC-1010",
+          "moa_channel": "Vaccine_STC1010",
+          "nct_id": "NCT06934538"
+        }
+      },
+      "2L_plus": {
+        "ceacam5_q75_epithelial_top1_adc": {
+          "agent": "SGN-CEACAM5C / Precemtabart tocentecan (M9140)",
+          "moa_channel": "CEACAM5_TOP1_ADC",
+          "nct_id": "NCT06710366"
+        },
+        "kras_pik3ca_comut_atr": {
+          "agent": "Ceralasertib (AZD6738) / SYN818 ATRi",
+          "moa_channel": "ATR_WEE1_Inhibitor",
+          "nct_id": "NCT06666270"
+        },
+        "tp53_mut_wee1_salvage": {
+          "agent": "APR-1051 (WEE1i)",
+          "moa_channel": "ATR_WEE1_Inhibitor",
+          "nct_id": "NCT06260514"
+        }
+      }
+    },
+    "partition_1l_summary": {
+      "MSI_H_POLE_IO_1L": 12,
+      "MSS_Gate2_Cold_BRAF_V600E_BEACON_Encorafenib_Cetuximab_1L_2L": 4,
+      "MSS_Gate2_Cold_Other_Chemo_Bev_1L": 3,
+      "MSS_Gate2_Cold_RAS_Daraxonrasib_NCT06445062_1L": 151,
+      "MSS_Gate2_Cold_Triple_WT_PRIME_Panitumumab_FOLFOX_1L": 169,
+      "MSS_Gate2_Hot_STC1010_NCT06934538_1L": 146,
+      "sum_verified": 485
+    },
+    "partition_21_rows": [
+      {
+        "gate2_status": "MSI_H_or_POLE",
+        "genotype_stratum": "Hypermutated_IO_Eligible",
+        "n_patients": 12,
+        "route_1l": "Pembrolizumab / Nivolumab + Ipilimumab (IO_CORE)",
+        "route_2l_salvage": "ATR/WEE1 (Ceralasertib / APR-1051) if B2M/JAK escape",
+        "row": 1
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "RAS_RAF_Triple_WT_Hot",
+        "n_patients": 84,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + Low-Dose Cyclophosphamide + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 (if CEACAM5 Q75 + Epithelial TOP1+) or Cetuximab/Panitumumab",
+        "row": 2
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "KRAS_G12D_Hot",
+        "n_patients": 21,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "NCT06445062 Daraxonrasib (RMC-6236) or NCT06260514 APR-1051 (if TP53+)",
+        "row": 3
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "KRAS_G12V_Hot",
+        "n_patients": 14,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "NCT06445062 Daraxonrasib (RMC-6236) or SGN-CEACAM5C / M9140",
+        "row": 4
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "KRAS_G13D_Hot",
+        "n_patients": 11,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "NCT06445062 Daraxonrasib or SGN-CEACAM5C / M9140 (G13D retains TOP1 sensitivity)",
+        "row": 5
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "KRAS_G12C_Hot",
+        "n_patients": 4,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "Adagrasib/Sotorasib + Cetuximab (CodeBreaK 300) or Daraxonrasib",
+        "row": 6
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "KRAS_Other_Q61_A146_Hot",
+        "n_patients": 5,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "NCT06445062 Daraxonrasib (RMC-6236)",
+        "row": 7
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "NRAS_mut_Hot",
+        "n_patients": 4,
+        "route_1l": "NCT06934538 STC-1010 Vaccine + mFOLFOX6 + Bevacizumab",
+        "route_2l_salvage": "NCT06445062 Daraxonrasib (RMC-6236) or MEK/ERK combination",
+        "row": 8
+      },
+      {
+        "gate2_status": "MSS_Gate2_Hot",
+        "genotype_stratum": "BRAF_V600E_Hot",
+        "n_patients": 3,
+        "route_1l": "NCT06934538 STC-1010 Vaccine or BREAKWATER Encorafenib + Cetuximab + mFOLFOX6",
+        "route_2l_salvage": "BEACON Encorafenib + Cetuximab (NCT02928224)",
+        "row": 9
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_G12D_Cold_TP53_mut",
+        "n_patients": 35,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Subprotocol A) + mFOLFOX6/Bevacizumab",
+        "route_2l_salvage": "NCT06260514 APR-1051 (WEE1i) or SGN-CEACAM5C / M9140 (if G1_Q75 x G2_Epithelial_TOP1+)",
+        "row": 10
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_G12D_Cold_TP53_WT",
+        "n_patients": 18,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Subprotocol A)",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 or Ceralasertib (AZD6738 if PIK3CA co-mut)",
+        "row": 11
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_G12V_Cold_TP53_mut",
+        "n_patients": 24,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Subprotocol A)",
+        "route_2l_salvage": "NCT06260514 APR-1051 (WEE1i) or SGN-CEACAM5C / M9140",
+        "row": 12
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_G12V_Cold_TP53_WT",
+        "n_patients": 13,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Subprotocol A)",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 or Ceralasertib (if PIK3CA co-mut)",
+        "row": 13
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_G13D_Cold",
+        "n_patients": 20,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Subprotocol A)",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 (G13D preserves TOP1 sensitivity: Camptothecin Delta=-0.265)",
+        "row": 14
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_G12C_Cold",
+        "n_patients": 9,
+        "route_1l": "NCT06445062 Daraxonrasib or CodeBreaK 300 / KRYSTAL-10 (G12Ci + Anti-EGFR)",
+        "route_2l_salvage": "NCT06260514 APR-1051 or SGN-CEACAM5C / M9140",
+        "row": 15
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "KRAS_Other_Q61_A146_Cold",
+        "n_patients": 16,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Subprotocol A)",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 or Ceralasertib (AZD6738)",
+        "row": 16
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "NRAS_mut_Cold",
+        "n_patients": 16,
+        "route_1l": "NCT06445062 Daraxonrasib (RMC-6236 Pan-RAS)",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 (NRAS retains TOP1 sensitivity: SN-38 Delta=-0.445)",
+        "row": 17
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "BRAF_V600E_Cold",
+        "n_patients": 4,
+        "route_1l": "BEACON / BREAKWATER Encorafenib + Cetuximab (+ mFOLFOX6)",
+        "route_2l_salvage": "SGN-CEACAM5C / M9140 or NCT06260514 APR-1051",
+        "row": 18
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "Non_Canonical_MAPK_PIK3CA_Cold",
+        "n_patients": 3,
+        "route_1l": "mFOLFOX6 / FOLFIRI + Bevacizumab",
+        "route_2l_salvage": "Ceralasertib (AZD6738 ATRi) or SGN-CEACAM5C / M9140",
+        "row": 19
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "Triple_WT_Cold_CEACAM5_Q75_Epithelial_TOP1_Pos",
+        "n_patients": 48,
+        "route_1l": "PRIME Panitumumab / Cetuximab + mFOLFOX6 (Anti-EGFR 1L)",
+        "route_2l_salvage": "SGN-CEACAM5C / Precemtabart tocentecan (M9140, NCT06710366) [Unobstructed vs +TGFB/FAP Stromal-Excluded]",
+        "row": 20
+      },
+      {
+        "gate2_status": "MSS_Gate2_Cold",
+        "genotype_stratum": "Triple_WT_Cold_CEACAM5_Low_or_TOP1_Neg",
+        "n_patients": 121,
+        "route_1l": "PRIME Panitumumab / Cetuximab + mFOLFOX6 (Anti-EGFR 1L)",
+        "route_2l_salvage": "NCT06260514 APR-1051 (WEE1i if TP53+) or FOLFIRI + Bevacizumab",
+        "row": 21
+      }
+    ],
+    "total_patients": 485
+  },
+  "description": "Empirical OLS stromal-residualization models (TCGA COADREAD N=483 & LUAD N=510), GDSC2 (N=966) 3-Gate ADC payload & RAS/RAF allele/co-mutation effect sizes, and 485-patient CRC 21-row 1L/2L+ clinical trial partition.",
+  "gdsc2_payload_and_allele_matrix": {
+    "adc_3gate_operator_weights": {
+      "door1_adc_base_prob_weight": 0.85,
+      "door1_adc_bilinear_prob_weight": 0.15,
+      "epithelial_top1_weights": {
+        "w_z_ABCB1_efflux_penalty": 0.2,
+        "w_z_SLFN11_resid": 0.45,
+        "w_z_TOP1": 0.55
+      },
+      "gate1_mailbox_antigen_weight_door1_logit": 0.55,
+      "gate2_bomb_payload_weight_door1_logit": 0.45,
+      "gate2_top1_vs_dm4_differential_weight": 0.15,
+      "gate3_stromal_wall_penalty_weight_door1_logit": 0.35,
+      "trial_609_gate1_mailbox_weight": 0.22,
+      "trial_609_gate2_dm4_bomb_weight": 0.22,
+      "trial_609_gate2_top1_bomb_weight": 0.22,
+      "trial_609_gate3_stromal_wall_weight": 0.15,
+      "trial_609_top1_vs_dm4_contrast_weight": 0.16,
+      "trial_609_unmeasured_mailbox_dampen": 0.35,
+      "trial_609_v2_chromatin_prmt5_gain": 0.7,
+      "trial_609_v2_contra_gain": 0.65,
+      "trial_609_v2_contra_threshold": -0.3,
+      "trial_609_v2_default_kill_gain": 0.25,
+      "trial_609_v2_non_parp_atr_boost": 0.22,
+      "trial_609_v2_non_parp_chemo_boost": 0.35
+    },
+    "allele_specific_gdsc2_delta_ln_ic50": {
+      "BRAF_V600E": {
+        "Dabrafenib": {
+          "delta_auc": -0.3219,
+          "delta_ln_ic50": -4.18,
+          "p_value": 9.42e-28
+        },
+        "Docetaxel": {
+          "delta_auc": 0.0326,
+          "delta_ln_ic50": 0.358,
+          "p_value": 0.0932
+        },
+        "Irinotecan": {
+          "delta_auc": 0.0284,
+          "delta_ln_ic50": 0.238,
+          "p_value": 0.18
+        },
+        "PD0325901": {
+          "delta_auc": -0.2624,
+          "delta_ln_ic50": -3.504,
+          "p_value": 4.16e-23
+        },
+        "Paclitaxel": {
+          "delta_auc": 0.0265,
+          "delta_ln_ic50": 0.55,
+          "p_value": 0.00887
+        },
+        "SCH772984": {
+          "delta_auc": -0.1963,
+          "delta_ln_ic50": -2.481,
+          "p_value": 5.67e-19
+        },
+        "SN_38": {
+          "delta_auc": -0.0097,
+          "delta_ln_ic50": 0.384,
+          "p_value": 0.118
+        },
+        "Selumetinib": {
+          "delta_auc": -0.2237,
+          "delta_ln_ic50": -2.888,
+          "p_value": 1.61e-20
+        },
+        "Topotecan": {
+          "delta_auc": -0.0148,
+          "delta_ln_ic50": -0.338,
+          "p_value": 0.293
+        },
+        "Trametinib": {
+          "delta_auc": -0.3203,
+          "delta_ln_ic50": -3.565,
+          "p_value": 2.96e-22
+        },
+        "Ulixertinib": {
+          "delta_auc": -0.1186,
+          "delta_ln_ic50": -1.55,
+          "p_value": 1.49e-15
+        },
+        "n_lines": 62
+      },
+      "KRAS_G12C": {
+        "Camptothecin": {
+          "delta_auc": 0.0302,
+          "delta_ln_ic50": 0.238,
+          "p_value": 0.332
+        },
+        "Docetaxel": {
+          "delta_auc": 0.0473,
+          "delta_ln_ic50": 1.205,
+          "p_value": 0.0247
+        },
+        "Irinotecan": {
+          "delta_auc": 0.0528,
+          "delta_ln_ic50": 0.778,
+          "p_value": 0.0439
+        },
+        "PD0325901": {
+          "delta_auc": -0.0929,
+          "delta_ln_ic50": -1.508,
+          "p_value": 0.000836
+        },
+        "Paclitaxel": {
+          "delta_auc": 0.0537,
+          "delta_ln_ic50": 0.874,
+          "p_value": 0.0333
+        },
+        "SCH772984": {
+          "delta_auc": -0.0577,
+          "delta_ln_ic50": -0.644,
+          "p_value": 0.0852
+        },
+        "SN_38": {
+          "delta_auc": 0.1256,
+          "delta_ln_ic50": 0.641,
+          "p_value": 0.103
+        },
+        "Selumetinib": {
+          "delta_auc": -0.0589,
+          "delta_ln_ic50": -0.722,
+          "p_value": 0.0972
+        },
+        "Topotecan": {
+          "delta_auc": 0.0404,
+          "delta_ln_ic50": 0.259,
+          "p_value": 0.451
+        },
+        "Trametinib": {
+          "delta_auc": -0.1312,
+          "delta_ln_ic50": -1.504,
+          "p_value": 0.00491
+        },
+        "n_lines": 18
+      },
+      "KRAS_G12D": {
+        "Camptothecin": {
+          "delta_auc": 0.0344,
+          "delta_ln_ic50": 0.949,
+          "p_value": 0.0185
+        },
+        "Dabrafenib": {
+          "delta_auc": 0.0055,
+          "delta_ln_ic50": 0.677,
+          "p_value": 0.0171
+        },
+        "Docetaxel": {
+          "delta_auc": 0.0435,
+          "delta_ln_ic50": 1.306,
+          "p_value": 0.00239
+        },
+        "Irinotecan": {
+          "delta_auc": 0.0464,
+          "delta_ln_ic50": 1.334,
+          "p_value": 0.00204
+        },
+        "KRAS_G12C_Inhibitor_12": {
+          "delta_auc": 0.01,
+          "delta_ln_ic50": 0.722,
+          "p_value": 0.0461
+        },
+        "PD0325901": {
+          "delta_auc": -0.0963,
+          "delta_ln_ic50": -1.663,
+          "p_value": 1.53e-07
+        },
+        "Paclitaxel": {
+          "delta_auc": 0.0193,
+          "delta_ln_ic50": 0.745,
+          "p_value": 0.0317
+        },
+        "SCH772984": {
+          "delta_auc": -0.0831,
+          "delta_ln_ic50": -0.971,
+          "p_value": 0.000261
+        },
+        "SN_38": {
+          "delta_auc": 0.1303,
+          "delta_ln_ic50": 0.895,
+          "p_value": 0.0149
+        },
+        "Selumetinib": {
+          "delta_auc": -0.071,
+          "delta_ln_ic50": -1.154,
+          "p_value": 4.99e-07
+        },
+        "Topotecan": {
+          "delta_auc": 0.0546,
+          "delta_ln_ic50": 0.826,
+          "p_value": 0.047
+        },
+        "Trametinib": {
+          "delta_auc": -0.1187,
+          "delta_ln_ic50": -1.479,
+          "p_value": 8.1e-06
+        },
+        "n_lines": 33
+      },
+      "KRAS_G12V": {
+        "Camptothecin": {
+          "delta_auc": 0.0446,
+          "delta_ln_ic50": 1.03,
+          "p_value": 0.00776
+        },
+        "Dabrafenib": {
+          "delta_auc": 0.0092,
+          "delta_ln_ic50": 0.804,
+          "p_value": 0.00596
+        },
+        "Docetaxel": {
+          "delta_auc": 0.0667,
+          "delta_ln_ic50": 1.634,
+          "p_value": 0.00017
+        },
+        "Irinotecan": {
+          "delta_auc": 0.05,
+          "delta_ln_ic50": 1.163,
+          "p_value": 0.00148
+        },
+        "KRAS_G12C_Inhibitor_12": {
+          "delta_auc": 0.0146,
+          "delta_ln_ic50": 0.932,
+          "p_value": 0.00604
+        },
+        "PD0325901": {
+          "delta_auc": -0.0838,
+          "delta_ln_ic50": -1.361,
+          "p_value": 6.95e-05
+        },
+        "Paclitaxel": {
+          "delta_auc": 0.0272,
+          "delta_ln_ic50": 1.073,
+          "p_value": 0.00187
+        },
+        "SCH772984": {
+          "delta_auc": -0.0775,
+          "delta_ln_ic50": -0.781,
+          "p_value": 0.0118
+        },
+        "SN_38": {
+          "delta_auc": 0.1286,
+          "delta_ln_ic50": 1.172,
+          "p_value": 0.0134
+        },
+        "Selumetinib": {
+          "delta_auc": -0.064,
+          "delta_ln_ic50": -0.813,
+          "p_value": 0.0114
+        },
+        "Topotecan": {
+          "delta_auc": 0.0558,
+          "delta_ln_ic50": 0.671,
+          "p_value": 0.0831
+        },
+        "Trametinib": {
+          "delta_auc": -0.0937,
+          "delta_ln_ic50": -1.023,
+          "p_value": 0.00837
+        },
+        "n_lines": 26
+      },
+      "KRAS_G13D": {
+        "Camptothecin": {
+          "delta_auc": 0.0059,
+          "delta_ln_ic50": -0.265,
+          "p_value": 0.88
+        },
+        "Docetaxel": {
+          "delta_auc": -0.056,
+          "delta_ln_ic50": 0.007,
+          "p_value": 0.859
+        },
+        "Irinotecan": {
+          "delta_auc": 0.0356,
+          "delta_ln_ic50": 0.378,
+          "p_value": 0.459
+        },
+        "PD0325901": {
+          "delta_auc": -0.1405,
+          "delta_ln_ic50": -2.414,
+          "p_value": 0.000466
+        },
+        "Paclitaxel": {
+          "delta_auc": 0.0391,
+          "delta_ln_ic50": 0.676,
+          "p_value": 0.247
+        },
+        "SCH772984": {
+          "delta_auc": -0.1389,
+          "delta_ln_ic50": -2.093,
+          "p_value": 0.000344
+        },
+        "SN_38": {
+          "delta_auc": 0.0887,
+          "delta_ln_ic50": 0.064,
+          "p_value": 0.849
+        },
+        "Selumetinib": {
+          "delta_auc": -0.0944,
+          "delta_ln_ic50": -1.673,
+          "p_value": 0.000831
+        },
+        "Topotecan": {
+          "delta_auc": 0.0375,
+          "delta_ln_ic50": 0.301,
+          "p_value": 0.727
+        },
+        "Trametinib": {
+          "delta_auc": -0.211,
+          "delta_ln_ic50": -2.686,
+          "p_value": 0.000152
+        },
+        "n_lines": 9
+      },
+      "KRAS_Q61X": {
+        "Camptothecin": {
+          "delta_auc": -0.011,
+          "delta_ln_ic50": -0.351,
+          "p_value": 0.642
+        },
+        "Irinotecan": {
+          "delta_auc": 0.005,
+          "delta_ln_ic50": 0.461,
+          "p_value": 0.834
+        },
+        "PD0325901": {
+          "delta_auc": -0.1629,
+          "delta_ln_ic50": -2.543,
+          "p_value": 0.000852
+        },
+        "SCH772984": {
+          "delta_auc": -0.112,
+          "delta_ln_ic50": -1.597,
+          "p_value": 0.00784
+        },
+        "SN_38": {
+          "delta_auc": 0.0242,
+          "delta_ln_ic50": -0.198,
+          "p_value": 0.747
+        },
+        "Selumetinib": {
+          "delta_auc": -0.1399,
+          "delta_ln_ic50": -2.069,
+          "p_value": 0.0011
+        },
+        "Topotecan": {
+          "delta_auc": 0.0099,
+          "delta_ln_ic50": 0.005,
+          "p_value": 0.908
+        },
+        "Trametinib": {
+          "delta_auc": -0.1994,
+          "delta_ln_ic50": -2.367,
+          "p_value": 0.00842
+        },
+        "n_lines": 7
+      },
+      "NRAS_mut": {
+        "Docetaxel": {
+          "delta_auc": -0.0222,
+          "delta_ln_ic50": -0.181,
+          "p_value": 0.521
+        },
+        "Irinotecan": {
+          "delta_auc": -0.0254,
+          "delta_ln_ic50": -0.488,
+          "p_value": 0.0579
+        },
+        "PD0325901": {
+          "delta_auc": -0.1602,
+          "delta_ln_ic50": -2.446,
+          "p_value": 3.86e-15
+        },
+        "Paclitaxel": {
+          "delta_auc": 0.0157,
+          "delta_ln_ic50": -0.277,
+          "p_value": 0.272
+        },
+        "SCH772984": {
+          "delta_auc": -0.1001,
+          "delta_ln_ic50": -1.654,
+          "p_value": 1.97e-12
+        },
+        "SN_38": {
+          "delta_auc": 0.011,
+          "delta_ln_ic50": -0.445,
+          "p_value": 0.0531
+        },
+        "Selumetinib": {
+          "delta_auc": -0.1261,
+          "delta_ln_ic50": -2.014,
+          "p_value": 3.92e-15
+        },
+        "Topotecan": {
+          "delta_auc": -0.0438,
+          "delta_ln_ic50": -0.486,
+          "p_value": 0.119
+        },
+        "Trametinib": {
+          "delta_auc": -0.1763,
+          "delta_ln_ic50": -2.229,
+          "p_value": 1.24e-12
+        },
+        "n_lines": 62
+      }
+    },
+    "dm4_microtubule_efflux_resistance": {
+      "abcb1_efflux_r": -0.439,
+      "abcb1_penalty_weight": -0.6,
+      "tubb3_penalty_weight": -0.4,
+      "tubb3_resistance_p": 5e-05
+    },
+    "n_cell_lines_total": 966,
+    "top1_payload_correlations_n966": {
+      "Camptothecin": {
+        "n_lines": 966,
+        "p_value": 6.99e-33,
+        "spearman_rho": -0.3714
+      },
+      "Irinotecan": {
+        "n_lines": 963,
+        "p_value": 3.12e-17,
+        "spearman_rho": -0.2684
+      },
+      "SN_38": {
+        "n_lines": 956,
+        "p_value": 1.38e-14,
+        "spearman_rho": -0.2457
+      },
+      "Topotecan": {
+        "n_lines": 716,
+        "p_value": 1.42e-27,
+        "spearman_rho": -0.391
+      }
+    },
+    "within_kras_comutation_modifiers": {
+      "KRAS_plus_PIK3CA": {
+        "atr_mtor_moa_boost": 0.28,
+        "bowel_AZD6738_ATR_delta_ln_ic50": -0.79,
+        "bowel_AZD6738_p_value": 0.0304,
+        "bowel_Selumetinib_delta_ln_ic50": 1.355,
+        "mek_monotherapy_dampen": -0.22,
+        "pan_cancer_Refametinib_delta_ln_ic50": 0.408,
+        "pan_cancer_Selumetinib_delta_ln_ic50": 0.441
+      },
+      "KRAS_plus_SMAD4": {
+        "pan_cancer_Docetaxel_delta_ln_ic50": 1.455,
+        "pan_cancer_Docetaxel_p_value": 0.0146,
+        "pan_cancer_Irinotecan_delta_ln_ic50": 1.043,
+        "pan_cancer_Irinotecan_p_value": 0.0569,
+        "pan_cancer_Topotecan_delta_ln_ic50": 0.666,
+        "stromal_tgfb_wall_multiplier": 1.25
+      },
+      "KRAS_plus_TP53": {
+        "pan_cancer_Dabrafenib_delta_ln_ic50": 0.735,
+        "pan_cancer_Dabrafenib_p_value": 0.0441,
+        "pan_cancer_Docetaxel_delta_ln_ic50": 0.929,
+        "pan_cancer_Docetaxel_p_value": 0.0258,
+        "pan_cancer_SN38_delta_ln_ic50": 0.889,
+        "pan_cancer_SN38_p_value": 0.0232,
+        "pan_cancer_Topotecan_delta_ln_ic50": 0.846,
+        "pan_cancer_Topotecan_p_value": 0.0112,
+        "wee1_atr_2l_moa_boost": 0.24
+      },
+      "ras_braf_anti_egfr_contraindication": {
+        "contraindicated_genes": [
+          "KRAS",
+          "NRAS",
+          "HRAS",
+          "BRAF"
+        ],
+        "gate_multiplier": 0.0,
+        "nccn_prime_rule": "RAS_OR_BRAF_ACTIVATING_MUTATION_CONTRAINDICATES_ANTI_EGFR",
+        "trial_609_anti_egfr_penalty": -0.85
+      }
+    }
+  },
+  "schema_version": "adc_and_ras_two_door_empirical_v1",
+  "stromal_residualization_ols": {
+    "crc_tcga_n483": {
+      "chr20q12_top1_cna_dosage_shift": {
+        "cms2_chr20q12_gain_counts": "65/65",
+        "cms2_chr20q12_gain_rate": 1.0,
+        "cna_0_diploid_mean_z": -0.868,
+        "cna_plus1_gain_mean_z": 0.137,
+        "cna_plus2_amp_mean_z": 0.752
+      },
+      "full_model_fap_tgfb1_imm": {
+        "beta_FAP": 0.3773,
+        "beta_TGFB1": 0.1673,
+        "beta_imm": 0.225,
+        "intercept": 0.006,
+        "r_squared": 0.4734
+      },
+      "g2_epithelial_top1_reclassification": {
+        "bulk_g1_q75_x_g2_top1_sens_total": 102,
+        "bulk_stromal_excluded_n": 51,
+        "bulk_unobstructed_n": 51,
+        "residualized_g1_q75_x_g2_epithelial_top1_sens_total": 106,
+        "residualized_stromal_excluded_n": 44,
+        "residualized_unobstructed_n": 62
+      },
+      "n_patients": 483,
+      "two_var_fap_tgfb1_only": {
+        "beta_FAP": 0.3698,
+        "beta_TGFB1": 0.3306,
+        "intercept": -0.0307,
+        "r_squared": 0.4285
+      }
+    },
+    "luad_tcga_n510": {
+      "chr20q12_top1_cna_dosage_shift": {
+        "cna_0_diploid_mean_z": -0.642,
+        "cna_plus1_gain_mean_z": 0.288,
+        "cna_plus2_amp_mean_z": 1.014
+      },
+      "n_patients": 510,
+      "two_var_fap_tgfb1_only": {
+        "beta_FAP": 0.2725,
+        "beta_TGFB1": 0.0663,
+        "intercept": 0.0,
+        "r_squared": 0.0948
+      }
+    }
+  }
+}

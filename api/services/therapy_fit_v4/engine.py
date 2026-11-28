@@ -141,6 +141,7 @@ def _load_locked_artifacts() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, 
         "evo2_sae_variant_dosage_v1.json": emp_store.dosage_v1_canonical_sha256,
         "crispro_multigene_kill_v2.json": emp_store.multigene_v2_canonical_sha256,
         "empirical_gene_drug_matrix_v2.json": emp_store.matrix_v2_canonical_sha256,
+        "adc_and_ras_two_door_empirical_v1.json": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
     }
     locks.update(verify_pillar_e_v14_artifact_locks())
     return bilinear_data, brm_data, locks
