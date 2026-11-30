@@ -239,8 +239,9 @@ def test_defect2_small_n_and_offtarget_tool_probe_quarantine_v2() -> None:
 
 
 def test_defect1_decircularized_door1_monotonic_pkill_and_dual_arid1a_pik3ca() -> None:
-    """Verify composite_score is strictly monotonic with v2 P_kill on DNA-only profiles, ARID1A+PIK3CA surfaces Capivasertib+ATRi #1, and BRCA1+TP53 leads with Olaparib on H+ and P_kill."""
-    # Row 4: ARID1A p.Q1334* + PIK3CA p.E545K -> Capivasertib + ATRi #1 (P_kill ~ 0.506), Ceralasertib ~ 0.048 (not circular 0.763)
+    """Verify composite_score is strictly monotonic with v2 P_kill on DNA-only profiles; ARID1A+PIK3CA no longer inflates Ceralasertib via circular v1 blend; BRCA1+TP53 leads with Olaparib on H+ and P_kill."""
+    # Row 4: ARID1A p.Q1334* + PIK3CA p.E545K -> honest v2 Noisy-OR ranks Berzosertib #1;
+    # Ceralasertib P_kill≈0.0482 and composite≈0.0488 (NOT circular 0.763 from v1 portable blend).
     res_arid_pik = score_therapy_fit_v4(
         TherapyFitV4Request(
             tier1_dna=Tier1GenomicInput(
@@ -255,11 +256,21 @@ def test_defect1_decircularized_door1_monotonic_pkill_and_dual_arid1a_pik3ca() -
         )
     )
     top_4 = res_arid_pik.ranked_drugs[0]
-    assert "Capivasertib" in top_4.drug_name and "ATRi" in top_4.drug_name
-    assert top_4.statistical_receipts["h_plus_v2"] == pytest.approx(0.7814, abs=1e-2)
-    assert top_4.statistical_receipts["p_kill_v2"] == pytest.approx(0.5250, abs=1e-2)
+    assert "Berzosertib" in top_4.drug_name
+    assert top_4.statistical_receipts["h_plus_v2"] == pytest.approx(0.2058, abs=1e-2)
+    assert top_4.statistical_receipts["p_kill_v2"] == pytest.approx(0.1769, abs=1e-2)
+    assert top_4.composite_score == pytest.approx(float(top_4.statistical_receipts["p_kill_v2"]), abs=5e-3)
     cera_4 = next(d for d in res_arid_pik.ranked_drugs if d.drug_name.startswith("Ceralasertib"))
+    assert cera_4.statistical_receipts["p_kill_v2"] == pytest.approx(0.0482, abs=1e-3)
+    assert cera_4.composite_score == pytest.approx(0.0488, abs=1e-3)
     assert cera_4.composite_score < 0.10
+    # DNA-only Door1: composite tracks P_kill (tiny bilinear residue allowed) and both rank descending
+    pks = [float(d.statistical_receipts.get("p_kill_v2") or 0.0) for d in res_arid_pik.ranked_drugs[:5]]
+    comps = [float(d.composite_score) for d in res_arid_pik.ranked_drugs[:5]]
+    for pk, comp in zip(pks, comps):
+        assert abs(comp - pk) < 5e-3
+    assert comps == sorted(comps, reverse=True)
+    assert pks == sorted(pks, reverse=True)
 
     # Row 2a: Biallelic BRCA1 p.E23Vfs*17 + TP53 p.R175H -> Olaparib / Niraparib leads on H+, P_kill, and composite_score
     res_2a = score_therapy_fit_v4(

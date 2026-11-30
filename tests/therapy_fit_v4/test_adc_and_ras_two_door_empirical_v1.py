@@ -356,10 +356,10 @@ def test_real_bowel_cell_lines_and_485_tcga_coadread_patients_exact_concordance(
     assert counts["STC-1010 (Allogeneic ICD Cancer Vaccine + Low-Dose Cyclophosphamide)"] == 156
     assert counts["Daraxonrasib (RMC-6236)"] == 153
     assert counts["Encorafenib + Cetuximab + FOLFOX (BEACON / BREAKWATER)"] == 7
-    assert sample_scores["TCGA-A6-2675"][1] == pytest.approx(0.7648, abs=1e-3)
-    assert sample_scores["TCGA-A6-2685"][1] == pytest.approx(0.9539, abs=1e-3)
-    assert sample_scores["TCGA-4N-A93T"][1] == pytest.approx(1.0402, abs=1e-3)
-    assert sample_scores["TCGA-A6-5660"][1] == pytest.approx(0.8750, abs=1e-3)
+    assert sample_scores["TCGA-A6-2675"][1] == pytest.approx(0.9082, abs=1e-3)
+    assert sample_scores["TCGA-A6-2685"][1] == pytest.approx(0.8996, abs=1e-3)
+    assert sample_scores["TCGA-4N-A93T"][1] == pytest.approx(0.7673, abs=1e-3)
+    assert sample_scores["TCGA-A6-5660"][1] == pytest.approx(0.7762, abs=1e-3)
 
 
 def test_real_depmap_somatic_mutations_live_evo2_dosage_extension_in_ml() -> None:

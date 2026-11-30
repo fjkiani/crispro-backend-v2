@@ -90,16 +90,16 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
     },
     "stage2_multigene_kill_v2": {
         "path": "crispro_multigene_kill_v2.json",
-        "sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
-        "expected_sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
-        "canonical_payload_sha256": "b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b",
+        "sha256": "945a2c41a6820b5e6eabf2ae3a3c335aafdb6870c10fc718b1ee36748cc26cf3",
+        "expected_sha256": "945a2c41a6820b5e6eabf2ae3a3c335aafdb6870c10fc718b1ee36748cc26cf3",
+        "canonical_payload_sha256": "c3ebd9fc182f2e20c5722cf18998e81d51d59833f992f938f1d775e9f90af1d6",
         "metric": "5fold_OOF_top1_kill=+0.4123SD; lift=+0.1152SD(p=0.01396)",
     },
     "crispro_multigene_kill_v2": {
         "path": "crispro_multigene_kill_v2.json",
-        "sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
-        "expected_sha256": "3de461c1bebc670a90a32b8818ff2a6f5af015e36c2d8acb62dbdaaa38172743",
-        "canonical_payload_sha256": "b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b",
+        "sha256": "945a2c41a6820b5e6eabf2ae3a3c335aafdb6870c10fc718b1ee36748cc26cf3",
+        "expected_sha256": "945a2c41a6820b5e6eabf2ae3a3c335aafdb6870c10fc718b1ee36748cc26cf3",
+        "canonical_payload_sha256": "c3ebd9fc182f2e20c5722cf18998e81d51d59833f992f938f1d775e9f90af1d6",
         "metric": "5fold_OOF_top1_kill=+0.4123SD; lift=+0.1152SD(p=0.01396)",
     },
     "stage2_empirical_gene_drug_matrix_v2": {

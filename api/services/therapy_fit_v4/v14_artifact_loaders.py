@@ -16,7 +16,7 @@ from typing import Any, Dict, Optional, Tuple
 _MODELS_DIR = Path(__file__).resolve().parents[2] / "resources" / "models"
 _CLINICAL_GATE_CATALOG_PATH = _MODELS_DIR / "therapy_fit_v4_clinical_gate_catalog_v1.json"
 _EXPECTED_CLINICAL_GATE_CATALOG_SHA256 = (
-    "248f73d3eae5c9302e3eeed6531e47bb4a42e2abe4da91c626d496d7a38584e0"
+    "ae65861ac2e1589e743158a0411038406e91d2b50807530a50ee038623b2f9b8"
 )
 _ADC_RAS_EMPIRICAL_PATH = _MODELS_DIR / "adc_and_ras_two_door_empirical_v1.json"
 _EXPECTED_ADC_RAS_EMPIRICAL_SHA256 = (

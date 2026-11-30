@@ -106,7 +106,8 @@ def test_brm_gbm_6_archetypes_routing_and_contraindications():
     assert r3.active_door == "DOOR_2_BRAIN_HIBERNATION_SENOLYTIC"
     assert r3.ranked_drugs[0].drug_name == "Dasatinib"
 
-    # 4. Door 2 PTEN/mTOR Brain-Adapted GBM -> AZD2014 #1
+    # 4. Door 2 PTEN/mTOR Brain-Adapted GBM -> GNE-317 #1 (honest CNS-penetrant PI3K/mTOR;
+    # AZD2014/Vistusertib falsified promotion retired in SEAM 2)
     r4 = score_therapy_fit_v4(
         TherapyFitV4Request(
             patient_id="GBM_04",
@@ -118,7 +119,8 @@ def test_brm_gbm_6_archetypes_routing_and_contraindications():
         )
     )
     assert r4.active_door == "DOOR_2_BRAIN_HIBERNATION_SENOLYTIC"
-    assert r4.ranked_drugs[0].drug_name == "AZD2014 (Vistusertib)"
+    assert r4.ranked_drugs[0].drug_name == "GNE-317"
+    assert not any(d.drug_name.startswith("AZD2014") for d in r4.ranked_drugs[:3])
 
     # 5. Door 2 BACE1 + TMEM119 Myeloid Lock BrM -> Verubecestat #1 + Immunotherapy v12 LRP1 gate
     r5 = score_therapy_fit_v4(
