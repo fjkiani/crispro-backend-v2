@@ -16,7 +16,7 @@ from typing import Any, Dict, Optional, Tuple
 _MODELS_DIR = Path(__file__).resolve().parents[2] / "resources" / "models"
 _CLINICAL_GATE_CATALOG_PATH = _MODELS_DIR / "therapy_fit_v4_clinical_gate_catalog_v1.json"
 _EXPECTED_CLINICAL_GATE_CATALOG_SHA256 = (
-    "ae65861ac2e1589e743158a0411038406e91d2b50807530a50ee038623b2f9b8"
+    "248f73d3eae5c9302e3eeed6531e47bb4a42e2abe4da91c626d496d7a38584e0"
 )
 _ADC_RAS_EMPIRICAL_PATH = _MODELS_DIR / "adc_and_ras_two_door_empirical_v1.json"
 _EXPECTED_ADC_RAS_EMPIRICAL_SHA256 = (
@@ -80,7 +80,17 @@ _CIN_TRANSCRIPTOMIC_ATTRS: Tuple[str, ...] = ("z_CCNE1", "z_MYC", "z_FOXM1", "z_
 _CIN_MITOTIC_MOA_KEY: str = "CDK2_PKMYT1"
 _CIN_ANCHOR_KEYS = frozenset({"CCNE1", "CCNE1_amp"})
 _HRR_CORE_ANCHOR_KEYS = frozenset({"BRCA1", "BRCA2", "RAD51C", "RAD51D", "PALB2"})
-_TIER1_AMP_BOOL_ATTRS = frozenset({"ccne1_amp", "myc_amp", "erbb2_amp_or_mut"})
+_TIER1_AMP_BOOL_ATTRS = frozenset({"ccne1_amp", "myc_amp", "erbb2_amp_or_mut", "met_amp_or_ex14"})
+_TIER1_DEL_BOOL_ATTRS = frozenset({"pten_loss", "mtap_9p21_codel"})
+_TIER1_CODEL_MAP: Dict[str, Tuple[str, ...]] = {
+    "mtap_9p21_codel": ("MTAP", "CDKN2A"),
+}
+_TIER1_VARIANT_ATTR_MAP: Dict[str, str] = {
+    "BRAF": "braf_variant",
+    "KRAS": "kras_variant",
+    "EGFR": "egfr_variant",
+    "TP53": "tp53_variant",
+}
 
 # Tier-2 transcriptomic field names checked for measured RNA presence.
 _TIER2_RNA_FIELDS: Tuple[str, ...] = (
@@ -150,12 +160,16 @@ _TIER1_BOOL_GENE_MAP: Dict[str, str] = {
     "nras_mut": "NRAS",
     "braf_mut": "BRAF",
     "egfr_activating_mut": "EGFR",
+    "alk_fusion": "ALK",
+    "ros1_fusion": "ROS1",
+    "met_amp_or_ex14": "MET",
     "erbb2_amp_or_mut": "ERBB2",
     "pik3ca_mut": "PIK3CA",
     "pten_loss": "PTEN",
     "nf1_loss": "NF1",
     "arid1a_lof": "ARID1A",
     "crebbp_lof": "CREBBP",
+    "mtap_9p21_codel": "MTAP",
     "b2m_mut": "B2M",
     "cgas_mut": "CGAS",
     "jak1_mut": "JAK1",

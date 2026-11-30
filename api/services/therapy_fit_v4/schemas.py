@@ -74,6 +74,8 @@ class Tier1GenomicInput(BaseModel):
     pten_loss: bool = False
     nf1_loss: bool = False
     arid1a_lof: bool = False
+    smarca4_lof: bool = False
+    smad4_lof: bool = False
     crebbp_lof: bool = Field(
         default=False,
         description="CREBBP loss-of-function (chromatin acetyltransferase; AACR six-cross EP300 SL)",
@@ -129,10 +131,12 @@ class Tier2TranscriptomicInput(BaseModel):
     z_FOLR1: Optional[float] = None
     z_CDH6: Optional[float] = None
     z_TACSTD2: Optional[float] = None
+    z_CEACAM5: Optional[float] = None
     z_ERBB2: Optional[float] = None
     z_MUC16: Optional[float] = None
     z_VTCN1: Optional[float] = None
     z_FAP: Optional[float] = None
+    z_TGFB1: Optional[float] = None
     z_CXCL10: Optional[float] = None
     z_VEGFA: Optional[float] = None
     z_KDR: Optional[float] = None

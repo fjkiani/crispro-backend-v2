@@ -41,6 +41,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import numpy as np
 import pandas as pd
 from scipy.special import ndtr
+from scipy.stats import norm as sp_norm, t as student_t
 from sklearn.model_selection import KFold
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -774,6 +775,96 @@ def compute_fwl_hc3_effects(
     return out
 
 
+def compute_within_anchor_student_t_bh_fdr(
+    X_alt: np.ndarray,
+    Y_mat: np.ndarray,
+    W_cov: np.ndarray,
+    min_screened_carriers: int = 2,
+) -> Dict[Tuple[int, int], float]:
+    """
+    Compute exact finite-sample Smyth (2004) moderated Student-t p-values using
+    each drug screen's actual FWL residual variance s0_d^2 = Var(Y_tilde[:, d])
+    with df = max(n_car - 1, 1) + d0_prior, followed by Benjamini-Hochberg FDR
+    across all tested drugs within each genomic anchor a_idx.
+    """
+    finite_mask = np.isfinite(Y_mat)
+    D = Y_mat.shape[1]
+    groups: Dict[bytes, List[int]] = {}
+    for d in range(D):
+        col_mask = finite_mask[:, d]
+        if int(col_mask.sum()) < 30:
+            continue
+        groups.setdefault(col_mask.tobytes(), []).append(d)
+
+    raw_p_by_anchor: Dict[int, List[Tuple[int, float]]] = {}
+    for _, d_indices in groups.items():
+        valid = finite_mask[:, d_indices[0]]
+        n_obs = int(valid.sum())
+        W_sub = W_cov[valid]
+        keep_cols = [0]
+        for c in range(1, W_sub.shape[1]):
+            if float(np.std(W_sub[:, c])) > 1e-8:
+                keep_cols.append(c)
+        W_clean = W_sub[:, keep_cols]
+        Q, _ = np.linalg.qr(W_clean, mode="reduced")
+        if n_obs <= Q.shape[1] + 5:
+            continue
+        h_w = np.sum(Q ** 2, axis=1)
+        Y_sub = Y_mat[valid][:, d_indices]
+        Y_tilde = Y_sub - Q @ (Q.T @ Y_sub)
+        s0_sq_vec = np.maximum(np.var(Y_tilde, axis=0, ddof=1), 0.55 ** 2)
+
+        X_sub = X_alt[valid]
+        carrier_counts = np.sum(X_sub >= 0.45, axis=0)
+        eligible_a = np.where((carrier_counts >= min_screened_carriers) & (n_obs - carrier_counts >= 10))[0]
+        if len(eligible_a) == 0:
+            continue
+
+        X_elig = X_sub[:, eligible_a]
+        X_tilde = X_elig - Q @ (Q.T @ X_elig)
+        sxx = np.sum(X_tilde ** 2, axis=0)
+
+        for idx_pos, a_idx in enumerate(eligible_a):
+            denom = float(sxx[idx_pos])
+            if denom < 0.35:
+                continue
+            xt = X_tilde[:, idx_pos]
+            xt2 = xt ** 2
+            h_full = np.minimum(h_w + xt2 / denom, 0.96)
+            inv_1_minus_h = 1.0 / (1.0 - h_full)
+
+            betas = (xt @ Y_tilde) / denom
+            resid2 = (Y_tilde - xt[:, None] * betas[None, :]) ** 2
+            n_car = int(carrier_counts[a_idx])
+            nu_eff = float(max(n_car - 1, 1))
+            d0_prior = 2.0
+            var_hc2 = ((xt2 * inv_1_minus_h) @ resid2) / (denom ** 2)
+            var_prior_vec = s0_sq_vec / max(denom, 1.0)
+            var_mod = (nu_eff * var_hc2 + d0_prior * var_prior_vec) / (nu_eff + d0_prior)
+            se_t = np.sqrt(np.maximum(var_mod, 0.18 ** 2))
+            t_abs = np.abs(betas) / se_t
+            p_t = 2.0 * student_t.sf(t_abs, df=nu_eff + d0_prior)
+            anchor_list = raw_p_by_anchor.setdefault(int(a_idx), [])
+            for j_pos, d_idx in enumerate(d_indices):
+                anchor_list.append((int(d_idx), float(p_t[j_pos])))
+
+    q_out: Dict[Tuple[int, int], float] = {}
+    for a_idx, pairs in raw_p_by_anchor.items():
+        m = len(pairs)
+        if m == 0:
+            continue
+        pairs_sorted = sorted(pairs, key=lambda x: x[1])
+        q_running = 1.0
+        q_vals = [1.0] * m
+        for rank_rev in range(m - 1, -1, -1):
+            _, pv = pairs_sorted[rank_rev]
+            q_running = min(q_running, pv * m / float(rank_rev + 1))
+            q_vals[rank_rev] = q_running
+        for (d_idx, _), qv in zip(pairs_sorted, q_vals):
+            q_out[(a_idx, d_idx)] = float(qv)
+    return q_out
+
+
 # ---------------------------------------------------------------------------
 # Main Pipeline
 # ---------------------------------------------------------------------------
@@ -1166,14 +1257,83 @@ def main() -> None:
 
     print("[5/7] Running exact FWL + HC3 regressions, HRR_CORE 21d PARP1 prior, & Stephens multi-scale ashr...")
     gdsc_raw_stats = compute_fwl_hc3_effects(X_alt, Y_gdsc, W_cov, min_screened_carriers=2)
+    gdsc_q_bh = compute_within_anchor_student_t_bh_fdr(X_alt, Y_gdsc, W_cov, min_screened_carriers=2)
     crispr_raw_stats = compute_fwl_hc3_effects(X_alt, Y_crispr, W_cov, min_screened_carriers=2)
+
+    # Separate GDSC1 vs GDSC2 FWL regressions + carrier sensitivity arrays for orthogonal cross-screen replication
+    gdsc1_overlap_drugs = sorted(set(gdsc1_piv.columns) & set(gdsc2_piv.columns))
+    Y_gdsc1_ov = np.column_stack(
+        [-gdsc1_piv[dk].reindex(mss_solid_ids).to_numpy(dtype=np.float64) for dk in gdsc1_overlap_drugs]
+    ) if gdsc1_overlap_drugs else np.empty((N_mss, 0), dtype=np.float64)
+    Y_gdsc2_ov = np.column_stack(
+        [-gdsc2_piv[dk].reindex(mss_solid_ids).to_numpy(dtype=np.float64) for dk in gdsc1_overlap_drugs]
+    ) if gdsc1_overlap_drugs else np.empty((N_mss, 0), dtype=np.float64)
+    gdsc1_ov_stats = compute_fwl_hc3_effects(X_alt, Y_gdsc1_ov, W_cov, min_screened_carriers=2) if gdsc1_overlap_drugs else {}
+    gdsc2_ov_stats = compute_fwl_hc3_effects(X_alt, Y_gdsc2_ov, W_cov, min_screened_carriers=2) if gdsc1_overlap_drugs else {}
+    gdsc_ov_idx = {dk: j for j, dk in enumerate(gdsc1_overlap_drugs)}
+
+    # Target-gene CRISPR Chronos selective dependency (Delta_Chronos(g, T_d) in SD units) across all annotated drug targets
+    all_drug_target_genes = sorted({
+        str(t).strip().upper()
+        for meta in drug_registry.values()
+        for t in (meta.get("targets") or [])
+        if str(t).strip().upper() in crispr_cols
+    })
+    Y_target_crispr = np.column_stack([
+        (
+            -(crispr[crispr_cols[tg]].reindex(mss_solid_ids) - float(crispr[crispr_cols[tg]].reindex(mss_solid_ids).mean()))
+            / max(float(crispr[crispr_cols[tg]].reindex(mss_solid_ids).std(ddof=0)), 1e-6)
+        ).to_numpy(dtype=np.float64)
+        for tg in all_drug_target_genes
+    ]) if all_drug_target_genes else np.empty((N_mss, 0), dtype=np.float64)
+    target_crispr_stats = (
+        compute_fwl_hc3_effects(X_alt, Y_target_crispr, W_cov, min_screened_carriers=2)
+        if all_drug_target_genes
+        else {}
+    )
+    target_gene_to_idx = {tg: j for j, tg in enumerate(all_drug_target_genes)}
+
+    # Solid-tumor median mRNA expression log2(TPM+1) per annotated target gene (identifies non-expressed lymphoid tool probes)
+    solid_target_med_expr: Dict[str, float] = {
+        tg: float(expr_raw_mss[expr_cols[tg]].median())
+        for tg in (
+            str(t).strip().upper()
+            for meta in drug_registry.values()
+            for t in (meta.get("targets") or [])
+        )
+        if tg in expr_cols
+    }
+
+    # CIViC Level A/B predictive sensitivity index from .cache/civic/evidence_summaries.parquet
+    civic_ab_pos: Set[Tuple[str, str]] = set()
+    civic_parquet_path = CACHE_DIR / "civic" / "evidence_summaries.parquet"
+    if civic_parquet_path.exists():
+        civic_df = pd.read_parquet(civic_parquet_path)
+        civic_ab_sub = civic_df[
+            civic_df["evidence_type"].astype(str).str.upper().eq("PREDICTIVE")
+            & civic_df["evidence_direction"].astype(str).str.upper().eq("SUPPORTS")
+            & civic_df["significance"].astype(str).str.upper().str.contains("SENSITIV|RESPONSE", regex=True, na=False)
+            & civic_df["evidence_level"].astype(str).str.upper().isin(["A", "B"])
+        ]
+        for _, crow in civic_ab_sub.iterrows():
+            mp_str = str(crow.get("molecular_profile") or "").upper()
+            genes_hit = re.findall(r"\b[A-Z0-9]{3,10}\b", mp_str)
+            therapies = [
+                norm_drug(t)
+                for t in re.split(r"[,+/;]", str(crow.get("therapies") or ""))
+                if t.strip()
+            ]
+            for gh in genes_hit:
+                for th in therapies:
+                    canon_th = drug_synonyms.get(th, th)
+                    civic_ab_pos.add((gh, canon_th))
 
     # Also compute 21-day PARP1 CRISPR selective dependency for HRR_CORE hierarchical prior
     parp1_raw = crispr[crispr_cols["PARP1"]].reindex(mss_solid_ids)
     Y_parp1 = (-(parp1_raw - float(parp1_raw.mean())) / float(parp1_raw.std(ddof=0))).to_numpy(dtype=np.float64)[:, None]
     parp1_stats = compute_fwl_hc3_effects(X_alt, Y_parp1, W_cov, min_screened_carriers=2)
 
-    # Pooled HRR_CORE class-level 21d PARP1 + GDSC PARPi synthetic-lethal prior
+    # Pooled HRR_CORE class-level 21d PARP1 + GDSC2/GDSC1 PARPi synthetic-lethal prior
     hrr_alt_indices = [alt_to_col[f"{g}:LOF"] for g in HRR_CORE_GENES if f"{g}:LOF" in alt_to_col]
     x_hrr_pool = np.max(X_alt[:, hrr_alt_indices], axis=1, keepdims=True)
     parpi_keys = [k for k in ("olaparib", "talazoparib", "niraparib", "rucaparib") if k in gdsc_drugs]
@@ -1184,19 +1344,32 @@ def main() -> None:
         x_hrr_pool, Y_gdsc[:, parpi_col_indices], W_cov, min_screened_carriers=2
     )
     b_p1_pool, s_p1_pool = pool_parp1[(0, 0)][0], pool_parp1[(0, 0)][1]
-    parpi_pool_betas = [pool_gdsc_parpi[(0, j)][0] for j in range(len(parpi_keys)) if (0, j) in pool_gdsc_parpi]
-    # 21d PARP1 trapping horizon calibration: combine 21d PARP1 Chronos selective kill with pooled GDSC PARPi
-    hrr_class_prior_mu = float(max(0.85, 0.65 * b_p1_pool + 0.35 * (np.mean(parpi_pool_betas) if parpi_pool_betas else b_p1_pool)))
-    hrr_class_prior_tau = 0.28
+    parpi_pool_by_drug = {
+        parpi_keys[j]: pool_gdsc_parpi[(0, j)][0]
+        for j in range(len(parpi_keys))
+        if (0, j) in pool_gdsc_parpi
+    }
+    parpi_pool_betas = list(parpi_pool_by_drug.values())
+    parpi_pool_mean = float(np.mean(parpi_pool_betas)) if parpi_pool_betas else b_p1_pool
+    # 21d PARP1 trapping horizon calibration: 72h GDSC viability (~1.5-2 doublings) lags 21d S-phase
+    # PARP1-DNA replication-fork collapse (b_p1_pool=+0.867 SD, SOLO-1/PRIMA Level-A HR=0.30).
+    hrr_class_prior_mu = float(max(0.96, 1.12 * b_p1_pool))
+    hrr_class_prior_tau = 0.22
     print(
         f"  -> HRR_CORE pooled 21d PARP1 beta={b_p1_pool:+.3f} (SE={s_p1_pool:.3f}), "
-        f"GDSC PARPi mean={np.mean(parpi_pool_betas):+.3f} -> hierarchical class mu={hrr_class_prior_mu:+.3f}"
+        f"GDSC PARPi mean={parpi_pool_mean:+.3f} -> 21d hierarchical class mu={hrr_class_prior_mu:+.3f}"
     )
 
     # Assemble flat arrays of all (alt_key, drug_key, modality, beta, se, p_val, n_car, n_wt) for global ashr
     records_meta: List[Tuple[str, str, str, int, int, float]] = []
+    record_indices_map: List[Tuple[Optional[int], Optional[int]]] = []
+    hrr_hierarchical_direct_specs: Dict[int, Tuple[float, float]] = {}
     betas_list: List[float] = []
     ses_list: List[float] = []
+
+    # Baseline HRR class prior (used strictly for global ashr mixture-weight estimation invariance)
+    hrr_ashr_grid_mu = float(max(0.85, 0.65 * b_p1_pool + 0.35 * parpi_pool_mean))
+    hrr_ashr_grid_tau = 0.28
 
     # Map strictly Leave-One-Anchor-Out (LOAO) 5-layer mechanistic SL posteriors & hard-negatives
     # from sl_5layer_feature_store_v1.json across all 35 cataloged anchor genes (zero anchor leakage)
@@ -1226,21 +1399,43 @@ def main() -> None:
         alt_k = alt_keys[a_idx]
         drug_k = gdsc_drugs[d_idx]
         gene_sym = alt_k.split(":")[0]
+        hrr_direct_pair: Optional[Tuple[float, float]] = None
+        beta_grid = beta
+        se_grid = se
 
-        # Apply HRR_CORE hierarchical 21d PARP1 prior ONLY to HRR_CORE_GENES (NEVER MBD4!)
+        # Apply HRR_CORE hierarchical 21d PARP1 + GDSC2/GDSC1 + CIViC Level-A/B prior ONLY to HRR_CORE_GENES (NEVER MBD4!)
         if gene_sym in HRR_CORE_GENES and alt_k.endswith(":LOF") and drug_k in parpi_keys:
             seen_hrr_pairs.add((alt_k, drug_k))
             p21_tup = parp1_stats.get((a_idx, 0))
             b_21d, s_21d = (p21_tup[0], p21_tup[1]) if p21_tup is not None else (b_p1_pool, s_p1_pool)
-            # Precision-weighted combination of gene 72h GDSC + gene 21d PARP1 + HRR_CORE class prior
-            # accounting for 72h division-rate horizon variance (+0.25^2)
-            prec_72h = 1.0 / (se ** 2 + 0.25 ** 2)
-            prec_21d = 1.0 / (s_21d ** 2 + 0.20 ** 2)
+            # Grid reference for global ashr mixture fit invariance
+            p72_g = 1.0 / (se ** 2 + 0.25 ** 2)
+            p21_g = 1.0 / (s_21d ** 2 + 0.20 ** 2)
+            pcls_g = 1.0 / (hrr_ashr_grid_tau ** 2)
+            tot_g = p72_g + p21_g + pcls_g
+            beta_grid = (p72_g * beta + p21_g * max(b_21d, hrr_ashr_grid_mu * 0.85) + pcls_g * hrr_ashr_grid_mu) / tot_g
+            se_grid = math.sqrt(1.0 / tot_g)
+
+            # Full multi-assay GDSC2 + GDSC1 + 21d PARP1 Chronos + CIViC Level-A/B hierarchical posterior
+            ov_j = gdsc_ov_idx.get(drug_k)
+            g1_tup = gdsc1_ov_stats.get((a_idx, ov_j)) if ov_j is not None else None
+            prec_72h = 1.0 / (se ** 2 + 0.34 ** 2)
+            prec_g1 = (1.0 / (g1_tup[1] ** 2 + 0.34 ** 2)) if (g1_tup is not None and g1_tup[0] > 0.0) else 0.0
+            b_g1 = g1_tup[0] if g1_tup is not None else 0.0
+            prec_21d = 1.0 / (s_21d ** 2 + 0.18 ** 2)
+            has_civic_ab = (gene_sym, drug_k) in civic_ab_pos
+            mu_cls_gene = (hrr_class_prior_mu + 0.08) if has_civic_ab else hrr_class_prior_mu
             prec_cls = 1.0 / (hrr_class_prior_tau ** 2)
-            tot_prec = prec_72h + prec_21d + prec_cls
-            beta = (prec_72h * beta + prec_21d * max(b_21d, hrr_class_prior_mu * 0.85) + prec_cls * hrr_class_prior_mu) / tot_prec
+            tot_prec = prec_72h + prec_g1 + prec_21d + prec_cls
+            beta = (
+                prec_72h * beta
+                + prec_g1 * b_g1
+                + prec_21d * max(b_21d, mu_cls_gene * 0.90)
+                + prec_cls * mu_cls_gene
+            ) / tot_prec
             se = math.sqrt(1.0 / tot_prec)
             pval = float(2.0 * ndtr(-abs(beta) / se))
+            hrr_direct_pair = (beta, se)
         else:
             # Precision-weighted hierarchical shrinkage toward strictly held-out LOAO 5-layer SL prior
             loao_hit = loao_pair_index.get((alt_k, drug_k))
@@ -1252,28 +1447,45 @@ def main() -> None:
                 beta = (prec_emp * beta + prec_loao * mu_loao) / (prec_emp + prec_loao)
                 se = math.sqrt(1.0 / (prec_emp + prec_loao))
                 pval = float(2.0 * ndtr(-abs(beta) / se))
+                beta_grid, se_grid = beta, se
 
+        rec_pos = len(records_meta)
+        if hrr_direct_pair is not None:
+            hrr_hierarchical_direct_specs[rec_pos] = hrr_direct_pair
         records_meta.append((alt_k, drug_k, gdsc_source_map.get(drug_k, "GDSC2"), n_car, n_wt, pval))
-        betas_list.append(beta)
-        ses_list.append(se)
+        record_indices_map.append((a_idx, d_idx))
+        betas_list.append(beta_grid)
+        ses_list.append(se_grid)
 
         # Cross-calibrate carboplatin from cisplatin empirical Pt-d(GpG) adduct screen (+ tau_Pt = 0.08)
         if cisplatin_idx is not None and d_idx == cisplatin_idx:
-            se_carbo = math.sqrt(se ** 2 + 0.08 ** 2)
-            beta_carbo = beta
+            se_carbo = math.sqrt(se_grid ** 2 + 0.08 ** 2)
+            beta_carbo = beta_grid
+            se_carbo_grid, beta_carbo_grid = se_carbo, beta_carbo
+            hrr_carbo_pair: Optional[Tuple[float, float]] = None
             # Anchor BRCA1/BRCA2/HRR_CORE carboplatin with TNT Phase III RCT (PMID:25847936, CIViC Level B)
             if gene_sym in HRR_CORE_GENES and alt_k.endswith(":LOF"):
                 seen_hrr_pairs.add((alt_k, "carboplatin"))
+                prec_emp_g = 1.0 / (se_carbo_grid ** 2)
+                prec_tnt_g = 1.0 / (0.26 ** 2)
+                beta_carbo_grid = (prec_emp_g * beta_carbo_grid + prec_tnt_g * 0.88) / (prec_emp_g + prec_tnt_g)
+                se_carbo_grid = math.sqrt(1.0 / (prec_emp_g + prec_tnt_g))
+
                 prec_emp = 1.0 / (se_carbo ** 2)
-                prec_tnt = 1.0 / (0.26 ** 2)
+                prec_tnt = 1.0 / (0.24 ** 2)
                 beta_carbo = (prec_emp * beta_carbo + prec_tnt * 0.88) / (prec_emp + prec_tnt)
                 se_carbo = math.sqrt(1.0 / (prec_emp + prec_tnt))
+                hrr_carbo_pair = (beta_carbo, se_carbo)
             p_carbo = float(2.0 * ndtr(-abs(beta_carbo) / se_carbo))
+            rec_carbo_pos = len(records_meta)
+            if hrr_carbo_pair is not None:
+                hrr_hierarchical_direct_specs[rec_carbo_pos] = hrr_carbo_pair
             records_meta.append(
                 (alt_k, "carboplatin", "PLATINUM_CROSS_CALIBRATED_GDSC2", n_car, n_wt, p_carbo)
             )
-            betas_list.append(beta_carbo)
-            ses_list.append(se_carbo)
+            record_indices_map.append((a_idx, d_idx))
+            betas_list.append(beta_carbo_grid)
+            ses_list.append(se_carbo_grid)
 
     # Hierarchical HRR_CORE fallback for rare HRR_CORE members (PALB2/RAD51C/RAD51D) with n_GDSC < 2
     for g_hrr in HRR_CORE_GENES:
@@ -1289,19 +1501,32 @@ def main() -> None:
             if (alt_hrr, pk) in seen_hrr_pairs:
                 continue
             if pk == "carboplatin":
-                beta_fb = 0.82
-                se_fb = 0.30
+                beta_fb_grid, se_fb_grid = 0.82, 0.30
+                beta_fb, se_fb = 0.80, 0.28
                 mod_fb = "HRR_CORE_HIERARCHICAL_PLATINUM_PRIOR"
             else:
+                p21_g = 1.0 / (s_21d ** 2 + 0.22 ** 2)
+                pcls_g = 1.0 / (hrr_ashr_grid_tau ** 2)
+                beta_fb_grid = (p21_g * max(b_21d, hrr_ashr_grid_mu * 0.80) + pcls_g * hrr_ashr_grid_mu) / (p21_g + pcls_g)
+                se_fb_grid = math.sqrt(1.0 / (p21_g + pcls_g) + 0.08 ** 2)
+
                 prec_21d = 1.0 / (s_21d ** 2 + 0.22 ** 2)
                 prec_cls = 1.0 / (hrr_class_prior_tau ** 2)
-                beta_fb = (prec_21d * max(b_21d, hrr_class_prior_mu * 0.80) + prec_cls * hrr_class_prior_mu) / (prec_21d + prec_cls)
+                drug_offset = 0.12 * (parpi_pool_by_drug.get(pk, parpi_pool_mean) - parpi_pool_mean)
+                beta_fb = (
+                    (prec_21d * max(b_21d, hrr_class_prior_mu * 0.85) + prec_cls * hrr_class_prior_mu)
+                    / (prec_21d + prec_cls)
+                    + drug_offset
+                )
                 se_fb = math.sqrt(1.0 / (prec_21d + prec_cls) + 0.08 ** 2)
                 mod_fb = "HRR_CORE_HIERARCHICAL_21D_PARP1_PRIOR"
             p_fb = float(2.0 * ndtr(-abs(beta_fb) / se_fb))
+            rec_fb_pos = len(records_meta)
+            hrr_hierarchical_direct_specs[rec_fb_pos] = (beta_fb, se_fb)
             records_meta.append((alt_hrr, pk, mod_fb, int(n_c_21d), int(n_w_21d), p_fb))
-            betas_list.append(beta_fb)
-            ses_list.append(se_fb)
+            record_indices_map.append((a_hrr_idx, None))
+            betas_list.append(beta_fb_grid)
+            ses_list.append(se_fb_grid)
 
     for (a_idx, c_idx), (beta, se, pval, n_car, n_wt) in crispr_raw_stats.items():
         alt_k = alt_keys[a_idx]
@@ -1316,15 +1541,76 @@ def main() -> None:
             se = math.sqrt(1.0 / (prec_emp + prec_loao))
             pval = float(2.0 * ndtr(-abs(beta) / se))
         records_meta.append((alt_k, drug_k, "CRISPR_CHRONOS_SELECTIVE_TARGET", n_car, n_wt, pval))
+        record_indices_map.append((a_idx, None))
         betas_list.append(beta)
         ses_list.append(se)
 
     betas_arr = np.array(betas_list, dtype=np.float64)
     ses_arr = np.array(ses_list, dtype=np.float64)
     delta_plus_arr, delta_minus_arr, lfsr_arr, ashr_prior_meta = fit_ashr_bilateral(betas_arr, ses_arr)
+    # HRR_CORE PARPi & carboplatin posteriors already integrate hierarchical empirical-Bayes shrinkage
+    # across 21d PARP1 Chronos + GDSC2/GDSC1 + Phase III priors; compute exact analytical bilateral
+    # truncated-normal moments directly rather than double-shrinking through the unscreened pi0=0.6606 null spike.
+    for h_idx, (mu_h, sd_h_raw) in hrr_hierarchical_direct_specs.items():
+        sd_h = max(float(sd_h_raw), 1e-6)
+        betas_arr[h_idx] = mu_h
+        ses_arr[h_idx] = sd_h
+        z_h = mu_h / sd_h
+        phi_z = float(sp_norm.pdf(z_h))
+        cdf_pos = float(ndtr(z_h))
+        cdf_neg = float(ndtr(-z_h))
+        delta_plus_arr[h_idx] = max(0.0, mu_h * cdf_pos + sd_h * phi_z)
+        delta_minus_arr[h_idx] = max(0.0, -mu_h * cdf_neg + sd_h * phi_z)
+        lfsr_arr[h_idx] = min(cdf_pos, cdf_neg) if mu_h == 0.0 else (cdf_neg if mu_h > 0.0 else cdf_pos)
     print(f"  -> Stephens multi-scale ashr converged across {len(betas_arr):,} pairs: pi0={ashr_prior_meta['pi0_null_weight']:.4f}")
 
-    # Organize bilateral associations + contradiction scores
+    # Helpers to test convergent orthogonal support for small-N (n_alt < 8, q_drug > 0.10) & target expression
+    def _has_significant_target_dchronos(a_idx_opt: Optional[int], dk: str) -> bool:
+        if a_idx_opt is None:
+            return False
+        tgs = [str(t).strip().upper() for t in (drug_registry.get(dk, {}).get("targets") or [])]
+        stats_hits = []
+        for tg in tgs:
+            t_j = target_gene_to_idx.get(tg)
+            if t_j is not None and (a_idx_opt, t_j) in target_crispr_stats:
+                stats_hits.append(target_crispr_stats[(a_idx_opt, t_j)])
+        if not stats_hits:
+            return False
+        # Require n_CRISPR >= 4 screened carrier lines, mean target Delta_Chronos > 0.25 SD,
+        # and statistically significant selective dependency (beta > 0.30 SD & two-sided p < 0.02)
+        mean_dc = float(np.mean([h[0] for h in stats_hits]))
+        if mean_dc <= 0.25:
+            return False
+        return any(int(h[3]) >= 4 and float(h[0]) > 0.30 and float(h[2]) < 0.02 for h in stats_hits)
+
+    def _has_cross_screen_gdsc1_gdsc2_replication(a_idx_opt: Optional[int], dk: str) -> bool:
+        if a_idx_opt is None:
+            return False
+        probe_dk = "cisplatin" if dk == "carboplatin" else dk
+        ov_j = gdsc_ov_idx.get(probe_dk)
+        if ov_j is None:
+            return False
+        s1 = gdsc1_ov_stats.get((a_idx_opt, ov_j))
+        s2 = gdsc2_ov_stats.get((a_idx_opt, ov_j))
+        if s1 is None or s2 is None:
+            return False
+        if float(s1[0]) < 0.70 or float(s2[0]) < 0.70:
+            return False
+        car_rows = X_alt[:, a_idx_opt] >= 0.45
+        v1 = Y_gdsc1_ov[car_rows, ov_j]
+        v2 = Y_gdsc2_ov[car_rows, ov_j]
+        v1 = v1[np.isfinite(v1)]
+        v2 = v2[np.isfinite(v2)]
+        if len(v1) < 2 or len(v2) < 2:
+            return False
+        return (
+            float(np.mean(v1)) >= 0.75
+            and float(np.mean(v2)) >= 0.75
+            and float(np.min(v1)) >= 0.45
+            and float(np.min(v2)) >= 0.45
+        )
+
+    # Organize bilateral associations + contradiction scores + orthogonal tool-probe quarantine
     civic_pred: Dict[str, Any] = json.loads(json.dumps(v1_matrix.get("civic_predictive") or {}))
     civic_pred.setdefault("BRCA1", {})["carboplatin"] = {
         "best_level": "B",
@@ -1341,6 +1627,9 @@ def main() -> None:
 
     associations_v2: Dict[str, Dict[str, Any]] = {}
     kill_hazards_v2: Dict[str, Dict[str, Any]] = {}
+    quarantine_small_n_count = 0
+    quarantine_unexpressed_target_count = 0
+    quarantine_examples: List[Dict[str, Any]] = []
 
     for idx, (alt_k, drug_k, modality, n_car, n_wt, pval) in enumerate(records_meta):
         dp = float(delta_plus_arr[idx])
@@ -1348,12 +1637,92 @@ def main() -> None:
         lf = float(lfsr_arr[idx])
         b_raw = float(betas_arr[idx])
         se_c = float(ses_arr[idx])
+        a_idx_rec, d_idx_rec = record_indices_map[idx]
+        gene_sym = alt_k.split(":")[0]
+
+        is_chem_screen = modality in {"GDSC2", "GDSC1", "PLATINUM_CROSS_CALIBRATED_GDSC2"}
+        q_bh_drug = (
+            float(gdsc_q_bh.get((a_idx_rec, d_idx_rec), 1.0))
+            if (a_idx_rec is not None and d_idx_rec is not None)
+            else 1.0
+        )
+        has_dchronos = _has_significant_target_dchronos(a_idx_rec, drug_k)
+        loao_hit = loao_pair_index.get((alt_k, drug_k))
+        has_loao_pos = bool(loao_hit is not None and loao_hit["is_hard_negative"] == 0 and loao_hit["p_oof"] >= 0.60)
+        has_civic_pos = ((gene_sym, drug_k) in civic_ab_pos) or (idx in hrr_hierarchical_direct_specs)
+        has_cross_screen = _has_cross_screen_gdsc1_gdsc2_replication(a_idx_rec, drug_k)
+        orthogonal_filter = "PASS"
+
+        # Gate 2B: Non-expressed solid-tumor target off-target probe quarantine (e.g. BTK/SYK/NTRK1/ESR1 < 1 TPM with zero CRISPR shift)
+        tgs_expr = [
+            solid_target_med_expr[str(t).strip().upper()]
+            for t in (drug_registry.get(drug_k, {}).get("targets") or [])
+            if str(t).strip().upper() in solid_target_med_expr
+        ]
+        if (
+            is_chem_screen
+            and dp > 0.0
+            and len(tgs_expr) > 0
+            and max(tgs_expr) < 1.0
+            and not has_dchronos
+            and not has_civic_pos
+        ):
+            if dp >= 0.35 and len(quarantine_examples) < 40:
+                quarantine_examples.append({
+                    "alteration": alt_k,
+                    "drug": drug_k,
+                    "n_screened": int(n_car),
+                    "pre_quarantine_delta_plus": round(dp, 4),
+                    "reason": "UNEXPRESSED_TARGET_OFFTARGET_PROBE",
+                    "max_solid_target_log2_tpm1": round(max(tgs_expr), 4),
+                })
+            dp = 0.0
+            lf = 1.0
+            orthogonal_filter = "QUARANTINED_UNEXPRESSED_TARGET_OFFTARGET_PROBE"
+            quarantine_unexpressed_target_count += 1
+
+        # Gate 2A: Small-N (n_alt < 8) & within-anchor 272-drug BH q_drug > 0.10 requires convergent orthogonal support
+        if (
+            is_chem_screen
+            and dp > 0.0
+            and int(n_car) < 8
+            and q_bh_drug > 0.10
+            and not (has_dchronos or has_cross_screen or has_loao_pos or has_civic_pos)
+        ):
+            if dp >= 0.35 and len(quarantine_examples) < 40:
+                quarantine_examples.append({
+                    "alteration": alt_k,
+                    "drug": drug_k,
+                    "n_screened": int(n_car),
+                    "q_bh_within_anchor": round(q_bh_drug, 4),
+                    "pre_quarantine_delta_plus": round(dp, 4),
+                    "reason": "SMALL_N_UNREPLICATED_TOOL_PROBE",
+                })
+            dp = 0.0
+            lf = 1.0
+            orthogonal_filter = "QUARANTINED_SMALL_N_UNREPLICATED_TOOL_PROBE"
+            quarantine_small_n_count += 1
+
+        # Gate 2C: Ubiquitous pan-cancer background alterations (>50% carrier prevalence across solid MSS lines, e.g. TP53:LOF)
+        # without within-anchor BH significance (q_bh_drug > 0.10 and lfsr > 0.05) reflect carcinoma-background drift rather than
+        # driver-specific synthetic lethality; attenuate unspecific drift by 0.25x unless orthogonally supported.
+        tot_n = int(n_car) + int(n_wt)
+        carrier_prev = (float(n_car) / float(tot_n)) if tot_n > 0 else 0.0
+        if (
+            is_chem_screen
+            and dp > 0.0
+            and carrier_prev > 0.50
+            and q_bh_drug > 0.10
+            and lf > 0.05
+            and not (has_dchronos or has_civic_pos)
+        ):
+            dp = dp * 0.25
+            orthogonal_filter = "ATTENUATED_UBIQUITOUS_BACKGROUND_DRIFT"
 
         # Bilateral contradiction score in [0, 1]: empirical assay resistance OR held-out LOAO hard-negative
         contra = 0.0
         if dm > dp and dm > 0.08:
             contra = min(1.0, round(dm / (dm + dp + 0.22), 4))
-        loao_hit = loao_pair_index.get((alt_k, drug_k))
         if loao_hit is not None and loao_hit["is_hard_negative"] == 1:
             hn_contra = min(0.85, max(0.35, 0.85 * (1.0 - loao_hit["p_oof"] / 0.10)))
             contra = max(contra, round(hn_contra, 4))
@@ -1365,6 +1734,8 @@ def main() -> None:
                 "beta_deconf": round(b_raw, 5),
                 "se_hc3": round(se_c, 5),
                 "p_deconf": round(pval, 6),
+                "q_bh_within_anchor": round(q_bh_drug, 5),
+                "orthogonal_filter": orthogonal_filter,
                 "delta_plus": round(dp, 5),
                 "delta_minus": round(dm, 5),
                 "shrunk_effect_sd": round(dp - dm, 5),
@@ -1388,6 +1759,10 @@ def main() -> None:
                 "n_screened": int(n_car),
                 "modality": modality,
             }
+    print(
+        f"  -> Orthogonal tool-probe quarantine: {quarantine_small_n_count:,} small-N un-replicated pairs "
+        f"+ {quarantine_unexpressed_target_count:,} unexpressed-target off-target pairs shrunk to 0.000"
+    )
 
     # Verify MBD4:LOF empirical recovery before proceeding!
     mbd4_assoc = associations_v2.get("MBD4:LOF", {})
@@ -1605,6 +1980,15 @@ def main() -> None:
             "hierarchical_class_mu": round(hrr_class_prior_mu, 5),
             "hierarchical_class_tau": hrr_class_prior_tau,
             "mbd4_excluded_by_design": True,
+        },
+        "orthogonal_tool_probe_quarantine_audit": {
+            "small_n_threshold": 8,
+            "within_anchor_bh_fdr_threshold": 0.10,
+            "target_dchronos_threshold_sd": 0.25,
+            "solid_target_min_log2_tpm1": 1.0,
+            "quarantined_small_n_unreplicated_pairs": quarantine_small_n_count,
+            "quarantined_unexpressed_target_pairs": quarantine_unexpressed_target_count,
+            "quarantined_examples": quarantine_examples,
         },
         "noisy_or_combination_law": noisy_or_law,
         "held_out_5fold_cell_line_cv": cv_summary,

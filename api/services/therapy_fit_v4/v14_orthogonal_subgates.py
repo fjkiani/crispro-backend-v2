@@ -37,6 +37,60 @@ from .v14_evo2_tier1_dosage import (
     _extract_tier1_alterations_with_dosage,
 )
 
+_TOP1_CNA_KEYS = frozenset({"TOP1", "20Q12"})
+_LUAD_LINEAGE_ALIASES = frozenset({"luad", "lung", "nsclc", "lusc", "lung_cancer"})
+
+
+def residualize_slfn11_stromal(
+    *,
+    lineage: str,
+    z_slfn11: Optional[float],
+    z_fap: Optional[float],
+    z_tgfb1: Optional[float] = None,
+    z_imm: Optional[float] = None,
+) -> tuple[Optional[float], Dict[str, Any]]:
+    """Compute TCGA OLS stromal-residualized `SLFN11_epi` from `adc_and_ras_two_door_empirical_v1.json`."""
+    if z_slfn11 is None:
+        return None, {"ols_model_used": "none", "status": "UNMEASURED_SLFN11"}
+    if z_fap is None:
+        return round(float(z_slfn11), 4), {"ols_model_used": "unadjusted_no_fap", "z_SLFN11_raw": round(float(z_slfn11), 4)}
+
+    adc_emp = _load_adc_ras_empirical_model()
+    is_luad = str(lineage or "").strip().lower() in _LUAD_LINEAGE_ALIASES
+    if is_luad:
+        ols_luad = adc_emp["stromal_residualization_ols"]["luad_tcga_n510"]["two_var_fap_tgfb1_only"]
+        pred_stromal = float(ols_luad["intercept"]) + float(ols_luad["beta_FAP"]) * float(z_fap)
+        if z_tgfb1 is not None:
+            pred_stromal += float(ols_luad["beta_TGFB1"]) * float(z_tgfb1)
+        model_id = "luad_tcga_n510.two_var_fap_tgfb1_only"
+        r2 = float(ols_luad["r_squared"])
+    elif z_imm is not None:
+        ols_full = adc_emp["stromal_residualization_ols"]["crc_tcga_n483"]["full_model_fap_tgfb1_imm"]
+        pred_stromal = (
+            float(ols_full["intercept"])
+            + float(ols_full["beta_FAP"]) * float(z_fap)
+            + float(ols_full["beta_TGFB1"]) * float(z_tgfb1 or 0.0)
+            + float(ols_full["beta_imm"]) * float(z_imm)
+        )
+        model_id = "crc_tcga_n483.full_model_fap_tgfb1_imm"
+        r2 = float(ols_full["r_squared"])
+    else:
+        ols_two = adc_emp["stromal_residualization_ols"]["crc_tcga_n483"]["two_var_fap_tgfb1_only"]
+        pred_stromal = float(ols_two["intercept"]) + float(ols_two["beta_FAP"]) * float(z_fap)
+        if z_tgfb1 is not None:
+            pred_stromal += float(ols_two["beta_TGFB1"]) * float(z_tgfb1)
+        model_id = "crc_tcga_n483.two_var_fap_tgfb1_only"
+        r2 = float(ols_two["r_squared"])
+
+    resid = round(float(z_slfn11) - pred_stromal, 4)
+    return resid, {
+        "ols_model_used": model_id,
+        "r_squared": r2,
+        "z_SLFN11_raw": round(float(z_slfn11), 4),
+        "predicted_stromal_slfn11": round(pred_stromal, 4),
+        "z_SLFN11_resid": resid,
+    }
+
 
 def is_tier2_rna_present(t2: Optional[Tier2TranscriptomicInput]) -> bool:
     """Return True iff at least one measured Tier-2 RNA biomarker or molecular override is present."""
@@ -122,15 +176,39 @@ def compute_v14_orthogonal_subgates(
     stromal_wall_pen = round(max(0.0, fap_z_val), 4) if fap_z_val is not None else None
 
     adc_emp = _load_adc_ras_empirical_model()
-    ols_two = adc_emp["stromal_residualization_ols"]["crc_tcga_n483"]["two_var_fap_tgfb1_only"]
+    mol_over = t2.pillar_e_molecular or {}
+    is_luad_ols = bool(_opt_f(mol_over.get("LUAD_LINEAGE")))
+    imm_z_val = _opt_f(mol_over.get("IMM_Z"))
+    tgfb1_z_val = _opt_f(mol_over.get("TGFB1"))
     raw_slfn11 = _opt_f(t2.z_SLFN11)
-    tgfb1_z_val = _opt_f((t2.pillar_e_molecular or {}).get("TGFB1"))
-    slfn11_resid_z: Optional[float] = raw_slfn11
-    if raw_slfn11 is not None and fap_z_val is not None:
-        pred_stromal_slfn11 = float(ols_two["intercept"]) + float(ols_two["beta_FAP"]) * fap_z_val
-        if tgfb1_z_val is not None:
-            pred_stromal_slfn11 += float(ols_two["beta_TGFB1"]) * tgfb1_z_val
-        slfn11_resid_z = round(raw_slfn11 - pred_stromal_slfn11, 4)
+    slfn11_resid_z, slfn11_ols_meta = residualize_slfn11_stromal(
+        lineage="luad" if is_luad_ols else "crc",
+        z_slfn11=raw_slfn11,
+        z_fap=fap_z_val,
+        z_tgfb1=tgfb1_z_val,
+        z_imm=imm_z_val,
+    )
+    ols_model_used = str(slfn11_ols_meta.get("ols_model_used") or "none")
+
+    # Chr 20q12 TOP1 CNA dosage shift (`adc_and_ras_two_door_empirical_v1.json`)
+    top1_cna_raw = _opt_f(mol_over.get("TOP1_CNA"))
+    if top1_cna_raw is None and t1.cna:
+        for ck, cv in t1.cna.items():
+            if str(ck).strip().upper() in _TOP1_CNA_KEYS and isinstance(cv, (int, float)):
+                fcv = float(cv)
+                top1_cna_raw = 2.0 if fcv >= 4.0 else (1.0 if fcv >= 3.0 else fcv)
+                break
+    top1_20q12_cna_z: Optional[float] = None
+    if top1_cna_raw is not None:
+        cna_lineage_key = "luad_tcga_n510" if is_luad_ols else "crc_tcga_n483"
+        cna_table = adc_emp["stromal_residualization_ols"][cna_lineage_key]["chr20q12_top1_cna_dosage_shift"]
+        cna_int = int(round(top1_cna_raw))
+        if cna_int >= 2:
+            top1_20q12_cna_z = float(cna_table["cna_plus2_amp_mean_z"])
+        elif cna_int == 1:
+            top1_20q12_cna_z = float(cna_table["cna_plus1_gain_mean_z"])
+        else:
+            top1_20q12_cna_z = float(cna_table["cna_0_diploid_mean_z"])
 
     contra_genes_ras = set(
         adc_emp["gdsc2_payload_and_allele_matrix"]["within_kras_comutation_modifiers"][
@@ -181,8 +259,10 @@ def compute_v14_orthogonal_subgates(
         "z_MUC16": _opt_f(t2.z_MUC16),
         "z_KIF18A": _opt_f(t2.z_KIF18A),
         "z_TOP1": _opt_f(t2.z_TOP1),
+        "z_TOP1_20q12_cna_expected": top1_20q12_cna_z,
         "z_SLFN11": raw_slfn11,
         "z_SLFN11_resid": slfn11_resid_z,
+        "slfn11_ols_model": ols_model_used,
         "z_ABCB1": _opt_f(t2.z_ABCB1),
         "z_TUBB3": _opt_f(t2.z_TUBB3),
         "unmeasured_biomarkers": unmeasured,
@@ -202,6 +282,10 @@ def compute_v14_orthogonal_subgates(
     top1_w_cfg = adc_emp["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]["epithelial_top1_weights"]
     dm4_w_cfg = adc_emp["gdsc2_payload_and_allele_matrix"]["dm4_microtubule_efflux_resistance"]
     z_top1_v = _opt_f(t2.z_TOP1)
+    if z_top1_v is None and top1_20q12_cna_z is not None:
+        z_top1_v = top1_20q12_cna_z
+    elif z_top1_v is not None and top1_20q12_cna_z is not None and top1_cna_raw is not None and round(top1_cna_raw) != 0:
+        z_top1_v = round(0.75 * z_top1_v + 0.25 * top1_20q12_cna_z, 4)
     abcb1_v = _opt_f(t2.z_ABCB1)
     tubb3_v = _opt_f(t2.z_TUBB3)
 

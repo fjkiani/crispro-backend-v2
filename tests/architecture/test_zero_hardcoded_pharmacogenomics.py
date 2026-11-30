@@ -113,6 +113,15 @@ def _string_literals_in_conditionals(py_path: Path) -> Set[str]:
         "services/therapy_fit_v4/v14_orthogonal_subgates.py",
         "services/therapy_fit_v4/v14_door1_scorer.py",
         "services/therapy_fit_v4/v14_door2_scorer.py",
+        "services/therapy_fit_v4/pan_cancer_tracks.py",
+        "services/therapy_fit_v4/tracks/common.py",
+        "services/therapy_fit_v4/tracks/shared_doors.py",
+        "services/therapy_fit_v4/tracks/crc.py",
+        "services/therapy_fit_v4/tracks/brm_gbm.py",
+        "services/therapy_fit_v4/tracks/nsclc.py",
+        "services/therapy_fit_v4/tracks/breast.py",
+        "services/therapy_fit_v4/tracks/melanoma.py",
+        "services/therapy_fit_v4/tracks/router.py",
         "ml/universal_admissibility.py",
         "ml/patent_falsification_tensors.py",
         "services/efficacy_orchestrator/drug_scorer.py",
@@ -294,3 +303,103 @@ def test_zero_fake_rna_defaults_and_unclamped_signed_8d_bilinear() -> None:
     nav_neg = next(d for d in d2_neg if "navitoclax" in d.drug_name.lower())
     assert nav_neg.composite_score < nav_zero.composite_score
     assert nav_neg.statistical_receipts["signed_bilinear_contribution"] < 0.0
+
+
+def test_pan_cancer_tracks_zero_composite_boost_rank_idx_or_false_fda_flags() -> None:
+    """Seam 2 AST lock: zero `composite_boost`, unsorted `rank=idx`, `src_bonus`, or false FDA flags on investigational drugs."""
+    tracks_dir = API_ROOT / "services" / "therapy_fit_v4" / "tracks"
+    track_files = [API_ROOT / "services" / "therapy_fit_v4" / "pan_cancer_tracks.py"] + sorted(
+        tracks_dir.glob("*.py")
+    )
+    banned_identifiers = {"composite_boost", "src_bonus"}
+    for py_file in track_files:
+        src = py_file.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                assert node.id not in banned_identifiers, f"{py_file.name} still contains {node.id}"
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                assert node.value not in banned_identifiers, f"{py_file.name} still contains key {node.value}"
+            elif isinstance(node, ast.Call):
+                func_name = node.func.id if isinstance(node.func, ast.Name) else ""
+                if func_name == "RankedDrugV4":
+                    for kw in node.keywords:
+                        if kw.arg == "rank":
+                            assert isinstance(kw.value, ast.Constant) and kw.value.value == 0, (
+                                f"{py_file.name} assigns non-zero RankedDrugV4(rank=...) before descending sort!"
+                            )
+
+
+def test_pan_cancer_tracks_g_contra_zero_and_investigational_fda_honesty() -> None:
+    """Seam 2 functional lock: G_contra == 0.0 blocks absent/contraindicated drivers and investigational drugs have fda_approved=False."""
+    from api.services.therapy_fit_v4.engine import score_therapy_fit_v4
+    from api.services.therapy_fit_v4.schemas import TherapyFitV4Request
+
+    investigational_tokens = (
+        "ceralasertib",
+        "daraxonrasib",
+        "stc-1010",
+        "sgn-ceacam5c",
+        "tusamitamab",
+        "apr-1051",
+        "bms-986504",
+        "navitoclax",
+        "gne-317",
+        "verubecestat",
+        "gsk2256098c",
+        "foretinib",
+    )
+
+    # 1. Melanoma BRAF-WT / NRAS+ -> Dabrafenib+Trametinib MUST have composite_score == 0.0 (G_contra = 0.0)
+    mel_wt = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="MEL-NRAS-WT",
+            cancer_type="melanoma",
+            tier1_dna=Tier1GenomicInput(nras_mut=True, tmb_score=18.0),
+            tier2_rna=Tier2TranscriptomicInput(hobit_gnly_score=0.85),
+        )
+    )
+    dab = next(d for d in mel_wt.ranked_drugs if "dabrafenib" in d.drug_name.lower())
+    assert dab.composite_score == 0.0
+    assert "CONTRAINDICATED" in dab.gate_status
+    scores_mel = [d.composite_score for d in mel_wt.ranked_drugs]
+    assert scores_mel == sorted(scores_mel, reverse=True)
+
+    # 2. NSCLC SMARCA4-LOF (EGFR-WT, KRAS-WT, MET-WT, MTAP-WT) -> Ceralasertib #1 and EGFR/KRAS/MET/MTAP = 0.0
+    nsclc_sm = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="NSCLC-SMARCA4",
+            cancer_type="nsclc",
+            tier1_dna=Tier1GenomicInput(
+                smarca4_lof=True,
+                mutations=[{"gene": "SMARCA4", "consequence": "frameshift_variant", "hgvs_p": "p.Q729fs"}],
+            ),
+        )
+    )
+    assert "ceralasertib" in nsclc_sm.ranked_drugs[0].drug_name.lower()
+    assert nsclc_sm.ranked_drugs[0].fda_approved is False
+    for blocked_tok in ("osimertinib", "sotorasib", "daraxonrasib", "bms-986504", "savolitinib"):
+        row = next(d for d in nsclc_sm.ranked_drugs if blocked_tok in d.drug_name.lower())
+        assert row.composite_score == 0.0, f"{row.drug_name} should be 0.0 when driver absent"
+
+    # 3. CRC KRAS+PIK3CA 2L -> PRIME = 0.0, BEACON = 0.0, Ceralasertib #1, investigational fda_approved = False
+    crc_kp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC-KP-2L",
+            cancer_type="colorectal",
+            tier1_dna=Tier1GenomicInput(kras_mut=True, pik3ca_mut=True, kras_variant="p.G12D"),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="relapse"),
+        )
+    )
+    prime_row = next(d for d in crc_kp.ranked_drugs if "prime" in d.drug_name.lower())
+    beacon_row = next(d for d in crc_kp.ranked_drugs if "beacon" in d.drug_name.lower())
+    assert prime_row.composite_score == 0.0
+    assert beacon_row.composite_score == 0.0
+    assert "ceralasertib" in crc_kp.ranked_drugs[0].drug_name.lower()
+
+    for resp in (mel_wt, nsclc_sm, crc_kp):
+        for d in resp.ranked_drugs:
+            low_n = d.drug_name.lower()
+            if any(tok in low_n for tok in investigational_tokens):
+                assert d.fda_approved is False, f"Investigational {d.drug_name} falsely marked fda_approved=True"
+

@@ -23,6 +23,9 @@ from .schemas import Tier1GenomicInput
 from .v14_artifact_loaders import (
     _TIER1_AMP_BOOL_ATTRS,
     _TIER1_BOOL_GENE_MAP,
+    _TIER1_CODEL_MAP,
+    _TIER1_DEL_BOOL_ATTRS,
+    _TIER1_VARIANT_ATTR_MAP,
     _f,
     _load_evo2_sae_dosage_catalog,
     _opt_f,
@@ -113,6 +116,7 @@ def _extract_tier1_alterations_with_dosage(
     raw_variants: List[Dict[str, Any]] = []
     explicit_genes: set[str] = set()
     primary_ber_sym = _TIER1_BOOL_GENE_MAP["mbd4_lof"]
+    tp53_sym = _TIER1_BOOL_GENE_MAP["tp53_mut"]
     ccne1_sym = _TIER1_BOOL_GENE_MAP["ccne1_amp"]
 
     for m in t1.mutations or []:
@@ -167,21 +171,43 @@ def _extract_tier1_alterations_with_dosage(
             vrec["classification"] = "pathogenic"
         raw_variants.append(vrec)
 
-    def _add_synthesized_alt(sym: Optional[str], is_amp: bool, copy_number: Optional[float] = None) -> None:
+    emp_matrix_ref = get_empirical_gene_drug_matrix()
+
+    def _add_synthesized_alt(
+        sym: Optional[str],
+        is_amp: bool,
+        copy_number: Optional[float] = None,
+        is_del: bool = False,
+    ) -> None:
         if not sym:
             return
         g = str(sym).strip().upper()
         if not g:
             return
-        if g in explicit_genes and not is_amp:
+        if g in explicit_genes and not is_amp and not is_del:
             return
+        has_v2_act_only = (
+            not is_amp
+            and not is_del
+            and f"{g}:ACT" in emp_matrix_ref.v2_bilateral_hazards
+            and f"{g}:LOF" not in emp_matrix_ref.v2_bilateral_hazards
+        )
+        default_conseq = (
+            "amplification"
+            if is_amp
+            else ("homozygous_deletion" if is_del else ("missense_variant" if has_v2_act_only else "loss_of_function"))
+        )
         vrec: Dict[str, Any] = {
             "gene": g,
-            "consequence": "amplification" if is_amp else "loss_of_function",
+            "consequence": default_conseq,
             "classification": "pathogenic",
         }
         if is_amp:
             vrec["cna_type"] = "AMP"
+        elif is_del:
+            vrec["cna_type"] = "DEL"
+            if copy_number is None:
+                copy_number = 0.0
         if copy_number is not None:
             vrec["copy_number"] = float(copy_number)
         if g == primary_ber_sym:
@@ -194,12 +220,32 @@ def _extract_tier1_alterations_with_dosage(
                 vrec["hgvs_p"] = hgvs_p_val
             if peak_sae_val is not None:
                 vrec["sae_layer26_focal_peak"] = float(peak_sae_val)
+        elif g in _TIER1_VARIANT_ATTR_MAP:
+            var_str = str(getattr(t1, _TIER1_VARIANT_ATTR_MAP[g], None) or "").strip()
+            if var_str:
+                vrec["hgvs_p"] = var_str
+                low_v = var_str.lower()
+                if "*" not in var_str and "fs" not in low_v and "del" not in low_v:
+                    vrec["consequence"] = "missense_variant"
+                _enrich_variant_from_dosage_catalog(vrec)
+            elif g == tp53_sym:
+                vrec = {"gene": g, "consequence": "missense_variant"}
+            elif not is_amp and not is_del:
+                vrec["consequence"] = "missense_variant"
         raw_variants.append(vrec)
         explicit_genes.add(g)
 
     for attr_name, gene_sym in _TIER1_BOOL_GENE_MAP.items():
         if bool(getattr(t1, attr_name, False)):
-            _add_synthesized_alt(gene_sym, is_amp=(attr_name in _TIER1_AMP_BOOL_ATTRS))
+            if attr_name in _TIER1_CODEL_MAP:
+                for codel_sym in _TIER1_CODEL_MAP[attr_name]:
+                    _add_synthesized_alt(codel_sym, is_amp=False, copy_number=0.0, is_del=True)
+            else:
+                _add_synthesized_alt(
+                    gene_sym,
+                    is_amp=(attr_name in _TIER1_AMP_BOOL_ATTRS),
+                    is_del=(attr_name in _TIER1_DEL_BOOL_ATTRS),
+                )
 
     if t1.ccne1_cn is not None and _f(t1.ccne1_cn) >= 4.0:
         _add_synthesized_alt(ccne1_sym, is_amp=True, copy_number=float(t1.ccne1_cn))

@@ -344,7 +344,11 @@ def _bilinear_with_orthogonal_subgates(
     _m24_adc, extra_adc, _ = map_drugs_to_moa24(blob_adc)
     w_folr1 = float(w24.get("FOLR1_ADC", 0.0))
     w_cdh6 = float(w24.get("CDH6_ADC", 0.0))
-    w_ceacam5 = float(w24.get("CEACAM5_TOP1_ADC", 0.0))
+    w_ceacam5 = max(
+        float(w24.get("CEACAM5_TOP1_ADC", 0.0)),
+        float(extra_adc.get("CEACAM5_DM4_ADC", 0.0)),
+        float(extra_adc.get("CEACAM5_TOP1_ADC", 0.0)),
+    )
     w_trop2 = float(extra_adc.get("TACSTD2_TOP1_ADC", 0.0))
     adc_total_w = max(w_folr1, w_cdh6, w_ceacam5, w_trop2)
     mailbox_z: Optional[float] = None
@@ -555,7 +559,18 @@ def _has_contraindicated_intervention(
         if not has_salvage and float(w24.get("FOLFOX_Oxaliplatin", 0.0)) > 0.0:
             return True
 
-    for token in ("vismodegib", "venetoclax", "vorinostat", "atorvastatin"):
+    if any(k in bl_blob for k in ("dabrafenib", "encorafenib", "vemurafenib")):
+        if float(w24.get("BRAF_Encorafenib", 0.0)) > 0.0 or re.search(r"\bdabrafenib\b|\bencorafenib\b|\bvemurafenib\b", blob):
+            return True
+
+    if any(k in bl_blob for k in ("panitumumab", "cetuximab")) and float(w24.get("BRAF_Encorafenib", 0.0)) == 0.0:
+        if float(w24.get("Anti_EGFR", 0.0)) > 0.0 and re.search(r"\bcetuximab\b|\bpanitumumab\b", blob):
+            return True
+
+    if "osimertinib" in bl_blob and re.search(r"\bosimertinib\b|\bgefitinib\b|\berlotinib\b|\bzorifertinib\b", blob):
+        return True
+
+    for token in ("vismodegib", "venetoclax", "vorinostat", "atorvastatin", "azd2014", "vistusertib"):
         if token in bl_blob and re.search(rf"\b{token}\b", blob):
             return True
 
