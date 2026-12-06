@@ -1,0 +1,46 @@
+---
+description: Force-arm fail-closed verification skills before any proof, audit, metrics, or PASS/DONE claim. Prevents catalog-only / scope-shrink surrender.
+alwaysApply: true
+---
+
+# FORCE SKILL GATES DEFAULT (Anti-Surrender Lock)
+
+## Non-Negotiable
+
+Verification skills are **not** optional suggestions. For this workspace they are **default-armed**.
+
+Before writing proofs, claiming PASS/DONE/validated/complete/shipped, or running hostile/biostat audits, the agent MUST:
+
+1. **Read** `.cursor/skills/force-skill-gates-armed/SKILL.md` (or the same skill under `/home/ubuntu/.cursor/skills/` / sibling repo `.cursor/skills/`).
+2. **Read** these three skills this turn (full files):
+   - `anti-sandbagging-iron-cage`
+   - `statistical-cohort-honesty-gate`
+   - `delivery-claim-verifier`
+3. **Run** `force-skill-gates-armed/scripts/arm_default_gates.py` and cite `SKILLS_ARMED.json` with `verdict=ARMED`.
+4. Only then compute / commit proof artifacts. Run the three gate scripts before any PASS language.
+
+## Banned
+
+- Treating the skills catalog as compliance (`SAB_SKILLS_CATALOG_ONLY`)
+- Shipping ungated v1 then "wiring gates later" (`SAB_SKILLS_SKIP_V1`)
+- Relabeling verification as out-of-scope to hit DONE (`SAB_SCOPE_SHRINK`)
+- Ignoring CI without a written `CI_EXEMPTION` (`SAB_CI_IGNORE`)
+
+## Opening Line Required On Proof Work
+
+`SKILLS_ARMED: verdict=ARMED|NOT_ARMED artifact=<path> sha256=<hex>`
+
+If `NOT_ARMED`, stop. Do not narrate success.
+
+## Hardwire Proof — Path B Mandatory
+
+Proving the pack is hardwired requires **both** paths via
+`force-skill-gates-armed/scripts/prove_hardwire.py`:
+
+- **Path A:** healthy arm → `ARMED` / exit 0
+- **Path B:** exclusive sabotage → `NOT_ARMED`
+  (`MISSING_SKILL_MD:delivery-claim-verifier`) / exit 1
+
+Path B uses `--skills-root <tmp> --exclusive-skills-root` so the armer
+cannot fall back to real roots and fake ARMED. Without Path B PASS,
+hardwire is **not** proven.

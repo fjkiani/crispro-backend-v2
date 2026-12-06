@@ -1,0 +1,58 @@
+{
+  "armed_at_utc": "2026-12-06T12:47:55.903466+00:00",
+  "blockers": [],
+  "gate_scripts_present": [
+    {
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/anti-sandbagging-iron-cage/scripts/audit_receipt_gate.py",
+      "script": "audit_receipt_gate.py",
+      "sha256": "dc211410a2d8f603889c17140f9573d8c4f1ec6d2056e1e738b0ac5c7053a587",
+      "status": "PRESENT"
+    },
+    {
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/statistical-cohort-honesty-gate/scripts/check_cohort_stats.py",
+      "script": "check_cohort_stats.py",
+      "sha256": "bc527d9bfaadc9f07098fea750b848a7821f01951ec47ad56e61342ea1fdd6aa",
+      "status": "PRESENT"
+    },
+    {
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/delivery-claim-verifier/scripts/verify_delivery_claims.py",
+      "script": "verify_delivery_claims.py",
+      "sha256": "5eec4fa0ece46b969f88cf04ffea7f6e02b1692ec8f06e17739447e2b24eff83",
+      "status": "PRESENT"
+    }
+  ],
+  "schema_version": "skills_armed_v1",
+  "skills_read": [
+    {
+      "name": "force-skill-gates-armed",
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/force-skill-gates-armed/SKILL.md",
+      "sha256": "f944affc1977282dbc06b751e3d50bdcc77efedb17f5f44aa1c283d9645d426b",
+      "status": "PRESENT"
+    },
+    {
+      "name": "anti-sandbagging-iron-cage",
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/anti-sandbagging-iron-cage/SKILL.md",
+      "sha256": "f34d19d64179d326712ca3f88122b88ff14b3b0b60cac1532a8a1b756f57af80",
+      "status": "PRESENT"
+    },
+    {
+      "name": "statistical-cohort-honesty-gate",
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/statistical-cohort-honesty-gate/SKILL.md",
+      "sha256": "a53c21dca8a82e8841e31d4faec03fd9a62c592b3a8a38d55701d52c914b3595",
+      "status": "PRESENT"
+    },
+    {
+      "name": "delivery-claim-verifier",
+      "path": "/agent/repos/crispro-backend-v2/.cursor/skills/delivery-claim-verifier/SKILL.md",
+      "sha256": "60e618b0765c256c37aabba19aed3b3716abf05943990f4b908c98b917c17310",
+      "status": "PRESENT"
+    }
+  ],
+  "skills_roots_searched": [
+    "/agent/repos/crispro-backend-v2/.cursor/skills",
+    "/agent/repos/crispro-frontend-v2/.cursor/skills",
+    "/agent/repos/longivity/.cursor/skills"
+  ],
+  "task": "hardwire-proof-armed",
+  "verdict": "ARMED"
+}

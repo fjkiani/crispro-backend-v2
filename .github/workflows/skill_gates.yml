@@ -1,0 +1,49 @@
+name: skill-gates
+
+on:
+  push:
+    paths:
+      - "docs/proofs/**"
+      - ".cursor/skills/**"
+      - "AGENTS.md"
+      - ".cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc"
+      - "scripts/audit/**"
+  pull_request:
+    paths:
+      - "docs/proofs/**"
+      - ".cursor/skills/**"
+      - "AGENTS.md"
+      - ".cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc"
+      - "scripts/audit/**"
+
+jobs:
+  force-skill-gates-armed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Arm default skill gates
+        run: |
+          python3 .cursor/skills/force-skill-gates-armed/scripts/arm_default_gates.py \
+            --task "ci-skill-gates" \
+            --out docs/proofs/SKILLS_ARMED.json
+      - name: Prove hardwire (Path A ARMED + Path B exclusive sabotage NOT_ARMED)
+        run: |
+          # Path B must emit NOT_ARMED / exit 1 / MISSING_SKILL_MD:delivery-claim-verifier
+          python3 .cursor/skills/force-skill-gates-armed/scripts/prove_hardwire.py
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          p = json.loads(Path("docs/proofs/FORCE_SKILL_GATES_HARDWIRE_PROOF.json").read_text())
+          b = p["path_b_not_armed"]
+          ok = (
+              p.get("overall_verdict") == "PASS"
+              and b.get("verdict") == "NOT_ARMED"
+              and b.get("exit_code") == 1
+              and "MISSING_SKILL_MD:delivery-claim-verifier" in (b.get("blockers") or [])
+          )
+          print(json.dumps({"path_b_ok": ok, "path_b": {"verdict": b.get("verdict"), "exit_code": b.get("exit_code"), "blockers": b.get("blockers")}}, indent=2))
+          sys.exit(0 if ok else 1)
+          PY

@@ -1,0 +1,10 @@
+# AGENT HARDWIRE: FORCE SKILL GATES
+# ============================================================
+# NON-OPTIONAL. Before docs/proofs/*, PASS/DONE/validated claims,
+# hostile audits, or metrics ledgers:
+#   1) Read .cursor/skills/force-skill-gates-armed/SKILL.md
+#   2) Read anti-sandbagging-iron-cage + statistical-cohort-honesty-gate + delivery-claim-verifier
+#   3) Run arm_default_gates.py → docs/proofs/SKILLS_ARMED.json (verdict=ARMED)
+#   4) Run gate scripts before any PASS language
+# Catalog presence ≠ armed. See AGENTS.md + FORCE_SKILL_GATES_DEFAULT.mdc
+# ============================================================
