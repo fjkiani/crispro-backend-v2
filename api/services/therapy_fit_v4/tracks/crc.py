@@ -102,30 +102,6 @@ def score_crc_track(
     adc_emp = _load_adc_ras_empirical()
     pgx_safety = evaluate_crc_pgx_backbone_safety(t1)
 
-    if ber_status.get("active") and not is_door2_rna:
-        ranked_ber, bl_ber, rat_ber = build_upstream_ber_door1_candidates(
-            cancer=cancer,
-            t1=t1,
-            t3=t3,
-            immuno=immuno_status,
-            patient_8d=patient_8d,
-            bilinear_contract=bilinear_contract,
-            pgx_flag=pgx_flag,
-            score_moa_bilinear_fn=score_moa_bilinear_fn,
-        )
-        return (
-            "DOOR_1_UPSTREAM_BER_GI",
-            rat_ber,
-            ranked_ber,
-            bl_ber,
-            {"active_door": "DOOR_1_UPSTREAM_BER_GI", "upstream_ber": ber_status},
-            {
-                "track": "CRC_UPSTREAM_BER",
-                "standard_backbone_router_status": "STRIPPED_UNVALIDATED_HEURISTIC",
-                "pgx_backbone_flags": pgx_safety,
-            },
-        )
-
     if is_door2_rna:
         d2_ranked, d2_bl = build_pan_cancer_door2_senolytic_candidates(
             t2=t2,
@@ -147,7 +123,7 @@ def score_crc_track(
             },
         )
 
-    altered_list, _, _ = _extract_tier1_alterations_with_dosage(t1, ber_active=False)
+    altered_list, _, _ = _extract_tier1_alterations_with_dosage(t1, ber_active=bool(ber_status.get("active")))
     altered_set = frozenset(altered_list)
 
     has_ras = bool((altered_set & _RAS_GENES) or t1.kras_mut or t1.nras_mut or bool(t1.kras_variant))
@@ -167,6 +143,36 @@ def score_crc_track(
         or has_pole_pold1
         or _f(t1.tmb_score) >= 25.0
     )
+    crc_rna_or_dna_assessable = bool(
+        bool(ber_status.get("active"))
+        or has_ras
+        or has_braf
+        or has_pik3ca
+        or has_smad4
+        or is_gate2_hot
+        or t2.hobit_gnly_score is not None
+        or t2.ceacam5_expr is not None
+        or t2.z_CEACAM5 is not None
+        or t2.top1_slfn11_score is not None
+        or t2.z_TOP1 is not None
+        or t2.z_SLFN11 is not None
+        or t2.post_H_clean is not None
+        or t2.post_S_sen is not None
+    )
+    if not crc_rna_or_dna_assessable:
+        return (
+            "NOT_ASSESSABLE_MISSING_INPUT",
+            "CRC profile missing both actionable DNA driver and Tier-2 RNA biomarkers.",
+            [],
+            [],
+            {"active_door": "NOT_ASSESSABLE_MISSING_INPUT", "status": "NOT_ASSESSABLE_MISSING_INPUT"},
+            {
+                "track": "CRC_PAN_CANCER_V4",
+                "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "standard_backbone_router_status": "STRIPPED_UNVALIDATED_HEURISTIC",
+                "pgx_backbone_flags": pgx_safety,
+            },
+        )
     is_2l = str(t2.timepoint or "").strip().lower() in {"post_nact", "relapse"}
 
     # Stromal-residualized SLFN11_epi (R^2 = 0.4734 in TCGA-COADREAD n=485)
@@ -197,6 +203,20 @@ def score_crc_track(
 
     candidates: List[RankedDrugV4] = []
     blacklisted: List[Dict[str, Any]] = []
+
+    if ber_status.get("active"):
+        ranked_ber, bl_ber, _ = build_upstream_ber_door1_candidates(
+            cancer=cancer,
+            t1=t1,
+            t3=t3,
+            immuno=immuno_status,
+            patient_8d=patient_8d,
+            bilinear_contract=bilinear_contract,
+            pgx_flag=pgx_safety["dpyd_5fu_flag"],
+            score_moa_bilinear_fn=score_moa_bilinear_fn,
+        )
+        candidates.extend(ranked_ber)
+        blacklisted.extend(bl_ber)
 
     # 1L vs 2L+ trial line-of-therapy scaling (from trial design eligibility: 1L frontline vs 2L+ refractory)
     line_1l = 0.48 if is_2l else 1.0
@@ -498,12 +518,52 @@ def score_crc_track(
         )
     )
 
-    sorted_drugs = _sort_and_rank_drugs(candidates)
+    if ber_status.get("active"):
+        ber_lane = [d for d in candidates if d.gate_status == "UPSTREAM_BER_DOOR_1_GI"]
+        other_lane = [d for d in candidates if d.gate_status != "UPSTREAM_BER_DOOR_1_GI"]
+        sorted_drugs: List[RankedDrugV4] = []
+        next_rank = 1
+        # Gate-2 immunogenic-hot (STC-1010) outranks upstream BER Door-1 when both apply (MBD4+TP53+HOBIT).
+        if is_gate2_hot:
+            io_hot_lane = [
+                d
+                for d in other_lane
+                if d.door == "GATE_2_IO" and d.gate_status == "GATE_2_IO_HOT_ELIGIBLE"
+            ]
+            rest_other = [d for d in other_lane if d not in io_hot_lane]
+            chunks = (
+                _sort_and_rank_drugs(io_hot_lane),
+                _sort_and_rank_drugs(ber_lane),
+                _sort_and_rank_drugs(rest_other),
+            )
+        else:
+            chunks = (_sort_and_rank_drugs(ber_lane), _sort_and_rank_drugs(other_lane))
+        for chunk in chunks:
+            for row in chunk:
+                row.rank = next_rank
+                sorted_drugs.append(row)
+                next_rank += 1
+    else:
+        sorted_drugs = _sort_and_rank_drugs(candidates)
+
     top_door = sorted_drugs[0].door if sorted_drugs else "DOOR_1"
+    top_gate = sorted_drugs[0].gate_status if sorted_drugs else ""
     active_door = (
-        "GATE_2_IMMUNOGENIC_HOT"
-        if top_door == "GATE_2_IO"
-        else ("GATE_2_ADC_CEACAM5" if top_door == "GATE_2_ADC" else "DOOR_1_CRC_GENOMIC_STRATIFIED")
+        "DOOR_1_UPSTREAM_BER_GI"
+        if ber_status.get("active") and any(d.gate_status == "UPSTREAM_BER_DOOR_1_GI" for d in sorted_drugs)
+        else (
+            "GATE_2_IMMUNOGENIC_HOT"
+            if top_door == "GATE_2_IO"
+            else (
+                "GATE_2_ADC_CEACAM5"
+                if top_door == "GATE_2_ADC"
+                else (
+                    "DOOR_1_UPSTREAM_BER_GI"
+                    if top_gate == "UPSTREAM_BER_DOOR_1_GI"
+                    else "DOOR_1_CRC_GENOMIC_STRATIFIED"
+                )
+            )
+        )
     )
     rationale = (
         f"CRC Pure Artifact-Driven Router ({'2L+' if is_2l else '1L'}): "

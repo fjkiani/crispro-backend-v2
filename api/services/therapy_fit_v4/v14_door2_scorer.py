@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Tuple
 
+from api.ml.crispro_unified_ml import get_crispro_unified_ml
+
 from .empirical_admissibility import (
     get_statistical_admissibility_operator,
     get_universal_admissibility_operator,
@@ -36,6 +38,7 @@ from .v14_artifact_loaders import (
     _opt_f,
     _sigmoid,
 )
+from .v14_evo2_tier1_dosage import _extract_tier1_alterations_with_dosage
 from .v14_orthogonal_subgates import compute_v14_orthogonal_subgates
 
 
@@ -97,6 +100,9 @@ def build_door2_dynamic_ranked_drugs(
     missing_rna = (not sg["tier2_rna_present"]) or (h_clean is None) or (s_sen is None)
     v2_moa24_map: Dict[str, float] = sg.get("v2_moa24_hazards") or {}
     evo2_dosage_map: Dict[str, float] = sg.get("evo2_gene_dosage_weights") or {}
+    _, tier1_variants, _ = _extract_tier1_alterations_with_dosage(t1, ber_active=False)
+    live_seq_scores = list((t1.seq_scores if t1 is not None else None) or [])
+    ml_v2 = get_crispro_unified_ml()
 
     v14_ridge_by_drug: Dict[str, Dict[str, Any]] = {}
     v14_log_by_drug: Dict[str, Dict[str, Any]] = {}
@@ -162,6 +168,21 @@ def build_door2_dynamic_ranked_drugs(
             sum(float(w_m) * float(v2_moa24_map.get(m_k, 0.0)) for m_k, w_m in moa_weights.items()),
             6,
         )
+        v2_kill = ml_v2.score_multigene_kill_v2(
+            variants=tier1_variants,
+            seq_scores=live_seq_scores,
+            candidate_drugs=(dkey, str(meta["drug_name"])),
+            tumor_purity=_opt_f(getattr(t1, "tumor_purity", None)) if t1 is not None else None,
+            regimen_mode="monotherapy",
+        )
+        h_plus_v2 = float(v2_kill.get("h_plus") or 0.0)
+        h_minus_v2 = float(v2_kill.get("h_minus") or 0.0)
+        p_kill_v2 = float(v2_kill.get("p_kill") or 0.0)
+        contra_v2 = float(v2_kill.get("contradiction_score") or 0.0)
+        g_contra_v2 = float(v2_kill.get("g_contra") if v2_kill.get("g_contra") is not None else 1.0)
+        if h_plus_v2 == 0.0 and evo2_v2_moa_hazard > 0.0:
+            h_plus_v2 = float(evo2_v2_moa_hazard)
+            p_kill_v2 = float(1.0 - (1.0 / (1.0 + evo2_v2_moa_hazard)))
 
         drug_rna_measured = (not missing_rna) and _is_drug_rna_measured(t2, meta)
         if not drug_rna_measured:
@@ -194,6 +215,12 @@ def build_door2_dynamic_ranked_drugs(
                         "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
                         "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
                         "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
+                        "h_plus_v2": round(h_plus_v2, 4),
+                        "h_minus_v2": round(h_minus_v2, 4),
+                        "p_kill_v2": round(p_kill_v2, 4),
+                        "contradiction_score_v2": round(contra_v2, 4),
+                        "g_contra_v2": round(g_contra_v2, 4),
+                        "v2_moa24_hazards": v2_moa24_map,
                         "evo2_v2_moa_hazard": evo2_v2_moa_hazard,
                         "evo2_gene_dosage_weights": evo2_dosage_map,
                         "signed_bilinear_contribution": signed_b_contrib,
@@ -258,6 +285,11 @@ def build_door2_dynamic_ranked_drugs(
                     "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
                     "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
                     "posthoc_13drug_panel_label": "POST_HOC_EXPLORATORY_SUBSET_SUMMARY_ONLY",
+                    "h_plus_v2": round(h_plus_v2, 4),
+                    "h_minus_v2": round(h_minus_v2, 4),
+                    "p_kill_v2": round(p_kill_v2, 4),
+                    "contradiction_score_v2": round(contra_v2, 4),
+                    "g_contra_v2": round(g_contra_v2, 4),
                     "evo2_v2_moa_hazard": evo2_v2_moa_hazard,
                     "evo2_gene_dosage_weights": evo2_dosage_map,
                     "signed_bilinear_contribution": signed_b_contrib,

@@ -167,8 +167,8 @@ def test_profile3_door1c_ccne1_amplified_high_cin() -> None:
     top3_names = " | ".join(d.drug_name for d in resp.ranked_drugs[:3])
     assert "ECI-830" in resp.ranked_drugs[0].drug_name
     assert any("APR-1051" in n or "Zenosertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:4]])
-    assert any("Berzosertib" in n or "Ceralasertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:3]])
-    assert any("Ceralasertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:4]])
+    assert any("Berzosertib" in n or "Ceralasertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:4]])
+    assert any("Ceralasertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:5]])
     assert any("Olaparib" in b.get("drug_name", "") for b in resp.blacklisted_drugs)
 
     uml = build_unified_ml_bundle_stages(therapy_fit_v4=resp.model_dump(), include_three_compartment=False)

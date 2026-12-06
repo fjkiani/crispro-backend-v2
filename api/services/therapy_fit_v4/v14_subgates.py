@@ -14,6 +14,8 @@ Contract anchors preserved across the modular facade:
 """
 from __future__ import annotations
 
+from typing import Optional
+
 from .empirical_admissibility import (
     get_statistical_admissibility_operator,
     get_universal_admissibility_operator,
@@ -66,6 +68,27 @@ from .v14_orthogonal_subgates import (
     evaluate_bevacizumab_add_on_gate,
     is_tier2_rna_present,
 )
+from .schemas import Tier2TranscriptomicInput
+
+
+def compute_d7_surface_adc_payload(tier2: Tier2TranscriptomicInput) -> float:
+    """Fail-closed d7 for signed 8D vector: DNA-only / proxy CEACAM5 cannot inflate ADC payload axis.
+
+    Requires at least one measured z-score among FOLR1, TACSTD2, CDH6, CEACAM5. Does not use
+    `ceacam5_expr` or `ceacam5_top1_high` (those are not Tier-2 z-marker inputs).
+    """
+    markers = (tier2.z_FOLR1, tier2.z_TACSTD2, tier2.z_CDH6, tier2.z_CEACAM5)
+    if all(m is None for m in markers):
+        return 0.0
+
+    def _anchor(z: Optional[float]) -> float:
+        return float("-inf") if z is None else float(z)
+
+    peak = max(_anchor(tier2.z_FOLR1), _anchor(tier2.z_TACSTD2), _anchor(tier2.z_CDH6), _anchor(tier2.z_CEACAM5))
+    if peak <= 0.5:
+        return max(0.0, min(1.0, 0.25 + 0.08 * max(0.0, peak)))
+    return 0.65
+
 
 __all__ = [
     "ASSAY_DISCORDANT_PRISM_DOOR2_VS_CTRPV2_DDR",
@@ -103,6 +126,7 @@ __all__ = [
     "assay_discordance_flag_for_drug_key",
     "build_door1_dynamic_ranked_drugs",
     "build_door2_dynamic_ranked_drugs",
+    "compute_d7_surface_adc_payload",
     "compute_v14_orthogonal_subgates",
     "evaluate_bevacizumab_add_on_gate",
     "get_statistical_admissibility_operator",

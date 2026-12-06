@@ -183,8 +183,21 @@ EVO_URL_40B = os.getenv("EVO_URL_40B", "https://crispro--evo-service-evoservice-
 EVO_TIMEOUT = Timeout(60.0, connect=10.0)
 
 # Default Evo2 model (can be overridden via DEFAULT_EVO_MODEL env var)
-# Change this default to affect all Evo2 model selections system-wide
-DEFAULT_EVO_MODEL = os.getenv("DEFAULT_EVO_MODEL", "evo2_1b")
+# System default must never be evo2_1b (coerce env misconfiguration to evo2_40b).
+def resolve_system_default_evo_model(env_value: Optional[str] = None) -> str:
+    raw = str(env_value if env_value is not None else os.getenv("DEFAULT_EVO_MODEL", "evo2_40b"))
+    raw = raw.strip().lower().replace("-", "_")
+    if raw in {"1b", "evo2_1b"}:
+        return "evo2_40b"
+    if raw in {"7b", "evo2_7b"}:
+        return "evo2_7b"
+    if raw in {"40b", "evo2_40b"}:
+        return "evo2_40b"
+    return raw or "evo2_40b"
+
+
+DEFAULT_EVO_MODEL = resolve_system_default_evo_model()
+
 
 def _normalize_evo_model_id(model_id: Optional[str]) -> str:
     raw = str(model_id or DEFAULT_EVO_MODEL).strip().lower().replace("-", "_")
