@@ -1,0 +1,34 @@
+{
+  "phase": "0",
+  "clean_clone": {
+    "corpus_on_branch": false,
+    "reason": "data/ is gitignored; JSONL not vendored",
+    "fetch": "bash scripts/aacr_index/fetch_corpus.sh",
+    "manifest": "scripts/aacr_index/CORPUS_MANIFEST.json",
+    "expected_sha256": "c0ee864090cb852b1b810fca48991817218797763cc44150cc9ac98ba037432f",
+    "expected_lines": 5311,
+    "indexable_expected": 5287
+  },
+  "unit_tests": {
+    "path": "tests/unit/test_aacr_qdrant_loader.py",
+    "fixture": "tests/fixtures/aacr_units_sample.jsonl",
+    "note": "Mapping/mocked Qdrant only \u2014 not a 5287 upsert proof"
+  },
+  "quarantined_prior_receipts": "docs/proofs/_quarantine/",
+  "ci_note": "All five Phase 0 required gates PASS on 58d58cf2 (ubuntu-24.04, qdrant-free loader helper, PSA router deselects). Vercel preview fails out of scope. No merge claim. 5287 mapping only.",
+  "gate_status_10bc39bd": {
+    "psa-artifact-integrity": "PASS",
+    "psa-negative-controls": "PASS",
+    "cohere-harness": "PASS",
+    "psa-runtime-contract": "FAIL",
+    "regression-diff": "FAIL"
+  },
+  "gate_status_58d58cf2": {
+    "psa-artifact-integrity": "PASS",
+    "psa-runtime-contract": "PASS",
+    "psa-negative-controls": "PASS",
+    "cohere-harness": "PASS",
+    "regression-diff": "PASS",
+    "run": "https://github.com/fjkiani/crispro-backend-v2/actions/runs/46109856517"
+  }
+}

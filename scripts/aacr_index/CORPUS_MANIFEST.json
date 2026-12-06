@@ -1,0 +1,10 @@
+{
+  "source_url": "https://raw.githubusercontent.com/fjkiani/aacr-2026/cursor/vectorization-ml-audit-6999/data/embeddings/all_units.jsonl",
+  "source_ref": "fjkiani/aacr-2026@cursor/vectorization-ml-audit-6999",
+  "relative_path": "data/aacr_2026/embeddings/all_units.jsonl",
+  "sha256": "c0ee864090cb852b1b810fca48991817218797763cc44150cc9ac98ba037432f",
+  "lines": 5311,
+  "bytes": 5908974,
+  "indexable_expected": 5287,
+  "note": "JSONL is gitignored under data/. Run this script after clean clone before load. Do not claim Cloud upsert without QDRANT_* + this sha256 verified on-disk."
+}

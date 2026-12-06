@@ -1,0 +1,21 @@
+{
+  "phase": "1",
+  "endpoint": "RAGPipeline.search",
+  "collections": [
+    "aacr_2026_units"
+  ],
+  "filters": {
+    "unit_type": "clinical_fact",
+    "indexable": true
+  },
+  "passed": true,
+  "hit_count": 3,
+  "latency_ms": 4475,
+  "top": {
+    "score": 0.4919567,
+    "unit_type": "clinical_fact",
+    "talk_id": "a-john-iafrate-integrating-digital-pathology-and-molecular-pathology-for-next-ge::ifraty::1",
+    "text": "ORR 57% in ALK-positive NSCLC (non-small cell lung cancer; colorectal cancer; soft tissue sarcoma; pan-cancer, unspecified) \u2014 John Ifraty"
+  },
+  "timestamp_unix": 1795828949
+}
