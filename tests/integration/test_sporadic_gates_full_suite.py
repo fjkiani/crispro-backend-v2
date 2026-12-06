@@ -10,18 +10,20 @@ from pathlib import Path
 from typing import Dict, Any, List, Tuple
 from api.services.efficacy_orchestrator.sporadic_gates import apply_sporadic_gates
 
-# Path to test scenarios directory (from project root)
-# Test file is at: oncology-coPilot/oncology-backend-minimal/tests/test_sporadic_gates_full_suite.py
-# Project root is 4 levels up
+# Path to test scenarios directory (backend repo root = 3 levels up from this file)
+# Prefer in-repo fixtures; fall back to sibling crispro-frontend-v2 checkout.
 TEST_FILE = Path(__file__).resolve()
-PROJECT_ROOT = TEST_FILE.parent.parent.parent.parent
-REPO_ROOT = PROJECT_ROOT.parent
-TEST_SCENARIOS_DIR = REPO_ROOT / '.cursor' / 'ayesha' / 'test_scenarios'
+PROJECT_ROOT = TEST_FILE.parent.parent.parent
+CANDIDATE_DIRS = [
+    PROJECT_ROOT / ".cursor" / "ayesha" / "test_scenarios",
+    PROJECT_ROOT.parent / "crispro-frontend-v2" / ".cursor" / "ayesha" / "test_scenarios",
+]
+TEST_SCENARIOS_DIR = next((p for p in CANDIDATE_DIRS if p.is_dir()), CANDIDATE_DIRS[0])
 
 # Verify path exists
 if not TEST_SCENARIOS_DIR.exists():
     raise FileNotFoundError(
-        f"Test scenarios directory not found: {TEST_SCENARIOS_DIR}\n"
+        f"Test scenarios directory not found. Tried: {CANDIDATE_DIRS}\n"
         f"Test file: {TEST_FILE}\n"
         f"Project root: {PROJECT_ROOT}"
     )
