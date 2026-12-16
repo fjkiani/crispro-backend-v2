@@ -1,0 +1,54 @@
+{
+  "anti_answer_key_summary": {
+    "NCT03564340_match_score": 0.0,
+    "def_positive_hits": 3,
+    "mirv_positive_hits": 13,
+    "n_trials_609": 609,
+    "parity_max_abs_diff": 4.1426131303090585e-08,
+    "published_log_hr_contrast": 0.583146,
+    "recomputed_wt_minus_mut_delta": 0.18340429999999994
+  },
+  "artifact_shas": {
+    "anti_answer_key_and_vector_ablation_v2_receipt.json": "3ee25d4030ec21f2362d8336d7006d639a81b42e853e7f7d883359a02d77cf14",
+    "compiled_609_trials_bilinear_8d_v2.json": "864efa22a23881dfe8dbe1e4ace24973e902601bea32e8469f30218ca097731c",
+    "crispro_8d_bilinear_decoder_v2.json": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571"
+  },
+  "branch": "cursor/vectorized-capabilities-v2-d26d",
+  "ci": {
+    "min_tests_runtime_contract": 568,
+    "psa_runtime_contract_deselects": [
+      "tests/unit/test_tumor_marker_kinetics_router.py::test_module_declares_exactly_one_router",
+      "tests/unit/test_tumor_marker_kinetics_router.py::test_bundle_attaches_kinetics_additively_without_bumping_contract_version"
+    ],
+    "zeta_core_v4_release_runs_on": "ubuntu-24.04"
+  },
+  "generated_at_utc": "2026-11-28T05:22:40.600113+00:00",
+  "parent_commit": "4b6aaeacea02d7be377d1af5c9f22b3073f90d51",
+  "pytest_aggregate": {
+    "suites": [
+      "tests/unit/test_vector_capabilities_v2.py",
+      "tests/unit/test_anti_answer_key_and_092.py",
+      "tests/test_vector_trial_search_multivec.py",
+      "tests/unit/test_rag_phase1_retrieve.py"
+    ],
+    "total_failed": 0,
+    "total_passed": 26
+  },
+  "round3_deliverables": {
+    "anti_answer_key_ablation_ok": true,
+    "bundle_vector_evidence": true,
+    "check_compatibility_false": true,
+    "ci_deselect_fix": true,
+    "fake_092_floor_removed": true,
+    "gates_ABCD": {
+      "A": true,
+      "B": true,
+      "C": true,
+      "D": true
+    },
+    "sl_vector_bridge": true,
+    "validate_092_kind": "measured_mechanism_separation",
+    "vector_api_candidate_drugs_narrative": true
+  },
+  "schema_version": "vectorized_capabilities_v2.3"
+}

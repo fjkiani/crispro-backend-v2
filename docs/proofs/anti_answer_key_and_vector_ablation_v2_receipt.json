@@ -1,0 +1,511 @@
+{
+  "elapsed_sec": 1.702,
+  "gates": {
+    "A": {
+      "NCT03564340": {
+        "bonus_score": 0.0,
+        "match_score": 0.0,
+        "row": {
+          "base_dot": 0.0,
+          "bonus_score": 0.0,
+          "cancer_types": [
+            "ovarian",
+            "endometrial"
+          ],
+          "learned_signed_8d": {
+            "d1_ddr_rs": 0.235438,
+            "d2_hibernation_sen": -0.272435,
+            "d3_rtk_egfr_addiction": -0.121763,
+            "d4_ras_raf_oncogenic": 0.161089,
+            "d5_io_effector": 0.182924,
+            "d6_stroma_myeloid_barrier": -0.136827,
+            "d7_surface_adc_payload": 0.832009,
+            "d8_angio_metabolic_safety": 0.506781
+          },
+          "match_score": 0.0,
+          "matched_targeted_drivers": [
+            "FOLR1_ADC"
+          ],
+          "moa_vector": {
+            "ddr": 0.2354,
+            "efflux": 0.0,
+            "her2": 1.0,
+            "io": 0.9,
+            "mapk": 0.1611,
+            "pi3k": 0.0,
+            "rss": 0.55,
+            "vegf": 0.5068
+          },
+          "nct_id": "NCT03564340",
+          "orthogonal_subgate_dot": 0.0,
+          "overall_status": "RECRUITING",
+          "partition": "active_recruiting",
+          "recommendable": true,
+          "status_source": "trial_provenance",
+          "title": "Study of REGN4018 (Ubamatamab) Administered Alone or in Combination With Cemiplimab in Adult Patients With Recurrent Ovarian Cancer or Other Recurrent Mucin-16 Expressing (MUC16+) Cancers"
+        }
+      },
+      "P_Z": {
+        "d1_ddr_rs": 0.0,
+        "d2_hibernation_sen": 0.0,
+        "d3_rtk_egfr_addiction": 0.0,
+        "d4_ras_raf_oncogenic": 0.0,
+        "d5_io_effector": 0.0,
+        "d6_stroma_myeloid_barrier": 0.0,
+        "d7_surface_adc_payload": 0.0,
+        "d8_angio_metabolic_safety": 0.0
+      },
+      "all_match_and_bonus_zero": true,
+      "gate": "A_zero_patient",
+      "ok": true,
+      "ranked_count": 73
+    },
+    "B": {
+      "all_bonus_score_zero": true,
+      "gate": "B_609_biology_qdrant_parity",
+      "n_trials": 609,
+      "ok": true,
+      "qdrant_parity": {
+        "max_abs_diff": 4.1426131303090585e-08,
+        "mismatch_count": 0,
+        "mismatches": [],
+        "n_compared": 609,
+        "native_using": "mechanism_8d",
+        "parity_ok": true
+      }
+    },
+    "C": {
+      "def_FAK_ROCK_Inhibitor": 1.0,
+      "def_positive_hits": 3,
+      "def_top": [
+        {
+          "base_dot": 0.0,
+          "cancer_types": [
+            "ovarian"
+          ],
+          "door_category": "Pan_Registry_Bilinear_8D",
+          "hard_blocked": false,
+          "has_nonzero_8d": true,
+          "hgsoc_eligible": true,
+          "match_score": 1.0,
+          "moa_24d_dot": 1.0,
+          "nct_id": "NCT03287271",
+          "non_therapeutic_intervention": false,
+          "orthogonal_subgate_dot": 1.0,
+          "overall_status": "TERMINATED",
+          "score_source": "qdrant_native_named_vector",
+          "semantic_score": 0.0,
+          "title": "ROCKIF Trial: Re-sensitization of Carboplatin-resistant Ovarian Cancer With Kinase Inhibition of FAK"
+        },
+        {
+          "base_dot": 0.0,
+          "cancer_types": [
+            "ovarian"
+          ],
+          "door_category": "Pan_Registry_Bilinear_8D",
+          "hard_blocked": false,
+          "has_nonzero_8d": true,
+          "hgsoc_eligible": true,
+          "match_score": 1.0,
+          "moa_24d_dot": 1.0,
+          "nct_id": "NCT06890858",
+          "non_therapeutic_intervention": false,
+          "orthogonal_subgate_dot": 1.0,
+          "overall_status": "RECRUITING",
+          "score_source": "qdrant_native_named_vector",
+          "semantic_score": 0.0,
+          "title": "A Clinical Study on Fasudil Hydrochloride for Treatment of Gene-Specific Ovarian Cancer"
+        },
+        {
+          "base_dot": 0.0,
+          "cancer_types": [
+            "ovarian"
+          ],
+          "door_category": "Door2_Senolytic_Src_VDR_mTORC2",
+          "hard_blocked": false,
+          "has_nonzero_8d": true,
+          "hgsoc_eligible": true,
+          "match_score": 1.0,
+          "moa_24d_dot": 1.0,
+          "nct_id": "NCT06906341",
+          "non_therapeutic_intervention": false,
+          "orthogonal_subgate_dot": 1.0,
+          "overall_status": "RECRUITING",
+          "score_source": "qdrant_native_named_vector",
+          "semantic_score": 0.0,
+          "title": "Relacorilant in Combination With Different Treatment Regimens in Patients With Gynecological Cancers"
+        }
+      ],
+      "extra_mirv_FOLR1_DM4_ADC": 1.0,
+      "gate": "C_mirvetuximab_defactinib_24d",
+      "map_ok": true,
+      "mirv_FOLR1_ADC": 1.0,
+      "mirv_positive_hits": 13,
+      "mirv_top": [
+        {
+          "base_dot": 0.0,
+          "cancer_types": [
+            "ovarian"
+          ],
+          "door_category": "Pan_Registry_Bilinear_8D",
+          "hard_blocked": false,
+          "has_nonzero_8d": true,
+          "hgsoc_eligible": true,
+          "match_score": 1.0,
+          "moa_24d_dot": 1.0,
+          "nct_id": "NCT03564340",
+          "non_therapeutic_intervention": false,
+          "orthogonal_subgate_dot": 1.0,
+          "overall_status": "RECRUITING",
+          "score_source": "qdrant_native_named_vector",
+          "semantic_score": 0.0,
+          "title": "Study of REGN4018 (Ubamatamab) Administered Alone or in Combination With Cemiplimab in Adult Patients With Recurrent Ovarian Cancer or Other Recurrent Mucin-16 Expressing (MUC16+) Cancers"
+        },
+        {
+          "base_dot": 0.0,
+          "cancer_types": [
+            "ovarian"
+          ],
+          "door_category": "Surface_ADC_FOLR1_HER2_TROP2",
+          "hard_blocked": false,
+          "has_nonzero_8d": true,
+          "hgsoc_eligible": true,
+          "match_score": 1.0,
+          "moa_24d_dot": 1.0,
+          "nct_id": "NCT05445778",
+          "non_therapeutic_intervention": false,
+          "orthogonal_subgate_dot": 1.0,
+          "overall_status": "ACTIVE_NOT_RECRUITING",
+          "score_source": "qdrant_native_named_vector",
+          "semantic_score": 0.0,
+          "title": "Mirvetuximab Soravtansine With Bevacizumab Versus Bevacizumab as Maintenance in Platinum-sensitive Epithelial Ovarian, Fallopian Tube, or Peritoneal Cancer"
+        },
+        {
+          "base_dot": 0.0,
+          "cancer_types": [
+            "solid_tumor"
+          ],
+          "door_category": "Pan_Registry_Bilinear_8D",
+          "hard_blocked": false,
+          "has_nonzero_8d": true,
+          "hgsoc_eligible": true,
+          "match_score": 1.0,
+          "moa_24d_dot": 1.0,
+          "nct_id": "NCT05579366",
+          "non_therapeutic_intervention": false,
+          "orthogonal_subgate_dot": 1.0,
+          "overall_status": "RECRUITING",
+          "score_source": "qdrant_native_named_vector",
+          "semantic_score": 0.0,
+          "title": "Rinatabart Sesutecan (Rina-S, PRO1184, GEN1184) for Advanced Solid Tumors (GCT1184-01/ PRO1184-001)"
+        }
+      ],
+      "ok": true,
+      "using": "moa_24d"
+    },
+    "D": {
+      "external_published_contrast": {
+        "contrast_id": "PRIME_RAS_WT_vs_MUT",
+        "kind": "external_published_contrast",
+        "mann_whitney_p": 1.0,
+        "n_mut": 1,
+        "n_wt": 1,
+        "published_log_hr_contrast": 0.583146,
+        "published_target_log_hr_contrast": 0.5831462853456169,
+        "recomputed_mut_score": -0.07320367999999997,
+        "recomputed_wt_minus_mut_delta": 0.18340429999999994,
+        "recomputed_wt_score": 0.11020061999999997,
+        "source_citation": "Douillard et al. NEJM 2013 (PMID 24024839): Expanded RAS-WT PFS HR=0.72 vs RAS-mut PFS HR=1.29",
+        "study_id": "20050203",
+        "trial_id": "NCT00364013",
+        "used_loto_score_fields": false
+      },
+      "gate": "D_prime_hr_replay",
+      "ok": true,
+      "replay_lock": {
+        "archetypes": [
+          {
+            "archetype": "zero",
+            "patient_8d": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top5": [
+              {
+                "base_dot": 0.0,
+                "bonus_score": 0.0,
+                "match_score": 0.0,
+                "nct_id": "NCT07216105"
+              },
+              {
+                "base_dot": 0.0,
+                "bonus_score": 0.0,
+                "match_score": 0.0,
+                "nct_id": "NCT07213804"
+              },
+              {
+                "base_dot": 0.0,
+                "bonus_score": 0.0,
+                "match_score": 0.0,
+                "nct_id": "NCT07156253"
+              },
+              {
+                "base_dot": 0.0,
+                "bonus_score": 0.0,
+                "match_score": 0.0,
+                "nct_id": "NCT07125391"
+              },
+              {
+                "base_dot": 0.0,
+                "bonus_score": 0.0,
+                "match_score": 0.0,
+                "nct_id": "NCT07069335"
+              }
+            ]
+          },
+          {
+            "archetype": "ddr_high",
+            "patient_8d": [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top5": [
+              {
+                "base_dot": 1.2448,
+                "bonus_score": 0.0,
+                "match_score": 1.2448,
+                "nct_id": "NCT07156253"
+              },
+              {
+                "base_dot": 1.2208,
+                "bonus_score": 0.0,
+                "match_score": 1.2208,
+                "nct_id": "NCT06856499"
+              },
+              {
+                "base_dot": 0.9767,
+                "bonus_score": 0.0,
+                "match_score": 0.9767,
+                "nct_id": "NCT05255471"
+              },
+              {
+                "base_dot": 0.9109,
+                "bonus_score": 0.0,
+                "match_score": 0.9109,
+                "nct_id": "NCT06666270"
+              },
+              {
+                "base_dot": 0.9109,
+                "bonus_score": 0.0,
+                "match_score": 0.9109,
+                "nct_id": "NCT06395519"
+              }
+            ]
+          },
+          {
+            "archetype": "hibernation",
+            "patient_8d": [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top5": [
+              {
+                "base_dot": 0.5473,
+                "bonus_score": 0.0,
+                "match_score": 0.5473,
+                "nct_id": "NCT06964009"
+              },
+              {
+                "base_dot": 0.4677,
+                "bonus_score": 0.0,
+                "match_score": 0.4677,
+                "nct_id": "NCT05950464"
+              },
+              {
+                "base_dot": 0.4677,
+                "bonus_score": 0.0,
+                "match_score": 0.4677,
+                "nct_id": "NCT05902988"
+              },
+              {
+                "base_dot": 0.3776,
+                "bonus_score": 0.0,
+                "match_score": 0.3776,
+                "nct_id": "NCT06890858"
+              },
+              {
+                "base_dot": 0.3677,
+                "bonus_score": 0.0,
+                "match_score": 0.3677,
+                "nct_id": "NCT05039801"
+              }
+            ]
+          },
+          {
+            "archetype": "ras_oncogenic",
+            "patient_8d": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top5": [
+              {
+                "base_dot": 0.6278,
+                "bonus_score": 0.0,
+                "match_score": 0.6278,
+                "nct_id": "NCT06128551"
+              },
+              {
+                "base_dot": 0.4364,
+                "bonus_score": 0.0,
+                "match_score": 0.4364,
+                "nct_id": "NCT06910657"
+              },
+              {
+                "base_dot": 0.4364,
+                "bonus_score": 0.0,
+                "match_score": 0.4364,
+                "nct_id": "NCT06508307"
+              },
+              {
+                "base_dot": 0.4364,
+                "bonus_score": 0.0,
+                "match_score": 0.4364,
+                "nct_id": "NCT06341907"
+              },
+              {
+                "base_dot": 0.2923,
+                "bonus_score": 0.0,
+                "match_score": 0.2923,
+                "nct_id": "NCT05950464"
+              }
+            ]
+          },
+          {
+            "archetype": "surface_adc",
+            "patient_8d": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "top5": [
+              {
+                "base_dot": 1.1459,
+                "bonus_score": 0.0,
+                "match_score": 1.1459,
+                "nct_id": "NCT06682988"
+              },
+              {
+                "base_dot": 1.1459,
+                "bonus_score": 0.0,
+                "match_score": 1.1459,
+                "nct_id": "NCT06639074"
+              },
+              {
+                "base_dot": 1.1459,
+                "bonus_score": 0.0,
+                "match_score": 1.1459,
+                "nct_id": "NCT06547840"
+              },
+              {
+                "base_dot": 0.9646,
+                "bonus_score": 0.0,
+                "match_score": 0.9646,
+                "nct_id": "NCT06330064"
+              },
+              {
+                "base_dot": 0.9646,
+                "bonus_score": 0.0,
+                "match_score": 0.9646,
+                "nct_id": "NCT06014190"
+              }
+            ]
+          },
+          {
+            "archetype": "stroma_barrier",
+            "patient_8d": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            "top5": [
+              {
+                "base_dot": 1.2803,
+                "bonus_score": 0.0,
+                "match_score": 1.2803,
+                "nct_id": "NCT06890858"
+              },
+              {
+                "base_dot": 0.8128,
+                "bonus_score": 0.0,
+                "match_score": 0.8128,
+                "nct_id": "NCT06906341"
+              },
+              {
+                "base_dot": 0.0506,
+                "bonus_score": 0.0,
+                "match_score": 0.0506,
+                "nct_id": "NCT05187338"
+              },
+              {
+                "base_dot": 0.0453,
+                "bonus_score": 0.0,
+                "match_score": 0.0453,
+                "nct_id": "NCT06465069"
+              },
+              {
+                "base_dot": 0.0453,
+                "bonus_score": 0.0,
+                "match_score": 0.0453,
+                "nct_id": "NCT05746897"
+              }
+            ]
+          }
+        ],
+        "kind": "replay_lock"
+      }
+    }
+  },
+  "generated_at_utc": "2026-11-28T05:22:29.973766+00:00",
+  "ok": true,
+  "qdrant_upsert": {
+    "bilinear_decoder_sha256": "189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571",
+    "collection": "crispro_trials_multivec_v2",
+    "upserted": 609,
+    "zero_8d_count": 434
+  },
+  "schema_version": "anti_answer_key_and_vector_ablation_v2"
+}
