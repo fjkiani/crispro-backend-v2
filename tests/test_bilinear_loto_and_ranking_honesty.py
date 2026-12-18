@@ -21,7 +21,10 @@ from pathlib import Path
 
 from api.services.therapy_fit_v4 import EXPECTED_BILINEAR_SHA256
 from api.services.therapy_fit_v4.engine import compute_v14_orthogonal_subgates, score_therapy_fit_v4
-from api.services.therapy_fit_v4.schemas import TherapyFitV4Request, Tier1GenomicInput
+from api.services.therapy_fit_v4.schemas import TherapyFitV4Request, Tier1GenomicInput, Tier2TranscriptomicInput
+from api.services.therapy_fit_v4.v14_subgates import compute_d7_surface_adc_payload
+from api.config import DEFAULT_EVO_MODEL, resolve_system_default_evo_model
+from api.services.therapy_fit_v4 import pan_cancer_tracks as pct
 from api.services.trials.loto_repro import loto_bundle_path, recompute_and_verify_bilinear_v2
 from api.services.trials.moa_609_ranker import (
     SIGNED_AXIS_ORDER,
@@ -83,17 +86,10 @@ def test_l3_zero_patient_produces_exact_zero_across_all_609_trials():
     zero_p = {ax: 0.0 for ax in SIGNED_AXIS_ORDER}
     out = rank_trials_609_signed8d(zero_p, top_k=609)
     assert out["status"] == "ok"
-    assert out["ranked_count"] > 50
-
-    by_nct = {r["nct_id"]: r for r in out["ranked"]}
-    for r in out["ranked"]:
-        assert r["base_dot"] == 0.0, f"{r['nct_id']} had non-zero base_dot on zero patient: {r}"
-        assert r["orthogonal_subgate_dot"] == 0.0, f"{r['nct_id']} had non-zero subgate_dot on zero patient: {r}"
-        assert r["match_score"] == 0.0, f"{r['nct_id']} had non-zero match_score on zero patient: {r}"
-
-    if "NCT03564340" in by_nct:
-        assert by_nct["NCT03564340"]["match_score"] == 0.0
-        assert by_nct["NCT03564340"]["base_dot"] == 0.0
+    # Zero patient has no positive axis -> nothing is a match; zero-score rows are never ranked.
+    assert out["ranked_count"] == 0
+    assert out["ranked"] == []
+    assert out["excluded_no_positive_matched_axis_count"] > 50
 
 
 def test_l3_pure_8d_without_subgates_equals_exact_base_dot_and_no_brand_slop():
@@ -174,3 +170,28 @@ def test_0a_0b_mbd4_hgvs_p_and_disease_kwarg_regressions():
     out = rank_trials_609_signed8d({"d1_ddr_rs": 0.8}, top_k=5, disease="ovarian")
     assert out["status"] == "ok"
     assert out["disease"] == "ovarian"
+
+
+def test_d7_surface_adc_payload_fail_closed_without_z_markers():
+    dna_only = Tier2TranscriptomicInput()
+    assert compute_d7_surface_adc_payload(dna_only) == 0.0
+
+    proxy_only = Tier2TranscriptomicInput(ceacam5_top1_high=True, ceacam5_expr=99.0)
+    assert compute_d7_surface_adc_payload(proxy_only) == 0.0
+
+    with_folr1 = Tier2TranscriptomicInput(z_FOLR1=0.6)
+    assert compute_d7_surface_adc_payload(with_folr1) > 0.0
+
+
+def test_system_default_evo_model_never_evo2_1b():
+    assert resolve_system_default_evo_model("evo2_1b") == "evo2_40b"
+    assert resolve_system_default_evo_model("1b") == "evo2_40b"
+    assert resolve_system_default_evo_model("evo2_7b") == "evo2_7b"
+    assert DEFAULT_EVO_MODEL not in {"evo2_1b", "1b"}
+
+
+def test_pan_cancer_crc_ber_does_not_allow_early_return():
+    assert pct.pan_cancer_ber_early_return_allowed("colorectal_cancer") is False
+    assert pct.pan_cancer_ber_early_return_allowed("melanoma") is True
+    for name, path in pct.PAN_CANCER_ARTIFACT_REGISTRY.items():
+        assert path.is_file(), f"Missing pan-cancer artifact {name}: {path}"

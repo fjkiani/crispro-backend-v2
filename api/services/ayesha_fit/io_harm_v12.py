@@ -125,7 +125,7 @@ def compute_io_v12_expression_block(
         block["nominated_regimens"] = nominees
 
     contract = load_arbiter_v3_contract()
-    block["contract_sha256_prefix"] = "5692cbcb"
+    block["contract_sha256_prefix"] = "6a82c3b3"
     block["compartments_available"] = list(contract.get("compartments", {}).keys())
 
     return block

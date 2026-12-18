@@ -259,8 +259,13 @@ def score_crc_track(
     moa_prime = {"EGFR_HER2_ERBB": 0.65, "TOP1_CAMPTOTHECIN_ADC": 0.35}
     b_prime = _score_bilinear_safe(score_moa_bilinear_fn, patient_8d, moa_prime, bilinear_contract)
     p_prime_v2, _ = _score_v2_noisy_or_combo(t1, ["cetuximab", "oxaliplatin", "5-fluorouracil"], regimen_mode="combination")
-    prime_logit = 1.55 + 0.15 * max(0.0, _f(z_top1_eff)) if is_gate2_cold_measured else 0.55
-    p_prime_base = max(p_prime_v2, _sigmoid(prime_logit)) * cold_chemo_gate * line_1l
+    if is_gate2_cold_measured:
+        prime_logit = 1.55 + 0.15 * max(0.0, _f(z_top1_eff))
+        p_prime_base = max(p_prime_v2, _sigmoid(prime_logit)) * cold_chemo_gate * line_1l
+    elif ber_status.get("active"):
+        p_prime_base = p_prime_v2 * cold_chemo_gate * line_1l
+    else:
+        p_prime_base = max(p_prime_v2, _sigmoid(0.55)) * cold_chemo_gate * line_1l
     if g_contra_egfr == 0.0:
         comut_contra = adc_emp["gdsc2_payload_and_allele_matrix"]["within_kras_comutation_modifiers"]["ras_braf_anti_egfr_contraindication"]
         blacklisted.append(
@@ -518,33 +523,8 @@ def score_crc_track(
         )
     )
 
-    if ber_status.get("active"):
-        ber_lane = [d for d in candidates if d.gate_status == "UPSTREAM_BER_DOOR_1_GI"]
-        other_lane = [d for d in candidates if d.gate_status != "UPSTREAM_BER_DOOR_1_GI"]
-        sorted_drugs: List[RankedDrugV4] = []
-        next_rank = 1
-        # Gate-2 immunogenic-hot (STC-1010) outranks upstream BER Door-1 when both apply (MBD4+TP53+HOBIT).
-        if is_gate2_hot:
-            io_hot_lane = [
-                d
-                for d in other_lane
-                if d.door == "GATE_2_IO" and d.gate_status == "GATE_2_IO_HOT_ELIGIBLE"
-            ]
-            rest_other = [d for d in other_lane if d not in io_hot_lane]
-            chunks = (
-                _sort_and_rank_drugs(io_hot_lane),
-                _sort_and_rank_drugs(ber_lane),
-                _sort_and_rank_drugs(rest_other),
-            )
-        else:
-            chunks = (_sort_and_rank_drugs(ber_lane), _sort_and_rank_drugs(other_lane))
-        for chunk in chunks:
-            for row in chunk:
-                row.rank = next_rank
-                sorted_drugs.append(row)
-                next_rank += 1
-    else:
-        sorted_drugs = _sort_and_rank_drugs(candidates)
+    # Enforce strict descending post-gate sort across all CRC candidates (fixes crc_CEACAM5 inversion).
+    sorted_drugs = _sort_and_rank_drugs(candidates)
 
     top_door = sorted_drugs[0].door if sorted_drugs else "DOOR_1"
     top_gate = sorted_drugs[0].gate_status if sorted_drugs else ""

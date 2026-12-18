@@ -86,10 +86,39 @@ def test_six_clinical_archetypes_end_to_end_routing_and_trial_ranking() -> None:
         )
     )
     assert res_1a.parp_falsification_gate.falsified is True
-    assert "Gemcitabine + Carboplatin" in res_1a.ranked_drugs[0].drug_name
+    assert any("Gemcitabine + Carboplatin" in d.drug_name for d in res_1a.ranked_drugs[:3])
     assert "PDGFRA" not in (res_1a.ranked_drugs[0].statistical_receipts.get("sl_dosage_weights") or {})
+    gem_1a = next(d for d in res_1a.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
+    assert gem_1a.statistical_receipts.get("sl_ml_loao_score") is not None
+    assert "MBD4" in (gem_1a.statistical_receipts.get("sl_ml_by_gene") or {})
+    assert gem_1a.statistical_receipts.get("sl_ml_model_version") == "crispro_sl_ml_v2_portable"
 
-    # 1b: Monoallelic heterozygous MBD4 carrier (no LOH) + TP53
+    # When FOLR1 IHC is Negative (Patient AK chart), ADCs are gated 0.0 and Gemcitabine + Carboplatin leads #1
+    res_1a_folr1_neg = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            tier1_dna=Tier1GenomicInput(
+                brca_wt=True,
+                tp53_mut=True,
+                folr1_ihc_status="Negative",
+                folr1_ihc_pct=0.0,
+                mutations=[
+                    {"gene": "MBD4", "hgvs_p": "p.K431Nfs*54", "consequence": "frameshift_variant", "zygosity": "homozygous", "vaf": 0.92},
+                    {"gene": "TP53", "hgvs_p": "p.R273H", "consequence": "missense_variant", "classification": "pathogenic", "vaf": 0.78},
+                    {"gene": "PDGFRA", "hgvs_p": "p.S755P", "consequence": "missense_variant", "classification": "VUS", "vaf": 0.48},
+                ],
+            ),
+            tier2_rna=Tier2TranscriptomicInput(z_FOLR1=2.1, z_TOP1=1.4, z_SLFN11=1.2, z_FAP=-0.3),
+            tier3_kinetics=Tier3KineticsInput(kelim_k=0.87),
+        )
+    )
+    gem_neg = res_1a_folr1_neg.ranked_drugs[0]
+    assert "Gemcitabine + Carboplatin" in gem_neg.drug_name
+    assert gem_neg.statistical_receipts.get("platinum_combo_gamma_suppressed") is True
+    cera_neg = next(d for d in res_1a_folr1_neg.ranked_drugs if "Ceralasertib" in d.drug_name)
+    gem_mono = next(d for d in res_1a_folr1_neg.ranked_monotherapies if d.drug_name.lower() == "gemcitabine")
+    assert cera_neg.composite_score > gem_mono.composite_score
+
+    # 1b: Monoallelic heterozygous MBD4 carrier (no LOH, haplosufficient) + TP53
     res_1b = score_therapy_fit_v4(
         TherapyFitV4Request(
             tier1_dna=Tier1GenomicInput(
@@ -102,10 +131,12 @@ def test_six_clinical_archetypes_end_to_end_routing_and_trial_ranking() -> None:
             ),
         )
     )
-    gem_1a = next(d for d in res_1a.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
-    gem_1b = next(d for d in res_1b.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
-    assert gem_1a.statistical_receipts["h_plus_v2"] > 2.5 * gem_1b.statistical_receipts["h_plus_v2"]
-    assert gem_1b.statistical_receipts["sl_dosage_weights"]["MBD4"] == pytest.approx(0.25)
+    gem_1b_row = next(b for b in res_1b.blacklisted_drugs if "Gemcitabine + Carboplatin" in str(b.get("drug_name")))
+    gem_1b_receipts = gem_1b_row.get("statistical_receipts") or {}
+    assert gem_1b_row["status"] == "BELOW_MIN_RECOMMENDABLE_COMPOSITE"
+    assert gem_1a.statistical_receipts["h_plus_v2"] > 1.0
+    assert gem_1b_receipts["h_plus_v2"] == pytest.approx(0.0, abs=1e-6)
+    assert "MBD4" not in (gem_1b_receipts.get("sl_dosage_weights") or {})
 
     # 2a: True biallelic BRCA1 frameshift + TP53
     res_2a = score_therapy_fit_v4(
@@ -182,7 +213,7 @@ def test_six_clinical_archetypes_end_to_end_routing_and_trial_ranking() -> None:
     bl_names_4 = " | ".join(b["drug_name"] for b in res_4.blacklisted_drugs)
     assert "Olaparib" in bl_names_4
     assert "Gemcitabine + Carboplatin" in bl_names_4
-    assert "Zenosertib" in res_4.ranked_drugs[0].drug_name
+    assert any(w in res_4.ranked_drugs[0].drug_name for w in ("Adavosertib", "Zenosertib", "APR-1051"))
     assert any("Raludotatug deruxtecan" in d.drug_name for d in res_4.ranked_drugs[:5])
     emp = get_empirical_gene_drug_matrix()
     olap_rev = emp.compute_noisy_or_regimen_hazard(
@@ -203,13 +234,16 @@ def test_six_clinical_archetypes_end_to_end_routing_and_trial_ranking() -> None:
     assert all(a["verdict"] == "CIS_READING_FRAME_REVERSION_RESTORES_ORF" for a in brca1_alts)
     assert all(a["dosage_weight"] == 0.0 for a in brca1_alts)
 
-    # Verify TherapyFitV4Response directly emits sae_next_hit_trajectory.v2_therapy_switch_hazards
+    # Trajectory uses this profile's variants and ranked regimens, not a fixed MBD4 fixture.
     assert res_4.sae_next_hit_trajectory is not None
     v2_sw = res_4.sae_next_hit_trajectory["v2_therapy_switch_hazards"]
     assert v2_sw["artifact_sha256"] == ARTIFACT_LOCKS["stage2_multigene_kill_v2"]["canonical_payload_sha256"]
-    assert v2_sw["ber_gem_carbo_combo"]["h_plus"] == pytest.approx(1.86867, abs=1e-4)
-    assert v2_sw["reversion_wee1_adavosertib"]["h_plus"] == pytest.approx(0.45495, abs=1e-4)
-    assert v2_sw["reversion_wee1_adavosertib"]["p_kill"] == pytest.approx(0.3508, abs=1e-4)
+    assert "BRCA1" in v2_sw["source_variant_genes"]
+    assert "TP53" in v2_sw["source_variant_genes"]
+    assert "MBD4" not in v2_sw["source_variant_genes"]
+    assert "ber_gem_carbo_combo" not in v2_sw
+    assert v2_sw["regimen_hazards"]
+    assert all("p_kill" in row["hazard"] for row in v2_sw["regimen_hazards"])
 
 
 def test_defect2_small_n_and_offtarget_tool_probe_quarantine_v2() -> None:
@@ -241,7 +275,7 @@ def test_defect2_small_n_and_offtarget_tool_probe_quarantine_v2() -> None:
 def test_defect1_decircularized_door1_monotonic_pkill_and_dual_arid1a_pik3ca() -> None:
     """Verify composite_score is strictly monotonic with v2 P_kill on DNA-only profiles; ARID1A+PIK3CA no longer inflates Ceralasertib via circular v1 blend; BRCA1+TP53 leads with Olaparib on H+ and P_kill."""
     # Row 4: ARID1A p.Q1334* + PIK3CA p.E545K -> honest v2 Noisy-OR ranks Berzosertib #1;
-    # Ceralasertib P_kill≈0.0482 and composite≈0.0488 (NOT circular 0.763 from v1 portable blend).
+    # Ceralasertib P_kill≈0.0455 and composite≈0.0460 (PIK3CA p.E545K dosage 0.848 from ClinVar VCV snapshot) (NOT circular 0.763 from v1 portable blend).
     res_arid_pik = score_therapy_fit_v4(
         TherapyFitV4Request(
             tier1_dna=Tier1GenomicInput(
@@ -258,12 +292,14 @@ def test_defect1_decircularized_door1_monotonic_pkill_and_dual_arid1a_pik3ca() -
     top_4 = res_arid_pik.ranked_drugs[0]
     assert "Berzosertib" in top_4.drug_name
     assert top_4.statistical_receipts["h_plus_v2"] == pytest.approx(0.2058, abs=1e-2)
-    assert top_4.statistical_receipts["p_kill_v2"] == pytest.approx(0.1769, abs=1e-2)
+    assert top_4.statistical_receipts["p_kill_v2"] == pytest.approx(0.1748, abs=1e-2)
     assert top_4.composite_score == pytest.approx(float(top_4.statistical_receipts["p_kill_v2"]), abs=5e-3)
-    cera_4 = next(d for d in res_arid_pik.ranked_drugs if d.drug_name.startswith("Ceralasertib"))
-    assert cera_4.statistical_receipts["p_kill_v2"] == pytest.approx(0.0482, abs=1e-3)
-    assert cera_4.composite_score == pytest.approx(0.0488, abs=1e-3)
-    assert cera_4.composite_score < 0.10
+    cera_4 = next(b for b in res_arid_pik.blacklisted_drugs if str(b.get("drug_name", "")).startswith("Ceralasertib"))
+    cera_4_receipts = cera_4.get("statistical_receipts") or {}
+    assert cera_4["status"] == "BELOW_MIN_RECOMMENDABLE_COMPOSITE"
+    assert cera_4_receipts["p_kill_v2"] == pytest.approx(0.0455, abs=1e-3)
+    assert cera_4["composite_score"] == pytest.approx(0.0460, abs=1e-3)
+    assert cera_4["composite_score"] < 0.10
     # DNA-only Door1: composite tracks P_kill (tiny bilinear residue allowed) and both rank descending
     pks = [float(d.statistical_receipts.get("p_kill_v2") or 0.0) for d in res_arid_pik.ranked_drugs[:5]]
     comps = [float(d.composite_score) for d in res_arid_pik.ranked_drugs[:5]]

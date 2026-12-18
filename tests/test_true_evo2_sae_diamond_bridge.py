@@ -50,14 +50,16 @@ from api.services.sae_model_service import (
     SAEModelService,
     normalize_sae_feature_payload,
 )
-from src.services.sae_service.main import (
-    BatchTopKTiedSAE,
-    compute_sae_feature_readouts,
-    infer_coding_strand,
-    reverse_complement,
-)
-
 SAE_MODAL_MAIN = REPO_ROOT / "src" / "services" / "sae_service" / "main.py"
+import importlib.util as _ilu
+_sae_spec = _ilu.spec_from_file_location("sae_modal_main_root", str(SAE_MODAL_MAIN))
+assert _sae_spec is not None and _sae_spec.loader is not None
+_sae_mod = _ilu.module_from_spec(_sae_spec)
+_sae_spec.loader.exec_module(_sae_mod)
+BatchTopKTiedSAE = _sae_mod.BatchTopKTiedSAE
+compute_sae_feature_readouts = _sae_mod.compute_sae_feature_readouts
+infer_coding_strand = _sae_mod.infer_coding_strand
+reverse_complement = _sae_mod.reverse_complement
 CACHE_DIR = BACKEND_ROOT / "scripts" / "validation" / "out" / "ov_platinum_sae_extract_v2" / "cache"
 
 EXPECTED_DIAMOND_9 = [27607, 26220, 16337, 12893, 6020, 22868, 1407, 31362, 9738]

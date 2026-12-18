@@ -143,6 +143,14 @@
           "global_primary_member": true,
           "q_global_new_primary": 0.040791785271912
         }
+      },
+      "inferential_status": "SAME_COHORT_POST_HOC_DISCOVERY_REQUIRES_INDEPENDENT_BAG_COHORT",
+      "frozen_znf683_gnly_transfer_audit": {
+        "frozen_znf683_gnly_proxy_auroc": 0.5158730158730159,
+        "frozen_znf683_gnly_proxy_mwu_p_two_sided": 0.9247093966037273,
+        "raw_f_cyto_marker_auroc": 0.19047619047619047,
+        "sign_inverted_1_minus_f_cyto_marker_auroc": 0.8095238095238095,
+        "bag_index_3_auroc": 0.8809523809523809
       }
     },
     "cart_in_vivo_blood": {
@@ -271,6 +279,17 @@
         "nonconstant_k_min": 5.0,
         "nonconstant_k_max": 6.0,
         "full_cohort_descriptive": null
+      },
+      "inferential_status": "IN_COHORT_REPEATED_OUTER_CV_WITH_NESTED_INNER_FOLD_SELECTION_AUDIT",
+      "nested_feature_selection_audit": {
+        "clinical_only_oof_auroc": 0.6743589743589744,
+        "prespecified_core6_oof_auroc": 0.7625641025641026,
+        "prespecified_panel20_oof_auroc": 0.7333333333333333,
+        "post_selection_znf683_gnly_oof_auroc": 0.782051282051282,
+        "nested_top2_from_core6_oof_auroc": 0.778974358974359,
+        "nested_top2_from_core6_optimism_delta": 0.0030769230769230075,
+        "nested_top2_from_panel20_oof_auroc": 0.7594871794871795,
+        "nested_top2_from_panel20_optimism_delta": 0.022564102564102514
       }
     },
     "ici_tumor_biopsy": {
@@ -1492,7 +1511,63 @@
           "rmst_ci_low_years": null,
           "rmst_ci_high_years": null
         }
-      }
+      },
+      "inferential_status": "TRUE_ZERO_RETRAINING_EXTERNAL_VALIDATION_OF_ZNF683_GNLY"
+    }
+  },
+  "anti_phacking_inferential_hierarchy": {
+    "audit_receipt_relpath": "publications/16-four-compartment-immunotherapy/receipts/cart_nested_feature_selection_and_deng_audit_receipt.json",
+    "audit_receipt_sha256": "5c76437a01a49a564ad58c2da8067e21d2b734a6af5599a992afec5eabce0eb7",
+    "compartment_1_deng_gse151511": {
+      "inferential_status": "SAME_COHORT_POST_HOC_DISCOVERY_REQUIRES_INDEPENDENT_BAG_COHORT",
+      "frozen_znf683_gnly_proxy_auroc": 0.5158730158730159,
+      "frozen_znf683_gnly_proxy_mwu_p_two_sided": 0.9247093966037273,
+      "raw_f_cyto_marker_auroc": 0.19047619047619047,
+      "post_hoc_sign_inverted_1_minus_f_cyto_marker_auroc": 0.8095238095238095,
+      "post_hoc_bag_index_3_auroc": 0.8809523809523809,
+      "post_hoc_bag_index_3_bh_q": 0.008307831178192,
+      "disclosure": "Frozen ZNF683+GNLY scored 0.516 (null) on Deng GSE151511 (n=23) and raw f_cyto_marker inverted (0.190); Bag_Index_3 (0.881) and Bag_low_cyto = 1 - f_cyto_marker (0.810) were constructed after observing the sign inversion in Deng and represent same-cohort post-hoc discovery requiring an independent infusion-bag cohort for external validation."
+    },
+    "compartment_2_gse290722": {
+      "inferential_status": "IN_COHORT_REPEATED_OUTER_CV_WITH_NESTED_INNER_FOLD_SELECTION_AUDIT",
+      "n_patients": 28,
+      "outer_cv_scheme": "10_repeats_x_5_folds_locked_splits_with_3_inner_folds",
+      "clinical_only_oof_auroc": 0.6743589743589744,
+      "prespecified_core6_plus_clinical_oof_auroc": 0.7625641025641026,
+      "prespecified_panel20_plus_clinical_oof_auroc": 0.7333333333333333,
+      "post_selection_znf683_gnly_plus_clinical_oof_auroc": 0.782051282051282,
+      "nested_inner_fold_top2_from_core6_exhaustive_cv_logloss_oof_auroc": 0.778974358974359,
+      "nested_inner_fold_top2_from_core6_ci95": [
+        0.6143589743589744,
+        0.9164230769230769
+      ],
+      "nested_inner_fold_top2_from_core6_optimism_delta": 0.0030769230769230075,
+      "nested_inner_fold_top2_from_core6_znf683_gnly_fold_rate": 0.62,
+      "nested_inner_fold_top2_from_core6_ridge_abs_oof_auroc": 0.778974358974359,
+      "nested_inner_fold_top2_from_core6_ridge_pos_oof_auroc": 0.78,
+      "nested_inner_fold_top2_from_panel20_exhaustive_cv_logloss_oof_auroc": 0.7594871794871795,
+      "nested_inner_fold_top2_from_panel20_ci95": [
+        0.601025641025641,
+        0.9015384615384615
+      ],
+      "nested_inner_fold_top2_from_panel20_optimism_delta": 0.022564102564102514,
+      "nested_inner_fold_top2_from_panel20_znf683_gnly_fold_rate": 0.18,
+      "disclosure": "ZNF683+GNLY was chosen after inspecting outer-fold weights across the 6-gene CORE6 panel (post-selection OOF AUROC = 0.7821). Strict inner-fold top-2 selection inside each outer training fold yields OOF AUROC = 0.7790 from CORE6 (optimism +0.0031) and 0.7595 from PANEL20 (optimism +0.0226)."
+    },
+    "compartment_3_ici_tumor_biopsy": {
+      "inferential_status": "TRUE_ZERO_RETRAINING_EXTERNAL_VALIDATION_OF_ZNF683_GNLY",
+      "gide_prjeb23709_pretreatment_n": 41,
+      "gide_znf683_gnly_response_auroc": 0.8038277511961722,
+      "gide_znf683_gnly_response_bh_q": 0.005653017944535,
+      "gide_znf683_gnly_os_hr": 0.36965745660372,
+      "gide_znf683_gnly_os_bh_q": 0.00667399476197,
+      "tcga_skcm_adjusted_n": 390,
+      "tcga_skcm_znf683_gnly_os_hr_age_stage_adjusted": 0.717949328020329,
+      "tcga_skcm_znf683_gnly_os_p_age_stage_adjusted": 1.0573791246572e-05,
+      "tcga_skcm_univariate_n": 425,
+      "tcga_skcm_znf683_gnly_os_hr_univariate": 0.746650477576905,
+      "tcga_skcm_znf683_gnly_os_p_univariate": 1.6467222655712e-05,
+      "tcga_skcm_rmst_delta_months": 8.179588918678792
     }
   }
 }

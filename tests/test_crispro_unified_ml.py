@@ -132,3 +132,26 @@ def test_stage2_s2_portable_json_live_inference_and_quarantine_guard(engine):
 
     with pytest.raises(RuntimeError, match="Quarantined artifact blocked"):
         assert_not_quarantined_unified_artifact(Path("/tmp/prophet_learned_ml_weights_v1.json"))
+
+
+def test_stage2_v2_portable_json_54feat_live_inference(engine):
+    """Verify Pass 2 non-circular 54-feature SL ML v2 portable bundle & Door-1 wiring."""
+    assert engine.verified_shas.get("sl_v2_portable") == (
+        "e02c30002398ab157d85e0a846d77c0177f2f61ff48e1d0d1e1e33cc4dab9120"
+    )
+    gem = engine.predict_sl_v2("MBD4", "gemcitabine")
+    ola = engine.predict_sl_v2("MBD4", "olaparib")
+    cera = engine.predict_sl_v2("MBD4", "ceralasertib")
+    ada = engine.predict_sl_v2("TP53", "adavosertib")
+    brca_ola = engine.predict_sl_v2("BRCA1", "olaparib")
+
+    assert gem is not None and ola is not None and cera is not None
+    assert ada is not None and brca_ola is not None
+    assert gem["feature_count"] == 54
+    assert gem["score_ensemble"] > 0.70
+    assert ola["score_ensemble"] < 0.05
+    assert cera["score_ensemble"] > 0.35
+    assert ada["score_ensemble"] > 0.80
+    assert brca_ola["score_ensemble"] > 0.90
+    assert gem["score_ensemble"] > ola["score_ensemble"] + 0.65
+

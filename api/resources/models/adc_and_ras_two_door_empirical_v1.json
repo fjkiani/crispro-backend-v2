@@ -1,5 +1,5 @@
 {
-  "canonical_payload_sha256": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+  "canonical_payload_sha256": "1d1ccd8368fd03bbd8526df4d35d8e3bab8f6cb115767f4257be57e7b8ff1d6a",
   "crc_485_1l_2l_partition": {
     "cohort_id": "TCGA_COADREAD_PanCancer_Atlas_n485",
     "line_of_therapy_trial_routes": {
@@ -255,134 +255,134 @@
       "BRAF_V600E": {
         "Dabrafenib": {
           "delta_auc": -0.3219,
-          "delta_ln_ic50": -4.18,
-          "p_value": 9.42e-28
+          "delta_ln_ic50": -4.1409,
+          "p_value": 4.522336291704665e-28
         },
         "Docetaxel": {
           "delta_auc": 0.0326,
-          "delta_ln_ic50": 0.358,
-          "p_value": 0.0932
+          "delta_ln_ic50": 0.302,
+          "p_value": 0.13900982256647584
         },
         "Irinotecan": {
           "delta_auc": 0.0284,
-          "delta_ln_ic50": 0.238,
-          "p_value": 0.18
+          "delta_ln_ic50": 0.1626,
+          "p_value": 0.29845529951134175
         },
         "PD0325901": {
           "delta_auc": -0.2624,
-          "delta_ln_ic50": -3.504,
-          "p_value": 4.16e-23
+          "delta_ln_ic50": -3.131,
+          "p_value": 1.0414580551718275e-19
         },
         "Paclitaxel": {
           "delta_auc": 0.0265,
-          "delta_ln_ic50": 0.55,
-          "p_value": 0.00887
+          "delta_ln_ic50": 0.4778,
+          "p_value": 0.018918693082781334
         },
         "SCH772984": {
           "delta_auc": -0.1963,
-          "delta_ln_ic50": -2.481,
-          "p_value": 5.67e-19
+          "delta_ln_ic50": -2.2244,
+          "p_value": 1.9842910523489494e-16
         },
         "SN_38": {
           "delta_auc": -0.0097,
-          "delta_ln_ic50": 0.384,
-          "p_value": 0.118
+          "delta_ln_ic50": 0.2972,
+          "p_value": 0.19752636494719777
         },
         "Selumetinib": {
           "delta_auc": -0.2237,
-          "delta_ln_ic50": -2.888,
-          "p_value": 1.61e-20
+          "delta_ln_ic50": -2.5951,
+          "p_value": 1.252219724697004e-17
         },
         "Topotecan": {
           "delta_auc": -0.0148,
-          "delta_ln_ic50": -0.338,
-          "p_value": 0.293
+          "delta_ln_ic50": -0.4032,
+          "p_value": 0.17737086541704083
         },
         "Trametinib": {
           "delta_auc": -0.3203,
-          "delta_ln_ic50": -3.565,
-          "p_value": 2.96e-22
+          "delta_ln_ic50": -3.2307,
+          "p_value": 2.9801219854288695e-19
         },
         "Ulixertinib": {
           "delta_auc": -0.1186,
-          "delta_ln_ic50": -1.55,
-          "p_value": 1.49e-15
+          "delta_ln_ic50": -1.4133,
+          "p_value": 6.50390413299345e-14
         },
-        "n_lines": 62
+        "n_lines": 61
       },
       "KRAS_G12C": {
         "Camptothecin": {
           "delta_auc": 0.0302,
-          "delta_ln_ic50": 0.238,
-          "p_value": 0.332
+          "delta_ln_ic50": 0.2247,
+          "p_value": 0.3560536133861455
         },
         "Docetaxel": {
           "delta_auc": 0.0473,
-          "delta_ln_ic50": 1.205,
-          "p_value": 0.0247
+          "delta_ln_ic50": 1.1327,
+          "p_value": 0.032915339652711754
         },
         "Irinotecan": {
           "delta_auc": 0.0528,
-          "delta_ln_ic50": 0.778,
-          "p_value": 0.0439
+          "delta_ln_ic50": 0.7144,
+          "p_value": 0.05705035842120519
         },
         "PD0325901": {
           "delta_auc": -0.0929,
-          "delta_ln_ic50": -1.508,
-          "p_value": 0.000836
+          "delta_ln_ic50": -0.8966,
+          "p_value": 0.03437234354119884
         },
         "Paclitaxel": {
           "delta_auc": 0.0537,
-          "delta_ln_ic50": 0.874,
-          "p_value": 0.0333
+          "delta_ln_ic50": 0.7979,
+          "p_value": 0.05028945429371177
         },
         "SCH772984": {
           "delta_auc": -0.0577,
-          "delta_ln_ic50": -0.644,
-          "p_value": 0.0852
+          "delta_ln_ic50": -0.2199,
+          "p_value": 0.4149432490658429
         },
         "SN_38": {
           "delta_auc": 0.1256,
-          "delta_ln_ic50": 0.641,
-          "p_value": 0.103
+          "delta_ln_ic50": 0.5616,
+          "p_value": 0.1360280789187816
         },
         "Selumetinib": {
           "delta_auc": -0.0589,
-          "delta_ln_ic50": -0.722,
-          "p_value": 0.0972
+          "delta_ln_ic50": -0.2329,
+          "p_value": 0.48801545121686074
         },
         "Topotecan": {
           "delta_auc": 0.0404,
-          "delta_ln_ic50": 0.259,
-          "p_value": 0.451
+          "delta_ln_ic50": 0.2417,
+          "p_value": 0.4626840742340259
         },
         "Trametinib": {
           "delta_auc": -0.1312,
-          "delta_ln_ic50": -1.504,
-          "p_value": 0.00491
+          "delta_ln_ic50": -0.9203,
+          "p_value": 0.07083698995025456
         },
         "n_lines": 18
       },
       "KRAS_G12D": {
         "Camptothecin": {
           "delta_auc": 0.0344,
-          "delta_ln_ic50": 0.949,
-          "p_value": 0.0185
+          "delta_ln_ic50": 0.9644,
+          "p_value": 0.017820744450734276
         },
         "Dabrafenib": {
           "delta_auc": 0.0055,
-          "delta_ln_ic50": 0.677,
-          "p_value": 0.0171
+          "delta_ln_ic50": 0.9689,
+          "p_value": 0.004972535631990198
         },
         "Docetaxel": {
           "delta_auc": 0.0435,
-          "delta_ln_ic50": 1.306,
-          "p_value": 0.00239
+          "delta_ln_ic50": 1.2554,
+          "p_value": 0.0033798653687022377
         },
         "Irinotecan": {
           "delta_auc": 0.0464,
-          "delta_ln_ic50": 1.334,
-          "p_value": 0.00204
+          "delta_ln_ic50": 1.3027,
+          "p_value": 0.0024249205826825447
         },
         "KRAS_G12C_Inhibitor_12": {
           "delta_auc": 0.01,
@@ -391,61 +391,61 @@
         },
         "PD0325901": {
           "delta_auc": -0.0963,
-          "delta_ln_ic50": -1.663,
-          "p_value": 1.53e-07
+          "delta_ln_ic50": -1.0711,
+          "p_value": 0.00032272090976093935
         },
         "Paclitaxel": {
           "delta_auc": 0.0193,
-          "delta_ln_ic50": 0.745,
-          "p_value": 0.0317
+          "delta_ln_ic50": 0.676,
+          "p_value": 0.052800095515203024
         },
         "SCH772984": {
           "delta_auc": -0.0831,
-          "delta_ln_ic50": -0.971,
-          "p_value": 0.000261
+          "delta_ln_ic50": -0.5619,
+          "p_value": 0.023765322807029424
         },
         "SN_38": {
           "delta_auc": 0.1303,
-          "delta_ln_ic50": 0.895,
-          "p_value": 0.0149
+          "delta_ln_ic50": 0.8342,
+          "p_value": 0.02061045634440696
         },
         "Selumetinib": {
           "delta_auc": -0.071,
-          "delta_ln_ic50": -1.154,
-          "p_value": 4.99e-07
+          "delta_ln_ic50": -0.6853,
+          "p_value": 0.0007259837639967536
         },
         "Topotecan": {
           "delta_auc": 0.0546,
-          "delta_ln_ic50": 0.826,
-          "p_value": 0.047
+          "delta_ln_ic50": 0.8388,
+          "p_value": 0.03655941097259105
         },
         "Trametinib": {
           "delta_auc": -0.1187,
-          "delta_ln_ic50": -1.479,
-          "p_value": 8.1e-06
+          "delta_ln_ic50": -0.9104,
+          "p_value": 0.0027786308738319836
         },
         "n_lines": 33
       },
       "KRAS_G12V": {
         "Camptothecin": {
           "delta_auc": 0.0446,
-          "delta_ln_ic50": 1.03,
-          "p_value": 0.00776
+          "delta_ln_ic50": 1.041,
+          "p_value": 0.005943144057016512
         },
         "Dabrafenib": {
           "delta_auc": 0.0092,
-          "delta_ln_ic50": 0.804,
-          "p_value": 0.00596
+          "delta_ln_ic50": 1.0929,
+          "p_value": 0.0019075173876862087
         },
         "Docetaxel": {
           "delta_auc": 0.0667,
-          "delta_ln_ic50": 1.634,
-          "p_value": 0.00017
+          "delta_ln_ic50": 1.5835,
+          "p_value": 0.0002477347448904446
         },
         "Irinotecan": {
           "delta_auc": 0.05,
-          "delta_ln_ic50": 1.163,
-          "p_value": 0.00148
+          "delta_ln_ic50": 1.1161,
+          "p_value": 0.0017676216562085751
         },
         "KRAS_G12C_Inhibitor_12": {
           "delta_auc": 0.0146,
@@ -454,184 +454,184 @@
         },
         "PD0325901": {
           "delta_auc": -0.0838,
-          "delta_ln_ic50": -1.361,
-          "p_value": 6.95e-05
+          "delta_ln_ic50": -0.7532,
+          "p_value": 0.014904917775744491
         },
         "Paclitaxel": {
           "delta_auc": 0.0272,
-          "delta_ln_ic50": 1.073,
-          "p_value": 0.00187
+          "delta_ln_ic50": 1.0091,
+          "p_value": 0.0032324143687235975
         },
         "SCH772984": {
           "delta_auc": -0.0775,
-          "delta_ln_ic50": -0.781,
-          "p_value": 0.0118
+          "delta_ln_ic50": -0.3626,
+          "p_value": 0.1996998075596178
         },
         "SN_38": {
           "delta_auc": 0.1286,
-          "delta_ln_ic50": 1.172,
-          "p_value": 0.0134
+          "delta_ln_ic50": 1.1132,
+          "p_value": 0.018193865373605813
         },
         "Selumetinib": {
           "delta_auc": -0.064,
-          "delta_ln_ic50": -0.813,
-          "p_value": 0.0114
+          "delta_ln_ic50": -0.3288,
+          "p_value": 0.20844491037802582
         },
         "Topotecan": {
           "delta_auc": 0.0558,
-          "delta_ln_ic50": 0.671,
-          "p_value": 0.0831
+          "delta_ln_ic50": 0.6707,
+          "p_value": 0.07348449246911617
         },
         "Trametinib": {
           "delta_auc": -0.0937,
-          "delta_ln_ic50": -1.023,
-          "p_value": 0.00837
+          "delta_ln_ic50": -0.4341,
+          "p_value": 0.18910247252068824
         },
         "n_lines": 26
       },
       "KRAS_G13D": {
         "Camptothecin": {
           "delta_auc": 0.0059,
-          "delta_ln_ic50": -0.265,
-          "p_value": 0.88
+          "delta_ln_ic50": -0.2859,
+          "p_value": 0.8066037149897509
         },
         "Docetaxel": {
           "delta_auc": -0.056,
-          "delta_ln_ic50": 0.007,
-          "p_value": 0.859
+          "delta_ln_ic50": -0.0876,
+          "p_value": 0.9691661076424015
         },
         "Irinotecan": {
           "delta_auc": 0.0356,
-          "delta_ln_ic50": 0.378,
-          "p_value": 0.459
+          "delta_ln_ic50": 0.3039,
+          "p_value": 0.5341549579763947
         },
         "PD0325901": {
           "delta_auc": -0.1405,
-          "delta_ln_ic50": -2.414,
-          "p_value": 0.000466
+          "delta_ln_ic50": -1.8025,
+          "p_value": 0.00881154204181644
         },
         "Paclitaxel": {
           "delta_auc": 0.0391,
-          "delta_ln_ic50": 0.676,
-          "p_value": 0.247
+          "delta_ln_ic50": 0.5904,
+          "p_value": 0.31439578686082836
         },
         "SCH772984": {
           "delta_auc": -0.1389,
-          "delta_ln_ic50": -2.093,
-          "p_value": 0.000344
+          "delta_ln_ic50": -1.6804,
+          "p_value": 0.004047076211127235
         },
         "SN_38": {
           "delta_auc": 0.0887,
-          "delta_ln_ic50": 0.064,
-          "p_value": 0.849
+          "delta_ln_ic50": -0.0266,
+          "p_value": 0.927363961343165
         },
         "Selumetinib": {
           "delta_auc": -0.0944,
-          "delta_ln_ic50": -1.673,
-          "p_value": 0.000831
+          "delta_ln_ic50": -1.1916,
+          "p_value": 0.015945334966869205
         },
         "Topotecan": {
           "delta_auc": 0.0375,
-          "delta_ln_ic50": 0.301,
-          "p_value": 0.727
+          "delta_ln_ic50": 0.2816,
+          "p_value": 0.7632483881700135
         },
         "Trametinib": {
           "delta_auc": -0.211,
-          "delta_ln_ic50": -2.686,
-          "p_value": 0.000152
+          "delta_ln_ic50": -2.1053,
+          "p_value": 0.002625100548269608
         },
         "n_lines": 9
       },
       "KRAS_Q61X": {
         "Camptothecin": {
           "delta_auc": -0.011,
-          "delta_ln_ic50": -0.351,
-          "p_value": 0.642
+          "delta_ln_ic50": -0.1859,
+          "p_value": 0.8604299918326764
         },
         "Irinotecan": {
           "delta_auc": 0.005,
-          "delta_ln_ic50": 0.461,
-          "p_value": 0.834
+          "delta_ln_ic50": 0.3864,
+          "p_value": 0.9152537546280373
         },
         "PD0325901": {
           "delta_auc": -0.1629,
-          "delta_ln_ic50": -2.543,
-          "p_value": 0.000852
+          "delta_ln_ic50": -1.928,
+          "p_value": 0.014228103992408814
         },
         "SCH772984": {
           "delta_auc": -0.112,
-          "delta_ln_ic50": -1.597,
-          "p_value": 0.00784
+          "delta_ln_ic50": -1.1775,
+          "p_value": 0.0581078149250983
         },
         "SN_38": {
           "delta_auc": 0.0242,
-          "delta_ln_ic50": -0.198,
-          "p_value": 0.747
+          "delta_ln_ic50": -0.2903,
+          "p_value": 0.6741794170486911
         },
         "Selumetinib": {
           "delta_auc": -0.1399,
-          "delta_ln_ic50": -2.069,
-          "p_value": 0.0011
+          "delta_ln_ic50": -1.5878,
+          "p_value": 0.015564106733723262
         },
         "Topotecan": {
           "delta_auc": 0.0099,
-          "delta_ln_ic50": 0.005,
-          "p_value": 0.908
+          "delta_ln_ic50": -0.0169,
+          "p_value": 0.895587834164912
         },
         "Trametinib": {
           "delta_auc": -0.1994,
-          "delta_ln_ic50": -2.367,
-          "p_value": 0.00842
+          "delta_ln_ic50": -1.7796,
+          "p_value": 0.05228401812002619
         },
         "n_lines": 7
       },
       "NRAS_mut": {
         "Docetaxel": {
           "delta_auc": -0.0222,
-          "delta_ln_ic50": -0.181,
-          "p_value": 0.521
+          "delta_ln_ic50": -0.1601,
+          "p_value": 0.5401679260203656
         },
         "Irinotecan": {
           "delta_auc": -0.0254,
-          "delta_ln_ic50": -0.488,
-          "p_value": 0.0579
+          "delta_ln_ic50": -0.5258,
+          "p_value": 0.03860719005906979
         },
         "PD0325901": {
           "delta_auc": -0.1602,
-          "delta_ln_ic50": -2.446,
-          "p_value": 3.86e-15
+          "delta_ln_ic50": -1.8122,
+          "p_value": 2.5788692550076038e-09
         },
         "Paclitaxel": {
           "delta_auc": 0.0157,
-          "delta_ln_ic50": -0.277,
-          "p_value": 0.272
+          "delta_ln_ic50": -0.2776,
+          "p_value": 0.23580092879731074
         },
         "SCH772984": {
           "delta_auc": -0.1001,
-          "delta_ln_ic50": -1.654,
-          "p_value": 1.97e-12
+          "delta_ln_ic50": -1.2125,
+          "p_value": 1.4944755262522063e-07
         },
         "SN_38": {
           "delta_auc": 0.011,
-          "delta_ln_ic50": -0.445,
-          "p_value": 0.0531
+          "delta_ln_ic50": -0.5259,
+          "p_value": 0.014138552980675798
         },
         "Selumetinib": {
           "delta_auc": -0.1261,
-          "delta_ln_ic50": -2.014,
-          "p_value": 3.92e-15
+          "delta_ln_ic50": -1.5534,
+          "p_value": 4.205324708384657e-10
         },
         "Topotecan": {
           "delta_auc": -0.0438,
-          "delta_ln_ic50": -0.486,
-          "p_value": 0.119
+          "delta_ln_ic50": -0.5576,
+          "p_value": 0.06346908278437008
         },
         "Trametinib": {
           "delta_auc": -0.1763,
-          "delta_ln_ic50": -2.229,
-          "p_value": 1.24e-12
+          "delta_ln_ic50": -1.5631,
+          "p_value": 3.3590923090221006e-07
         },
-        "n_lines": 62
+        "n_lines": 59
       }
     },
     "dm4_microtubule_efflux_resistance": {

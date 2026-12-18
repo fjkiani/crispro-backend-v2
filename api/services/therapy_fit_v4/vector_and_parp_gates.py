@@ -16,110 +16,108 @@ from .artifact_locks import (
 )
 from .genomic_resolvers import _clamp, _mut_genes, resolve_mbd4_lof_status
 from .two_door_arbiter import DDR_CUT, H_CUT
+
+# Full 10-gene post_DDR scale (schemas.Tier2TranscriptomicInput). Proxy-4 stays on DDR_CUT.
+FULL_POST_DDR_CUT = 0.22866
 from api.services.efficacy_orchestrator.drug_scorer import evaluate_molecular_contraindication_gate
 from api.services.pathway.empirical_gene_drug_matrix import get_empirical_gene_drug_matrix
 from api.services.trials.bilinear_ml_loto import resolve_moa_class_list, resolve_w_moa_matrix
-from .schemas import PARP1FalsificationReceipt, TherapyFitV4Request, Tier2TranscriptomicInput
+from .schemas import PARP1FalsificationReceipt, TherapyFitV4Request, Tier1GenomicInput, Tier2TranscriptomicInput
+from .operator_weight_eval import evaluate_signed_8d
+from .v14_artifact_loaders import (
+    _load_clinical_gate_catalog,
+    resolve_patient_organ_toxicity_holds,
+)
+from .v14_evo2_tier1_dosage import _extract_tier1_alterations_with_dosage
 from .v14_subgates import _f, compute_d7_surface_adc_payload
+
+_BER_AXIS_GENES = frozenset({"MBD4", "MUTYH", "OGG1"})
+_HRR_AXIS_GENES = frozenset({"BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D", "ATM"})
+_CIN_AXIS_GENES = frozenset({"CCNE1", "MYC", "ARID1A"})
+_TP53_AXIS_GENES = frozenset({"TP53"})
 
 
 def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
-    """Construct signed 8D patient latent vector p in [-1, +1]^8 from 3-Tier inputs."""
+    """Construct signed 8D patient latent vector p in [-1, +1]^8 from 3-Tier inputs.
+
+    Single source of truth for Layer-1 genomics: consumes Layer 1's zygosity- and
+    Evo2/SAE-weighted `effective_dosage` tensor (`gene_dosage_weights`) so any recessive
+    heterozygous carrier with an intact backup allele (`w_zyg = 0.0`) propagates 0.0
+    cleanly into `d1_ddr_rs` and downstream scores.
+    """
     t1 = req.tier1_dna
     t2 = req.tier2_rna
     t3 = req.tier3_kinetics
 
+    _altered_l1, _variants_l1, gene_dosage_weights = _extract_tier1_alterations_with_dosage(t1)
     mut_genes = {str(m.get("gene") or "").upper() for m in t1.mutations}
-    mbd4_status = resolve_mbd4_lof_status(t1)
-    has_mbd4 = bool(mbd4_status["active_lof"]) or ("1293delA" in str(t1.mbd4_hgvs_c or ""))
-    mbd4_dosage_w = float(mbd4_status.get("dosage_weight") if mbd4_status.get("dosage_weight") is not None else 1.0)
-    has_tp53 = t1.tp53_mut or ("TP53" in mut_genes)
+
+    ber_eff = max((float(gene_dosage_weights.get(g, 0.0)) for g in _BER_AXIS_GENES), default=0.0)
+    tp53_eff = max((float(gene_dosage_weights.get(g, 0.0)) for g in _TP53_AXIS_GENES), default=0.0)
+    hrr_eff = max((float(gene_dosage_weights.get(g, 0.0)) for g in _HRR_AXIS_GENES), default=0.0)
+    cin_eff = max((float(gene_dosage_weights.get(g, 0.0)) for g in _CIN_AXIS_GENES), default=0.0)
+
     parp_receipt_for_8d = evaluate_parp_falsification_gate(req)
     has_brca = parp_receipt_for_8d.status == "BRCA_MUT_ELIGIBLE"
     has_kras = t1.kras_mut or t1.nras_mut or bool(mut_genes & {"KRAS", "NRAS", "HRAS"})
     has_braf = t1.braf_mut or ("BRAF" in mut_genes)
     has_egfr = t1.egfr_activating_mut or ("EGFR" in mut_genes)
-    has_ccne1 = bool(
-        t1.ccne1_amp
-        or (getattr(t1, "ccne1_cn", None) is not None and float(t1.ccne1_cn) >= 4.0)
+    has_ccne1_cn_or_rna = bool(
+        (getattr(t1, "ccne1_cn", None) is not None and float(t1.ccne1_cn) >= 4.0)
         or (_f(t2.z_CCNE1) >= 1.5)
+        or (_f(t2.z_KIF18A) >= 1.0)
     )
 
-    d1 = 0.0
-    if has_mbd4 and has_tp53:
-        d1 += 0.45 + 0.40 * mbd4_dosage_w
-    elif has_tp53:
-        d1 += 0.45
-    if has_brca or (t1.hrd_score is not None and t1.hrd_score >= 42.0):
-        d1 += 0.55
-    if t1.s3_score is not None and t1.s3_score > 0.075:
-        d1 += 0.45
-    if has_ccne1 or t1.myc_amp or t1.arid1a_lof or _f(t2.z_KIF18A) >= 1.0:
-        d1 += 0.45
-    if t2.post_DDR is not None:
-        d1 += 0.35 * math.tanh(t2.post_DDR)
-    if t2.post_H_clean is not None and t2.post_H_clean > H_CUT:
-        d1 -= 0.65
-
-    d2 = -0.35
-    if t2.post_H_clean is not None:
-        if t2.post_H_clean > H_CUT:
-            d2 = _clamp(0.55 + 0.25 * (t2.post_H_clean - H_CUT))
-        else:
-            d2 = _clamp(-0.45 + 0.25 * (t2.post_H_clean - H_CUT))
-    if t2.post_S_sen is not None and t2.post_S_sen > 0.5:
-        d2 = _clamp(d2 + 0.25 * math.tanh(t2.post_S_sen / 2.0))
-    if t2.buffer is not None and float(t2.buffer) < 0.0 and d2 > 0.0:
-        d2 = _clamp(d2 - 0.35 * min(1.0, abs(float(t2.buffer))))
-    if t2.fak1_ptk2_high or t2.mtor_pi3k_brain_high:
-        d2 = _clamp(max(d2, 0.75))
-
-    d3 = 0.85 if (has_egfr or t1.alk_fusion or t1.ros1_fusion or t1.met_amp_or_ex14 or t1.erbb2_amp_or_mut) else -0.30
-    if _f(t2.z_EPHA2) > 0.8 or _f(t2.z_SRC) > 0.8 or _f(t2.z_FERMT2) > 0.8:
-        d3 = _clamp(max(d3, 0.55))
-
-    d4 = 0.85 if (has_kras or has_braf or t1.nf1_loss) else -0.30
-
-    d5 = -0.25
-    if t1.msi_status == "MSI-H" or (t1.tmb_score is not None and t1.tmb_score >= 10.0):
-        d5 += 0.85
-    if t2.hobit_gnly_score is not None:
-        d5 += 0.70 * math.tanh(t2.hobit_gnly_score)
-    if t2.aacr_a065_positive is True or (t2.z_FAP is not None and t2.z_CXCL10 is not None and t2.z_FAP < 0 and t2.z_CXCL10 > 0):
-        d5 += 0.55
-
-    d6 = -0.15
-    if t2.z_FAP is not None and t2.z_FAP > 0.5:
-        d6 += 0.65
-    if t2.mfap4_expr is not None and t2.mfap4_expr > 0.5:
-        d6 += 0.50
-    if _f(t2.z_FERMT2) > 0.5 or _f(t2.z_PTK2) > 0.5 or _f(t2.z_EPHA2) > 0.5 or _f(t2.z_SRC) > 0.8:
-        d6 += 0.45 * math.tanh((_f(t2.z_FERMT2) + _f(t2.z_PTK2) + _f(t2.z_EPHA2) + _f(t2.z_SRC)) / 2.5)
-    if t2.buffer is not None and float(t2.buffer) < 0.0:
-        d6 += 0.35 * math.tanh(abs(float(t2.buffer)))
-    if t2.bace1_tmem119_high:
-        d6 = max(d6, 0.80)
-
-    d7 = compute_d7_surface_adc_payload(t2)
-
-    d8 = 0.25
-    if t3.kelim_k is not None and t3.kelim_k < 1.0:
-        d8 += 0.35
-    if _f(t2.z_VDR, _f(t2.vdr_expr)) > 0.5:
-        d8 += 0.30 * math.tanh(_f(t2.z_VDR, _f(t2.vdr_expr)))
-    if t1.pgx.dpyd in {"*2A", "PM", "DEFICIENT"} or t1.pgx.ugt1a1 in {"*28/*28", "PM", "DEFICIENT"}:
-        d8 -= 0.75
-
-    return {
-        "d1_ddr_rs": round(_clamp(d1), 4),
-        "d2_hibernation_sen": round(_clamp(d2), 4),
-        "d3_rtk_egfr_addiction": round(_clamp(d3), 4),
-        "d4_ras_raf_oncogenic": round(_clamp(d4), 4),
-        "d5_io_effector": round(_clamp(d5), 4),
-        "d6_stroma_myeloid_barrier": round(_clamp(d6), 4),
-        "d7_surface_adc_payload": round(_clamp(d7), 4),
-        "d8_angio_metabolic_safety": round(_clamp(d8), 4),
+    rna_unmeasured = (
+        t2.post_H_clean is None and t2.post_S_sen is None and t2.post_DDR is None
+    )
+    vdr = _f(t2.z_VDR, _f(t2.vdr_expr))
+    obs = {
+        "tp53_eff": tp53_eff,
+        "ber_eff": ber_eff,
+        "hrr_eff": hrr_eff,
+        "cin_eff": cin_eff,
+        "has_brca": 1.0 if has_brca else 0.0,
+        "hrd_ge_42": 1.0 if (t1.hrd_score is not None and float(t1.hrd_score) >= 42.0) else 0.0,
+        "s3_gt": 1.0 if (t1.s3_score is not None and float(t1.s3_score) > 0.075) else 0.0,
+        "has_ccne1": 1.0 if has_ccne1_cn_or_rna else 0.0,
+        "post_DDR": t2.post_DDR,
+        "post_H_clean": t2.post_H_clean,
+        "post_S_sen": t2.post_S_sen,
+        "h_cut": H_CUT,
+        "rna_unmeasured": 1.0 if rna_unmeasured else 0.0,
+        "buffer": None if t2.buffer is None else float(t2.buffer),
+        "buffer_abs": None if t2.buffer is None else abs(float(t2.buffer)),
+        "fak_or_mtor": 1.0 if (t2.fak1_ptk2_high or t2.mtor_pi3k_brain_high) else 0.0,
+        "has_rtk": 1.0 if (has_egfr or t1.alk_fusion or t1.ros1_fusion or t1.met_amp_or_ex14 or t1.erbb2_amp_or_mut) else 0.0,
+        "z_EPHA2": t2.z_EPHA2,
+        "z_SRC": t2.z_SRC,
+        "z_FERMT2": t2.z_FERMT2,
+        "z_PTK2": t2.z_PTK2,
+        "z_FERMT2_f": _f(t2.z_FERMT2),
+        "z_PTK2_f": _f(t2.z_PTK2),
+        "z_EPHA2_f": _f(t2.z_EPHA2),
+        "z_SRC_f": _f(t2.z_SRC),
+        "has_ras": 1.0 if (has_kras or has_braf or t1.nf1_loss) else 0.0,
+        "msi_or_tmb": 1.0 if (t1.msi_status == "MSI-H" or (t1.tmb_score is not None and float(t1.tmb_score) >= 10.0)) else 0.0,
+        "hobit": t2.hobit_gnly_score,
+        "aacr_hot": 1.0 if (
+            t2.aacr_a065_positive is True
+            or (t2.z_FAP is not None and t2.z_CXCL10 is not None and t2.z_FAP < 0 and t2.z_CXCL10 > 0)
+        ) else 0.0,
+        "z_FAP": t2.z_FAP,
+        "mfap4": t2.mfap4_expr,
+        "bace": 1.0 if t2.bace1_tmem119_high else 0.0,
+        "d7_raw": compute_d7_surface_adc_payload(t2, t1=t1, t3=t3),
+        "kelim_low": 1.0 if (t3.kelim_k is not None and float(t3.kelim_k) < 1.0) else 0.0,
+        "vdr": vdr,
+        "organ_hold": 1.0 if resolve_patient_organ_toxicity_holds(t1, t3) else 0.0,
+        "pgx_high": 1.0 if (
+            t1.pgx.dpyd in {"*2A", "PM", "DEFICIENT"} or t1.pgx.ugt1a1 in {"*28/*28", "PM", "DEFICIENT"}
+        ) else 0.0,
     }
+    matrix = _load_clinical_gate_catalog()["signed_8d_operator_matrix"]
+    return evaluate_signed_8d(matrix, obs)
 
 
 def score_moa_bilinear(
@@ -155,27 +153,104 @@ def _panel_z(value: float, mu: float, sd: float) -> float:
     return 0.0 if sd < 1e-12 else (float(value) - float(mu)) / float(sd)
 
 
+def resolve_parp1_rnf144a_trapping(t2: Tier2TranscriptomicInput) -> Dict[str, Any]:
+    """One catalog equation: trap_logit = p1_z + rnf144a_weight * min(0, rnf_z)."""
+    cal = _load_clinical_gate_catalog()["parp1_rnf144a_gdsc2_trapping_calibration"]
+    op = cal.get("trapping_operator") or {}
+    if t2.trapping_index is not None and math.isfinite(float(t2.trapping_index)):
+        logit = float(t2.trapping_index)
+        return {
+            "p1_expr": _f(t2.parp1_expr_log2tpm) if t2.parp1_expr_log2tpm is not None else None,
+            "p1_z": t2.parp1_rna_z,
+            "rnf_z": None,
+            "trap_logit": logit,
+            "gate_active": True,
+            "rescue_logit_min": float(op.get("rescue_logit_min", 0.5)),
+            "parp1_expr_min": float(op.get("parp1_expr_min", PARP1_EXPR_MIN_FOR_TRAP)),
+        }
+    if t2.parp1_expr_log2tpm is None and t2.parp1_rna_z is None:
+        return {
+            "p1_expr": None,
+            "p1_z": None,
+            "rnf_z": None,
+            "trap_logit": None,
+            "gate_active": False,
+            "rescue_logit_min": float(op.get("rescue_logit_min", 0.5)),
+            "parp1_expr_min": float(op.get("parp1_expr_min", PARP1_EXPR_MIN_FOR_TRAP)),
+        }
+    p1 = float(t2.parp1_expr_log2tpm) if t2.parp1_expr_log2tpm is not None else None
+    if t2.parp1_rna_z is not None:
+        p1_z = float(t2.parp1_rna_z)
+    elif p1 is not None:
+        p1_z = _panel_z(p1, float(cal["parp1_log2tpm_mean"]), float(cal["parp1_log2tpm_sd"]))
+    else:
+        p1_z = 0.0
+    rnf_z = 0.0
+    if t2.rnf144a_expr_log2tpm is not None:
+        rnf_z = _panel_z(
+            float(t2.rnf144a_expr_log2tpm),
+            float(cal["rnf144a_log2tpm_mean"]),
+            float(cal["rnf144a_log2tpm_sd"]),
+        )
+    trap_logit = float(p1_z) + float(cal["rnf144a_weight"]) * min(0.0, rnf_z)
+    p1_min = float(op.get("p1_z_active_min", 0.5))
+    rnf_max = float(op.get("rnf_z_active_max", -0.5))
+    gate_active = (
+        t2.parp1_expr_log2tpm is not None
+        and t2.rnf144a_expr_log2tpm is not None
+        and p1_z > p1_min
+        and rnf_z < rnf_max
+    )
+    return {
+        "p1_expr": p1,
+        "p1_z": p1_z,
+        "rnf_z": rnf_z,
+        "trap_logit": trap_logit,
+        "gate_active": gate_active,
+        "rescue_logit_min": float(op.get("rescue_logit_min", 0.5)),
+        "parp1_expr_min": float(op.get("parp1_expr_min", PARP1_EXPR_MIN_FOR_TRAP)),
+    }
+
+
 def _rnf144a_gate_active(t2: Tier2TranscriptomicInput) -> bool:
-    if t2.parp1_expr_log2tpm is None or t2.rnf144a_expr_log2tpm is None:
-        return False
-    p1 = float(t2.parp1_expr_log2tpm)
-    rn = float(t2.rnf144a_expr_log2tpm)
-    p1_z = float(t2.parp1_rna_z) if t2.parp1_rna_z is not None else _panel_z(p1, PARP1_GDSC2_MU, PARP1_GDSC2_SD)
-    rnf_z = _panel_z(rn, RNF144A_GDSC2_MU, RNF144A_GDSC2_SD)
-    return p1_z > 0.5 and rnf_z < -0.5
+    return bool(resolve_parp1_rnf144a_trapping(t2)["gate_active"])
 
 
 def _resolve_trapping_index(t2: Tier2TranscriptomicInput) -> Optional[float]:
-    if t2.trapping_index is not None and math.isfinite(float(t2.trapping_index)):
-        return float(t2.trapping_index)
-    if t2.parp1_expr_log2tpm is None:
-        return None
-    p1 = float(t2.parp1_expr_log2tpm)
-    score = p1
-    if t2.rnf144a_expr_log2tpm is not None and _rnf144a_gate_active(t2):
-        rnf_z = _panel_z(float(t2.rnf144a_expr_log2tpm), RNF144A_GDSC2_MU, RNF144A_GDSC2_SD)
-        score = p1 * (1.0 + 0.10 * abs(rnf_z))
-    return score
+    logit = resolve_parp1_rnf144a_trapping(t2).get("trap_logit")
+    return None if logit is None else float(logit)
+
+
+_HRR_LOF_GENES = {"BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D", "BRIP1", "BARD1", "ATM"}
+
+
+def _has_genomic_hrd_evidence(t1: Tier1GenomicInput) -> bool:
+    """PARP1 mRNA cannot rescue an HR-proficient BRCA-WT tumor by itself.
+
+    HRR gene names are evidence only when Layer-1 dosage is strictly positive.
+    A zero-dosage BRCA mutation record (benign K3326Ter, haplosufficient monoallelic
+    carrier) overrides a stale brca*_mut / brca_wt flag.
+    """
+    if t1.hrd_score is not None and float(t1.hrd_score) >= 42.0:
+        return True
+    if t1.s3_score is not None and float(t1.s3_score) > 0.075:
+        return True
+    _anchors, _raw, gene_dosage_weights = _extract_tier1_alterations_with_dosage(t1)
+    weights = gene_dosage_weights if isinstance(gene_dosage_weights, dict) else {}
+    if any(float(weights.get(g, 0.0)) > 0.0 for g in _HRR_LOF_GENES):
+        return True
+    zero_dosage_brca = False
+    for mut in t1.mutations or []:
+        if not isinstance(mut, dict):
+            continue
+        gene = str(mut.get("gene") or "").strip().upper()
+        if gene in {"BRCA1", "BRCA2"} and float(weights.get(gene, 0.0)) <= 0.0:
+            zero_dosage_brca = True
+    if zero_dosage_brca:
+        return False
+    if t1.brca1_mut or t1.brca2_mut or (not t1.brca_wt):
+        return True
+    return False
 
 
 def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1FalsificationReceipt:
@@ -240,27 +315,34 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
             patient_parp1_rna_z=t2.parp1_rna_z,
         )
 
-    trapping = _resolve_trapping_index(t2)
-    if trapping is not None:
-        parp1_ok = t2.parp1_expr_log2tpm is None or float(t2.parp1_expr_log2tpm) >= PARP1_EXPR_MIN_FOR_TRAP
-        if trapping >= TRAPPING_INDEX_CUT and parp1_ok and _rnf144a_gate_active(t2):
+    genomic_hrd = _has_genomic_hrd_evidence(t1)
+    trap = resolve_parp1_rnf144a_trapping(t2)
+    trapping = trap.get("trap_logit")
+    if genomic_hrd and trapping is not None:
+        expr = trap.get("p1_expr")
+        parp1_ok = expr is None or float(expr) >= float(trap["parp1_expr_min"])
+        if float(trapping) >= float(trap["rescue_logit_min"]) and parp1_ok and bool(trap["gate_active"]):
             return PARP1FalsificationReceipt(
                 status="RESCUED_BY_PARP1_RNA",
                 falsified=False,
                 reason=(
-                    f"PARP1-anchored trapping score = {trapping:.3f} ≥ {TRAPPING_INDEX_CUT} "
-                    f"with RNF144A gate (parp1_z>0.5 & rnf144a_z<-0.5); "
+                    f"PARP1-RNF144A trap_logit = {float(trapping):.3f} ≥ {float(trap['rescue_logit_min'])} "
+                    f"(p1_z + rnf144a_weight * min(0, rnf_z)) AND genomic HRD evidence; "
                     f"parp1_expr={t2.parp1_expr_log2tpm}, rnf144a_expr={t2.rnf144a_expr_log2tpm}."
                 ),
                 patient_s3_score=t1.s3_score,
                 patient_parp1_rna_z=t2.parp1_rna_z,
             )
 
-    if t2.parp1_rna_z is not None and t2.parp1_rna_z >= 1.0:
+    if genomic_hrd and t2.parp1_rna_z is not None and t2.parp1_rna_z >= 1.0:
         return PARP1FalsificationReceipt(
             status="RESCUED_BY_PARP1_RNA",
             falsified=False,
-            reason=f"High PARP1 RNA expression (z = {t2.parp1_rna_z:.2f}, trapping substrate rho = -0.416) rescues PARP trapping sensitivity.",
+            reason=(
+                f"High PARP1 RNA expression (z = {t2.parp1_rna_z:.2f}, trapping substrate rho = -0.416) "
+                "rescues PARP trapping only because genomic HRD evidence is also present "
+                "(BRCA/HRR LOF, hrd_score >= 42, or s3_score > 0.075)."
+            ),
             patient_s3_score=t1.s3_score,
             patient_parp1_rna_z=t2.parp1_rna_z,
         )
@@ -271,12 +353,25 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
         reason=(
             "GENOTYPE_FALSIFIED (PARP1 upregulation p = 0.605; GDSC2 Olaparib AUROC = 0.401, p = 0.905): "
             "MBD4 loss-of-function in BRCA-WT does not confer single-agent PARP inhibitor synthetic lethality "
-            "without PARP1-anchored trapping + RNF144A gate (parp1_z>0.5 & rnf144a_z<-0.5), "
-            "elevated PARP1 RNA (rho ≈ -0.416), or DNA S3 > 0.075 (LOTO AUROC = 0.887)."
+            "without genomic HRD evidence (BRCA1/2 or HRR LOF, hrd_score >= 42, or DNA S3 > 0.075). "
+            "PARP1 mRNA alone (z >= 1.0, ~16% of a normal bell curve; GDSC2 MBD4 Olaparib AUROC = 0.401, p = 0.905) "
+            "does not rescue an HR-proficient BRCA-WT tumor."
         ),
         patient_s3_score=t1.s3_score,
         patient_parp1_rna_z=t2.parp1_rna_z,
     )
+
+
+def _post_platinum_documented(t3: Any, timepoint: str) -> bool:
+    if timepoint in {"post_nact", "surgical_ascites", "post", "relapse"}:
+        return True
+    if t3 is None:
+        return False
+    cycles = getattr(t3, "prior_platinum_cycles", None)
+    if cycles is not None and int(cycles) >= 3:
+        return True
+    sens = str(getattr(t3, "platinum_sensitivity", "") or "unknown").strip().lower()
+    return sens in {"sensitive", "intermediate", "resistant", "refractory"}
 
 
 def _resolve_post_nact_door(
@@ -285,37 +380,59 @@ def _resolve_post_nact_door(
     post_h_clean: Optional[float],
     post_ddr: Optional[float],
     post_s_sen: Optional[float],
-) -> Tuple[str, str]:
-    """Explicit 3-state post-NACT routing (GSE165897: D0=2 / D1=4 / D2=5)."""
+    t3: Any = None,
+    post_ddr_is_proxy: bool = False,
+) -> Tuple[str, str, Optional[str]]:
+    """Explicit post-NACT routing. Third value is the unmeasured Door-2 persister flag.
+
+    `DDR_CUT` (0.05212375) applies only to `post_DDR_proxy_4`. A full `post_DDR`
+    score uses `FULL_POST_DDR_CUT` (0.22866) so EOC136 (0.1791) and EOC372 (0.1647)
+    stay on Door 0 on both scales.
+    """
     h = float(post_h_clean) if post_h_clean is not None else None
     ddr = float(post_ddr) if post_ddr is not None else None
     s_sen = float(post_s_sen) if post_s_sen is not None else None
     tp = (timepoint or "").strip().lower()
     is_post = tp in {"post_nact", "surgical_ascites", "post"}
+    ddr_cut = DDR_CUT if post_ddr_is_proxy else FULL_POST_DDR_CUT
 
     if h is not None and h > H_CUT:
         return (
             "DOOR_2_HIBERNATION_SENOLYTIC",
             f"post_H_clean={h:.4f} > H_CUT={H_CUT} → Door 2 hibernation/senolytic.",
+            None,
         )
-    if is_post and h is not None and ddr is not None and h <= H_CUT and ddr > DDR_CUT:
+    if is_post and h is not None and ddr is not None and h <= H_CUT and ddr > ddr_cut:
         return (
             "DOOR_1_DDR_REPLICATION_STRESS",
-            f"Post-NACT proliferative escape: H_clean={h:.4f} ≤ H_CUT and DDR={ddr:.4f} > DDR_CUT={DDR_CUT}.",
+            f"Post-NACT proliferative escape: H_clean={h:.4f} ≤ H_CUT and DDR={ddr:.4f} > ddr_cut={ddr_cut} "
+            f"({'proxy_4' if post_ddr_is_proxy else 'full_post_DDR'}).",
+            None,
         )
     if s_sen is not None and s_sen > S_SEN_CUT and (h is None or h <= H_CUT):
         return (
             "DOOR_2_HIBERNATION_SENOLYTIC",
             f"Subtype-2A senescence: post_S_sen={s_sen:.4f} > S_SEN_CUT={S_SEN_CUT} "
             f"(H_clean={h}) → Door 2 senolytic despite H ≤ H_CUT.",
+            None,
         )
-    if is_post and h is not None and ddr is not None and h <= H_CUT and ddr <= DDR_CUT:
+    if is_post and h is not None and ddr is not None and h <= H_CUT and ddr <= ddr_cut:
         return (
             "DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE",
-            f"Post-NACT molecular remission: H_clean={h:.4f} ≤ H_CUT and DDR={ddr:.4f} ≤ DDR_CUT "
-            "(EOC136/EOC372-class) → surveillance/maintenance, not Door 1 overtreatment.",
+            f"Post-NACT molecular remission: H_clean={h:.4f} ≤ H_CUT and DDR={ddr:.4f} ≤ ddr_cut={ddr_cut} "
+            f"({'proxy_4' if post_ddr_is_proxy else 'full_post_DDR'}; EOC136/EOC372-class) "
+            "→ surveillance/maintenance, not Door 1 overtreatment.",
+            None,
+        )
+    if h is None and _post_platinum_documented(t3, tp):
+        return (
+            "DOOR_1_DDR_REPLICATION_STRESS",
+            "Post-platinum Door 1 remains active. Door 2 persister compartment is unmeasured "
+            "(26/29 human NACT shift). post_H_clean is not on file.",
+            "UNMEASURED_POST_PLATINUM_90PCT_PRIOR",
         )
     return (
         "DOOR_1_DDR_REPLICATION_STRESS",
         "Default / pre-treatment proliferative BER + replication-stress track.",
+        None,
     )

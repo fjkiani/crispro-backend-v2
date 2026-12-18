@@ -1,6 +1,8 @@
 """Resistance Prophet → bundle resistance_gate + boardroom framing."""
+import asyncio
 import dataclasses
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
@@ -138,26 +140,47 @@ async def compute_resistance_gate(
             tumor_context=profile.get("tumor_context"),
             patient_profile=profile,
         )
-        from api.config import get_feature_flags
-        _true_sae_enabled = bool(get_feature_flags().get("enable_true_sae", False))
         _effective_mode = (
             "ruo"
-            if (requested_sae_mode == "ruo" or (_true_sae_enabled and bool(_coord_vars)))
+            if (requested_sae_mode == "ruo" or bool(_coord_vars))
             else (requested_sae_mode or "heuristic")
         )
 
-        prediction = await service.predict_resistance(
-            patient_id=profile.get("patient_id", "AK"),
-            disease_type=profile.get("disease", "ovarian_cancer"),
-            current_sae_features=sae_features or {},
-            baseline_sae_features={},
-            treatment_history=[],
-            current_drug_class=_drug_class,
-            mutations=profile.get("somatic_mutations", []),
-            return_object=True,
-            mode=_effective_mode,
-            timing_context=_timing_context,
-        )
+        _gate_timeout = float(os.getenv("AYESHA_RESISTANCE_GATE_TIMEOUT_SECONDS", "8.0"))
+        try:
+            prediction = await asyncio.wait_for(
+                service.predict_resistance(
+                    patient_id=profile.get("patient_id", "AK"),
+                    disease_type=profile.get("disease", "ovarian_cancer"),
+                    current_sae_features=sae_features or {},
+                    baseline_sae_features={},
+                    treatment_history=[],
+                    current_drug_class=_drug_class,
+                    mutations=profile.get("somatic_mutations", []),
+                    return_object=True,
+                    mode=_effective_mode,
+                    timing_context=_timing_context,
+                ),
+                timeout=_gate_timeout,
+            )
+        except asyncio.TimeoutError:
+            logger.warning(
+                "[ResistanceGate] mode=%s timed out after %.1fs — falling back to heuristic",
+                _effective_mode,
+                _gate_timeout,
+            )
+            prediction = await service.predict_resistance(
+                patient_id=profile.get("patient_id", "AK"),
+                disease_type=profile.get("disease", "ovarian_cancer"),
+                current_sae_features=sae_features or {},
+                baseline_sae_features={},
+                treatment_history=[],
+                current_drug_class=_drug_class,
+                mutations=profile.get("somatic_mutations", []),
+                return_object=True,
+                mode="heuristic",
+                timing_context=_timing_context,
+            )
 
         if hasattr(prediction, "model_dump"):
             data = prediction.model_dump()

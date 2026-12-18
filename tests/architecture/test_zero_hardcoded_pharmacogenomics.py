@@ -14,6 +14,7 @@ Enforces:
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 from typing import Set
 
@@ -134,6 +135,20 @@ def test_zero_hardcoded_gene_or_drug_conditionals(rel_path: str) -> None:
     leaked_drugs = cond_literals & BANNED_DRUG_LITERALS
     assert not leaked_genes, f"Hardcoded gene literals in conditionals of {rel_path}: {sorted(leaked_genes)}"
     assert not leaked_drugs, f"Hardcoded drug literals in conditionals of {rel_path}: {sorted(leaked_drugs)}"
+
+
+def test_orchestrator_finalize_has_no_gene_or_drug_string_literals() -> None:
+    """Gene and drug names in orchestrator_finalize.py must come from artifacts, not string literals."""
+    py_path = API_ROOT / "services" / "therapy_fit_v4" / "orchestrator_finalize.py"
+    tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+    tokens: Set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            tokens.update(tok for tok in re.split(r"[^a-z0-9]+", node.value.lower()) if tok)
+    leaked_genes = tokens & BANNED_GENE_LITERALS
+    leaked_drugs = tokens & BANNED_DRUG_LITERALS
+    assert not leaked_genes, f"gene string literals in orchestrator_finalize.py: {sorted(leaked_genes)}"
+    assert not leaked_drugs, f"drug string literals in orchestrator_finalize.py: {sorted(leaked_drugs)}"
 
 
 def test_zero_op4_leakage_into_production_therapy_fit_v4() -> None:
@@ -359,9 +374,14 @@ def test_pan_cancer_tracks_g_contra_zero_and_investigational_fda_honesty() -> No
             tier2_rna=Tier2TranscriptomicInput(hobit_gnly_score=0.85),
         )
     )
-    dab = next(d for d in mel_wt.ranked_drugs if "dabrafenib" in d.drug_name.lower())
-    assert dab.composite_score == 0.0
-    assert "CONTRAINDICATED" in dab.gate_status
+    def _expelled(resp, tok):
+        assert not any(tok in d.drug_name.lower() for d in resp.ranked_drugs), f"{tok} must be expelled from ranking"
+        assert not any(tok in d.drug_name.lower() for d in resp.bedside_clinical_drugs), f"{tok} leaked to bedside"
+        return next(b for b in resp.blacklisted_drugs if tok in str(b.get("drug_name", "")).lower())
+
+    dab = _expelled(mel_wt, "dabrafenib")
+    assert dab["composite_score"] == 0.0
+    assert "CONTRAINDICATED" in dab["status"]
     scores_mel = [d.composite_score for d in mel_wt.ranked_drugs]
     assert scores_mel == sorted(scores_mel, reverse=True)
 
@@ -379,8 +399,8 @@ def test_pan_cancer_tracks_g_contra_zero_and_investigational_fda_honesty() -> No
     assert "ceralasertib" in nsclc_sm.ranked_drugs[0].drug_name.lower()
     assert nsclc_sm.ranked_drugs[0].fda_approved is False
     for blocked_tok in ("osimertinib", "sotorasib", "daraxonrasib", "bms-986504", "savolitinib"):
-        row = next(d for d in nsclc_sm.ranked_drugs if blocked_tok in d.drug_name.lower())
-        assert row.composite_score == 0.0, f"{row.drug_name} should be 0.0 when driver absent"
+        row = _expelled(nsclc_sm, blocked_tok)
+        assert row["composite_score"] == 0.0, f"{row['drug_name']} should be 0.0 when driver absent"
 
     # 3. CRC KRAS+PIK3CA 2L -> PRIME = 0.0, BEACON = 0.0, Ceralasertib #1, investigational fda_approved = False
     crc_kp = score_therapy_fit_v4(
@@ -391,10 +411,10 @@ def test_pan_cancer_tracks_g_contra_zero_and_investigational_fda_honesty() -> No
             tier2_rna=Tier2TranscriptomicInput(timepoint="relapse"),
         )
     )
-    prime_row = next(d for d in crc_kp.ranked_drugs if "prime" in d.drug_name.lower())
-    beacon_row = next(d for d in crc_kp.ranked_drugs if "beacon" in d.drug_name.lower())
-    assert prime_row.composite_score == 0.0
-    assert beacon_row.composite_score == 0.0
+    prime_row = _expelled(crc_kp, "prime")
+    beacon_row = _expelled(crc_kp, "beacon")
+    assert prime_row["composite_score"] == 0.0
+    assert beacon_row["composite_score"] == 0.0
     assert "ceralasertib" in crc_kp.ranked_drugs[0].drug_name.lower()
 
     for resp in (mel_wt, nsclc_sm, crc_kp):
@@ -402,4 +422,16 @@ def test_pan_cancer_tracks_g_contra_zero_and_investigational_fda_honesty() -> No
             low_n = d.drug_name.lower()
             if any(tok in low_n for tok in investigational_tokens):
                 assert d.fda_approved is False, f"Investigational {d.drug_name} falsely marked fda_approved=True"
+
+
+def test_pan_cancer_artifact_lock_covers_registry() -> None:
+    from api.services.therapy_fit_v4.pan_cancer_tracks import (
+        PAN_CANCER_ARTIFACT_REGISTRY,
+        pan_cancer_artifact_lock_fingerprints,
+    )
+
+    locks = pan_cancer_artifact_lock_fingerprints()
+    assert set(locks.keys()) >= set(PAN_CANCER_ARTIFACT_REGISTRY.keys())
+    for fname in PAN_CANCER_ARTIFACT_REGISTRY:
+        assert locks[fname], f"missing or empty lock for {fname}"
 

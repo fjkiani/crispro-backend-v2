@@ -7,7 +7,7 @@ Separated so they can be imported independently of the state-machine logic.
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 # ── State Enum ─────────────────────────────────────────────────────────────────
@@ -48,9 +48,9 @@ class CA125Entry:
 
 @dataclass
 class HRDEntry:
-    hrd_score:       float  # 0-100 (higher = more HRD; >42 = positive)
-    repair_capacity: float  # 0.0-1.0 (lower = less repair capacity)
-    date:            str    # ISO8601
+    hrd_score:       Optional[float] = None  # 0-100 (higher = more HRD; >42 = positive)
+    repair_capacity: float = 0.0  # 0.0-1.0 (lower = less repair capacity)
+    date:            str = ""    # ISO8601
 
 
 # ── Active Signal Flags ──────────────────────────────────────────────────────────

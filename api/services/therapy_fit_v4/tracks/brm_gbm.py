@@ -131,7 +131,7 @@ def score_brm_gbm_track(
 
         # 1. Dasatinib (SRC/YES1/EPHA2 CNS-penetrant senolytic)
         p_dasa = max(pe_probs.get("dasatinib", 0.0), _sigmoid(0.35 + 0.85 * src_sig))
-        moa_dasa = {"SRC_FAK_SENOLYTIC": 1.0, "BCL_XL_SENOLYTIC": 0.50}
+        moa_dasa = {"SRC_FAK_SENOLYTIC": 0.70, "BCL_XL_SENOLYTIC": 0.30}
         b_dasa = _score_bilinear_safe(score_moa_bilinear_fn, patient_8d, moa_dasa, bilinear_contract)
         candidates.append(
             RankedDrugV4(
@@ -176,7 +176,7 @@ def score_brm_gbm_track(
         # 3. Verubecestat (MK-8931 — BACE1/TMEM119 microglial reprogrammer; G_contra = 0.0 unless BACE1/TMEM119 high)
         g_contra_bace = 1.0 if bace_sig > 0.0 else 0.0
         p_veru = _sigmoid(0.45 + 0.95 * bace_sig) if g_contra_bace > 0.0 else 0.0
-        moa_veru = {"MICROGLIAL_BACE1_REPROGRAM": 1.0, "ICD_VACCINE_CHECKPOINT": 0.45}
+        moa_veru = {"MICROGLIAL_BACE1_REPROGRAM": 0.70, "ICD_VACCINE_CHECKPOINT": 0.30}
         b_veru = _score_bilinear_safe(score_moa_bilinear_fn, patient_8d, moa_veru, bilinear_contract)
         candidates.append(
             RankedDrugV4(

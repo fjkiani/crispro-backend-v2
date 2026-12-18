@@ -71,10 +71,25 @@ def resolve_mbd4_lof_status(t1) -> Dict[str, Any]:
         for rec in alt_recs:
             v_str = str(rec.get("domain_verdict") or "")
             w_val = float(rec.get("dosage_weight", 0.0))
+            zyg_w = float(rec.get("zygosity_weight", 1.0))
+            if zyg_w <= 0.0 or w_val <= 0.0:
+                # Recessive monoallelic carrier with intact backup copy (w_zyg = 0.0) or benign/excluded variant:
+                # strictly propagate 0.0 effective dosage — NEVER override back to 1.0 or trunc=True.
+                trunc = False
+                evo2_excluded = True
+                domain_class = str(rec.get("zygosity_status") or v_str or "MONOALLELIC_CARRIER_NO_LOH")
+                if evo2_dosage is None:
+                    evo2_dosage = 0.0
+                continue
             if v_str == "TRUNCATING_OR_HOMDEL_LOF":
                 trunc = True
-                evo2_dosage = max(evo2_dosage or 0.0, w_val if w_val > 0.0 else 1.0)
-            elif v_str in ("EVO2_CATALYTIC_MISSENSE_RESCUED", "EVO2_CRYPTIC_SPLICE_LOF"):
+                evo2_dosage = max(evo2_dosage or 0.0, w_val)
+            elif v_str in (
+                "EVO2_CATALYTIC_MISSENSE_RESCUED",
+                "EVO2_CATALYTIC_MISSENSE_MODERATE_RESCUED",
+                "BIOPHYSICAL_CATALYTIC_MISSENSE_RESCUED",
+                "EVO2_CRYPTIC_SPLICE_LOF",
+            ):
                 evo2_rescued = True
                 catalytic = True
                 domain_class = v_str
@@ -211,7 +226,7 @@ def _append_aacr2026_mechanistic_sl_drugs(
     notes: Dict[str, Any] = {"crebbp_sl": crebbp, "mtap_sl": mtap}
     inserts: List[RankedDrugV4] = []
     if crebbp["active"]:
-        moa = {"EP300_DEGRADER_SL": 1.0, "CHROMATIN_DDR": 0.35}
+        moa = {"EP300_DEGRADER_SL": 0.75, "CHROMATIN_DDR": 0.25}
         b_score = score_moa_bilinear(patient_8d, moa, bilinear_contract)
         inserts.append(
             RankedDrugV4(

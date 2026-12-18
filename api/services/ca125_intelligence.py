@@ -58,7 +58,7 @@ class CA125IntelligenceService:
     
     def analyze_ca125(
         self,
-        current_value: float,
+        current_value: Optional[float] = None,
         baseline_value: Optional[float] = None,
         cycle: Optional[int] = None,
         treatment_ongoing: bool = False,
@@ -92,6 +92,27 @@ class CA125IntelligenceService:
             - provenance: Data sources and calculation method
         """
         logger.info(f"Analyzing CA-125: current={current_value}, baseline={baseline_value}, cycle={cycle}")
+
+        if current_value is None and not ca125_series:
+            return {
+                "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "current_value": None,
+                "burden_class": "NOT_ASSESSABLE_MISSING_INPUT",
+                "burden_score": None,
+                "forecast": {"status": "NOT_ASSESSABLE_MISSING_INPUT"},
+                "resistance_signals": [],
+                "resistance_rule": {"triggered": False, "status": "NOT_ASSESSABLE_MISSING_INPUT"},
+                "monitoring_strategy": {"status": "NOT_ASSESSABLE_MISSING_INPUT"},
+                "clinical_notes": "CA-125 value not provided; burden and milestone forecast not assessable.",
+                "provenance": {
+                    "method": "ca125_intelligence_v1",
+                    "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                    "analyzed_at": datetime.utcnow().isoformat(),
+                    "run_id": f"ca125_{int(datetime.utcnow().timestamp())}",
+                },
+            }
+        if current_value is None and ca125_series:
+            current_value = float(ca125_series[-1][0])
 
         # Pre-treatment baseline inference:
         # If the patient is not on therapy and no explicit baseline was provided,

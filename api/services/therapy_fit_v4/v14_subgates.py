@@ -71,20 +71,33 @@ from .v14_orthogonal_subgates import (
 from .schemas import Tier2TranscriptomicInput
 
 
-def compute_d7_surface_adc_payload(tier2: Tier2TranscriptomicInput) -> float:
-    """Fail-closed d7 for signed 8D vector: DNA-only / proxy CEACAM5 cannot inflate ADC payload axis.
-
-    Requires at least one measured z-score among FOLR1, TACSTD2, CDH6, CEACAM5. Does not use
-    `ceacam5_expr` or `ceacam5_top1_high` (those are not Tier-2 z-marker inputs).
+def compute_d7_surface_adc_payload(
+    tier2: Tier2TranscriptomicInput,
+    t1: Optional[Any] = None,
+    t3: Optional[Any] = None,
+) -> float:
+    """Fail-closed d7 for signed 8D vector: DNA-only / proxy CEACAM5 cannot inflate ADC payload axis,
+    and any surface antigen measured IHC-negative (e.g. FOLR1 < 1% on real pathology) is strictly
+    excluded before taking the peak surface signal.
     """
-    markers = (tier2.z_FOLR1, tier2.z_TACSTD2, tier2.z_CDH6, tier2.z_CEACAM5)
-    if all(m is None for m in markers):
+    from .v14_artifact_loaders import resolve_patient_negative_antigens
+
+    neg_antigens = resolve_patient_negative_antigens(t1, t3) if (t1 is not None or t3 is not None) else {}
+    pairs = (
+        ("FOLR1", tier2.z_FOLR1),
+        ("TACSTD2", tier2.z_TACSTD2),
+        ("CDH6", tier2.z_CDH6),
+        ("CEACAM5", tier2.z_CEACAM5),
+    )
+    eligible_vals = [
+        float(val)
+        for ag, val in pairs
+        if val is not None and ag not in neg_antigens
+    ]
+    if not eligible_vals:
         return 0.0
 
-    def _anchor(z: Optional[float]) -> float:
-        return float("-inf") if z is None else float(z)
-
-    peak = max(_anchor(tier2.z_FOLR1), _anchor(tier2.z_TACSTD2), _anchor(tier2.z_CDH6), _anchor(tier2.z_CEACAM5))
+    peak = max(eligible_vals)
     if peak <= 0.5:
         return max(0.0, min(1.0, 0.25 + 0.08 * max(0.0, peak)))
     return 0.65

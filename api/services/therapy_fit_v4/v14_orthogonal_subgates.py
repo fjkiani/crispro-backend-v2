@@ -27,11 +27,15 @@ from .v14_artifact_loaders import (
     _CIN_ANCHOR_KEYS,
     _CIN_TRANSCRIPTOMIC_ATTRS,
     _HRR_CORE_ANCHOR_KEYS,
+    _TIER1_VARIANT_ATTR_MAP,
     _TIER2_RNA_FIELDS,
     _V14_GATE_ALIAS_MAP,
     _load_adc_ras_empirical_model,
     _load_clinical_gate_catalog,
     _opt_f,
+    patient_folr1_antigen_ineligible,
+    resolve_patient_negative_antigens,
+    resolve_patient_organ_toxicity_holds,
 )
 from .v14_evo2_tier1_dosage import (
     _extract_tier1_alterations_with_dosage,
@@ -123,9 +127,9 @@ def compute_v14_orthogonal_subgates(
     t3: Tier3KineticsInput,
     *,
     ber_active: bool = False,
+    cancer_type: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Extract standardized mechanistic sub-gates from SHA-locked Pillar E v14 + measured Tier-1/Tier-2 biomarkers."""
-    del t3
 
     altered_anchors, raw_variants, gene_dosage_weights = _extract_tier1_alterations_with_dosage(
         t1, ber_active=ber_active
@@ -177,17 +181,38 @@ def compute_v14_orthogonal_subgates(
 
     adc_emp = _load_adc_ras_empirical_model()
     mol_over = t2.pillar_e_molecular or {}
-    is_luad_ols = bool(_opt_f(mol_over.get("LUAD_LINEAGE")))
+    cat_lineage = _load_clinical_gate_catalog()
+    crc_lineages = {str(x).strip().lower() for x in (cat_lineage.get("crc_lineages") or [])}
+    mol_lineage = str(
+        mol_over.get("CANCER_LINEAGE")
+        or mol_over.get("lineage")
+        or cancer_type
+        or ""
+    ).strip().lower()
+    is_luad_ols = bool(_opt_f(mol_over.get("LUAD_LINEAGE"))) or mol_lineage in _LUAD_LINEAGE_ALIASES
+    is_crc_ols = bool(_opt_f(mol_over.get("CRC_LINEAGE"))) or mol_lineage in crc_lineages
     imm_z_val = _opt_f(mol_over.get("IMM_Z"))
     tgfb1_z_val = _opt_f(mol_over.get("TGFB1"))
     raw_slfn11 = _opt_f(t2.z_SLFN11)
-    slfn11_resid_z, slfn11_ols_meta = residualize_slfn11_stromal(
-        lineage="luad" if is_luad_ols else "crc",
-        z_slfn11=raw_slfn11,
-        z_fap=fap_z_val,
-        z_tgfb1=tgfb1_z_val,
-        z_imm=imm_z_val,
-    )
+    if is_luad_ols:
+        slfn11_resid_z, slfn11_ols_meta = residualize_slfn11_stromal(
+            lineage="luad",
+            z_slfn11=raw_slfn11,
+            z_fap=fap_z_val,
+            z_tgfb1=tgfb1_z_val,
+            z_imm=imm_z_val,
+        )
+    elif is_crc_ols:
+        slfn11_resid_z, slfn11_ols_meta = residualize_slfn11_stromal(
+            lineage="crc",
+            z_slfn11=raw_slfn11,
+            z_fap=fap_z_val,
+            z_tgfb1=tgfb1_z_val,
+            z_imm=imm_z_val,
+        )
+    else:
+        slfn11_resid_z = round(float(raw_slfn11), 4) if raw_slfn11 is not None else None
+        slfn11_ols_meta = {"ols_model_used": "lineage_ols_unavailable", "status": "UNADJUSTED_NON_CRC_LUAD"}
     ols_model_used = str(slfn11_ols_meta.get("ols_model_used") or "none")
 
     # Chr 20q12 TOP1 CNA dosage shift (`adc_and_ras_two_door_empirical_v1.json`)
@@ -199,7 +224,7 @@ def compute_v14_orthogonal_subgates(
                 top1_cna_raw = 2.0 if fcv >= 4.0 else (1.0 if fcv >= 3.0 else fcv)
                 break
     top1_20q12_cna_z: Optional[float] = None
-    if top1_cna_raw is not None:
+    if top1_cna_raw is not None and (is_luad_ols or is_crc_ols):
         cna_lineage_key = "luad_tcga_n510" if is_luad_ols else "crc_tcga_n483"
         cna_table = adc_emp["stromal_residualization_ols"][cna_lineage_key]["chr20q12_top1_cna_dosage_shift"]
         cna_int = int(round(top1_cna_raw))
@@ -227,6 +252,42 @@ def compute_v14_orthogonal_subgates(
         for rev_moa_k in ("PARP_Inhibitor", "Platinum_Carbo_Cis", "FOLFOX_Oxaliplatin"):
             v2_moa24[rev_moa_k] = -1.0
 
+    neg_antigens = resolve_patient_negative_antigens(t1, t3)
+    organ_holds = resolve_patient_organ_toxicity_holds(t1, t3)
+    exact_alleles: set[str] = set()
+    active_altered_genes: set[str] = {
+        str(g).strip().upper()
+        for g, w in (gene_dosage_weights or {}).items()
+        if float(w or 0.0) > 0.0
+    }
+    for v_item in raw_variants:
+        g_u = str(v_item.get("gene") or "").strip().upper()
+        if not g_u:
+            continue
+        if float((gene_dosage_weights or {}).get(g_u, 1.0)) <= 0.0:
+            continue
+        active_altered_genes.add(g_u)
+        hgvs_raw = str(v_item.get("hgvs_p") or v_item.get("variant") or "").strip()
+        if hgvs_raw:
+            aa = hgvs_raw[2:] if hgvs_raw.lower().startswith("p.") else hgvs_raw
+            aa_clean = aa.strip().upper()
+            if aa_clean:
+                exact_alleles.add(f"{g_u}:{aa_clean}")
+    for g_sym, attr_name in _TIER1_VARIANT_ATTR_MAP.items():
+        v_raw = getattr(t1, attr_name, None)
+        if v_raw and str(v_raw).strip():
+            aa = str(v_raw).strip()
+            if aa.lower().startswith("p."):
+                aa = aa[2:]
+            exact_alleles.add(f"{g_sym}:{aa.upper()}")
+            active_altered_genes.add(g_sym)
+
+    ber_genes_cfg = set(cat_lineage.get("ber_core_genes") or ["MBD4", "MUTYH", "OGG1"])
+    ber_eff_active = bool(
+        ber_active
+        and any(float((gene_dosage_weights or {}).get(g, 0.0)) > 0.0 for g in ber_genes_cfg)
+    )
+
     subgates: Dict[str, Any] = {
         "status": "ASSESSABLE" if (rna_present and h_clean is not None and s_sen is not None) else "NOT_ASSESSABLE_MISSING_INPUT",
         "tier2_rna_present": rna_present,
@@ -239,6 +300,12 @@ def compute_v14_orthogonal_subgates(
         "ras_anti_egfr_contraindicated": ras_anti_egfr_contraindicated,
         "evo2_gene_dosage_weights": gene_dosage_weights,
         "v2_moa24_hazards": v2_moa24,
+        "negative_surface_antigens": neg_antigens,
+        "organ_toxicity_holds": organ_holds,
+        "patient_exact_alleles": sorted(exact_alleles),
+        "patient_altered_genes": sorted(active_altered_genes),
+        "patient_hrd_score": _opt_f(getattr(t1, "hrd_score", None)),
+        "ber_effective_dosage_active": ber_eff_active,
         "Door1_Backbone": None,
         "Door1A_PARP_Specific": _opt_f(t2.parp1_rna_z),
         "Door1B_ATR_WEE1_RS_Specific": _opt_f(t2.z_CHEK1),
@@ -266,6 +333,7 @@ def compute_v14_orthogonal_subgates(
         "z_ABCB1": _opt_f(t2.z_ABCB1),
         "z_TUBB3": _opt_f(t2.z_TUBB3),
         "unmeasured_biomarkers": unmeasured,
+        "folr1_antigen_ineligible": patient_folr1_antigen_ineligible(t1, t3),
         "artifact_source": "pillar_e_v14_model.json+adc_and_ras_two_door_empirical_v1.json+evo2_sae_variant_dosage_v1.json",
     }
 
@@ -356,9 +424,34 @@ def evaluate_bevacizumab_add_on_gate(
     t3: Tier3KineticsInput,
     h_clean: Optional[float] = None,
     s_sen: Optional[float] = None,
+    t1: Optional[Tier1GenomicInput] = None,
 ) -> Dict[str, Any]:
     """ICON7 (N=380) multivariable PFS Bevacizumab gate driven by SHA-locked catalog audit constants."""
     cat = _load_clinical_gate_catalog()
+    bev_rules = cat.get("bevacizumab_gate_rules") or {}
+    withhold_tokens = {str(x).strip().upper() for x in (bev_rules.get("withhold_reason_tokens") or [])}
+    proteinuria_reason = None
+    if t1 is not None:
+        proteinuria_reason = getattr(t1, "bevacizumab_contraindicated_reason", None)
+    if proteinuria_reason is None:
+        proteinuria_reason = getattr(t3, "bevacizumab_contraindicated_reason", None)
+    if proteinuria_reason and any(
+        tok in str(proteinuria_reason).strip().upper() for tok in withhold_tokens
+    ):
+        decision = str(bev_rules.get("withhold_decision"))
+        emt_min = float(cat["icon7_bevacizumab_gate_audit"]["mesenchymal_rebound_emt_min_z"])
+        return {
+            "decision": decision,
+            "status": decision,
+            "reason": "Clinical hold: Bevacizumab withheld for on-treatment proteinuria.",
+            "door2_hibernation_high": None,
+            "is_immunoreactive": False,
+            "immunoreactive_branch_source": None,
+            "high_risk_clinical": False,
+            "mesenchymal_rebound_watch": bool(
+                _opt_f(t2.post_EMT_z) is not None and float(t2.post_EMT_z) >= emt_min
+            ),
+        }
     icon7 = cat["icon7_bevacizumab_gate_audit"]
     ca125_cut = float(icon7["high_risk_ca125_threshold"])
     kelim_cut = float(icon7["high_risk_kelim_k_threshold"])

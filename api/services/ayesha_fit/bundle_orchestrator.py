@@ -208,15 +208,29 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
         return None
 
     is_post_nact = post_h is not None or (post_s_sen is not None and post_s_sen > 0.8242)
+    from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
+
     l1_muts_raw = ((l1_data.get("inputs_used") or {}).get("mutations")) or []
+    ayesha_muts = [
+        dict(m)
+        for m in list(AYESHA_BASE_PROFILE.get("germline_mutations") or [])
+        + list(AYESHA_BASE_PROFILE.get("somatic_mutations") or [])
+        if isinstance(m, dict)
+    ]
     t1_mutations: List[Dict[str, Any]] = (
         [dict(m) for m in l1_muts_raw if isinstance(m, dict)]
         if isinstance(l1_muts_raw, list) and l1_muts_raw
-        else [
-            {"gene": "MBD4", "hgvs_c": "c.1293delA", "hgvs_p": "p.K431Nfs*54", "classification": "pathogenic"},
-            {"gene": "TP53", "hgvs_p": "p.R273H", "classification": "pathogenic"},
-        ]
+        else ayesha_muts
     )
+    prior_platinum_cycles = 0
+    for hx in AYESHA_BASE_PROFILE.get("treatment_history") or []:
+        if not isinstance(hx, dict):
+            continue
+        blob = f"{hx.get('regimen') or ''} {hx.get('cycle') or ''}".lower()
+        if "carboplatin" in blob or "cisplatin" in blob or "platinum" in blob:
+            if "4" in str(hx.get("cycle") or ""):
+                prior_platinum_cycles = max(prior_platinum_cycles, 4)
+    ayesha_tc = AYESHA_BASE_PROFILE.get("tumor_context") or {}
     eff_seq_scoring = (((l1_data.get("efficacy") or {}).get("provenance") or {}).get("sequence_scoring")) or {}
     live_seq_scores: List[Dict[str, Any]] = [
         dict(s) for s in (eff_seq_scoring.get("scored_variants") or []) if isinstance(s, dict)
@@ -251,16 +265,22 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
         patient_id="AK",
         cancer_type=cancer_type,
         stage="IVB",
+        patient_country=AYESHA_BASE_PROFILE.get("country"),
+        patient_location=AYESHA_BASE_PROFILE.get("location"),
         tier1_dna=Tier1GenomicInput(
             mutations=t1_mutations,
             seq_scores=live_seq_scores,
             mbd4_lof=True,
             mbd4_hgvs_c="c.1293delA",
             tp53_mut=True,
-            tp53_variant="R273H",
+            tp53_variant="p.R175H",
             brca_wt=True,
             s3_score=s3_score,
-            msi_status="MSS",
+            msi_status=str(ayesha_tc.get("msi_status") or "MSS"),
+            pdl1_status=ayesha_tc.get("pd_l1_status"),
+            pdl1_cps=ayesha_tc.get("pd_l1_cps"),
+            folr1_ihc_status=ayesha_tc.get("folr1_ihc_status"),
+            folr1_ihc_pct=ayesha_tc.get("folr1_ihc_pct"),
             pgx=PGxProfile(dpyd="WT", ugt1a1="*1/*1"),
         ),
         tier2_rna=Tier2TranscriptomicInput(
@@ -302,6 +322,10 @@ def _compute_bundle_therapy_fit_v4(body: Optional[BundleRequest], l1_data: Dict[
             kelim_k=kelim_k,
             kelim_category=kelim_cat,
             ca125_series=ca125_hist,
+            bevacizumab_contraindicated_reason=AYESHA_BASE_PROFILE.get("bevacizumab_contraindicated_reason"),
+            prior_platinum_cycles=prior_platinum_cycles or None,
+            folr1_ihc_status=ayesha_tc.get("folr1_ihc_status"),
+            folr1_ihc_pct=ayesha_tc.get("folr1_ihc_pct"),
         ),
     )
     return score_therapy_fit_v4(req_v4).model_dump()
@@ -594,8 +618,8 @@ async def build_therapy_fit_bundle_response(
     )
 
     tf_v4 = _compute_bundle_therapy_fit_v4(body, l1_data)
-    v4_ranked = tf_v4.get("ranked_drugs") or []
-    if v4_ranked and out.get("L1"):
+    v4_ranked = tf_v4.get("bedside_clinical_drugs") or []
+    if out.get("L1"):
         eff = out["L1"].setdefault("efficacy", {})
         eff_drugs: List[Dict[str, Any]] = []
         for row in v4_ranked:
@@ -632,14 +656,13 @@ async def build_therapy_fit_bundle_response(
                     },
                 }
             )
-        if eff_drugs:
-            if eff.get("drugs"):
-                eff["spe_drugs"] = list(eff["drugs"])
-            eff["drugs"] = eff_drugs
-            prov = eff.setdefault("provenance", {})
-            if isinstance(prov, dict):
-                prov["drugs_source"] = "therapy_fit_v4.ranked_drugs"
-                prov["pillar_e_v14"] = True
+        if eff.get("drugs"):
+            eff["spe_drugs"] = list(eff["drugs"])
+        eff["drugs"] = eff_drugs
+        prov = eff.setdefault("provenance", {})
+        if isinstance(prov, dict):
+            prov["drugs_source"] = "therapy_fit_v4.bedside_clinical_drugs"
+            prov["pillar_e_v14"] = True
     sae_next_hit = _load_sae_next_hit_trajectory()
     three_compartment = _build_three_compartment_from_body(body)
     payload: Dict[str, Any] = {
@@ -647,8 +670,14 @@ async def build_therapy_fit_bundle_response(
         "therapy_fit_v4": tf_v4,
         "door_state": tf_v4.get("active_door"),
         "ranked_drugs": tf_v4.get("ranked_drugs", []),
+        "bedside_clinical_drugs": tf_v4.get("bedside_clinical_drugs", []),
+        "preclinical_mechanistic_probes": tf_v4.get("preclinical_mechanistic_probes", []),
+        "exploratory_fdr_failed_drugs": tf_v4.get("exploratory_fdr_failed_drugs", []),
+        "hammer_and_anvil_protocol": tf_v4.get("hammer_and_anvil_protocol"),
+        "bevacizumab_add_on_gate": (tf_v4.get("pan_cancer_routing") or {}).get("bevacizumab_add_on_gate"),
         "ranked_trials_8d": tf_v4.get("ranked_trials_8d", []),
         "contraindicated_blacklist": tf_v4.get("blacklisted_drugs", []),
+        "not_assessable_drugs": tf_v4.get("not_assessable_drugs", []),
         "tumor_marker_kinetics": _tmk_serialize_axis_contract(),
         "tumor_marker_kinetics_contract_version": _TMK_VERSION,
         "patient_id": "AK",

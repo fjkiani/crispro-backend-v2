@@ -57,7 +57,7 @@ _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 _REPO_ROOT = _BACKEND_ROOT.parents[1]
 _ADC_RAS_EMPIRICAL_PATH = _BACKEND_ROOT / "api" / "resources" / "models" / "adc_and_ras_two_door_empirical_v1.json"
 _EXPECTED_ADC_RAS_EMPIRICAL_SHA256 = (
-    "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914"
+    "1d1ccd8368fd03bbd8526df4d35d8e3bab8f6cb115767f4257be57e7b8ff1d6a"
 )
 
 
@@ -267,6 +267,25 @@ def _trial_text_blob(trial: Dict[str, Any], ctgov_row: Optional[Dict[str, Any]])
     return " ".join(parts).lower()
 
 
+def _signed_bilinear_terms(p: Sequence[float], t: Sequence[float]) -> Tuple[float, float, List[int]]:
+    """Return `(attraction, opposition, positive_axes)`.
+
+    attraction = sum(max(0,p_i) * max(0,t_i)); opposition = sum(p_i*t_i) over opposite-sign
+    axes (always <= 0). Same-sign negative axes (patient-suppressed x trial-suppressed)
+    contribute 0: a shared absence is not evidence of a match.
+    """
+    attraction = 0.0
+    opposition = 0.0
+    positive_axes: List[int] = []
+    for i, (a, b) in enumerate(zip(p, t)):
+        if a > 0.0 and b > 0.0:
+            attraction += a * b
+            positive_axes.append(i)
+        elif (a > 0.0 > b) or (b > 0.0 > a):
+            opposition += a * b
+    return float(attraction), float(opposition), positive_axes
+
+
 def _bilinear_with_orthogonal_subgates(
     p: List[float],
     t: List[float],
@@ -284,7 +303,8 @@ def _bilinear_with_orthogonal_subgates(
       - When `||p||_2 < 1e-9` or `v14_subgates is None`, `orthogonal_subgate_dot == 0.0`
         and `score == base_dot`.
     """
-    base_dot = float(sum(a * b for a, b in zip(p, t)))
+    attraction, opposition, _ = _signed_bilinear_terms(p, t)
+    base_dot = attraction + opposition
     p_norm = math.sqrt(sum(x * x for x in p))
     w24 = trial.get("moa_24d_weights") or trial.get("moa_15d_weights") or {}
     is_door2 = "DOOR_2" in door or "HIBERNATION" in door
@@ -638,6 +658,140 @@ def match_drug_to_patient(patient_8d: Dict[str, float], drug_name: str) -> Dict[
     }
 
 
+def _evaluate_trial_eligibility_mask(
+    trial: Dict[str, Any],
+    *,
+    resolved_disease: Optional[str],
+    v14_subgates: Optional[Dict[str, Any]],
+    hrr_gene_set: Optional[Sequence[str]] = None,
+    hrd_threshold: Optional[float] = None,
+) -> Tuple[float, Optional[str]]:
+    """Schema-driven multiplicative eligibility mask m_elig in {0.0, 1.0}.
+
+    Enforces structured `allowed_cancer_lineages`, `required_exact_alleles`,
+    `required_driver_genes`, `excluded_mutations`, `required_target_antigens`,
+    and `organ_toxicity_classes` compiled directly into the 609-trial JSON
+    (ZERO hardcoded NCT IDs or drug/gene literals).
+    """
+    # 1. Organ / lineage mask
+    allowed = [str(x).strip().lower() for x in (trial.get("allowed_cancer_lineages") or []) if str(x).strip()]
+    if resolved_disease and resolved_disease not in {"unknown", "solid_tumor"} and allowed:
+        if "solid_tumor" not in allowed and resolved_disease not in allowed:
+            return 0.0, f"ORGAN_LINEAGE_MISMATCH:{resolved_disease}"
+
+    if not isinstance(v14_subgates, dict):
+        return 1.0, None
+
+    # 2. Surface-antigen negative mask (e.g. FOLR1 IHC < 1% -> drop all FOLR1-targeted ADC trials)
+    neg_antigens = {
+        str(k).strip().upper(): str(v)
+        for k, v in (v14_subgates.get("negative_surface_antigens") or {}).items()
+    }
+    if bool(v14_subgates.get("folr1_antigen_ineligible")) and "FOLR1" not in neg_antigens:
+        neg_antigens["FOLR1"] = "FOLR1_NEGATIVE_INELIGIBLE"
+    req_antigens = [str(x).strip().upper() for x in (trial.get("required_target_antigens") or []) if str(x).strip()]
+    if req_antigens and neg_antigens:
+        unblocked = [ag for ag in req_antigens if ag not in neg_antigens]
+        if not unblocked:
+            return 0.0, neg_antigens[req_antigens[0]]
+
+    # 3. Organ-toxicity clinical hold mask (e.g. Cycle-4 Bevacizumab proteinuria hold)
+    organ_holds = {
+        str(k).strip(): str(v)
+        for k, v in (v14_subgates.get("organ_toxicity_holds") or {}).items()
+    }
+    trial_tox = [str(x).strip() for x in (trial.get("organ_toxicity_classes") or []) if str(x).strip()]
+    for cls in trial_tox:
+        if cls in organ_holds:
+            return 0.0, organ_holds[cls]
+
+    # 4. Exact allele, driver gene, and excluded mutation masks (when patient molecular context is present)
+    has_patient_mol = (
+        "patient_exact_alleles" in v14_subgates
+        or "patient_altered_genes" in v14_subgates
+    )
+    if has_patient_mol:
+        p_alleles = {str(x).strip().upper() for x in (v14_subgates.get("patient_exact_alleles") or []) if str(x).strip()}
+        p_genes = {str(x).strip().upper() for x in (v14_subgates.get("patient_altered_genes") or []) if str(x).strip()}
+
+        excl_muts = {str(x).strip().upper() for x in (trial.get("excluded_mutations") or []) if str(x).strip()}
+        if excl_muts and (excl_muts & p_genes):
+            return 0.0, f"EXCLUDED_MUTATION_PRESENT:{sorted(excl_muts & p_genes)[0]}"
+
+        req_alleles = {str(x).strip().upper() for x in (trial.get("required_exact_alleles") or []) if str(x).strip()}
+        if req_alleles:
+            if not (req_alleles & p_alleles):
+                return 0.0, f"REQUIRED_EXACT_ALLELE_MISMATCH:{sorted(req_alleles)[0]}"
+        else:
+            req_genes = {str(x).strip().upper() for x in (trial.get("required_driver_genes") or []) if str(x).strip()}
+            if req_genes and not (req_genes & p_genes):
+                return 0.0, f"REQUIRED_DRIVER_GENE_MISSING:{sorted(req_genes)[0]}"
+
+        # 5. HRR-deficiency inclusion/exclusion (compiled from CT.gov inclusion text)
+        hrr_set = {str(g).strip().upper() for g in (hrr_gene_set or []) if str(g).strip()}
+        hrd_score = v14_subgates.get("patient_hrd_score")
+        try:
+            hrd_score = float(hrd_score) if hrd_score is not None else None
+        except (TypeError, ValueError):
+            hrd_score = None
+        patient_hrr_gene = bool(hrr_set & p_genes)
+        patient_hrd_pos = (
+            hrd_score is not None and hrd_threshold is not None and hrd_score >= float(hrd_threshold)
+        )
+        if trial.get("required_hrr_deficiency") and not (patient_hrr_gene or patient_hrd_pos):
+            if hrd_score is None:
+                return 0.0, "REQUIRED_HRR_DEFICIENCY_UNCONFIRMED"
+            return 0.0, "REQUIRED_HRR_DEFICIENCY_ABSENT"
+        if trial.get("excludes_hrr_deficiency") and (patient_hrr_gene or patient_hrd_pos):
+            return 0.0, "HRR_DEFICIENCY_EXCLUDED"
+
+    # 6. Breast subtype restriction (only when patient subtype is known)
+    subtype_restr = {str(x).strip().upper() for x in (trial.get("breast_subtype_restriction") or []) if str(x).strip()}
+    p_subtype = str(v14_subgates.get("patient_breast_subtype") or "").strip().upper()
+    if subtype_restr and p_subtype and resolved_disease == "breast" and p_subtype not in subtype_restr:
+        return 0.0, f"BREAST_SUBTYPE_MISMATCH:{p_subtype}"
+
+    return 1.0, None
+
+
+_GEO_VOCAB_PATH = Path(__file__).resolve().parents[2] / "resources" / "trial_eligibility_geography_vocab_v1.json"
+
+
+@lru_cache(maxsize=1)
+def _load_geography_vocab() -> Dict[str, Any]:
+    try:
+        return json.loads(_GEO_VOCAB_PATH.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _resolve_patient_geography(
+    patient_country: Optional[str], patient_location: Optional[str]
+) -> Tuple[Optional[str], Optional[str]]:
+    """Return `(country, region_key)`; region_key matches compiled `has_<key>_site`."""
+    regions = (_load_geography_vocab().get("regions") or {})
+    loc = (patient_location or "").strip().lower()
+    country = (patient_country or "").strip() or None
+    region_key: Optional[str] = None
+    if loc:
+        for name, spec in regions.items():
+            aliases = [str(a).strip().lower() for a in (spec.get("aliases") or [])]
+            if loc == name.lower() or loc in aliases:
+                region_key = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+                country = country or spec.get("country")
+                break
+    return country, region_key
+
+
+def _phase_rank(trial: Dict[str, Any]) -> int:
+    best = 0
+    for ph in trial.get("phases") or []:
+        m = re.search(r"PHASE(\d)", str(ph).upper())
+        if m:
+            best = max(best, int(m.group(1)))
+    return best
+
+
 def rank_trials_609_signed8d(
     patient_8d: Dict[str, float],
     top_k: int = 10,
@@ -648,6 +802,8 @@ def rank_trials_609_signed8d(
     contraindicated_blacklist: Optional[Sequence[Any]] = None,
     parp_falsified: bool = False,
     v14_subgates: Optional[Dict[str, Any]] = None,
+    patient_country: Optional[str] = None,
+    patient_location: Optional[str] = None,
 ) -> Dict[str, Any]:
     data = _load_compiled_trials_cached(_CACHE_BUST)
     if not data:
@@ -663,12 +819,40 @@ def rank_trials_609_signed8d(
     p = _patient_vec(patient_8d)
     active_rows: List[Dict[str, Any]] = []
     landmark_rows: List[Dict[str, Any]] = []
+    excluded_by_mask = 0
+    excluded_mask_reasons: Dict[str, int] = {}
+    excluded_no_positive_axis = 0
+    excluded_nonpositive_score = 0
+    international_rows: List[Dict[str, Any]] = []
+    hrr_gene_set = data.get("hrr_deficiency_gene_set") or []
+    hrd_threshold = data.get("hrd_score_positive_threshold")
+    geo_country, geo_region = _resolve_patient_geography(patient_country, patient_location)
+
+    # Lazy import: module-level import of v14_artifact_loaders loads therapy_fit_v4.__init__
+    # → engine → orchestrator_finalize → this module (circular partial init).
+    from api.services.therapy_fit_v4.v14_artifact_loaders import (
+        enrich_trial_rank_row_from_catalog,
+        trial_moa_blocked_by_organ_hold,
+    )
 
     for nct_id, trial in trials_map.items():
         ctgov_row = ctgov.get(nct_id) if isinstance(ctgov, dict) else None
         if trial.get("_cached_non_therapeutic"):
             continue
         if _hard_disease_block(trial, resolved_disease):
+            continue
+        m_elig, mask_reason = _evaluate_trial_eligibility_mask(
+            trial,
+            resolved_disease=resolved_disease,
+            v14_subgates=v14_subgates,
+            hrr_gene_set=hrr_gene_set,
+            hrd_threshold=hrd_threshold,
+        )
+        if m_elig <= 0.0:
+            excluded_by_mask += 1
+            if mask_reason:
+                key_r = mask_reason.split(":")[0]
+                excluded_mask_reasons[key_r] = excluded_mask_reasons.get(key_r, 0) + 1
             continue
         if _has_contraindicated_intervention(
             trial,
@@ -684,7 +868,15 @@ def rank_trials_609_signed8d(
         if not is_recruiting and not is_landmark:
             continue
         t = _trial_vec(trial)
-        if math.sqrt(sum(x * x for x in t)) < 1e-9:
+        t_norm = math.sqrt(sum(x * x for x in t))
+        if t_norm < 1e-9:
+            continue
+        _attr, _opp, positive_axes = _signed_bilinear_terms(p, t)
+        # Recommendation gates (>=1 positive axis, score > 0) apply only to recruiting trials;
+        # non-recruiting landmarks are failure-decoder benchmarks and are never placed in `ranked`.
+        decoder_only = not is_recruiting
+        if not positive_axes and not decoder_only:
+            excluded_no_positive_axis += 1
             continue
         score, raw_dot, subgate_dot, matched_drivers = _bilinear_with_orthogonal_subgates(
             p,
@@ -695,14 +887,49 @@ def rank_trials_609_signed8d(
             v14_subgates=v14_subgates,
             parp_falsified=parp_falsified,
         )
+        score = float(score) * m_elig
+        w24 = trial.get("moa_24d_weights") or trial.get("moa_15d_weights") or {}
+        folr1_antigen_ineligible = bool((v14_subgates or {}).get("folr1_antigen_ineligible"))
+        if folr1_antigen_ineligible and float(w24.get("FOLR1_ADC", 0.0)) > 0.0:
+            score = 0.0
+            excluded_by_mask += 1
+            excluded_mask_reasons["FOLR1_NEGATIVE_INELIGIBLE"] = (
+                excluded_mask_reasons.get("FOLR1_NEGATIVE_INELIGIBLE", 0) + 1
+            )
+            continue
+        organ_hold_flag = trial_moa_blocked_by_organ_hold(
+            w24, (v14_subgates or {}).get("organ_toxicity_holds") or {}
+        )
+        if organ_hold_flag:
+            excluded_by_mask += 1
+            excluded_mask_reasons[organ_hold_flag] = excluded_mask_reasons.get(organ_hold_flag, 0) + 1
+            continue
+        if score <= 0.0 and not decoder_only:
+            excluded_nonpositive_score += 1
+            continue
+        calibrated = 1.0 - math.exp(-max(0.0, score))
+        countries = [str(c) for c in (trial.get("countries") or [])]
+        geography_known = bool(trial.get("geography_known"))
+        has_country_site = bool(geo_country) and geo_country in countries
+        has_metro_site = bool(geo_region) and bool(trial.get(f"has_{geo_region}_site"))
+        positive_axis_names = [SIGNED_AXIS_ORDER[i] for i in positive_axes]
         row_obj = {
             "nct_id": nct_id,
             "title": trial.get("title"),
             "match_score": round(score, 4),
+            "raw_bilinear_score": round(score, 4),
+            "calibrated_match_score": round(calibrated, 4),
             "base_dot": round(raw_dot, 4),
             "orthogonal_subgate_dot": round(subgate_dot, 4),
-            "_sort_score": score,
-            "_raw_dot": raw_dot,
+            "positive_matched_axes": positive_axis_names,
+            "eligibility_mask": m_elig,
+            "countries": countries,
+            "us_states": trial.get("us_states") or [],
+            "geography_known": geography_known,
+            "has_patient_country_site": has_country_site,
+            "has_patient_metro_site": has_metro_site,
+            "phases": trial.get("phases") or [],
+            "_sort_key": (-round(score, 6), -int(has_metro_site), -int(has_country_site), nct_id),
             "matched_targeted_drivers": matched_drivers,
             "learned_signed_8d": trial.get("learned_signed_8d"),
             "moa_vector": trial.get("moa_vector"),
@@ -714,21 +941,30 @@ def rank_trials_609_signed8d(
                 if (is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS)
                 else "historical_failure_decoder_benchmark"
             ),
-            "cancer_types": trial.get("cancer_types") or infer_cancer_types(str(trial.get("title") or "")),
+            "cancer_types": trial.get("allowed_cancer_lineages") or trial.get("cancer_types") or infer_cancer_types(str(trial.get("title") or "")),
+            "allowed_cancer_lineages": trial.get("allowed_cancer_lineages") or [],
+            "required_exact_alleles": trial.get("required_exact_alleles") or [],
         }
-        if is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS:
+        enrich_trial_rank_row_from_catalog(row_obj, nct_id)
+        international_only = bool(geo_country) and geography_known and not has_country_site
+        passes_recommendation_gates = bool(positive_axes) and score > 0.0
+        if (
+            international_only
+            and passes_recommendation_gates
+            and is_recruiting
+            and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS
+        ):
+            row_obj["partition"] = "international_only"
+            international_rows.append(row_obj)
+        elif is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS:
             active_rows.append(row_obj)
         else:
             landmark_rows.append(row_obj)
 
-    for bucket in (active_rows, landmark_rows):
-        bucket.sort(
-            key=lambda r: (r.get("_sort_score", 0.0), r.get("_raw_dot", 0.0), r.get("nct_id") or ""),
-            reverse=True,
-        )
+    for bucket in (active_rows, landmark_rows, international_rows):
+        bucket.sort(key=lambda r: r["_sort_key"])
         for r in bucket:
-            r.pop("_sort_score", None)
-            r.pop("_raw_dot", None)
+            r.pop("_sort_key", None)
 
     ranked = active_rows[:top_k]
     return {
@@ -741,6 +977,13 @@ def rank_trials_609_signed8d(
         "active_recruiting_trials": active_rows[:top_k],
         "historical_landmark_trials": landmark_rows[:top_k],
         "historical_failure_decoder_benchmarks": landmark_rows,
-        "n_trials_scored": len(active_rows) + len(landmark_rows),
+        "international_only_trials": international_rows[:top_k],
+        "international_only_count": len(international_rows),
+        "patient_geography": {"country": geo_country, "region": geo_region},
+        "n_trials_scored": len(active_rows) + len(landmark_rows) + len(international_rows),
         "ranked_count": len(ranked),
+        "excluded_by_eligibility_mask_count": excluded_by_mask,
+        "excluded_by_eligibility_mask_reasons": excluded_mask_reasons,
+        "excluded_no_positive_matched_axis_count": excluded_no_positive_axis,
+        "excluded_nonpositive_score_count": excluded_nonpositive_score,
     }

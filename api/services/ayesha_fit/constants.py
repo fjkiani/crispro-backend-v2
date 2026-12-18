@@ -6,7 +6,12 @@ Constants for Ayesha Therapy Fit.
 AYESHA_BASE_PROFILE = {
     "patient_id": "AK",
     "disease": "ovarian_cancer",
-    "germline_status": "positive",  # MBD4 homozygous pathogenic
+    "location": "NYC Metro, NY",
+    "country": "United States",
+    "age": 40,
+    "stage": "IVB",
+    "germline_status": "positive",  # MBD4 homozygous pathogenic (MANS)
+    "germline_homozygous_mans": True,
     "germline_mutations": [
         {
             "gene": "MBD4",
@@ -38,7 +43,16 @@ AYESHA_BASE_PROFILE = {
             "alt": "T",
             "build": "GRCh38",
             "consequence": "missense_variant",
-            "evidence": "IHC: p53 positive, favor mutant type"
+            "sequencing_status": "UNSEQUENCED_IHC_PROXY",
+            "evidence": "IHC: p53 positive, favor mutant type",
+            "provenance": {
+                "status": "UNSEQUENCED_IHC_PROXY",
+                "rationale": (
+                    "p.R175H is an unsequenced IHC mutant-type proxy pending somatic tumor DNA "
+                    "sequencing; confirms actual TP53 variant, TMB, and CpG->TpG context."
+                ),
+                "source": "IHC_mutant_pattern_GP25-3371",
+            },
         }
     ],
     "tumor_context": {
@@ -47,13 +61,34 @@ AYESHA_BASE_PROFILE = {
         "hrd_status": None,
         "tmb": None,
         "msi_status": "MSS",
+        "mmr_status": "PRESERVED_MSS",
         "pd_l1_status": "POSITIVE",
         "pd_l1_cps": 10,
+        "pdl1_status": "POSITIVE",
+        "pdl1_cps": 10,
+        "folr1_ihc_status": "NEGATIVE",
+        "folr1_ihc_pct": 0.5,
         "er_status": "WEAKLY_POSITIVE",
         "er_percent": 50,
         "pr_status": "NEGATIVE",
-        "expression": None
+        "expression": None,
+        "tier2_rna_present": False,
     },
+    "bevacizumab_contraindicated_reason": "PROTEINURIA",
+    "treatment_history": [
+        {
+            "line": "first-line",
+            "regimen": "Carboplatin AUC 5 + Bevacizumab 15 mg/kg",
+            "cycle": "Cycles 1-3",
+        },
+        {
+            "line": "first-line",
+            "regimen": "Carboplatin AUC 5",
+            "cycle": "Cycle 4",
+            "as_of": "2026-01-27",
+            "note": "Bevacizumab withheld — proteinuria clinical hold",
+        },
+    ],
     # Diamond SAE activations for AK phenotype (MBD4-LOF + TP53 R175H).
     # Values are non-zero so Prophet / Kill Chain see real feature mass — not theater zeros.
     "sae_features": {

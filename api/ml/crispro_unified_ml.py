@@ -5,6 +5,8 @@ RUO. SHA-256 verified at load. No Phylo/Biomni network calls.
 """
 from __future__ import annotations
 
+from collections import defaultdict
+import csv
 import hashlib
 import json
 import re
@@ -76,17 +78,17 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
     },
     "stage1_evo2_sae_variant_dosage_v1": {
         "path": "evo2_sae_variant_dosage_v1.json",
-        "sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
-        "expected_sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
-        "canonical_payload_sha256": "413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c",
-        "metric": "3tier_functional_dosage_plus_two_domain_zygosity_locked",
+        "sha256": "e90ae84ae06202fe4837e593a9190625e258fa296d255d4a2f44aa3fa457739d",
+        "expected_sha256": "e90ae84ae06202fe4837e593a9190625e258fa296d255d4a2f44aa3fa457739d",
+        "canonical_payload_sha256": "ab46870dcb50afb29b0102f2c8562f3aa7852ed806aae3ccec96e457b4deb61e",
+        "metric": "3tier_functional_dosage_plus_two_domain_zygosity_hydrated_213_sae_loci",
     },
     "evo2_sae_variant_dosage_v1": {
         "path": "evo2_sae_variant_dosage_v1.json",
-        "sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
-        "expected_sha256": "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd",
-        "canonical_payload_sha256": "413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c",
-        "metric": "3tier_functional_dosage_plus_two_domain_zygosity_locked",
+        "sha256": "e90ae84ae06202fe4837e593a9190625e258fa296d255d4a2f44aa3fa457739d",
+        "expected_sha256": "e90ae84ae06202fe4837e593a9190625e258fa296d255d4a2f44aa3fa457739d",
+        "canonical_payload_sha256": "ab46870dcb50afb29b0102f2c8562f3aa7852ed806aae3ccec96e457b4deb61e",
+        "metric": "3tier_functional_dosage_plus_two_domain_zygosity_hydrated_213_sae_loci",
     },
     "stage2_multigene_kill_v2": {
         "path": "crispro_multigene_kill_v2.json",
@@ -118,16 +120,16 @@ ARTIFACT_LOCKS: Dict[str, Dict[str, str]] = {
     },
     "stage2d_adc_and_ras_two_door_empirical_v1": {
         "path": "adc_and_ras_two_door_empirical_v1.json",
-        "sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
-        "expected_sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
-        "canonical_payload_sha256": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+        "sha256": "7a0d8b72d0f8717335c46a1c60e68dd2270796b8e9a64ed75dcda673217461ed",
+        "expected_sha256": "7a0d8b72d0f8717335c46a1c60e68dd2270796b8e9a64ed75dcda673217461ed",
+        "canonical_payload_sha256": "1d1ccd8368fd03bbd8526df4d35d8e3bab8f6cb115767f4257be57e7b8ff1d6a",
         "metric": "OLS_stromal_SLFN11_R2=0.4734;GDSC2_CPT_rho=-0.3714;CRC_485_21row_1L_2L",
     },
     "adc_and_ras_two_door_empirical_v1": {
         "path": "adc_and_ras_two_door_empirical_v1.json",
-        "sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
-        "expected_sha256": "c6cd6e4e81d0f7feb08b07a7ec3df92156625eaa69001a61885e7185957e1954",
-        "canonical_payload_sha256": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+        "sha256": "7a0d8b72d0f8717335c46a1c60e68dd2270796b8e9a64ed75dcda673217461ed",
+        "expected_sha256": "7a0d8b72d0f8717335c46a1c60e68dd2270796b8e9a64ed75dcda673217461ed",
+        "canonical_payload_sha256": "1d1ccd8368fd03bbd8526df4d35d8e3bab8f6cb115767f4257be57e7b8ff1d6a",
         "metric": "OLS_stromal_SLFN11_R2=0.4734;GDSC2_CPT_rho=-0.3714;CRC_485_21row_1L_2L",
     },
 }
@@ -241,6 +243,9 @@ class CrisPROUnifiedMLEngine:
     sl_s2_receipt: Dict[str, Any] = field(default_factory=dict)
     sl_s2_portable: Dict[str, Any] = field(default_factory=dict, repr=False)
     sl_feature_store: Dict[str, Any] = field(default_factory=dict, repr=False)
+    sl_v2_portable: Dict[str, Any] = field(default_factory=dict, repr=False)
+    sl_v2_features: Dict[Tuple[str, str], np.ndarray] = field(default_factory=dict, repr=False)
+    sl_v2_meta: Dict[Tuple[str, str], Dict[str, Any]] = field(default_factory=dict, repr=False)
     pillar_v14_model: Dict[str, Any] = field(default_factory=dict, repr=False)
     evo2_sae_dosage_v1: Dict[str, Any] = field(default_factory=dict, repr=False)
     multigene_kill_v2: Dict[str, Any] = field(default_factory=dict, repr=False)
@@ -248,6 +253,9 @@ class CrisPROUnifiedMLEngine:
     adc_ras_empirical_v1: Dict[str, Any] = field(default_factory=dict, repr=False)
     verified_shas: Dict[str, str] = field(default_factory=dict)
     _s2_pred_cache: Dict[Tuple[str, str, str], Optional[Dict[str, Any]]] = field(
+        default_factory=dict, repr=False
+    )
+    _v2_pred_cache: Dict[Tuple[str, str], Optional[Dict[str, Any]]] = field(
         default_factory=dict, repr=False
     )
     _pillar_mod: Any = field(default=None, repr=False)
@@ -384,6 +392,62 @@ class CrisPROUnifiedMLEngine:
                 "s2_metrics_sha256": s2_lock["sha256"],
                 "joblib_sha256": s2_lock["joblib_sha256"],
             }
+
+        # Stage-2 S2 SL v2 (54 de-circularized features, lineage-demeaned L3/L4)
+        p_v2_portable = self.models_dir / "crispro_sl_ml_v2_portable.json"
+        if p_v2_portable.is_file():
+            assert_not_quarantined_unified_artifact(p_v2_portable)
+            self.verified_shas["sl_v2_portable"] = _sha256_file(p_v2_portable)
+            self.sl_v2_portable = json.loads(p_v2_portable.read_text(encoding="utf-8"))
+            csv_v2 = _REPO_ROOT / "models" / "sl_ml_engine" / "sl_5layer_feature_store.csv"
+            if csv_v2.is_file():
+                self.verified_shas["sl_v2_feature_store"] = _sha256_file(csv_v2)
+                with csv_v2.open("r", encoding="utf-8", newline="") as fh:
+                    rows_v2 = list(csv.DictReader(fh))
+                demean_cols = (
+                    "L3_delta_expr_anchor_to_target",
+                    "L3_p_expr_anchor_to_target",
+                    "L3_rho_expr_target_vs_drug",
+                    "L3_compensatory_product",
+                    "L3_slfn11_decoupling_shift",
+                    "L3_dck_cda_metabolic_shift",
+                    "L3_parp_trapping_decoupled_penalty",
+                    "L4_anchor_truncating_lof_fraction",
+                    "L4_anchor_biallelic_cn_loss_fraction",
+                    "L4_anchor_replication_stress_load",
+                    "L4_anchor_diamond_sae_ddr_load",
+                )
+                lin_acc: Dict[str, Dict[str, List[float]]] = defaultdict(lambda: defaultdict(list))
+                for r in rows_v2:
+                    lin = r.get("anchor_primary_lineage") or "Other"
+                    for c in demean_cols:
+                        raw_v = r.get(c)
+                        if raw_v not in ("", None, "nan", "NaN"):
+                            lin_acc[lin][c].append(float(raw_v))
+                lin_means = {
+                    lin: {c: sum(vs) / len(vs) for c, vs in cols.items() if vs}
+                    for lin, cols in lin_acc.items()
+                }
+                feat_cols_v2 = list(self.sl_v2_portable.get("feature_columns") or [])
+                demean_set = set(demean_cols)
+                for r in rows_v2:
+                    key = (str(r.get("anchor") or ""), str(r.get("partner_id") or ""))
+                    lin = r.get("anchor_primary_lineage") or "Other"
+                    vec_vals: List[float] = []
+                    for c in feat_cols_v2:
+                        raw_v = r.get(c)
+                        val = np.nan if raw_v in ("", None, "nan", "NaN") else float(raw_v)
+                        if c in demean_set and not np.isnan(val):
+                            val -= lin_means.get(lin, {}).get(c, 0.0)
+                        vec_vals.append(val)
+                    self.sl_v2_features[key] = np.asarray(vec_vals, dtype=np.float64)
+                    self.sl_v2_meta[key] = {
+                        "drug_name": r.get("drug_name"),
+                        "target_gene": r.get("target_gene"),
+                        "therapy_axis": r.get("therapy_axis"),
+                        "partner_pathway": r.get("partner_pathway"),
+                        "is_hard_negative": int(float(r.get("is_hard_negative") or 0)),
+                    }
 
         # Stage-2B Pillar E v14 JSON model (SHA-verified)
         v14_lock = ARTIFACT_LOCKS["stage2b_pillar_e_v14"]
@@ -839,6 +903,54 @@ class CrisPROUnifiedMLEngine:
             self._s2_pred_cache[cache_key] = dict(res_out)
         return res_out
 
+    def predict_sl_v2(
+        self,
+        anchor_gene: str,
+        drug: str,
+        *,
+        alteration_mode: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Pure-NumPy inference on promoted 54-feature `crispro_sl_ml_v2_portable.json`."""
+        if not self.sl_v2_portable or not self.sl_v2_features:
+            return None
+        anc = self._resolve_sl_anchor(anchor_gene, alteration_mode=alteration_mode)
+        pid = self._resolve_sl_partner_id(drug)
+        if not anc or not pid:
+            return None
+        cache_key = (anc, pid)
+        if cache_key in self._v2_pred_cache:
+            cached = self._v2_pred_cache[cache_key]
+            return dict(cached) if cached is not None else None
+        x_arr = self.sl_v2_features.get(cache_key)
+        if x_arr is None:
+            self._v2_pred_cache[cache_key] = None
+            return None
+        p_m2, p_m3, p_ens = _eval_portable_bundle_numpy(
+            self.sl_v2_portable["full_model"],
+            x_arr,
+            self.sl_v2_portable["ensemble_weights"],
+        )
+        meta = self.sl_v2_meta.get(cache_key) or {}
+        res_out = {
+            "anchor": anc,
+            "partner_id": pid,
+            "drug_name": meta.get("drug_name") or str(drug),
+            "target_gene": meta.get("target_gene"),
+            "therapy_axis": meta.get("therapy_axis"),
+            "partner_pathway": meta.get("partner_pathway"),
+            "score_m2_linear": float(p_m2[0]),
+            "score_m3_gbdt": float(p_m3[0]),
+            "score_ensemble": float(p_ens[0]),
+            "is_hard_negative": int(meta.get("is_hard_negative") or 0),
+            "feature_count": len(self.sl_v2_portable.get("feature_columns") or ()),
+            "model_name": str(self.sl_v2_portable.get("model_name") or "crispro_sl_ml_v2"),
+            "portable_artifact_sha256": self.verified_shas.get("sl_v2_portable"),
+            "feature_store_sha256": self.verified_shas.get("sl_v2_feature_store"),
+            "ruo": True,
+        }
+        self._v2_pred_cache[cache_key] = dict(res_out)
+        return res_out
+
     def predict_sl_s2_leaderboard(
         self,
         anchor_gene: str,
@@ -963,6 +1075,12 @@ class CrisPROUnifiedMLEngine:
             "cumulative_hazard_h_plus": round(h_p, 6),
             "noisy_or_p_kill": round(p_k, 6),
             "max_contradiction_score": round(c_max, 6),
+            "combo_diminishing_gamma": v2_res.get("combo_diminishing_gamma"),
+            "combo_gamma_applied": v2_res.get("combo_gamma_applied"),
+            "zygosity_verification_required": bool(v2_res.get("zygosity_verification_required")),
+            "ranked_monotherapies": v2_res.get("ranked_monotherapies") or [],
+            "ranked_combinations": v2_res.get("ranked_combinations") or [],
+            "classified_alterations": v2_res.get("classified_alterations") or [],
             "per_drug_hazards": v2_res.get("per_drug_hazards") or {},
             "genomic_bin_contributions": v2_res.get("genomic_bin_contributions") or {},
         }

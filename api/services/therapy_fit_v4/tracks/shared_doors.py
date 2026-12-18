@@ -192,7 +192,7 @@ def build_pan_cancer_door2_senolytic_candidates(
     p_gne = _sigmoid(0.25 + 0.35 * _f(t2.z_RICTOR))
 
     specs = [
-        ("Dasatinib", "SRC/YES1 Senolytic TKI", True, {"SRC_FAK_SENOLYTIC": 1.0, "BCL_XL_SENOLYTIC": 0.65}, p_dasa, "Pillar E v14 + I1-I4 admissible Door-2 SRC/YES1 senolytic."),
+        ("Dasatinib", "SRC/YES1 Senolytic TKI", True, {"SRC_FAK_SENOLYTIC": 0.70, "BCL_XL_SENOLYTIC": 0.30}, p_dasa, "Pillar E v14 + I1-I4 admissible Door-2 SRC/YES1 senolytic."),
         ("ABT-737 / Navitoclax (BCL-xL)", "BCL-xL Senolytic", False, {"BCL_XL_SENOLYTIC": 1.0}, p_nav, "Pillar E v14 + I1-I4 admissible Door-2 BCL-xL BH3 mimetic."),
         ("GSK2256098C (FAK1i)", "FAK1/PTK2 Inhibitor", False, {"SRC_FAK_SENOLYTIC": 1.0}, p_fak, "Door-2 FAK1/PTK2 focal-adhesion survival blockade."),
         ("Paricalcitol / Doxercalciferol (VDR)", "VDR Differentiation Agonist", True, {"VDR_DIFFERENTIATION": 1.0}, p_vdr, "Door-2 VDR stromal/hibernation differentiation agonist."),

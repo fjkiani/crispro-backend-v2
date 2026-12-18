@@ -1,0 +1,28 @@
+{
+  "schema_version": "trial_eligibility_geography_vocab_v1",
+  "hrr_deficiency": {
+    "gene_set": ["ATM", "BARD1", "BRCA1", "BRCA2", "BRIP1", "CDK12", "CHEK1", "CHEK2", "FANCA", "FANCL", "PALB2", "RAD51B", "RAD51C", "RAD51D", "RAD54L"],
+    "gene_set_source": "FDA olaparib (PROfound) HRR gene panel + PALB2/BARD1/RAD51C/RAD51D/BRIP1 ovarian HRR genes",
+    "hrd_score_positive_threshold": 42.0,
+    "hrd_threshold_source": "Myriad myChoice GIS >= 42 (PAOLA-1 / VELIA HRD-positive cutoff)"
+  },
+  "regions": {
+    "NYC Metro": {
+      "aliases": ["nyc metro", "nyc metro, ny", "new york city", "nyc", "new york metro", "new york metropolitan area"],
+      "country": "United States",
+      "states": ["New York", "New Jersey", "Connecticut"],
+      "cities": [
+        "New York", "New York City", "Manhattan", "Brooklyn", "Bronx", "Queens", "Staten Island",
+        "Flushing", "Jamaica", "Forest Hills", "Long Island City",
+        "Mineola", "Lake Success", "New Hyde Park", "Manhasset", "Great Neck", "Uniondale", "East Meadow",
+        "Rockville Centre", "Commack", "Bay Shore", "Stony Brook", "West Islip", "Huntington", "Valley Stream",
+        "Harrison", "Sleepy Hollow", "Valhalla", "White Plains", "New Rochelle", "Mount Kisco", "Yonkers",
+        "Montvale", "Basking Ridge", "Middletown", "Hackensack", "Newark", "New Brunswick", "Morristown",
+        "Summit", "Livingston", "Paramus", "Jersey City", "Englewood", "Florham Park", "Paterson",
+        "Ridgewood", "Hoboken", "Edison", "Holmdel", "Freehold", "Long Branch", "Neptune",
+        "Stamford", "Norwalk", "Greenwich", "Danbury", "Bridgeport", "Trumbull"
+      ],
+      "cities_source": "US Census New York-Newark-Jersey City MSA principal + oncology-site cities (MSKCC regional network, Northwell, NYU Langone, Mount Sinai, Hackensack Meridian, RWJBarnabas)"
+    }
+  }
+}

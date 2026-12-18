@@ -57,9 +57,9 @@ def test_pillar_e_v12_enabled_with_h_s() -> None:
 
 
 def test_ayesha_day0_door1_ranking_and_parp_falsification() -> None:
-    """Assert Day-0 Ayesha (MBD4 c.1293delA + TP53 R273H, BRCA-WT) ranks Gem/Carbo #1, Ceralasertib #2, and falsifies Olaparib."""
+    """Unfavorable KELIM must not let the +10% platinum doublet gamma outrank single-agent Ceralasertib."""
     req = TherapyFitV4Request(
-        patient_id="AK",
+        patient_id="SYNTH_HGSOC_PRETX",
         cancer_type="hgsoc",
         stage="IVB",
         tier1_dna=Tier1GenomicInput(
@@ -85,10 +85,15 @@ def test_ayesha_day0_door1_ranking_and_parp_falsification() -> None:
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_1_DDR_REPLICATION_STRESS"
     assert len(resp.ranked_drugs) >= 2
-    assert resp.ranked_drugs[0].rank == 1
-    assert "Gemcitabine + Carboplatin" in resp.ranked_drugs[0].drug_name
-    assert resp.ranked_drugs[1].rank == 2
-    assert "Ceralasertib" in resp.ranked_drugs[1].drug_name
+    assert "Ceralasertib" in resp.ranked_drugs[0].drug_name
+    gem = next(d for d in resp.ranked_drugs if "Gemcitabine + Carboplatin" in d.drug_name)
+    assert gem.composite_score < resp.ranked_drugs[0].composite_score
+    assert gem.statistical_receipts.get("platinum_component_weight") == pytest.approx(0.87)
+    assert gem.statistical_receipts.get("platinum_combo_gamma_suppressed") is True
+    monos = resp.ranked_monotherapies
+    assert "Ceralasertib" in monos[0].drug_name
+    gem_mono = next(d for d in monos if d.drug_name.lower() == "gemcitabine")
+    assert monos[0].composite_score > gem_mono.composite_score
 
     # PARP1 Falsification Gate check
     assert resp.parp_falsification_gate is not None
@@ -116,15 +121,27 @@ def test_ayesha_parp_rescue_by_s3_and_parp1_rna() -> None:
     assert resp_s3.ranked_drugs[1].drug_name.startswith("Ceralasertib")
 
     req_rna = TherapyFitV4Request(
-        patient_id="AK_PARP1_RNA",
+        patient_id="SYNTH_HGSOC_PARP1_RNA_ONLY",
         cancer_type="hgsoc",
-        tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True),
+        tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=22.0),
         tier2_rna=Tier2TranscriptomicInput(parp1_rna_z=1.45),
     )
     resp_rna = score_therapy_fit_v4(req_rna)
     assert resp_rna.parp_falsification_gate is not None
-    assert resp_rna.parp_falsification_gate.falsified is False
-    assert resp_rna.parp_falsification_gate.status == "RESCUED_BY_PARP1_RNA"
+    assert resp_rna.parp_falsification_gate.falsified is True
+    assert resp_rna.parp_falsification_gate.status == "GENOTYPE_FALSIFIED"
+    assert "genomic HRD" in (resp_rna.parp_falsification_gate.reason or "")
+
+    req_hrd_rna = TherapyFitV4Request(
+        patient_id="SYNTH_HGSOC_HRD_PARP1_RNA",
+        cancer_type="hgsoc",
+        tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=58.0),
+        tier2_rna=Tier2TranscriptomicInput(parp1_rna_z=1.45),
+    )
+    resp_hrd_rna = score_therapy_fit_v4(req_hrd_rna)
+    assert resp_hrd_rna.parp_falsification_gate is not None
+    assert resp_hrd_rna.parp_falsification_gate.falsified is False
+    assert resp_hrd_rna.parp_falsification_gate.status == "RESCUED_BY_PARP1_RNA"
 
 
 def test_ayesha_post_nact_door2_senolytic_switch() -> None:
@@ -150,8 +167,11 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     )
     resp_missing = score_therapy_fit_v4(req_missing)
     assert resp_missing.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(resp_missing.ranked_drugs) == 8
-    for d in resp_missing.ranked_drugs:
+    assert len(resp_missing.ranked_drugs) == 0
+    assert not resp_missing.bedside_clinical_drugs
+    assert len(resp_missing.not_assessable_drugs) == 8
+    assert not any("NOT_ASSESSABLE" in str(b.get("status")) for b in resp_missing.blacklisted_drugs)
+    for d in resp_missing.not_assessable_drugs:
         assert d.gate_status == "NOT_ASSESSABLE_MISSING_INPUT"
         assert d.composite_score == 0.0
         assert "NOT_ASSESSABLE_MISSING_INPUT" in (d.statistical_receipts.get("warnings") or [])
@@ -191,7 +211,7 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     )
     resp = score_therapy_fit_v4(req)
     assert resp.active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(resp.ranked_drugs) == 8
+    assert len(resp.ranked_drugs) == 9
     assert all(d.gate_status == "DOOR_2_TARGET_PERSONALIZED" and d.composite_score > 0.0 for d in resp.ranked_drugs)
 
     names = [d.drug_name for d in resp.ranked_drugs]
@@ -201,6 +221,7 @@ def test_ayesha_post_nact_door2_senolytic_switch() -> None:
     assert any("Dasatinib" in n for n in names)
     assert any("Paricalcitol" in n for n in names)
     assert any("WYE-125132" in n for n in names)
+    assert any("Everolimus" in n for n in names)
     assert not any("TW-37" in n for n in names)
     assert not any("Vismodegib" in n for n in names)
 
@@ -302,7 +323,8 @@ def test_pan_cancer_brm_gbm_and_solid_tumors() -> None:
                 ),
             )
         )
-        assert len(r.ranked_drugs) >= 3
+        assert len(r.ranked_drugs) >= 1
+        assert all(d.composite_score > 0.0 for d in r.ranked_drugs)
         assert r.ranked_drugs[0].pgx_status == "DPYD_HIGH_RISK_AVOID_5FU"
 
 
@@ -314,7 +336,7 @@ def test_fastapi_endpoints_v4_score() -> None:
     client = TestClient(app)
 
     payload = {
-        "patient_id": "AK",
+        "patient_id": "SYNTH_HGSOC_PRETX",
         "cancer_type": "hgsoc",
         "stage": "IVB",
         "tier1_dna": {
@@ -331,7 +353,9 @@ def test_fastapi_endpoints_v4_score() -> None:
     data1 = r1.json()
     assert data1["contract_version"] == "therapy_fit_v4.0"
     assert data1["active_door"] == "DOOR_1_DDR_REPLICATION_STRESS"
-    assert "Gemcitabine" in data1["ranked_drugs"][0]["drug_name"]
+    assert "Ceralasertib" in data1["ranked_drugs"][0]["drug_name"]
+    gem_row = next(d for d in data1["ranked_drugs"] if "Gemcitabine + Carboplatin" in d["drug_name"])
+    assert gem_row["statistical_receipts"]["platinum_component_weight"] == pytest.approx(0.87)
 
     r2 = client.post("/api/v1/therapy-fit/score", json=payload)
     assert r2.status_code == 200
@@ -349,10 +373,20 @@ def test_bundle_top_level_v4_fields() -> None:
     assert r_day0.status_code == 200
     b_day0 = r_day0.json()
     assert b_day0["door_state"] == "DOOR_1_DDR_REPLICATION_STRESS"
-    assert len(b_day0["ranked_drugs"]) == 10
-    assert len(b_day0["levels"]["L1"]["efficacy"]["drugs"]) == 10
-    assert "Gemcitabine + Carboplatin" in b_day0["ranked_drugs"][0]["drug_name"]
-    assert "Ceralasertib" in b_day0["ranked_drugs"][1]["drug_name"]
+    assert len(b_day0["ranked_drugs"]) >= 1
+    assert all(d["composite_score"] > 0.15 for d in b_day0["ranked_drugs"])
+    assert not any("Pembrolizumab" in d["drug_name"] for d in b_day0["ranked_drugs"])
+    assert b_day0["hammer_and_anvil_protocol"]["active_door"] == "DOOR_1_DDR_REPLICATION_STRESS"
+    assert b_day0["bevacizumab_add_on_gate"]["decision"] == "WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA"
+    locked = {d["drug_name"]: d["gate_status"] for d in b_day0["not_assessable_drugs"]}
+    assert any("DT2216" in n and s == "NOT_ASSESSABLE_NEEDS_POST_CYCLE4_RNA" for n, s in locked.items())
+    assert any("Pembrolizumab" in n and s == "NOT_ASSESSABLE_NEEDS_SOMATIC_TMB" for n, s in locked.items())
+    assert any("Raludotatug" in n and s == "NOT_ASSESSABLE_NEEDS_CDH6_IHC" for n, s in locked.items())
+    bedside_names = [d["drug_name"] for d in b_day0["bedside_clinical_drugs"]]
+    l1_names = [d["drug_name"] for d in b_day0["levels"]["L1"]["efficacy"]["drugs"]]
+    assert l1_names == bedside_names
+    assert "Ceralasertib" in b_day0["ranked_drugs"][0]["drug_name"]
+    assert "Ceralasertib" in l1_names[0]
     assert len(b_day0["ranked_trials_8d"]) >= 1
     assert any("Olaparib" in item["drug_name"] for item in b_day0["contraindicated_blacklist"])
 
@@ -373,8 +407,9 @@ def test_bundle_top_level_v4_fields() -> None:
     assert r_d2_missing.status_code == 200
     b_d2_missing = r_d2_missing.json()
     assert b_d2_missing["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(b_d2_missing["ranked_drugs"]) == 8
-    for d in b_d2_missing["ranked_drugs"]:
+    assert len(b_d2_missing["ranked_drugs"]) == 0
+    assert len(b_d2_missing["not_assessable_drugs"]) == 8
+    for d in b_d2_missing["not_assessable_drugs"]:
         assert d["gate_status"] == "NOT_ASSESSABLE_MISSING_INPUT"
         assert d["composite_score"] == 0.0
 
@@ -412,14 +447,40 @@ def test_bundle_top_level_v4_fields() -> None:
     print("GATE5_BUNDLE_DAY0", _gate5_receipt(b_day0))
     print("GATE5_BUNDLE_CASEB", _gate5_receipt(b_d2))
     assert b_d2["door_state"] == "DOOR_2_HIBERNATION_SENOLYTIC"
-    assert len(b_d2["ranked_drugs"]) == 8  # 8 AUTHORIZED_DOOR2 compounds from Pillar E v14
-    assert len(b_d2["levels"]["L1"]["efficacy"]["drugs"]) == 8
+    assert len(b_d2["ranked_drugs"]) == 9  # admissible Door-2 menu, Pillar E v14 ridge
+    l1_d2 = b_d2["levels"]["L1"]["efficacy"]["drugs"]
+    assert [d["drug_name"] for d in l1_d2] == [d["drug_name"] for d in b_d2["bedside_clinical_drugs"]]
+    l1_blob = " ".join(d["drug_name"] for d in l1_d2)
+    for banned in ("WEHI-539", "ABT-737", "WYE-125132", "Paricalcitol", "Everolimus", "Dasatinib"):
+        assert banned not in l1_blob
+    phase0 = [d["drug_name"] for d in b_d2["preclinical_mechanistic_probes"]]
+    assert any("WEHI-539" in n for n in phase0)
+    assert any("ABT-737" in n for n in phase0)
+    assert any("WYE-125132" in n for n in phase0)
+    clinical = [
+        d for d in b_d2["ranked_drugs"]
+        if int((d.get("statistical_receipts") or {}).get("max_clinical_phase") or 0) >= 1
+    ]
+    clinical.sort(key=lambda d: -float((d.get("statistical_receipts") or {}).get("clinical_utility_score") or 0.0))
+    assert "DT2216" in clinical[0]["drug_name"]
+    assert clinical[0]["statistical_receipts"]["clinical_utility_score"] > 0.50
+    pari = next(d for d in clinical if "Paricalcitol" in d["drug_name"])
+    ever = next(d for d in clinical if "Everolimus" in d["drug_name"])
+    assert clinical[0]["statistical_receipts"]["clinical_utility_score"] > pari["statistical_receipts"]["clinical_utility_score"]
+    assert clinical[0]["statistical_receipts"]["clinical_utility_score"] > ever["statistical_receipts"]["clinical_utility_score"]
     assert all(
         d["gate_status"] == "DOOR_2_TARGET_PERSONALIZED" and d["composite_score"] > 0.0
         for d in b_d2["ranked_drugs"]
     )
     d2_names = [d["drug_name"] for d in b_d2["ranked_drugs"]]
-    assert any("Navitoclax / DT2216" in n for n in d2_names)
+    # Navitoclax (oral BH3 mimetic) is scored on its own trained head; DT2216 (BCL-XL PROTAC) has no
+    # Pillar E head and must not inherit Navitoclax's score under a stapled name.
+    assert any(n.startswith("Navitoclax (ABT-263") for n in d2_names)
+    assert not any("Navitoclax / DT2216" in n for n in d2_names)
+    dt_rows = [d for d in b_d2["ranked_drugs"] if "DT2216" in d["drug_name"]]
+    nav_rows = [d for d in b_d2["ranked_drugs"] if d["drug_name"].startswith("Navitoclax (ABT-263")]
+    assert len(dt_rows) == 1 and len(nav_rows) == 1
+    assert dt_rows[0]["composite_score"] != nav_rows[0]["composite_score"]
     assert any("Paricalcitol" in n for n in d2_names)
     assert not any("TW-37" in n for n in d2_names)
     assert not any("Vismodegib" in n for n in d2_names)
@@ -616,10 +677,10 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
 
     ak = score_therapy_fit_v4(
         TherapyFitV4Request(
-            patient_id="AK",
+            patient_id="SYNTH_HGSOC_PRETX",
             cancer_type="hgsoc",
             stage="IVB",
-            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, brca_wt=True, hrd_score=22.0),
+            tier1_dna=Tier1GenomicInput(mbd4_lof=True, tp53_mut=True, tp53_variant="p.R273H", brca_wt=True, hrd_score=22.0),
             tier2_rna=Tier2TranscriptomicInput(
                 timepoint="pre_treatment",
                 post_S_sen=-0.35,
@@ -631,18 +692,21 @@ def test_icon7_bevacizumab_gate_kills_plus_minus_hedge() -> None:
         )
     )
     assert all("± Bevacizumab" not in d.drug_name for d in ak.ranked_drugs)
-    assert ak.ranked_drugs[0].drug_name == "Gemcitabine + Carboplatin + Bevacizumab"
+    assert "Ceralasertib" in ak.ranked_drugs[0].drug_name
+    gem_bev = next(d for d in ak.ranked_drugs if d.drug_name == "Gemcitabine + Carboplatin + Bevacizumab")
+    assert gem_bev.composite_score < ak.ranked_drugs[0].composite_score
+    assert gem_bev.statistical_receipts.get("platinum_combo_gamma_suppressed") is True
     ak_gate = ak.pan_cancer_routing["bevacizumab_add_on_gate"]
     assert ak_gate["decision"] == "ADD_BEVACIZUMAB"
     assert ak_gate["molecular_threshold_policy"]["or_high_risk_clinical_in_molecular_rule"] is False
     assert ak_gate["molecular_threshold_policy"]["external_gse165897_cutpoint"] == pytest.approx(1.0165, abs=1e-4)
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_s_sen_x_bev_pfs_hr_adj"] == pytest.approx(1.5813, rel=1e-4)
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_s_sen_x_bev_pfs_p_adj"] == pytest.approx(0.00108, rel=1e-4)
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_h_clean_x_bev_pfs_hr_adj"] == pytest.approx(1.4132, rel=1e-4)
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_std_risk_s_sen_low_pfs_hr"] == pytest.approx(0.5365, rel=1e-4)
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_high_risk_s_sen_low_pfs_hr"] == pytest.approx(0.4124, rel=1e-4)
-    assert ak.ranked_drugs[0].statistical_receipts["icon7_high_risk_h_clean_low_os_hr"] == pytest.approx(0.3818, rel=1e-4)
-    assert "icon7_add_bev_os_hr" not in ak.ranked_drugs[0].statistical_receipts
+    assert gem_bev.statistical_receipts["icon7_s_sen_x_bev_pfs_hr_adj"] == pytest.approx(1.5813, rel=1e-4)
+    assert gem_bev.statistical_receipts["icon7_s_sen_x_bev_pfs_p_adj"] == pytest.approx(0.00108, rel=1e-4)
+    assert gem_bev.statistical_receipts["icon7_h_clean_x_bev_pfs_hr_adj"] == pytest.approx(1.4132, rel=1e-4)
+    assert gem_bev.statistical_receipts["icon7_std_risk_s_sen_low_pfs_hr"] == pytest.approx(0.5365, rel=1e-4)
+    assert gem_bev.statistical_receipts["icon7_high_risk_s_sen_low_pfs_hr"] == pytest.approx(0.4124, rel=1e-4)
+    assert gem_bev.statistical_receipts["icon7_high_risk_h_clean_low_os_hr"] == pytest.approx(0.3818, rel=1e-4)
+    assert "icon7_add_bev_os_hr" not in gem_bev.statistical_receipts
 
     low_risk = score_therapy_fit_v4(
         TherapyFitV4Request(
@@ -750,6 +814,240 @@ def test_crc_unvalidated_backbone_router_stripped_and_pgx_retained() -> None:
     assert crc_pt.pan_cancer_routing["standard_backbone_router_status"] == "STRIPPED_UNVALIDATED_HEURISTIC"
     assert crc_pt.pan_cancer_routing["pgx_backbone_flags"]["dpyd_5fu_dose_reduction_required"] is True
     assert crc_pt.pan_cancer_routing["pgx_backbone_flags"]["ugt1a1_irinotecan_dose_reduction_required"] is True
+
+
+def test_pass1_seams_1_to_7_and_ak_profile_end_to_end():
+    """Verify Seams 1-7 fixes and Patient AK L1 score_therapy_fit_v4 contract."""
+    from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
+    from api.services.pathway.empirical_gene_drug_matrix import get_empirical_gene_drug_matrix
+    from api.services.therapy_fit_v4.empirical_admissibility import get_statistical_admissibility_operator
+    from api.services.therapy_fit_v4.v14_orthogonal_subgates import compute_v14_orthogonal_subgates
+    from api.services.therapy_fit_v4.schemas import PGxProfile
+
+    # Seam 1: DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE + post_DDR_proxy_4 coalescing
+    from api.services.therapy_fit_v4.two_door_arbiter import DDR_CUT
+
+    assert DDR_CUT == pytest.approx(0.05212375)
+    door0 = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="DOOR0_REMISSION",
+            cancer_type="ovarian",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(mutations=[{"gene": "TP53", "hgvs_p": "p.R175H"}]),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="post_nact",
+                post_H_clean=0.05,
+                post_S_sen=0.05,
+                post_DDR_proxy_4=0.01,
+                post_BCL2A1_z=0.0,
+                delta_MCL1_z=0.0,
+                post_EMT_z=0.0,
+            ),
+            tier3_kinetics=Tier3KineticsInput(post_ca125_nadir=12.0),
+        )
+    )
+    assert door0.active_door == "DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE"
+    assert door0.two_door_arbiter_receipt["cutpoints"]["post_DDR"] == pytest.approx(0.05212375)
+
+    # Seam 2: CRC vs non-CRC/LUAD lineage OLS + chr20q12 TOP1 CNA dosage shift
+    from api.services.therapy_fit_v4.v14_orthogonal_subgates import residualize_slfn11_stromal
+
+    ov_sg = compute_v14_orthogonal_subgates(
+        Tier1GenomicInput(mutations=[{"gene": "TP53"}], cna={"TOP1": 4}),
+        Tier2TranscriptomicInput(timepoint="pre_treatment", z_SLFN11=1.2),
+        Tier3KineticsInput(),
+    )
+    assert ov_sg["slfn11_ols_model"] == "lineage_ols_unavailable"
+    assert ov_sg["z_TOP1_20q12_cna_expected"] is None
+
+    crc_resid_z, crc_ols_meta = residualize_slfn11_stromal(
+        lineage="crc", z_slfn11=1.2, z_fap=0.5, z_tgfb1=0.2, z_imm=0.1
+    )
+    assert crc_resid_z is not None
+    assert str(crc_ols_meta["ols_model_used"]).startswith("crc_tcga_n483")
+
+    crc_res = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="CRC_TOP1_CNA",
+            cancer_type="crc",
+            stage="IV",
+            tier1_dna=Tier1GenomicInput(mutations=[{"gene": "APC"}], cna={"TOP1": 4}),
+            tier2_rna=Tier2TranscriptomicInput(
+                timepoint="post_nact",
+                z_SLFN11=1.2,
+                z_FAP=0.5,
+                z_TGFB1=0.2,
+                ceacam5_top1_high=True,
+                z_CEACAM5=1.5,
+            ),
+        )
+    )
+    assert str(crc_res.two_door_arbiter_receipt["slfn11_stromal_deconvolution"]["ols_model_used"]).startswith("crc_tcga_n483")
+
+    # Seam 3: EPV < 5.0 statistical quarantine + imputed_missing_genes tracking
+    stat_op = get_statistical_admissibility_operator()
+    assert stat_op.evaluate_compound("NAVITOCLAX").verdict == "STATISTICAL_ADMISSIBLE"
+    assert stat_op.evaluate_compound("VENETOCLAX").verdict == "STATISTICAL_QUARANTINED"
+
+    sparse_door2 = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="SPARSE_DOOR2",
+            cancer_type="ovarian",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(mutations=[{"gene": "TP53", "hgvs_p": "p.R175H"}]),
+            tier2_rna=Tier2TranscriptomicInput(timepoint="post_nact", post_H_clean=1.40, post_S_sen=0.10),
+        )
+    )
+    assert sparse_door2.pillar_e_v14 is not None
+    assert len(sparse_door2.pillar_e_v14.imputed_missing_genes) > 0
+
+    # Seam 4 & 5: ClinVar pathogenic vs somatic VUS unscored + MBD4 zygosity + combo diminishing gamma
+    mat = get_empirical_gene_drug_matrix()
+    vus_records, vus_disrupted = mat.classify_patient_alterations(
+        [{"gene": "MBD4", "hgvs_p": "p.L468V", "classification": "VUS"}],
+        [],
+        use_sequence_signal=True,
+    )
+    assert vus_records[0]["domain_verdict"] == "IN_CATALYTIC_DOMAIN_UNSCORED"
+    assert vus_disrupted is False
+
+    path_records, path_disrupted = mat.classify_patient_alterations(
+        [{"gene": "BRCA1", "hgvs_p": "p.C61G", "classification": "pathogenic", "zygosity": "homozygous"}],
+        [],
+        use_sequence_signal=True,
+    )
+    assert path_disrupted is True
+    assert path_records[0]["is_disrupted"] is True
+
+    z_hom, z_hom_status, _ = mat.compute_clinical_zygosity_weight(
+        {"gene": "MBD4", "zygosity": "homozygous", "classification": "pathogenic"},
+        primary_mode="LOF",
+    )
+    z_het, z_het_status, _ = mat.compute_clinical_zygosity_weight(
+        {"gene": "MBD4", "zygosity": "heterozygous", "classification": "pathogenic", "loh": False},
+        primary_mode="LOF",
+    )
+    assert z_hom == pytest.approx(1.0)
+    assert z_het == pytest.approx(0.0)
+    assert "BIALLELIC" in z_hom_status or "HOMOZYGOUS" in z_hom_status
+    assert "HAPLOSUFFICIENT" in z_het_status or "MONOALLELIC" in z_het_status
+
+    ov_combo = mat.compute_noisy_or_regimen_hazard(
+        variants=[{"gene": "MBD4", "hgvs_p": "p.K431Nfs*54", "classification": "pathogenic", "zygosity": "homozygous"}],
+        drug_names=["gemcitabine", "carboplatin"],
+        regimen_mode="combination",
+    )
+    non_ov_combo = mat.compute_noisy_or_regimen_hazard(
+        variants=[{"gene": "MBD4", "hgvs_p": "p.K431Nfs*54", "classification": "pathogenic", "zygosity": "homozygous"}],
+        drug_names=["gemcitabine", "pembrolizumab"],
+        regimen_mode="combination",
+    )
+    assert ov_combo["ranked_combinations"][0]["combo_diminishing_gamma"] == pytest.approx(0.10)
+    assert non_ov_combo["ranked_combinations"][0]["combo_diminishing_gamma"] == pytest.approx(0.35)
+    assert len(ov_combo["ranked_monotherapies"]) == 2
+
+    # Seam 6 & Patient AK L1 E2E: hammer_and_anvil + FOLR1 gate + TMB assay-lock + Proteinuria hold + MANS
+    ak_tc = AYESHA_BASE_PROFILE["tumor_context"]
+    ak_res = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="AK",
+            cancer_type="ovarian",
+            stage="IVB",
+            tier1_dna=Tier1GenomicInput(
+                germline_homozygous_mans=True,
+                mutations=list(AYESHA_BASE_PROFILE["germline_mutations"]) + list(AYESHA_BASE_PROFILE["somatic_mutations"]),
+                msi_status=ak_tc["msi_status"],
+                pdl1_status=ak_tc["pd_l1_status"],
+                pdl1_cps=ak_tc["pd_l1_cps"],
+                folr1_ihc_status=ak_tc["folr1_ihc_status"],
+                folr1_ihc_pct=ak_tc["folr1_ihc_pct"],
+                pgx=PGxProfile(),
+            ),
+            patient_country=AYESHA_BASE_PROFILE.get("country"),
+            patient_location=AYESHA_BASE_PROFILE.get("location"),
+            tier3_kinetics=Tier3KineticsInput(
+                bevacizumab_contraindicated_reason="PROTEINURIA",
+                prior_platinum_cycles=4,
+            ),
+            sae_features=dict(AYESHA_BASE_PROFILE["sae_features"]["features"]),
+        )
+    )
+    assert ak_res.hammer_and_anvil_protocol is not None
+    assert ak_res.hammer_and_anvil_protocol["active_door"] == "DOOR_1_DDR_REPLICATION_STRESS"
+    assert len(ak_res.ranked_monotherapies) > 0
+    assert len(ak_res.ranked_combinations) > 0
+
+    by_name = {d.drug_name: d for d in ak_res.ranked_drugs}
+    assert "Ceralasertib" in ak_res.ranked_drugs[0].drug_name
+    assert any("Bevacizumab Withheld — Proteinuria Clinical Hold" in name for name in by_name)
+    gem_hold = next(d for name, d in by_name.items() if "Proteinuria Clinical Hold" in name)
+    assert gem_hold.composite_score < ak_res.ranked_drugs[0].composite_score
+    assert not any("Pembrolizumab" in name for name in by_name)
+    pembro_row = next(d for d in ak_res.not_assessable_drugs if "Pembrolizumab" in d.drug_name)
+    assert pembro_row.gate_status == "NOT_ASSESSABLE_NEEDS_SOMATIC_TMB"
+    assert pembro_row.composite_score == 0.0
+    assert ak_res.patient_8d_vector["d2_hibernation_sen"] == pytest.approx(0.0)
+    dt_row = next(d for d in ak_res.not_assessable_drugs if "DT2216" in d.drug_name)
+    assert dt_row.gate_status == "NOT_ASSESSABLE_NEEDS_POST_CYCLE4_RNA"
+    assert dt_row.statistical_receipts.get("assay_locked_score") is None
+    assert all(d.composite_score > 0.0 for d in ak_res.ranked_drugs)
+    for adc_key in ("Mirvetuximab", "Sofetabart"):
+        assert not any(adc_key in name for name in by_name)
+        assert not any(adc_key in d.drug_name for d in ak_res.bedside_clinical_drugs)
+        adc_row = next(b for b in ak_res.blacklisted_drugs if adc_key in str(b.get("drug_name")))
+        assert adc_row["status"] == "FOLR1_NEGATIVE_INELIGIBLE"
+        assert adc_row["composite_score"] == 0.0
+    # CDH6 ADC is not a FOLR1 drug: missing CDH6 IHC is not-assessable, not contraindicated.
+    assert not any("Raludotatug" in str(b.get("drug_name")) for b in ak_res.blacklisted_drugs)
+    ralu_row = next(d for d in ak_res.not_assessable_drugs if "Raludotatug" in d.drug_name)
+    assert ralu_row.gate_status == "NOT_ASSESSABLE_NEEDS_CDH6_IHC"
+
+    gem_row = next(d for name, d in by_name.items() if "Gemcitabine + Carboplatin" in name)
+    mans_caution = gem_row.statistical_receipts.get("mans_homozygous_myelosuppression_caution") or {}
+    assert mans_caution.get("flag") == "MANS_HOMOZYGOUS_MYELOSUPPRESSION_MONITORING"
+    trials_609 = (ak_res.pan_cancer_routing or {}).get("ranked_trials_609_top10") or []
+    assert len(trials_609) > 0
+    top_ids = [t.get("nct_id") for t in trials_609]
+    assert "NCT06666270" not in top_ids
+    assert "NCT07213804" not in top_ids
+    assert "NCT07059845" not in top_ids
+    blob = " ".join(
+        f"{t.get('nct_id')} {t.get('title')} {' '.join(t.get('matched_targeted_drivers') or [])}"
+        for t in trials_609
+    ).lower()
+    assert "olaparib" not in blob and "niraparib" not in blob and "parp" not in blob
+    assert "bevacizumab" not in blob and "avastin" not in blob
+    assert trials_609[0].get("has_patient_country_site") is True or "United States" in (trials_609[0].get("countries") or [])
+
+
+def test_post_platinum_unmeasured_rna_keeps_both_doors_visible() -> None:
+    resp = score_therapy_fit_v4(
+        TherapyFitV4Request(
+            patient_id="AK_POST_PLAT_NO_RNA",
+            cancer_type="hgsoc",
+            tier1_dna=Tier1GenomicInput(
+                brca_wt=True,
+                tp53_mut=True,
+                mbd4_lof=True,
+                mutations=[
+                    {"gene": "MBD4", "hgvs_p": "p.K431Nfs*54", "consequence": "frameshift_variant", "zygosity": "homozygous"},
+                    {"gene": "TP53", "hgvs_p": "p.R175H", "consequence": "missense_variant", "classification": "pathogenic"},
+                ],
+            ),
+            tier3_kinetics=Tier3KineticsInput(prior_platinum_cycles=4),
+        )
+    )
+    assert resp.active_door == "DOOR_1_DDR_REPLICATION_STRESS"
+    assert "Default / pre-treatment" not in (resp.door_rationale or "")
+    receipt = resp.two_door_arbiter_receipt or {}
+    assert receipt.get("door2_persister_status") == "UNMEASURED_POST_PLATINUM_90PCT_PRIOR"
+    hammer = resp.hammer_and_anvil_protocol or {}
+    assert hammer.get("door2_persister_status") == "UNMEASURED_POST_PLATINUM_90PCT_PRIOR"
+    phase_b = hammer.get("phase_b_anvil_persister_sweep") or {}
+    assert phase_b.get("nct") == "NCT06964009"
+    assert resp.ranked_drugs
+    assert resp.patient_8d_vector["d2_hibernation_sen"] == pytest.approx(0.0, abs=1e-6)
+
 
 
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class PGxProfile(BaseModel):
@@ -87,6 +87,12 @@ class Tier1GenomicInput(BaseModel):
     msi_status: Literal["MSS", "MSI-H", "MSI-L", "Unknown"] = "MSS"
     tmb_score: Optional[float] = None
     pgx: PGxProfile = Field(default_factory=PGxProfile)
+    folr1_ihc_status: Optional[str] = None
+    folr1_ihc_pct: Optional[float] = None
+    bevacizumab_contraindicated_reason: Optional[str] = None
+    germline_homozygous_mans: bool = False
+    pdl1_status: Optional[str] = None
+    pdl1_cps: Optional[float] = None
 
 
 class Tier2TranscriptomicInput(BaseModel):
@@ -94,7 +100,17 @@ class Tier2TranscriptomicInput(BaseModel):
     timepoint: Literal["pre_treatment", "post_nact", "surgical_ascites", "relapse"] = "pre_treatment"
     post_H_clean: Optional[float] = Field(default=None, description="Hibernation/Dormancy score H_clean (>1.01654 = Door 2)")
     post_S_sen: Optional[float] = Field(default=None, description="Senolytic sensitivity index S_sen")
-    post_DDR: Optional[float] = Field(default=None, description="Post-NACT DDR proliferation score (>0.22866 = Door 1)")
+    post_DDR: Optional[float] = Field(
+        default=None,
+        description=(
+            "Post-NACT DDR proliferation score compared to DDR_CUT (≈0.05212375, GSE165897 policy). "
+            "When unset, post_DDR_proxy_4 may be coalesced into this field for Door 0/1 routing."
+        ),
+    )
+    post_DDR_proxy_4: Optional[float] = Field(
+        default=None,
+        description="Optional calibrated 4-probe DDR proxy; coalesced into post_DDR when post_DDR is missing.",
+    )
     post_BCL2A1_z: Optional[float] = None
     delta_MCL1_z: Optional[float] = None
     post_EMT_z: Optional[float] = None
@@ -191,6 +207,12 @@ class Tier2TranscriptomicInput(BaseModel):
         description="Optional per-gene expression overrides for Pillar E v12 (12-gene panel)",
     )
 
+    @model_validator(mode="after")
+    def _coalesce_post_ddr_proxy(self) -> "Tier2TranscriptomicInput":
+        if self.post_DDR is None and self.post_DDR_proxy_4 is not None:
+            object.__setattr__(self, "post_DDR", self.post_DDR_proxy_4)
+        return self
+
 
 class Tier3KineticsInput(BaseModel):
     """Tier 3: CA-125 KELIM Kinetics."""
@@ -200,6 +222,15 @@ class Tier3KineticsInput(BaseModel):
     kinetics_score: Optional[float] = None
     platinum_sensitivity: Literal["sensitive", "intermediate", "resistant", "refractory", "unknown"] = "unknown"
     ca125_series: List[Dict[str, Any]] = Field(default_factory=list)
+    folr1_ihc_status: Optional[str] = None
+    folr1_ihc_pct: Optional[float] = None
+    bevacizumab_contraindicated_reason: Optional[str] = None
+    prior_platinum_cycles: Optional[int] = Field(
+        default=None,
+        description="Documented platinum exposure cycles. >=4 suppresses the 2-drug combo gamma that would otherwise outrank ATR monotherapy.",
+    )
+    germline_homozygous_mans: bool = False
+    kill_chain_signals: Optional[Dict[str, Any]] = None
 
 
 class TherapyFitV4Request(BaseModel):
@@ -210,6 +241,10 @@ class TherapyFitV4Request(BaseModel):
     tier1_dna: Tier1GenomicInput = Field(default_factory=Tier1GenomicInput)
     tier2_rna: Tier2TranscriptomicInput = Field(default_factory=Tier2TranscriptomicInput)
     tier3_kinetics: Tier3KineticsInput = Field(default_factory=Tier3KineticsInput)
+    kill_chain_signals: Optional[Dict[str, Any]] = None
+    patient_country: Optional[str] = Field(default=None, description="e.g. 'United States'; trials with no site in this country go to international_only_trials")
+    patient_location: Optional[str] = Field(default=None, description="Region alias from trial_eligibility_geography_vocab_v1.json, e.g. 'NYC Metro, NY'")
+    breast_subtype: Optional[str] = Field(default=None, description="TNBC | HR_POSITIVE_HER2_NEGATIVE | HER2_POSITIVE (breast only)")
 
 
 class RankedDrugV4(BaseModel):
@@ -237,6 +272,9 @@ class RankedDrugV4(BaseModel):
     calibrated_response_prob: Optional[float] = None
     oof_head_auroc: Optional[float] = None
     scoring_engine_source: Optional[str] = None
+    prescription_access_tier: Optional[str] = None
+    evidence_hop_tier: Optional[str] = None
+    matched_trial_ncts: List[str] = Field(default_factory=list)
 
 
 class PillarEV12DrugScore(BaseModel):
@@ -292,6 +330,8 @@ class PillarEV14HeadReceipt(BaseModel):
     head_id: str
     menu: str
     explain: bool = False
+    production_weight: float = 1.0
+    quarantined: bool = False
     predictions: List[PillarEV14DrugPrediction] = Field(default_factory=list)
 
 
@@ -321,6 +361,7 @@ class PillarEV14Receipt(BaseModel):
     adc_2gate_flags: List[Dict[str, Any]] = Field(default_factory=list)
     biomni_selective_claim_refuted: Dict[str, Any] = Field(default_factory=dict)
     ruo_note: str = ""
+    imputed_missing_genes: List[str] = Field(default_factory=list)
 
 
 class PARP1FalsificationReceipt(BaseModel):
@@ -357,11 +398,35 @@ class TherapyFitV4Response(BaseModel):
     bilinear_decoder_receipt: Dict[str, Any]
     parp_falsification_gate: Optional[PARP1FalsificationReceipt] = None
     ranked_drugs: List[RankedDrugV4]
+    bedside_clinical_drugs: List[RankedDrugV4] = Field(
+        default_factory=list,
+        description="Human clinical candidates (max_clinical_phase >= 1 or active_human_nct_count > 0 or FDA-approved), strictly partitioned from preclinical probes.",
+    )
+    preclinical_mechanistic_probes: List[RankedDrugV4] = Field(
+        default_factory=list,
+        description="Preclinical mechanistic probes (max_clinical_phase == 0 and active_human_nct_count == 0 and not FDA-approved).",
+    )
+    exploratory_fdr_failed_drugs: List[RankedDrugV4] = Field(
+        default_factory=list,
+        description="Phase >= 1 candidates whose prespecified Family FDR failed. Labeled, not bedside.",
+    )
     ranked_trials_8d: List[Dict[str, Any]] = Field(default_factory=list)
     blacklisted_drugs: List[Dict[str, Any]]
+    not_assessable_drugs: List[RankedDrugV4] = Field(
+        default_factory=list,
+        description="Candidates withheld from ranking because a required input is missing (NOT_ASSESSABLE_*); not contraindicated.",
+    )
     pan_cancer_routing: Optional[Dict[str, Any]] = None
     tier_completeness: Dict[str, Any]
     artifact_locks: Dict[str, str]
     pillar_e_v12: Optional[PillarEV12Receipt] = None
     pillar_e_v14: Optional[PillarEV14Receipt] = None
     sae_next_hit_trajectory: Optional[Dict[str, Any]] = None
+    hammer_and_anvil_protocol: Optional[Dict[str, Any]] = None
+    clinical_readiness_summary: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Bedside actionability: missing assays and monitoring required before full Door-2 / potency claims.",
+    )
+    ranked_monotherapies: List[RankedDrugV4] = Field(default_factory=list)
+    ranked_combinations: List[RankedDrugV4] = Field(default_factory=list)
+    kill_chain_bridge: Optional[Dict[str, Any]] = None

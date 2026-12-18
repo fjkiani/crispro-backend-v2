@@ -29,7 +29,14 @@ from .tracks import (
     score_nsclc_track,
 )
 from .tracks.common import _CRC_ALIASES
-from .v14_artifact_loaders import _ADC_RAS_EMPIRICAL_PATH, _MODELS_DIR
+from .v14_artifact_loaders import (
+    _ADC_RAS_EMPIRICAL_PATH,
+    _EXPECTED_ADC_RAS_EMPIRICAL_SHA256,
+    _MODELS_DIR,
+)
+from api.services.efficacy_orchestrator.drug_scorer import (  # noqa: E402 — lock fingerprints only
+    _EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256,
+)
 
 PAN_CANCER_ARTIFACT_REGISTRY: Dict[str, Path] = {
     "crispro_multigene_kill_v2.json": _MODELS_DIR / "crispro_multigene_kill_v2.json",
@@ -69,6 +76,8 @@ def pan_cancer_artifact_lock_fingerprints() -> Dict[str, str]:
         "crispro_multigene_kill_v2.json": emp.multigene_v2_canonical_sha256,
         "empirical_gene_drug_matrix_v2.json": emp.matrix_v2_canonical_sha256,
         "door2_empirical_admissibility_v1.json": adm.canonical_payload_sha256,
+        "molecular_contraindication_matrix_v1.json": _EXPECTED_CONTRAINDICATION_MATRIX_CANONICAL_SHA256,
+        "adc_and_ras_two_door_empirical_v1.json": _EXPECTED_ADC_RAS_EMPIRICAL_SHA256,
     }
     locks.update(verify_pillar_e_v14_artifact_locks())
     return locks

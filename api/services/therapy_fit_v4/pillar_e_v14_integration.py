@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from .v14_artifact_loaders import load_clinical_gate_catalog
+
 from .schemas import (
     PillarEV14DrugPrediction,
     PillarEV14HeadReceipt,
@@ -35,8 +37,11 @@ EXPECTED_PILLAR_E_V14_TRANSFORMS_SHA256 = (
 SCORING_HEAD = "v14_sparse_all28_logistic_q75"
 EXPLAIN_HEADS = (
     "v14_unified_all28_logistic_positive",
+    "v14_unified_all28_ridge_positive",
     "v14_unified_core8_logistic_positive",
 )
+
+_LODO_N_POS_CACHE: Optional[Dict[Tuple[str, str, str, str], int]] = None
 
 _OVARIAN_CANCERS = frozenset(
     {"hgsoc", "ovarian", "ovarian_cancer", "ovarian_cancer_hgs"}
@@ -178,6 +183,47 @@ def _tier2_gene_value(gene: str, tier2: Tier2TranscriptomicInput, transforms: Di
     return None
 
 
+def _lodo_n_pos_by_head() -> Dict[Tuple[str, str, str, str], int]:
+    global _LODO_N_POS_CACHE
+    if _LODO_N_POS_CACHE is not None:
+        return _LODO_N_POS_CACHE
+    path = _RECEIPTS_DIR / "v14_30head_lodo_with_paired_deltas.csv"
+    out: Dict[Tuple[str, str, str, str], int] = {}
+    with path.open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            try:
+                n_pos = int(row.get("n_pos") or 0)
+            except (TypeError, ValueError):
+                continue
+            out[(row["head"], row["cohort"], row["menu"], row["target"])] = n_pos
+    _LODO_N_POS_CACHE = out
+    return out
+
+
+def _lodo_target_label_for_head(head_id: str) -> str:
+    if head_id.endswith("_q75") or "logistic_q75" in head_id:
+        return "q75"
+    return "positive"
+
+
+def _head_production_weight_and_quarantine(head_id: str) -> Tuple[float, bool]:
+    if head_id == SCORING_HEAD:
+        return 1.0, False
+    policy = load_clinical_gate_catalog().get("pillar_e_head_production_policy") or {}
+    min_epv = float(policy.get("min_epv", 5.0))
+    min_n_pos = int(policy.get("min_n_pos", 15))
+    epv_mult = float(policy.get("epv_auroc_multiplier", 10.0))
+    cohort = str(policy.get("reference_cohort", "All45"))
+    menu = "Complete_core4"
+    target = _lodo_target_label_for_head(head_id)
+    n_pos = _lodo_n_pos_by_head().get((head_id, cohort, menu, target))
+    if n_pos is None:
+        return 1.0, False
+    epv = float(n_pos) / epv_mult if epv_mult > 0 else 0.0
+    quarantined = n_pos < min_n_pos or epv < min_epv
+    return (0.0 if quarantined else 1.0), quarantined
+
+
 def build_molecular_inputs_v14(
     tier2: Tier2TranscriptomicInput,
     post_h_clean: float,
@@ -185,6 +231,7 @@ def build_molecular_inputs_v14(
     *,
     strict: bool = True,
     menu: str = "all28",
+    imputed_out: Optional[List[str]] = None,
 ) -> Dict[str, float]:
     """Fail-closed: all 23 expression genes must be finite (no population-center imputation)."""
     model = _load_pillar_model()
@@ -220,6 +267,8 @@ def build_molecular_inputs_v14(
         for gene in missing:
             idx = pillar_e.GENES.index(gene)
             molecular[gene] = float(transforms["expression_center"][idx])
+            if imputed_out is not None:
+                imputed_out.append(gene)
     return molecular
 
 
@@ -398,10 +447,13 @@ def _head_predictions(
         explain=explain,
         surface=surface if surface else None,
     )
+    prod_w, quarantined = _head_production_weight_and_quarantine(head)
     return PillarEV14HeadReceipt(
         head_id=head,
         menu=str(menu),
         explain=explain,
+        production_weight=prod_w,
+        quarantined=quarantined,
         predictions=_rows_to_predictions(rows),
     )
 
@@ -468,12 +520,14 @@ def build_pillar_e_v14_receipt(
 
     model = _load_pillar_model()
     menu = _normalize_transform_menu(model, model["models"][SCORING_HEAD].get("menu", "all28"))
+    imputed_genes: List[str] = []
     molecular = build_molecular_inputs_v14(
         tier2,
         float(post_h_clean),
         float(post_s_sen),
         strict=strict_molecular,
         menu=menu,
+        imputed_out=imputed_genes,
     )
 
     heads: List[PillarEV14HeadReceipt] = []
@@ -510,5 +564,6 @@ def build_pillar_e_v14_receipt(
         door1_panel_summary=base.door1_panel_summary,
         adc_2gate_flags=base.adc_2gate_flags,
         biomni_selective_claim_refuted=base.biomni_selective_claim_refuted,
+        imputed_missing_genes=sorted(set(imputed_genes)),
         ruo_note=base.ruo_note,
     )

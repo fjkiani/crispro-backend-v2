@@ -81,14 +81,64 @@ def _load_bilinear_contract():
 load_bilinear_contract = _load_bilinear_contract
 
 
-def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
+def _resolve_kill_chain_policy(
+    req: TherapyFitV4Request, kill_chain: Optional[Any]
+) -> Optional[Any]:
+    """Resolve an optional KillChainPolicy instance from kwargs or request payload."""
+    try:
+        from api.services.kill_chain.policy import KillChainPolicy
+    except ImportError:
+        return kill_chain if kill_chain is not None else None
+
+    if isinstance(kill_chain, KillChainPolicy):
+        return kill_chain
+    for holder in (req, getattr(req, "tier3_kinetics", None)):
+        if holder is None:
+            continue
+        candidate = getattr(holder, "kill_chain_signals", None)
+        if isinstance(candidate, KillChainPolicy):
+            return candidate
+    return None
+
+
+def _apply_kill_chain_patient_8d(
+    patient_8d: Dict[str, float], bridge: Dict[str, Any]
+) -> Dict[str, float]:
+    deltas = bridge.get("patient_8d_delta") or {}
+    if not deltas:
+        return patient_8d
+    out = dict(patient_8d)
+    for axis, delta in deltas.items():
+        if axis not in out:
+            continue
+        out[axis] = _clamp(float(out[axis]) + float(delta))
+    return out
+
+
+def score_therapy_fit_v4(
+    req: TherapyFitV4Request, *, kill_chain: Optional[Any] = None
+) -> TherapyFitV4Response:
     """Execute dual-engine Therapy Fit v4 scoring (Two-Door Arbiter + Signed 8D Bilinear + Pillar E v14 Subgates)."""
     bilinear_contract, brm_contract, artifact_locks = _load_locked_artifacts()
     patient_8d = build_patient_8d_vector(req)
+    kill_chain_policy = _resolve_kill_chain_policy(req, kill_chain)
+    kill_chain_bridge: Optional[Dict[str, Any]] = None
+    if kill_chain_policy is not None and hasattr(kill_chain_policy, "export_therapy_fit_bridge"):
+        kill_chain_bridge = kill_chain_policy.export_therapy_fit_bridge()
+        patient_8d = _apply_kill_chain_patient_8d(patient_8d, kill_chain_bridge)
+
     cancer = req.cancer_type.strip().lower()
     t1 = req.tier1_dna
     t2 = req.tier2_rna
     t3 = req.tier3_kinetics
+    clinical_intake_extensions = {
+        "folr1_ihc_status": getattr(t1, "folr1_ihc_status", None),
+        "folr1_ihc_pct": getattr(t1, "folr1_ihc_pct", None),
+        "bevacizumab_contraindicated_reason": getattr(t1, "bevacizumab_contraindicated_reason", None),
+        "germline_homozygous_mans": bool(getattr(t1, "germline_homozygous_mans", False)),
+        "tier3_folr1_ihc_status": getattr(t3, "folr1_ihc_status", None) if t3 is not None else None,
+        "tier3_folr1_ihc_pct": getattr(t3, "folr1_ihc_pct", None) if t3 is not None else None,
+    }
 
     pgx_flag = "SAFE"
     if t1.pgx.dpyd in {"*2A", "PM", "DEFICIENT"}:
@@ -112,11 +162,15 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
     if post_h_clean is None and t2.z_stress_34_clean is not None and t2.z_proliferation_106 is not None:
         post_h_clean = t2.z_stress_34_clean - t2.z_proliferation_106
 
-    active_door, door_rationale = _resolve_post_nact_door(
+    proxy_ddr = t2.post_DDR_proxy_4
+    post_ddr_is_proxy = proxy_ddr is not None and t2.post_DDR == proxy_ddr
+    active_door, door_rationale, door2_persister_status = _resolve_post_nact_door(
         timepoint=t2.timepoint,
         post_h_clean=post_h_clean,
         post_ddr=t2.post_DDR,
         post_s_sen=t2.post_S_sen,
+        t3=t3,
+        post_ddr_is_proxy=post_ddr_is_proxy,
     )
     is_door2_rna = active_door == "DOOR_2_HIBERNATION_SENOLYTIC"
     ber_status = resolve_upstream_ber_lof(t1)
@@ -169,6 +223,27 @@ def score_therapy_fit_v4(req: TherapyFitV4Request) -> TherapyFitV4Response:
             pgx_flag=pgx_flag,
             score_moa_bilinear_fn=score_moa_bilinear,
         )
+
+    if door2_persister_status:
+        two_door_receipt = dict(two_door_receipt or {})
+        two_door_receipt["door2_persister_status"] = door2_persister_status
+        hammer = two_door_receipt.get("hammer_and_anvil_protocol")
+        if isinstance(hammer, dict):
+            hammer = dict(hammer)
+            hammer["door2_persister_status"] = door2_persister_status
+            phase_b = hammer.get("phase_b_anvil_persister_sweep")
+            if isinstance(phase_b, dict):
+                phase_b = dict(phase_b)
+                phase_b["door2_persister_status"] = door2_persister_status
+                hammer["phase_b_anvil_persister_sweep"] = phase_b
+            two_door_receipt["hammer_and_anvil_protocol"] = hammer
+
+    if kill_chain_bridge:
+        two_door_receipt = dict(two_door_receipt or {})
+        two_door_receipt["kill_chain_bridge"] = kill_chain_bridge
+    if clinical_intake_extensions:
+        two_door_receipt = dict(two_door_receipt or {})
+        two_door_receipt["clinical_intake_extensions"] = clinical_intake_extensions
 
     return finalize_therapy_fit_v4_score(
         req=req,

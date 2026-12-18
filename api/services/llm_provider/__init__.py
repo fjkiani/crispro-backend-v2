@@ -30,8 +30,18 @@ from .llm_abstract import (
     get_llm_provider,
     llm_chat,
 )
+from .gemini_deferred import (
+    GeminiDeferredClient,
+    GeminiDeferredProvider,
+    DeferredError,
+    DeferredPending,
+)
 
 __all__ = [
+    "GeminiDeferredClient",
+    "GeminiDeferredProvider",
+    "DeferredError",
+    "DeferredPending",
     "LLMProvider",
     "LLMResponse",
     "LLMProviderBase",

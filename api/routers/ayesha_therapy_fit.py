@@ -179,10 +179,93 @@ async def score_therapy_fit_v4_endpoint(req: TherapyFitV4Request = Body(...)) ->
     """
     Production Therapy Fit v4 Unified Scoring Endpoint:
     1) Two-Door Biological Arbiter (ovarian_two_door_standalone_v9.py + brm_gbm_two_door_contract_v1.json)
-    2) Signed 8D Bilinear Decoder (crispro_8d_bilinear_decoder_v1.json)
+    2) Signed 8D Bilinear Decoder (crispro_8d_bilinear_decoder_v2.json)
     3) PARP1 Falsification Gate & 3-Tier Input Contract (DNA/PGx + RNA + KELIM)
     """
     return score_therapy_fit_v4(req)
+
+
+_THERAPY_FIT_RUO_NOTICE = (
+    "Research Use Only (RUO). Decision support only — not for direct clinical action."
+)
+
+
+class UniversalAdmissibilityRequest(BaseModel):
+    compound: str = Field(..., min_length=1, description="Compound or drug name to evaluate")
+
+
+class RankTrials609Request(BaseModel):
+    patient_8d: Dict[str, float] = Field(default_factory=dict)
+    active_door: Optional[str] = None
+    disease_query: Optional[str] = None
+    blacklisted_drugs: Optional[List[Any]] = None
+    top_k: int = Field(default=10, ge=1, le=50)
+    patient_country: Optional[str] = None
+    patient_location: Optional[str] = None
+
+
+def _admissibility_payload(compound: str) -> Dict[str, Any]:
+    from api.ml.universal_admissibility import get_universal_admissibility_operator
+
+    op = get_universal_admissibility_operator()
+    verdict = op.evaluate_compound(compound)
+    return {
+        "ruo": True,
+        "ruo_notice": _THERAPY_FIT_RUO_NOTICE,
+        "artifact": "door2_empirical_admissibility_v1.json",
+        "canonical_payload_sha256": op.canonical_payload_sha256,
+        "thresholds": op.thresholds,
+        "verdict": verdict.to_dict(),
+    }
+
+
+@v1_therapy_fit_router.post("/admissibility")
+async def evaluate_universal_admissibility_post(
+    req: UniversalAdmissibilityRequest = Body(...),
+) -> Dict[str, Any]:
+    """Door-2 universal 4-inequality admissibility for a single compound (RUO)."""
+    return _admissibility_payload(req.compound)
+
+
+@v1_therapy_fit_router.get("/admissibility")
+async def evaluate_universal_admissibility_get(
+    compound: Optional[str] = Query(None, description="Optional compound name to evaluate"),
+) -> Dict[str, Any]:
+    """Summary counts from door2_empirical_admissibility_v1.json, or single-compound verdict when ?compound=."""
+    from api.ml.universal_admissibility import get_universal_admissibility_operator
+
+    op = get_universal_admissibility_operator()
+    if compound:
+        return _admissibility_payload(compound)
+    return {
+        "ruo": True,
+        "ruo_notice": _THERAPY_FIT_RUO_NOTICE,
+        "artifact": "door2_empirical_admissibility_v1.json",
+        "canonical_payload_sha256": op.canonical_payload_sha256,
+        "thresholds": op.thresholds,
+        "summary": op.summary_counts(),
+    }
+
+
+@v1_therapy_fit_router.post("/trials/rank-609")
+async def rank_trials_609_endpoint(req: RankTrials609Request = Body(...)) -> Dict[str, Any]:
+    """Rank recruiting 609-trial catalog by signed 8D bilinear match (RUO)."""
+    from api.services.trials.moa_609_ranker import rank_trials_609_signed8d
+
+    result = rank_trials_609_signed8d(
+        req.patient_8d,
+        top_k=req.top_k,
+        disease_query=req.disease_query,
+        active_door=req.active_door,
+        contraindicated_blacklist=req.blacklisted_drugs,
+        patient_country=req.patient_country,
+        patient_location=req.patient_location,
+    )
+    return {
+        **result,
+        "ruo": True,
+        "ruo_notice": _THERAPY_FIT_RUO_NOTICE,
+    }
 
 
 # ---------------------------------------------------------------------------

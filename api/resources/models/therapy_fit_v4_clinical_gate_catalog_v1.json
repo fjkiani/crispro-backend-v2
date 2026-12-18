@@ -1,8 +1,9 @@
 {
   "artifact_id": "therapy_fit_v4_clinical_gate_catalog_v1",
   "schema_version": "1.0.0",
+  "min_recommendable_composite_score": 0.15,
   "description": "SHA-locked clinical gate audit statistics, Door-1 / Door-2 candidate menus, and per-drug RNA biomarker requirements for Therapy Fit v4 (zero hardcoded float literals or proxy-drug substitutions in Python).",
-  "canonical_payload_sha256": "ae65861ac2e1589e743158a0411038406e91d2b50807530a50ee038623b2f9b8",
+  "canonical_payload_sha256": "80337b6d1f97f0d7d8e60a81e832b64032d3c46c9385607deddbfd64bc26061b",
   "external_cutpoints": {
     "gse165897_post_nact_h_cut": 1.016541
   },
@@ -12,7 +13,15 @@
     "parp1_log2tpm_sd": 0.8655009609162778,
     "rnf144a_log2tpm_mean": 2.0445250886886943,
     "rnf144a_log2tpm_sd": 1.4280615104856431,
-    "rnf144a_weight": -0.5
+    "rnf144a_weight": -0.5,
+    "trapping_operator": {
+      "provenance": "prior_heuristic",
+      "equation": "p1_z + rnf144a_weight * min(0, rnf_z)",
+      "rescue_logit_min": 0.5,
+      "parp1_expr_min": 7.0,
+      "p1_z_active_min": 0.5,
+      "rnf_z_active_max": -0.5
+    }
   },
   "macintyre_s3_hrd_calibration": {
     "s3_center": 0.075,
@@ -95,12 +104,14 @@
       "drug_name_by_bev_decision": {
         "ADD_BEVACIZUMAB": "Gemcitabine + Carboplatin + Bevacizumab",
         "WITHHOLD_BEVACIZUMAB": "Gemcitabine + Carboplatin (Bevacizumab Withheld \u2014 ICON7 Gate)",
-        "DEFAULT": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)"
+        "DEFAULT": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)",
+        "WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA": "Gemcitabine + Carboplatin (Bevacizumab Withheld \u2014 Proteinuria Clinical Hold)"
       },
       "drug_class_by_bev_decision": {
         "ADD_BEVACIZUMAB": "Nucleoside Analog (BER SL) + Platinum + Anti-VEGF (ICON7 Gate: ADD_BEVACIZUMAB)",
         "WITHHOLD_BEVACIZUMAB": "Nucleoside Analog (BER SL) + Platinum (ICON7 Gate: WITHHOLD_BEVACIZUMAB)",
-        "DEFAULT": "Nucleoside Analog (BER SL) + Platinum (Bevacizumab Gate Requires Measured S_sen/H_clean RNA)"
+        "DEFAULT": "Nucleoside Analog (BER SL) + Platinum (Bevacizumab Gate Requires Measured S_sen/H_clean RNA)",
+        "WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA": "Nucleoside Analog (BER SL) + Platinum (Clinical Hold: WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA)"
       },
       "moa_by_bev_decision": {
         "ADD_BEVACIZUMAB": {
@@ -112,13 +123,18 @@
         },
         "DEFAULT": {
           "FOLFOX_Oxaliplatin": 1.0
+        },
+        "WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA": {
+          "FOLFOX_Oxaliplatin": 1.0
         }
       },
       "adc_antigens": null,
       "adc_payload_key": null,
       "condition": "always",
       "evidence_summary_template": "Artifact-backed SL ML + de-confounded GDSC2/DepMap empirical matrix + ICON7 PFS gate ({bev_decision}).",
-      "extra_receipts": {}
+      "extra_receipts": {},
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "ceralasertib",
@@ -137,7 +153,9 @@
       "evidence_summary": "Artifact-backed ATR synthetic lethality (crispro_sl_ml_v1_portable + GDSC2 empirical matrix).",
       "extra_receipts": {
         "bilinear_loto_auroc": 0.6646
-      }
+      },
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "berzosertib",
@@ -154,7 +172,9 @@
       "adc_payload_key": null,
       "condition": "always",
       "evidence_summary": "Artifact-backed ATR kinase synthetic lethality (scored from Berzosertib SL/GDSC2 records; v14_head_unavailable).",
-      "extra_receipts": {}
+      "extra_receipts": {},
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "adavosertib",
@@ -171,7 +191,9 @@
       "adc_payload_key": null,
       "condition": "always",
       "evidence_summary": "Artifact-backed WEE1 checkpoint abrogation (crispro_sl_ml_v1_portable + GDSC2).",
-      "extra_receipts": {}
+      "extra_receipts": {},
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "zenosertib_wee1_selective",
@@ -186,15 +208,16 @@
       "drug_class": "PLK1/2-Sparing Selective WEE1 Kinase Inhibitor",
       "fda_approved": false,
       "moa": {
-        "ATR_WEE1_Inhibitor": 1.0,
-        "FOLFOX_Oxaliplatin": 0.45,
-        "CDK2_PKMYT1": 0.15
+        "ATR_WEE1_Inhibitor": 1.0
       },
       "adc_antigens": null,
       "adc_payload_key": null,
       "condition": "always",
       "evidence_summary": "Selective PLK1/2-sparing WEE1 class scored via WEE1 SL ensemble + empirical matrix + 8D bilinear decoder.",
-      "extra_receipts": {}
+      "extra_receipts": {},
+      "target_antigens": [],
+      "organ_toxicity_class": null,
+      "proxy_class_transfer_scale": 0.94
     },
     {
       "id": "cdk2_pkmyt1_cin",
@@ -209,14 +232,16 @@
       "drug_class": "G1/S & Mitotic Chromosomal Instability (CCNE1 / CIN) Synthetic Lethality",
       "fda_approved": false,
       "moa": {
-        "CDK2_PKMYT1": 1.0,
-        "ATR_WEE1_Inhibitor": 0.35
+        "CDK2_PKMYT1": 0.75,
+        "ATR_WEE1_Inhibitor": 0.25
       },
       "adc_antigens": null,
       "adc_payload_key": null,
       "condition": "always",
       "evidence_summary": "CDK2/PKMYT1 synthetic lethality scored from SL ensemble + empirical matrix + CIN transcriptomic sub-gate + 8D bilinear decoder.",
-      "extra_receipts": {}
+      "extra_receipts": {},
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "doxorubicin_pld",
@@ -233,7 +258,9 @@
       "evidence_summary": "TOP2A anthracycline nanocarrier scored strictly from Doxorubicin GDSC/DepMap/CIViC records in empirical_gene_drug_matrix_v1.json (v14_head_unavailable; zero Paclitaxel proxy).",
       "extra_receipts": {
         "v14_head_status": "v14_head_unavailable"
-      }
+      },
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "mirvetuximab_soravtansine",
@@ -242,7 +269,7 @@
       "canonical_drugs": null,
       "v14_drug": null,
       "target_antigen": "FOLR1",
-      "drug_class": "FDA-Approved Anti-FOLR1 DM4 Microtubule ADC (Requires Measured FOLR1 RNA)",
+      "drug_class": "FDA-Approved Anti-FOLR1 DM4 Microtubule ADC (FDA PS2+ >=75% FOLR1 IHC Required)",
       "fda_approved": true,
       "moa": {
         "FOLR1_ADC": 1.0
@@ -252,29 +279,68 @@
       ],
       "adc_payload_key": "DM4_Taxane_Index",
       "condition": "always",
-      "evidence_summary": "2-Gate FOLR1 surface + DM4_Taxane_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without FOLR1 RNA).",
-      "extra_receipts": {}
+      "evidence_summary": "2-Gate FOLR1 surface (FDA PS2+ >=75% IHC) + DM4_Taxane_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without FOLR1 IHC/RNA).",
+      "extra_receipts": {},
+      "target_antigens": [
+        "FOLR1"
+      ],
+      "organ_toxicity_class": null,
+      "min_ihc_pct": 75.0
+    },
+    {
+      "id": "sofetabart_mipitecan",
+      "drug_name": "Sofetabart mipitecan (LY4170156)",
+      "canonical_drug": "sofetabart_mipitecan",
+      "canonical_drugs": null,
+      "v14_drug": null,
+      "target_antigen": "FOLR1",
+      "drug_class": "Investigational Anti-FOLR1 Exatecan/TOP1i ADC (Requires >=25% FOLR1 IHC or Measured FOLR1 RNA)",
+      "fda_approved": false,
+      "moa": {
+        "FOLR1_ADC": 1.0
+      },
+      "adc_antigens": [
+        "z_FOLR1"
+      ],
+      "adc_payload_key": "TOP1_Payload_Index",
+      "min_ihc_pct": 25.0,
+      "condition": "always",
+      "evidence_summary": "2-Gate FOLR1 surface (>=25% FOLR1 IHC trial cutoff) + TOP1_Payload_Index exatecan ADC.",
+      "extra_receipts": {
+        "target_antigen": "FOLR1"
+      },
+      "target_antigens": [
+        "FOLR1"
+      ],
+      "organ_toxicity_class": null
     },
     {
       "id": "raludotatug_deruxtecan",
-      "drug_name": "Sofetabart mipitecan (LY4170156) / Raludotatug deruxtecan",
+      "drug_name": "Raludotatug deruxtecan (DS-6000a)",
       "canonical_drug": "raludotatug_deruxtecan",
       "canonical_drugs": null,
       "v14_drug": null,
       "target_antigen": "CDH6",
-      "drug_class": "TOP1i-Payload Surface ADC (Requires Measured FOLR1 / CDH6 RNA)",
+      "drug_class": "Investigational Anti-CDH6 Deruxtecan/TOP1i ADC (REJOICE-Ovarian01; Requires Measured CDH6 IHC/RNA)",
       "fda_approved": false,
       "moa": {
         "CDH6_ADC": 1.0
       },
       "adc_antigens": [
-        "z_FOLR1",
         "z_CDH6"
       ],
       "adc_payload_key": "TOP1_Payload_Index",
+      "min_ihc_pct": 1.0,
+      "unmeasured_gate_status": "NOT_ASSESSABLE_NEEDS_CDH6_IHC",
       "condition": "always",
-      "evidence_summary": "2-Gate FOLR1/CDH6 surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without antigen RNA).",
-      "extra_receipts": {}
+      "evidence_summary": "2-Gate CDH6 surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_NEEDS_CDH6_IHC without CDH6 IHC/RNA; independent of FOLR1).",
+      "extra_receipts": {
+        "target_antigen": "CDH6"
+      },
+      "target_antigens": [
+        "CDH6"
+      ],
+      "organ_toxicity_class": null
     },
     {
       "id": "datopotamab_deruxtecan",
@@ -285,7 +351,9 @@
       "target_antigen": "TACSTD2",
       "drug_class": "Anti-TROP2 TOP1i-Payload ADC (Requires Measured TACSTD2 RNA)",
       "fda_approved": false,
-      "moa": {},
+      "moa": {
+        "TROP2_ADC": 1.0
+      },
       "adc_antigens": [
         "z_TACSTD2"
       ],
@@ -294,7 +362,12 @@
       "evidence_summary": "2-Gate TACSTD2 (TROP2) surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT when z_TACSTD2 is None; zero CEACAM5 proxy).",
       "extra_receipts": {
         "target_antigen": "TACSTD2"
-      }
+      },
+      "target_antigens": [
+        "TACSTD2"
+      ],
+      "organ_toxicity_class": null,
+      "min_ihc_pct": 1.0
     },
     {
       "id": "pembrolizumab_dostarlimab",
@@ -313,7 +386,9 @@
       "evidence_summary": "Immune checkpoint blockade scored via 8D bilinear decoder (requires intact B2M/CGAS/JAK1/2).",
       "extra_receipts": {
         "b2m_cgas_wt": true
-      }
+      },
+      "target_antigens": [],
+      "organ_toxicity_class": null
     },
     {
       "id": "olaparib_niraparib",
@@ -334,7 +409,9 @@
       "adc_payload_key": null,
       "condition": "parp_not_falsified",
       "evidence_summary": null,
-      "extra_receipts": {}
+      "extra_receipts": {},
+      "target_antigens": [],
+      "organ_toxicity_class": null
     }
   ],
   "door2_candidates_meta": {
@@ -364,15 +441,19 @@
       "family2_full_library_bh_q": null,
       "prism_matched_vs_venetoclax_bh_q": 0.006,
       "fdr_pass_prespecified": true,
-      "fdr_family_note": "PASSES pre-specified 35-drug Family 1 BH FDR (rho=+0.431, q=0.0402) and PRISM matched-donor BCL-XL vs Venetoclax specificity (q=0.0060)."
+      "fdr_family_note": "PASSES pre-specified 35-drug Family 1 BH FDR (rho=+0.431, q=0.0402) and PRISM matched-donor BCL-XL vs Venetoclax specificity (q=0.0060).",
+      "max_clinical_phase": 0,
+      "active_human_nct_count": 0,
+      "clinical_phase_source": "ChEMBL_CHEMBL2368925_preclinical_phase0_probe"
     },
     "navitoclax": {
-      "drug_name": "Navitoclax / DT2216 (BCL-XL PROTAC)",
-      "drug_class": "BCL-XL BH3 Mimetic / Platelet-Sparing BCL-XL Degrader (Door 2A)",
+      "drug_name": "Navitoclax (ABT-263 \u2014 Oral BH3 Mimetic; Platelet-Limiting)",
+      "drug_class": "Oral BCL-XL / BCL-2 BH3 Mimetic (Door 2A; Dose-Limiting Megakaryocyte Thrombocytopenia)",
       "fda_approved": false,
       "moa": {
         "BCLxL_Dasatinib_Senolytic": 1.0
       },
+      "platelet_profile": "PLATELET_TOXIC_MEGAKARYOCYTE_BCLXL",
       "required_rna_biomarkers": [
         [
           "z_BCL2L1",
@@ -392,7 +473,44 @@
       "family2_full_library_bh_q": null,
       "prism_matched_vs_venetoclax_bh_q": 0.0075,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "Pre-specified 35-drug Family 1 single-agent BH q=0.133 (does not pass single-agent FDR); passes PRISM matched-donor vs Venetoclax specificity (q=0.0075) and BCL2L1 CRISPR (q=8.63e-6). 13-drug panel q=0.04724 is post-hoc exploratory only."
+      "fdr_family_note": "Oral BH3 mimetic with on-target megakaryocyte BCL-XL thrombocytopenia; PRISM matched-donor vs Venetoclax specificity q=0.0075, BCL2L1 CRISPR q=8.63e-6.",
+      "max_clinical_phase": 2,
+      "active_human_nct_count": 0,
+      "clinical_phase_source": "ChEMBL_CHEMBL443684_Phase2_oral_BH3_mimetic"
+    },
+    "dt2216": {
+      "drug_name": "DT2216 (VHL-Recruiting Platelet-Sparing BCL-XL [BCL2L1] PROTAC)",
+      "drug_class": "VHL-Recruiting BCL-XL (BCL2L1) PROTAC Degrader (Door 2A; Platelet-Sparing)",
+      "fda_approved": false,
+      "moa": {
+        "BCLxL_Dasatinib_Senolytic": 1.0
+      },
+      "platelet_profile": "PLATELET_SPARING_VHL_E3_MEGAKARYOCYTE_LOW",
+      "proxy_prism_head_drug": "navitoclax",
+      "proxy_transfer_scale": 0.96,
+      "required_rna_biomarkers": [
+        [
+          "z_BCL2L1",
+          "BCL2L1"
+        ],
+        [
+          "z_MCL1",
+          "MCL1"
+        ],
+        [
+          "z_PMAIP1",
+          "PMAIP1"
+        ]
+      ],
+      "family1_35drug_rho": 0.365,
+      "family1_35drug_bh_q": 0.133,
+      "family2_full_library_bh_q": null,
+      "prism_matched_vs_venetoclax_bh_q": 0.0075,
+      "fdr_pass_prespecified": false,
+      "fdr_family_note": "VHL E3-ligase-recruiting BCL-XL (BCL2L1) PROTAC degrader (Dialectic NCT06964009); spares platelets because megakaryocytes express minimal VHL (distinct from MCL1 degraders and oral Navitoclax).",
+      "max_clinical_phase": 2,
+      "active_human_nct_count": 1,
+      "clinical_phase_source": "CTgov_NCT06964009_DT2216_VHL_BCLXL_PROTAC"
     },
     "wehi-539": {
       "drug_name": "WEHI-539",
@@ -420,7 +538,10 @@
       "family2_full_library_bh_q": 0.275,
       "prism_matched_vs_venetoclax_bh_q": null,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "Selective BCL-XL probe aligned with BCL2L1 CRISPR dependency (q=8.63e-6); Family 2 full-library single-agent BH q>=0.275."
+      "fdr_family_note": "Selective BCL-XL probe aligned with BCL2L1 CRISPR dependency (q=8.63e-6); Family 2 full-library single-agent BH q>=0.275.",
+      "max_clinical_phase": 0,
+      "active_human_nct_count": 0,
+      "clinical_phase_source": "ChEMBL_CHEMBL3353410_preclinical_phase0_probe"
     },
     "dasatinib": {
       "drug_name": "Dasatinib",
@@ -464,7 +585,10 @@
       "family2_full_library_bh_q": null,
       "prism_matched_vs_venetoclax_bh_q": null,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "Pre-specified 35-drug Family 1 BH q=0.242 (rho=+0.314; does not pass single-agent FDR). 13-drug panel q=0.04724 is post-hoc exploratory only."
+      "fdr_family_note": "Pre-specified 35-drug Family 1 BH q=0.242 (rho=+0.314; does not pass single-agent FDR). 13-drug panel q=0.04724 is post-hoc exploratory only.",
+      "max_clinical_phase": 4,
+      "active_human_nct_count": 1,
+      "clinical_phase_source": "ChEMBL_CHEMBL1421+FDA_NDA021986"
     },
     "paricalcitol": {
       "drug_name": "Paricalcitol (Active VDR Agonist)",
@@ -492,7 +616,10 @@
       "family2_full_library_bh_q": 0.309,
       "prism_matched_vs_venetoclax_bh_q": null,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "Active VDR agonist (Doxercalciferol prodrug rejected in cell culture under Gate I4). Family 2 (~1,400-drug) unbiased PRISM screen BH q=0.309; Subtype 2A/2B VDR/EPHA2 (nominal P=0.0444, 19-test BH q=0.422) is an unvalidated exploratory observation."
+      "fdr_family_note": "Active VDR agonist (Doxercalciferol prodrug rejected in cell culture under Gate I4). Family 2 (~1,400-drug) unbiased PRISM screen BH q=0.309; Subtype 2A/2B VDR/EPHA2 (nominal P=0.0444, 19-test BH q=0.422) is an unvalidated exploratory observation.",
+      "max_clinical_phase": 4,
+      "active_human_nct_count": 0,
+      "clinical_phase_source": "ChEMBL_CHEMBL1534+FDA_NDA020819"
     },
     "wye-125132": {
       "drug_name": "WYE-125132 (ATP-Competitive mTORC1/2 Inhibitor)",
@@ -512,7 +639,10 @@
       "family2_full_library_bh_q": 0.275,
       "prism_matched_vs_venetoclax_bh_q": null,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "ATP-competitive mTORC1/2 inhibitor supported by RICTOR CRISPR dependency (Family 2 BH q=0.0471); single-agent PRISM Family 2 BH q>=0.275."
+      "fdr_family_note": "ATP-competitive mTORC1/2 inhibitor supported by RICTOR CRISPR dependency (Family 2 BH q=0.0471); single-agent PRISM Family 2 BH q>=0.275.",
+      "max_clinical_phase": 0,
+      "active_human_nct_count": 0,
+      "clinical_phase_source": "ChEMBL_CHEMBL1236962_preclinical_phase0_probe"
     },
     "everolimus": {
       "drug_name": "Everolimus",
@@ -532,7 +662,10 @@
       "family2_full_library_bh_q": 0.35,
       "prism_matched_vs_venetoclax_bh_q": null,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "FDA-approved mTORC1 inhibitor; Family 2 full-library single-agent BH q>0.25."
+      "fdr_family_note": "FDA-approved mTORC1 inhibitor; Family 2 full-library single-agent BH q>0.25.",
+      "max_clinical_phase": 4,
+      "active_human_nct_count": 1,
+      "clinical_phase_source": "ChEMBL_CHEMBL1908360+FDA_NDA022334"
     },
     "mebendazole": {
       "drug_name": "Mebendazole",
@@ -552,7 +685,10 @@
       "family2_full_library_bh_q": 0.35,
       "prism_matched_vs_venetoclax_bh_q": null,
       "fdr_pass_prespecified": false,
-      "fdr_family_note": "Unbiased Family 2 PRISM repurposing candidate (BH q>0.25; exploratory only)."
+      "fdr_family_note": "Unbiased Family 2 PRISM repurposing candidate (BH q>0.25; exploratory only).",
+      "max_clinical_phase": 4,
+      "active_human_nct_count": 0,
+      "clinical_phase_source": "ChEMBL_CHEMBL685+FDA_NDA017481"
     }
   },
   "benchmark_quarantine_audit": {
@@ -560,6 +696,1783 @@
       "pooled_consensus_n42_door2b_rho": -0.37185,
       "pooled_consensus_n42_door2b_p_two_sided": 0.015318,
       "source_receipt": "docs/proofs/8d_patent_falsification_additive_dilution_receipt.json"
+    }
+  },
+  "folr1_antigen_gate": {
+    "canonical_keys": [
+      "mirvetuximab_soravtansine",
+      "mirvetuximab",
+      "sofetabart_mipitecan",
+      "sofetabart",
+      "elahere"
+    ],
+    "ineligible_flag": "FOLR1_NEGATIVE_INELIGIBLE",
+    "ihc_pct_threshold": 1.0,
+    "ineligible_ihc_statuses": [
+      "NEGATIVE"
+    ]
+  },
+  "pdl1_hypermutator_immunotherapy_gate": {
+    "cps_threshold": 10.0,
+    "positive_status_tokens": [
+      "POSITIVE"
+    ],
+    "canonical_keys": [
+      "pembrolizumab",
+      "pembrolizumab_dostarlimab"
+    ],
+    "access_tier_on_match": "ON_LABEL_FDA",
+    "unconfirmed_tmb_prob_scale": 0.93
+  },
+  "mans_homozygous_myelosuppression_gate": {
+    "canonical_keys": [
+      "gemcitabine",
+      "ceralasertib",
+      "berzosertib",
+      "elimusertib",
+      "azd6738",
+      "gem_carbo_bev",
+      "gemcitabine_carboplatin"
+    ],
+    "caution_flag": "MANS_HOMOZYGOUS_MYELOSUPPRESSION_MONITORING",
+    "caution_message": "Mandatory bone-marrow G-CSF support and platelet monitoring with dose titration (MANS homozygous germline)."
+  },
+  "bevacizumab_gate_rules": {
+    "withhold_reason_tokens": [
+      "PROTEINURIA"
+    ],
+    "withhold_decision": "WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA"
+  },
+  "haplosufficient_monoallelic_genes": [
+    "MBD4",
+    "BRCA1",
+    "BRCA2",
+    "PALB2",
+    "RAD51C",
+    "RAD51D",
+    "BRIP1",
+    "BARD1",
+    "ATM",
+    "MUTYH",
+    "MLH1",
+    "MSH2",
+    "MSH6",
+    "PMS2"
+  ],
+  "overlapping_myelosuppression_drugs": [
+    "gemcitabine",
+    "ceralasertib",
+    "berzosertib",
+    "elimusertib",
+    "carboplatin",
+    "cisplatin",
+    "olaparib",
+    "niraparib",
+    "rucaparib",
+    "talazoparib"
+  ],
+  "crc_lineages": [
+    "crc",
+    "coad",
+    "read",
+    "colorectal",
+    "colon",
+    "rectal"
+  ],
+  "trial_nct_mappings": {
+    "DT2216": "NCT06964009",
+    "Ceralasertib": "NCT03462342",
+    "ceralasertib": "NCT03462342",
+    "AZD6738": "NCT03462342"
+  },
+  "drug_access_profiles": {
+    "mirvetuximab_soravtansine": {
+      "prescription_access_tier": "ON_LABEL_FDA",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": []
+    },
+    "sofetabart_mipitecan": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT06790953"
+      ]
+    },
+    "raludotatug_deruxtecan": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": [
+        "NCT06843447",
+        "NCT07213804"
+      ]
+    },
+    "datopotamab_deruxtecan": {
+      "prescription_access_tier": "ON_LABEL_FDA",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": [
+        "NCT05489211"
+      ]
+    },
+    "pembrolizumab_dostarlimab": {
+      "prescription_access_tier": "ON_LABEL_FDA",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": []
+    },
+    "pembrolizumab": {
+      "prescription_access_tier": "ON_LABEL_FDA",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": []
+    },
+    "gemcitabine": {
+      "prescription_access_tier": "ON_LABEL_FDA",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": []
+    },
+    "olaparib": {
+      "prescription_access_tier": "ON_LABEL_FDA",
+      "evidence_hop_tier": "LEVEL_1_PHASE3_HUMAN_RCT",
+      "matched_trial_ncts": []
+    },
+    "ceralasertib": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT03462342"
+      ]
+    },
+    "berzosertib": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT02595892"
+      ]
+    },
+    "adavosertib": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT02101775"
+      ]
+    },
+    "zenosertib": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT05128825"
+      ]
+    },
+    "apr_1051": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT06260514"
+      ]
+    },
+    "navitoclax": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": []
+    },
+    "dt2216": {
+      "prescription_access_tier": "ACTIVE_CLINICAL_TRIAL",
+      "evidence_hop_tier": "LEVEL_2_HUMAN_CLINICAL_COHORT",
+      "matched_trial_ncts": [
+        "NCT06964009"
+      ]
+    }
+  },
+  "pillar_e_head_production_policy": {
+    "min_epv": 5.0,
+    "min_n_pos": 15,
+    "epv_auroc_multiplier": 10.0,
+    "reference_cohort": "All45"
+  },
+  "surface_antigen_gate_schema": {
+    "FOLR1": {
+      "rna_z_attr": "z_FOLR1",
+      "ihc_status_attr": "folr1_ihc_status",
+      "ihc_pct_attr": "folr1_ihc_pct",
+      "ihc_pct_threshold": 1.0,
+      "ineligible_ihc_statuses": [
+        "NEGATIVE",
+        "ABSENT",
+        "0",
+        "0%",
+        "<1%"
+      ],
+      "moa_24d_keys": [
+        "FOLR1_ADC"
+      ],
+      "ineligible_flag": "FOLR1_NEGATIVE_INELIGIBLE"
+    },
+    "CDH6": {
+      "rna_z_attr": "z_CDH6",
+      "ihc_status_attr": "cdh6_ihc_status",
+      "ihc_pct_attr": "cdh6_ihc_pct",
+      "ihc_pct_threshold": 1.0,
+      "ineligible_ihc_statuses": [
+        "NEGATIVE",
+        "ABSENT",
+        "0",
+        "0%",
+        "<1%"
+      ],
+      "moa_24d_keys": [
+        "CDH6_ADC"
+      ],
+      "ineligible_flag": "CDH6_NEGATIVE_INELIGIBLE"
+    },
+    "TACSTD2": {
+      "rna_z_attr": "z_TACSTD2",
+      "ihc_status_attr": "trop2_ihc_status",
+      "ihc_pct_attr": "trop2_ihc_pct",
+      "ihc_pct_threshold": 1.0,
+      "ineligible_ihc_statuses": [
+        "NEGATIVE",
+        "ABSENT",
+        "0",
+        "0%",
+        "<1%"
+      ],
+      "moa_24d_keys": [
+        "TROP2_ADC"
+      ],
+      "ineligible_flag": "TACSTD2_NEGATIVE_INELIGIBLE"
+    },
+    "CEACAM5": {
+      "rna_z_attr": "z_CEACAM5",
+      "ihc_status_attr": "ceacam5_ihc_status",
+      "ihc_pct_attr": "ceacam5_ihc_pct",
+      "ihc_pct_threshold": 1.0,
+      "ineligible_ihc_statuses": [
+        "NEGATIVE",
+        "ABSENT",
+        "0",
+        "0%",
+        "<1%"
+      ],
+      "moa_24d_keys": [
+        "CEACAM5_ADC"
+      ],
+      "ineligible_flag": "CEACAM5_NEGATIVE_INELIGIBLE"
+    },
+    "ERBB2": {
+      "rna_z_attr": "z_ERBB2",
+      "ihc_status_attr": "her2_ihc_status",
+      "ihc_pct_attr": "her2_ihc_pct",
+      "ihc_pct_threshold": 1.0,
+      "ineligible_ihc_statuses": [
+        "NEGATIVE",
+        "0",
+        "IHC 0"
+      ],
+      "moa_24d_keys": [
+        "HER2_ADC"
+      ],
+      "ineligible_flag": "ERBB2_NEGATIVE_INELIGIBLE"
+    },
+    "MUC16": {
+      "rna_z_attr": "z_MUC16",
+      "ihc_status_attr": "muc16_ihc_status",
+      "ihc_pct_attr": "muc16_ihc_pct",
+      "ihc_pct_threshold": 1.0,
+      "ineligible_ihc_statuses": [
+        "NEGATIVE",
+        "ABSENT"
+      ],
+      "moa_24d_keys": [],
+      "ineligible_flag": "MUC16_NEGATIVE_INELIGIBLE"
+    }
+  },
+  "organ_toxicity_hold_schema": {
+    "anti_vegf_proteinuria": {
+      "reason_attr": "bevacizumab_contraindicated_reason",
+      "withhold_reason_tokens": [
+        "PROTEINURIA",
+        "NEPHROTIC",
+        "THROMBOTIC_MICROANGIOPATHY",
+        "GI_PERFORATION"
+      ],
+      "moa_24d_keys": [
+        "Anti_VEGF_Bev",
+        "Anti_VEGF_Bevacizumab"
+      ],
+      "hold_flag": "WITHHOLD_BEVACIZUMAB_CLINICAL_HOLD_PROTEINURIA"
+    }
+  },
+  "clinical_phase_registry": {
+    "5-fu": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "colorectal",
+        "breast",
+        "gastric",
+        "pancreatic"
+      ],
+      "active_human_nct_count": 20,
+      "matched_609_ncts": [],
+      "source": "FDA_5FU_FOLFOX"
+    },
+    "abt-737": {
+      "max_clinical_phase": 0,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "ChEMBL_CHEMBL2368925_preclinical_phase0_probe"
+    },
+    "adagrasib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "lung",
+        "colorectal"
+      ],
+      "active_human_nct_count": 8,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA216340_KRYSTAL1"
+    },
+    "adavosertib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT02101775",
+        "NCT03579316"
+      ],
+      "source": "ChEMBL_CHEMBL1976040+CTgov_Phase2"
+    },
+    "alectinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "lung",
+        "brain"
+      ],
+      "active_human_nct_count": 6,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA208434_ALEX"
+    },
+    "alpelisib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast"
+      ],
+      "active_human_nct_count": 5,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA212526_SOLAR1"
+    },
+    "apr-1051": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT06260514"
+      ],
+      "source": "CTgov_NCT06260514_APR1051_Phase1_2"
+    },
+    "berzosertib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT02595892"
+      ],
+      "source": "ChEMBL_CHEMBL3989938+CTgov_Phase2"
+    },
+    "bevacizumab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "colorectal",
+        "lung",
+        "brain",
+        "renal",
+        "cervical"
+      ],
+      "active_human_nct_count": 31,
+      "matched_609_ncts": [
+        "NCT02873962",
+        "NCT03740165",
+        "NCT04516447",
+        "NCT04938583",
+        "NCT05005403",
+        "NCT05039801",
+        "NCT05065021",
+        "NCT05116189",
+        "NCT05281471",
+        "NCT05445778"
+      ],
+      "source": "ChEMBL_CHEMBL1201583+FDA_BLA125085"
+    },
+    "bms-986504": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 3,
+      "matched_609_ncts": [
+        "NCT05094336"
+      ],
+      "source": "CTgov_NCT05094336_MRTX1719_BMS986504_Phase2"
+    },
+    "camonsertib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT06107868"
+      ],
+      "source": "ChEMBL_CHEMBL5095485+CTgov_Phase2"
+    },
+    "capivasertib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast"
+      ],
+      "active_human_nct_count": 6,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA218197_CAPItello291"
+    },
+    "capmatinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "lung"
+      ],
+      "active_human_nct_count": 5,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA213591_GEOMETRY_mono1"
+    },
+    "carboplatin": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "lung",
+        "breast"
+      ],
+      "active_human_nct_count": 33,
+      "matched_609_ncts": [
+        "NCT01366144",
+        "NCT02264678",
+        "NCT02639650",
+        "NCT03067181",
+        "NCT03287271",
+        "NCT03740165",
+        "NCT04038502",
+        "NCT04516447",
+        "NCT04701645",
+        "NCT04938583"
+      ],
+      "source": "ChEMBL_CHEMBL1351+FDA_NDA019880"
+    },
+    "ceralasertib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 4,
+      "matched_609_ncts": [
+        "NCT02264678",
+        "NCT03462342",
+        "NCT03579316",
+        "NCT05450692"
+      ],
+      "source": "ChEMBL_CHEMBL3890988+CTgov_Phase2"
+    },
+    "cetuximab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "colorectal",
+        "head_and_neck"
+      ],
+      "active_human_nct_count": 10,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA125084_BEACON_CRYSTAL"
+    },
+    "dabrafenib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "melanoma",
+        "lung",
+        "thyroid",
+        "pan_solid_tumor"
+      ],
+      "active_human_nct_count": 12,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA202806_COMBI_d_v"
+    },
+    "daraxonrasib": {
+      "max_clinical_phase": 3,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 4,
+      "matched_609_ncts": [
+        "NCT05379985",
+        "NCT06625320"
+      ],
+      "source": "CTgov_RMC6236_RASolute_Phase3"
+    },
+    "dasatinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "cml",
+        "all",
+        "hematologic"
+      ],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT01606579"
+      ],
+      "source": "ChEMBL_CHEMBL1421+FDA_NDA021986"
+    },
+    "datopotamab_deruxtecan": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast",
+        "lung"
+      ],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT05489211"
+      ],
+      "source": "ChEMBL_CHEMBL4650449+FDA_BLA761394"
+    },
+    "doxorubicin": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "breast",
+        "sarcoma",
+        "hematologic"
+      ],
+      "active_human_nct_count": 18,
+      "matched_609_ncts": [
+        "NCT02502266",
+        "NCT03275194",
+        "NCT04516447",
+        "NCT04701645",
+        "NCT04969835",
+        "NCT05255471",
+        "NCT05281471",
+        "NCT05467670",
+        "NCT05656079",
+        "NCT05824975"
+      ],
+      "source": "ChEMBL_CHEMBL53463+FDA_NDA050718"
+    },
+    "dt2216": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT06964009"
+      ],
+      "source": "CTgov_NCT06964009_DT2216_VHL_BCLXL_PROTAC"
+    },
+    "eci-830": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT06107868"
+      ],
+      "source": "CTgov_CDK2_PKMYT1_ATR_Phase1_2"
+    },
+    "encorafenib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "colorectal",
+        "melanoma",
+        "lung"
+      ],
+      "active_human_nct_count": 10,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA210496_BEACON_BREAKWATER"
+    },
+    "everolimus": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast",
+        "renal",
+        "neuroendocrine",
+        "brain"
+      ],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT03458221"
+      ],
+      "source": "ChEMBL_CHEMBL1908360+FDA_NDA022334"
+    },
+    "folfox": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "colorectal",
+        "gastric",
+        "esophageal"
+      ],
+      "active_human_nct_count": 25,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA021492_NCCN_PRIME"
+    },
+    "foretinib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT00742131"
+      ],
+      "source": "CTgov_GSK1363089_Foretinib_Phase2"
+    },
+    "gemcitabine": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "breast",
+        "lung",
+        "pancreatic"
+      ],
+      "active_human_nct_count": 15,
+      "matched_609_ncts": [
+        "NCT02101775",
+        "NCT02595892",
+        "NCT04516447",
+        "NCT04616534",
+        "NCT04701645",
+        "NCT05255471",
+        "NCT05281471",
+        "NCT05733000",
+        "NCT05861830",
+        "NCT05943379"
+      ],
+      "source": "ChEMBL_CHEMBL888+FDA_NDA020509"
+    },
+    "gne-317": {
+      "max_clinical_phase": 1,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT01437566"
+      ],
+      "source": "CTgov_GDC0084_GNE317_CNS_PI3K_mTOR_Phase1_2"
+    },
+    "gsk2256098c": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT02523014"
+      ],
+      "source": "CTgov_NCT02523014_Alliance_A071401_CNS_FAK1_Phase2"
+    },
+    "jzy3032": {
+      "max_clinical_phase": 0,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "Preclinical_EP300_CREBBP_SL_PROTAC_probe"
+    },
+    "lorlatinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "lung",
+        "brain"
+      ],
+      "active_human_nct_count": 6,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA210868_CROWN"
+    },
+    "lunresertib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT06107868"
+      ],
+      "source": "CTgov_RP6306_Lunresertib_Phase2"
+    },
+    "mebendazole": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "anthelmintic"
+      ],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "ChEMBL_CHEMBL685+FDA_NDA017481"
+    },
+    "mirvetuximab_soravtansine": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian"
+      ],
+      "active_human_nct_count": 4,
+      "matched_609_ncts": [
+        "NCT05445778",
+        "NCT05887609",
+        "NCT06682988",
+        "NCT07059845"
+      ],
+      "source": "ChEMBL_CHEMBL3833339+FDA_BLA761310"
+    },
+    "mrtx1719": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 3,
+      "matched_609_ncts": [
+        "NCT05094336"
+      ],
+      "source": "CTgov_NCT05094336_MRTX1719_BMS986504_Phase2"
+    },
+    "navitoclax": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "ChEMBL_CHEMBL443684_Phase2_oral_BH3_mimetic"
+    },
+    "niraparib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "brain"
+      ],
+      "active_human_nct_count": 12,
+      "matched_609_ncts": [
+        "NCT02655016"
+      ],
+      "source": "FDA_NDA208447_PRIMA_NOVA"
+    },
+    "nivolumab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "melanoma",
+        "lung",
+        "colorectal",
+        "renal",
+        "gastric",
+        "urothelial"
+      ],
+      "active_human_nct_count": 30,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA125554_CheckMate_RELATIVITY047"
+    },
+    "olaparib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "breast",
+        "pancreatic",
+        "prostate"
+      ],
+      "active_human_nct_count": 27,
+      "matched_609_ncts": [
+        "NCT02264678",
+        "NCT02502266",
+        "NCT02571725",
+        "NCT02655016",
+        "NCT03579316",
+        "NCT03651206",
+        "NCT03740165",
+        "NCT04034927",
+        "NCT04038502",
+        "NCT04421963"
+      ],
+      "source": "ChEMBL_CHEMBL521686+FDA_NDA208558"
+    },
+    "osimertinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "lung",
+        "brain"
+      ],
+      "active_human_nct_count": 15,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA208065_FLAURA"
+    },
+    "panitumumab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "colorectal"
+      ],
+      "active_human_nct_count": 6,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA125147_PRIME"
+    },
+    "paricalcitol": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "secondary_hyperparathyroidism"
+      ],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "ChEMBL_CHEMBL1534+FDA_NDA020819"
+    },
+    "pegylated_liposomal_doxorubicin": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "breast",
+        "sarcoma",
+        "hematologic"
+      ],
+      "active_human_nct_count": 18,
+      "matched_609_ncts": [
+        "NCT02502266"
+      ],
+      "source": "FDA_NDA050718_Doxil"
+    },
+    "pembrolizumab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "ovarian",
+        "lung",
+        "melanoma",
+        "colorectal",
+        "breast",
+        "endometrial",
+        "cervical",
+        "pan_solid_tumor"
+      ],
+      "active_human_nct_count": 36,
+      "matched_609_ncts": [
+        "NCT01174121",
+        "NCT02298959",
+        "NCT03113487",
+        "NCT03160079",
+        "NCT03556228",
+        "NCT03651206",
+        "NCT03734692",
+        "NCT03740165",
+        "NCT03755739",
+        "NCT04044859"
+      ],
+      "source": "ChEMBL_CHEMBL3137343+FDA_BLA125514"
+    },
+    "precemtabart_tocentecan": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT06710366",
+        "NCT05464030"
+      ],
+      "source": "CTgov_PROCEADE_CRC01_Precemtabart_M9140_Phase2"
+    },
+    "raludotatug_deruxtecan": {
+      "max_clinical_phase": 3,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT06843447",
+        "NCT07213804"
+      ],
+      "source": "CTgov_Phase3_REJOICE_Ovarian"
+    },
+    "relatlimab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "melanoma"
+      ],
+      "active_human_nct_count": 6,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA761234_RELATIVITY047"
+    },
+    "rmc-6236": {
+      "max_clinical_phase": 3,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 4,
+      "matched_609_ncts": [
+        "NCT05379985",
+        "NCT06625320"
+      ],
+      "source": "CTgov_RMC6236_RASolute_Phase3"
+    },
+    "sacituzumab_govitecan": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast",
+        "urothelial"
+      ],
+      "active_human_nct_count": 10,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA761115_ASCENT"
+    },
+    "savolitinib": {
+      "max_clinical_phase": 3,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 4,
+      "matched_609_ncts": [],
+      "source": "CTgov_SAVANNAH_SAFFRON_Phase3"
+    },
+    "sgn-ceacam5c": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT06710366",
+        "NCT05464030"
+      ],
+      "source": "CTgov_PROCEADE_CRC01_Precemtabart_M9140_Phase2"
+    },
+    "sofetabart_mipitecan": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT06790953"
+      ],
+      "source": "CTgov_LY4170156_Phase1_2_FOLR1_TOP1_ADC"
+    },
+    "sotorasib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "lung",
+        "colorectal"
+      ],
+      "active_human_nct_count": 8,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA214665_CodeBreaK"
+    },
+    "stc-1010": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT05845450"
+      ],
+      "source": "CTgov_NCT05845450_BREAKWATER_ICD_STC1010_Phase2"
+    },
+    "talazoparib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast",
+        "prostate"
+      ],
+      "active_human_nct_count": 6,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA211651_EMBRACA"
+    },
+    "trametinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "melanoma",
+        "lung",
+        "thyroid",
+        "ovarian",
+        "pan_solid_tumor"
+      ],
+      "active_human_nct_count": 12,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA204114_COMBI_d_v"
+    },
+    "trastuzumab_deruxtecan": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast",
+        "lung",
+        "colorectal",
+        "ovarian",
+        "gastric",
+        "pan_solid_tumor"
+      ],
+      "active_human_nct_count": 20,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA761139_DESTINY_Breast"
+    },
+    "tucatinib": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "breast",
+        "colorectal",
+        "brain"
+      ],
+      "active_human_nct_count": 8,
+      "matched_609_ncts": [],
+      "source": "FDA_NDA213411_HER2CLIMB"
+    },
+    "tusamitamab_ravtansine": {
+      "max_clinical_phase": 3,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT04154956"
+      ],
+      "source": "CTgov_CARMEN_Phase3_Tusamitamab_CEACAM5_DM4"
+    },
+    "verubecestat": {
+      "max_clinical_phase": 3,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 1,
+      "matched_609_ncts": [
+        "NCT01739348"
+      ],
+      "source": "CTgov_MK8931_Verubecestat_CNS_BACE1_Phase3_Repurpose"
+    },
+    "wehi-539": {
+      "max_clinical_phase": 0,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "ChEMBL_CHEMBL3353410_preclinical_phase0_probe"
+    },
+    "wye-125132": {
+      "max_clinical_phase": 0,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "ChEMBL_CHEMBL1236962_preclinical_phase0_probe"
+    },
+    "zenosertib": {
+      "max_clinical_phase": 2,
+      "fda_approved": false,
+      "on_label_lineages": [],
+      "active_human_nct_count": 2,
+      "matched_609_ncts": [
+        "NCT04516447",
+        "NCT05128825"
+      ],
+      "source": "ChEMBL_CHEMBL4650317+CTgov_Phase2"
+    },
+    "ipilimumab": {
+      "max_clinical_phase": 4,
+      "fda_approved": true,
+      "on_label_lineages": [
+        "melanoma",
+        "renal",
+        "colorectal",
+        "lung",
+        "liver",
+        "mesothelioma",
+        "esophageal"
+      ],
+      "active_human_nct_count": 0,
+      "matched_609_ncts": [],
+      "source": "FDA_BLA125377_Yervoy"
+    }
+  },
+  "adc_unconfirmed_ihc_rna_damping": {
+    "moderate_rna_z_ceiling": 1.8,
+    "unconfirmed_moderate_rna_scale": 0.68,
+    "unconfirmed_moderate_rna_cap": 0.56,
+    "warning_flag": "MODERATE_RNA_UNCONFIRMED_IHC_DAMPED"
+  },
+  "clinical_phase_registry_lineage_aliases": {
+    "hgsoc": [
+      "ovarian"
+    ],
+    "ovarian": [
+      "ovarian"
+    ],
+    "ov": [
+      "ovarian"
+    ],
+    "fallopian_tube": [
+      "ovarian"
+    ],
+    "peritoneal": [
+      "ovarian"
+    ],
+    "nsclc": [
+      "lung"
+    ],
+    "luad": [
+      "lung"
+    ],
+    "lusc": [
+      "lung"
+    ],
+    "lung": [
+      "lung"
+    ],
+    "crc": [
+      "colorectal"
+    ],
+    "coad": [
+      "colorectal"
+    ],
+    "read": [
+      "colorectal"
+    ],
+    "coadread": [
+      "colorectal"
+    ],
+    "colorectal": [
+      "colorectal"
+    ],
+    "colon": [
+      "colorectal"
+    ],
+    "rectal": [
+      "colorectal"
+    ],
+    "breast": [
+      "breast"
+    ],
+    "brca": [
+      "breast"
+    ],
+    "tnbc": [
+      "breast"
+    ],
+    "melanoma": [
+      "melanoma"
+    ],
+    "skcm": [
+      "melanoma"
+    ],
+    "brm": [
+      "brain",
+      "lung",
+      "breast"
+    ],
+    "brain_met": [
+      "brain",
+      "lung",
+      "breast"
+    ],
+    "gbm": [
+      "brain"
+    ],
+    "glioblastoma": [
+      "brain"
+    ],
+    "glioma": [
+      "brain"
+    ],
+    "cns": [
+      "brain"
+    ]
+  },
+  "sae_next_hit_policy": {
+    "provenance": "prior_heuristic",
+    "top_n_regimens": 5,
+    "ddr_or_reversion_genes": [
+      "MBD4",
+      "MUTYH",
+      "OGG1",
+      "TP53",
+      "BRCA1",
+      "BRCA2",
+      "PALB2",
+      "RAD51C",
+      "RAD51D",
+      "RAD51B",
+      "ATM",
+      "BRIP1",
+      "BARD1",
+      "CHEK1",
+      "CHEK2",
+      "CDK12",
+      "FANCA",
+      "FANCL",
+      "RAD54L"
+    ]
+  },
+  "door1_head_combiner": {
+    "provenance": "prior_heuristic",
+    "contra_floor": 0.35,
+    "cin_sigmoid_scale": 2.5,
+    "io_moa_min": 0.9,
+    "tmb_min": 10.0,
+    "cxcl10_min": 1.5,
+    "hobit_min": 0.5,
+    "tier2_pkill_ceiling": 0.35,
+    "s3_component_weight": 0.65,
+    "bilinear_weight_if_primary": 0.004,
+    "bilinear_weight_if_zero": 0.002,
+    "sl_ml_loao_role": "diagnostic_telemetry_only",
+    "sl_ml_loao_composite_weight": 0.0,
+    "steps": [
+      {
+        "when": "cin_present",
+        "update": "max_mix",
+        "mix_feature": "cin_weight",
+        "source": "door1b_cin_transcriptomic_subgate"
+      },
+      {
+        "when": "chek1_pos",
+        "update": "noisy_or",
+        "sigmoid_scale": 1.8,
+        "pass_weight": 0.88,
+        "source": "door1b_chek1_rs_transcriptomic_subgate"
+      },
+      {
+        "when": "slfn11_pos",
+        "update": "exp_survive",
+        "exp_coef": -0.35,
+        "source": "door1c_slfn11_fork_collapse_subgate"
+      },
+      {
+        "when": "v14_present",
+        "update": "v14_blend",
+        "keep": 0.65,
+        "mix": 0.35,
+        "source": "pillar_e_v14_model"
+      },
+      {
+        "when": "tier2_fallback",
+        "update": "tier2_cap",
+        "cap": 0.58,
+        "primary_w": 0.3,
+        "rna_w": 0.75,
+        "source": "tier2_rna_bilinear_pathway_gate"
+      },
+      {
+        "when": "io_moa",
+        "update": "io_max",
+        "unmeasured_warning": "NOT_ASSESSABLE_NEEDS_SOMATIC_TMB",
+        "source": "io_biomarker_bilinear_gate"
+      },
+      {
+        "when": "no_direct_coverage",
+        "update": "warn",
+        "warning": "NO_DIRECT_SL_OR_EMPIRICAL_PAIR_COVERAGE"
+      }
+    ],
+    "adc_bilinear_weight": 0.15
+  },
+  "signed_8d_operator_matrix": {
+    "provenance": "prior_heuristic",
+    "axis_order": [
+      "d1_ddr_rs",
+      "d2_hibernation_sen",
+      "d3_rtk_egfr_addiction",
+      "d4_ras_raf_oncogenic",
+      "d5_io_effector",
+      "d6_stroma_myeloid_barrier",
+      "d7_surface_adc_payload",
+      "d8_angio_metabolic_safety"
+    ],
+    "axes": {
+      "d1_ddr_rs": {
+        "init": 0.0,
+        "rows": [
+          {
+            "id": "d1_tp53",
+            "op": "scale_clip",
+            "feature": "tp53_eff",
+            "weight": 0.45,
+            "mask": {
+              "gt": [
+                "tp53_eff",
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "d1_ber",
+            "op": "scale_clip",
+            "feature": "ber_eff",
+            "weight": 0.4,
+            "mask": {
+              "gt": [
+                "ber_eff",
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "d1_brca_hrr",
+            "op": "scale_clip",
+            "feature": "hrr_eff",
+            "weight": 0.55,
+            "mask": {
+              "all": [
+                {
+                  "flag": "has_brca"
+                },
+                {
+                  "gt": [
+                    "hrr_eff",
+                    0.0
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "d1_hrd",
+            "op": "const",
+            "weight": 0.55,
+            "mask": {
+              "flag": "hrd_ge_42"
+            },
+            "skip_if_fired": [
+              "d1_brca_hrr"
+            ]
+          },
+          {
+            "id": "d1_s3",
+            "op": "const",
+            "weight": 0.45,
+            "mask": {
+              "flag": "s3_gt"
+            }
+          },
+          {
+            "id": "d1_cin",
+            "op": "scale_clip",
+            "feature": "cin_eff",
+            "weight": 0.45,
+            "mask": {
+              "gt": [
+                "cin_eff",
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "d1_ccne1",
+            "op": "const",
+            "weight": 0.45,
+            "mask": {
+              "flag": "has_ccne1"
+            },
+            "skip_if_fired": [
+              "d1_cin"
+            ]
+          },
+          {
+            "id": "d1_post_ddr",
+            "op": "tanh",
+            "feature": "post_DDR",
+            "weight": 0.35,
+            "mask": {
+              "present": "post_DDR"
+            }
+          },
+          {
+            "id": "d1_h_clean",
+            "op": "const",
+            "weight": -0.65,
+            "mask": {
+              "gt_key": [
+                "post_H_clean",
+                "h_cut"
+              ]
+            }
+          }
+        ]
+      },
+      "d2_hibernation_sen": {
+        "init": 0.0,
+        "rows": [
+          {
+            "id": "d2_missing",
+            "op": "const",
+            "weight": 0.0,
+            "reduce": "set",
+            "mask": {
+              "flag": "rna_unmeasured"
+            }
+          },
+          {
+            "id": "d2_base",
+            "op": "const",
+            "weight": -0.35,
+            "reduce": "set",
+            "mask": {
+              "not": {
+                "flag": "rna_unmeasured"
+              }
+            }
+          },
+          {
+            "id": "d2_h_high",
+            "op": "lin_offset",
+            "feature": "post_H_clean",
+            "a": 0.55,
+            "b": 0.25,
+            "cut_key": "h_cut",
+            "reduce": "set_clamp",
+            "mask": {
+              "all": [
+                {
+                  "present": "post_H_clean"
+                },
+                {
+                  "gt_key": [
+                    "post_H_clean",
+                    "h_cut"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "d2_h_low",
+            "op": "lin_offset",
+            "feature": "post_H_clean",
+            "a": -0.45,
+            "b": 0.25,
+            "cut_key": "h_cut",
+            "reduce": "set_clamp",
+            "mask": {
+              "all": [
+                {
+                  "present": "post_H_clean"
+                },
+                {
+                  "not": {
+                    "gt_key": [
+                      "post_H_clean",
+                      "h_cut"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "d2_s",
+            "op": "tanh_div",
+            "feature": "post_S_sen",
+            "weight": 0.25,
+            "div": 2.0,
+            "reduce": "add_clamp",
+            "mask": {
+              "gt": [
+                "post_S_sen",
+                0.5
+              ]
+            }
+          },
+          {
+            "id": "d2_buf",
+            "op": "scale_clip",
+            "feature": "buffer_abs",
+            "weight": -0.35,
+            "reduce": "add_clamp",
+            "mask": {
+              "all": [
+                {
+                  "lt": [
+                    "buffer",
+                    0.0
+                  ]
+                },
+                {
+                  "acc_gt": 0.0
+                }
+              ]
+            }
+          },
+          {
+            "id": "d2_fak",
+            "op": "max_const",
+            "weight": 0.75,
+            "reduce": "max_clamp",
+            "mask": {
+              "flag": "fak_or_mtor"
+            }
+          }
+        ]
+      },
+      "d3_rtk_egfr_addiction": {
+        "init": 0.0,
+        "rows": [
+          {
+            "id": "d3_on",
+            "op": "const",
+            "weight": 0.85,
+            "reduce": "set",
+            "mask": {
+              "flag": "has_rtk"
+            }
+          },
+          {
+            "id": "d3_off",
+            "op": "const",
+            "weight": -0.3,
+            "reduce": "set",
+            "mask": {
+              "not": {
+                "flag": "has_rtk"
+              }
+            }
+          },
+          {
+            "id": "d3_stroma",
+            "op": "max_const",
+            "weight": 0.55,
+            "reduce": "max_clamp",
+            "mask": {
+              "any": [
+                {
+                  "gt": [
+                    "z_EPHA2",
+                    0.8
+                  ]
+                },
+                {
+                  "gt": [
+                    "z_SRC",
+                    0.8
+                  ]
+                },
+                {
+                  "gt": [
+                    "z_FERMT2",
+                    0.8
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "d4_ras_raf_oncogenic": {
+        "init": 0.0,
+        "rows": [
+          {
+            "id": "d4_on",
+            "op": "const",
+            "weight": 0.85,
+            "reduce": "set",
+            "mask": {
+              "flag": "has_ras"
+            }
+          },
+          {
+            "id": "d4_off",
+            "op": "const",
+            "weight": -0.3,
+            "reduce": "set",
+            "mask": {
+              "not": {
+                "flag": "has_ras"
+              }
+            }
+          }
+        ]
+      },
+      "d5_io_effector": {
+        "init": -0.25,
+        "rows": [
+          {
+            "id": "d5_msi",
+            "op": "const",
+            "weight": 0.85,
+            "mask": {
+              "flag": "msi_or_tmb"
+            }
+          },
+          {
+            "id": "d5_hobit",
+            "op": "tanh",
+            "feature": "hobit",
+            "weight": 0.7,
+            "mask": {
+              "present": "hobit"
+            }
+          },
+          {
+            "id": "d5_aacr",
+            "op": "const",
+            "weight": 0.55,
+            "mask": {
+              "flag": "aacr_hot"
+            }
+          }
+        ]
+      },
+      "d6_stroma_myeloid_barrier": {
+        "init": -0.15,
+        "rows": [
+          {
+            "id": "d6_fap",
+            "op": "const",
+            "weight": 0.65,
+            "mask": {
+              "gt": [
+                "z_FAP",
+                0.5
+              ]
+            }
+          },
+          {
+            "id": "d6_mfap4",
+            "op": "const",
+            "weight": 0.5,
+            "mask": {
+              "gt": [
+                "mfap4",
+                0.5
+              ]
+            }
+          },
+          {
+            "id": "d6_sum",
+            "op": "tanh_sum",
+            "features": [
+              "z_FERMT2",
+              "z_PTK2",
+              "z_EPHA2",
+              "z_SRC"
+            ],
+            "weight": 0.45,
+            "div": 2.5,
+            "mask": {
+              "any": [
+                {
+                  "gt": [
+                    "z_FERMT2",
+                    0.5
+                  ]
+                },
+                {
+                  "gt": [
+                    "z_PTK2",
+                    0.5
+                  ]
+                },
+                {
+                  "gt": [
+                    "z_EPHA2",
+                    0.5
+                  ]
+                },
+                {
+                  "gt": [
+                    "z_SRC",
+                    0.8
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "d6_buf",
+            "op": "tanh_abs",
+            "feature": "buffer",
+            "weight": 0.35,
+            "mask": {
+              "lt": [
+                "buffer",
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "d6_bace",
+            "op": "max_const",
+            "weight": 0.8,
+            "reduce": "max",
+            "mask": {
+              "flag": "bace"
+            }
+          }
+        ]
+      },
+      "d7_surface_adc_payload": {
+        "init": 0.0,
+        "rows": [
+          {
+            "id": "d7",
+            "op": "copy",
+            "feature": "d7_raw",
+            "reduce": "set",
+            "mask": {
+              "always": true
+            }
+          }
+        ]
+      },
+      "d8_angio_metabolic_safety": {
+        "init": 0.25,
+        "rows": [
+          {
+            "id": "d8_kelim",
+            "op": "const",
+            "weight": 0.35,
+            "mask": {
+              "flag": "kelim_low"
+            }
+          },
+          {
+            "id": "d8_vdr",
+            "op": "tanh",
+            "feature": "vdr",
+            "weight": 0.3,
+            "mask": {
+              "gt": [
+                "vdr",
+                0.5
+              ]
+            }
+          },
+          {
+            "id": "d8_organ",
+            "op": "const",
+            "weight": -0.25,
+            "mask": {
+              "flag": "organ_hold"
+            }
+          },
+          {
+            "id": "d8_pgx",
+            "op": "const",
+            "weight": -0.75,
+            "mask": {
+              "flag": "pgx_high"
+            }
+          }
+        ]
+      }
     }
   }
 }

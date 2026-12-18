@@ -103,7 +103,7 @@ def _load_adc_ras_empirical() -> Dict[str, Any]:
     computed = hashlib.sha256(
         json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
-    expected = "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914"
+    expected = "1d1ccd8368fd03bbd8526df4d35d8e3bab8f6cb115767f4257be57e7b8ff1d6a"
     if computed != expected or payload.get("canonical_payload_sha256") != expected:
         raise RuntimeError(f"SHA-256 mismatch on adc_and_ras_two_door_empirical_v1.json: {computed}")
     return payload

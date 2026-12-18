@@ -35,6 +35,7 @@ class LLMProvider(str, Enum):
     GEMINI = "gemini"
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
+    GEMINI_DEFERRED = "gemini_deferred"  # opt-in only; never auto-detected (up to 24h latency)
 
 
 @dataclass
@@ -661,6 +662,19 @@ def get_llm_provider(provider: Optional[LLMProvider] = None) -> LLMProviderBase:
     """
     Get LLM provider instance.
     """
+    if provider == LLMProvider.GEMINI_DEFERRED:
+        from .gemini_deferred import GeminiDeferredProvider
+
+        instance = GeminiDeferredProvider()
+        if not instance.is_available():
+            # No silent fallback: rerouting would bill a different provider at full price.
+            raise RuntimeError(
+                "Gemini Deferred unavailable: set GOOGLE_CLOUD_PROJECT and one of "
+                "GEMINI_DEFERRED_API_KEY, GEMINI_DEFERRED_ACCESS_TOKEN, or Application Default Credentials."
+            )
+        logger.info("✅ Using gemini_deferred provider")
+        return instance
+
     # If provider explicitly requested, try that first
     if provider and provider in _PROVIDERS:
         provider_class = _PROVIDERS[provider]

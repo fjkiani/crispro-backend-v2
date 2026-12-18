@@ -97,6 +97,8 @@ def _load_locked_artifacts_impl() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[
     bilinear_data = json.loads(_BILINEAR_JSON_PATH.read_text(encoding="utf-8"))
     brm_data = json.loads(_BRM_GBM_JSON_PATH.read_text(encoding="utf-8"))
     emp_store = get_empirical_gene_drug_matrix()
+    sl_v2_portable_path = _RESOURCES_DIR / "crispro_sl_ml_v2_portable.json"
+    sl_v2_portable_sha = _sha256_file(sl_v2_portable_path) if sl_v2_portable_path.is_file() else ""
     locks = {
         "crispro_8d_bilinear_decoder_v2.json": bilinear_sha,
         "ovarian_two_door_standalone_v9.py": v9_sha,
@@ -108,7 +110,8 @@ def _load_locked_artifacts_impl() -> Tuple[Dict[str, Any], Dict[str, Any], Dict[
         "evo2_sae_variant_dosage_v1.json": emp_store.dosage_v1_canonical_sha256,
         "crispro_multigene_kill_v2.json": emp_store.multigene_v2_canonical_sha256,
         "empirical_gene_drug_matrix_v2.json": emp_store.matrix_v2_canonical_sha256,
-        "adc_and_ras_two_door_empirical_v1.json": "92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914",
+        "crispro_sl_ml_v2_portable.json": sl_v2_portable_sha,
+        "adc_and_ras_two_door_empirical_v1.json": "1d1ccd8368fd03bbd8526df4d35d8e3bab8f6cb115767f4257be57e7b8ff1d6a",
     }
     locks.update(verify_pillar_e_v14_artifact_locks())
     return bilinear_data, brm_data, locks

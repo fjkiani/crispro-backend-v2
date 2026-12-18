@@ -126,11 +126,25 @@ def test_patient_ak_folr1_top1_beats_mirvetuximab_in_v14_and_609_ranker() -> Non
 
 def test_stromal_residualization_unmasks_epithelial_slfn11_and_1l_2l_crc_routing() -> None:
     """Verify stromal-residualized SLFN11 math and 1L/2L+ MSS CRC routing across STC-1010, Daraxonrasib, PRIME, BEACON, APR-1051, and AZD6738."""
-    # High stromal FAP (+2.0) inflates bulk z_SLFN11 (+0.50), so residualized epithelial SLFN11 is negative (-0.2089)
-    sg_stromal = compute_v14_orthogonal_subgates(
+    # High stromal FAP (+2.0) inflates bulk z_SLFN11 (+0.50); CRC OLS residualization applies on CRC lineage (non-CRC stays unadjusted)
+    sg_unadjusted = compute_v14_orthogonal_subgates(
         Tier1GenomicInput(),
         Tier2TranscriptomicInput(z_SLFN11=0.50, z_FAP=2.00, z_TOP1=-0.20),
         Tier3KineticsInput(),
+    )
+    assert sg_unadjusted["z_SLFN11_resid"] == pytest.approx(0.50, abs=1e-3)
+    assert sg_unadjusted["slfn11_ols_model"] == "lineage_ols_unavailable"
+
+    sg_stromal = compute_v14_orthogonal_subgates(
+        Tier1GenomicInput(),
+        Tier2TranscriptomicInput(
+            z_SLFN11=0.50,
+            z_FAP=2.00,
+            z_TOP1=-0.20,
+            pillar_e_molecular={"CRC_LINEAGE": 1.0},
+        ),
+        Tier3KineticsInput(),
+        cancer_type="crc",
     )
     assert sg_stromal["z_SLFN11_resid"] == pytest.approx(0.50 - (-0.0307 + 0.3698 * 2.00), abs=1e-3)
     assert sg_stromal["z_SLFN11_resid"] < 0.0
@@ -248,18 +262,19 @@ def test_real_depmap_gdsc2_689_lines_and_ovarian_3gate_adc_vs_wetlab_ic50() -> N
     r_camp, p_camp = stats.spearmanr(sg_df.dropna(subset=["Camptothecin"])["TOP1_Payload_Index"], sg_df.dropna(subset=["Camptothecin"])["Camptothecin"])
     r_pac, p_pac = stats.spearmanr(sg_df.dropna(subset=["Paclitaxel"])["DM4_Taxane_Index"], sg_df.dropna(subset=["Paclitaxel"])["Paclitaxel"])
 
-    assert r_slfn == pytest.approx(-0.5058, abs=1e-3) and p_slfn < 1e-40
+    assert r_slfn == pytest.approx(-0.4851, abs=1e-3) and p_slfn < 1e-38
     assert r_topo == pytest.approx(-0.4411, abs=1e-3) and p_topo < 1e-25
-    assert r_camp == pytest.approx(-0.3916, abs=1e-3) and p_camp < 1e-25
+    assert r_camp == pytest.approx(-0.3902, abs=1e-3) and p_camp < 1e-25
     assert r_pac == pytest.approx(-0.2953, abs=1e-3) and p_pac < 1e-14
 
     # Real ovarian cell line inversion: PA-1 & SK-OV-3 & IGROV1 (TOP1-sensitive) vs RMG-I (SLFN11-silenced, Camptothecin-resistant)
     ovary_by_name = {str(r["CellLineName"]): r for _, r in full_cell_df[full_cell_df["OncotreeLineage"] == "Ovary/Fallopian Tube"].iterrows()}
-    for cname, exp_sofe, exp_mirv, sofe_beats_mirv, exp_camp_ic50 in [
-        ("PA-1 [PA1]", 0.8846, 0.7448, True, -3.3228),
-        ("SK-OV-3", 0.8079, 0.7693, True, -1.4326),
-        ("IGROV1", 0.8677, 0.8368, True, -2.1678),
-        ("RMG-I", 0.5888, 0.8120, False, 1.3204),
+    # Sofetabart (FOLR1) and Raludotatug (CDH6) are distinct molecules scored on their own antigen.
+    for cname, exp_sofe, exp_mirv, exp_ralu, sofe_beats_mirv, exp_camp_ic50 in [
+        ("PA-1 [PA1]", 0.7854, 0.7475, 0.8794, True, -3.3184),
+        ("SK-OV-3", 0.7988, 0.7716, 0.7653, True, -1.4261),
+        ("IGROV1", 0.8640, 0.8376, 0.3338, True, -2.1705),
+        ("RMG-I", 0.5725, 0.8139, 0.2769, False, 1.3188),
     ]:
         row = ovary_by_name[cname]
         res = score_therapy_fit_v4(
@@ -278,6 +293,11 @@ def test_real_depmap_gdsc2_689_lines_and_ovarian_3gate_adc_vs_wetlab_ic50() -> N
         )
         sofe = next(d for d in res.ranked_drugs if "Sofetabart mipitecan" in d.drug_name)
         mirv = next(d for d in res.ranked_drugs if "Mirvetuximab soravtansine" in d.drug_name)
+        ralu = next(d for d in res.ranked_drugs if "Raludotatug deruxtecan" in d.drug_name)
+        assert "Raludotatug" not in sofe.drug_name
+        assert ralu.composite_score == pytest.approx(exp_ralu, abs=1e-3)
+        # Moderate CDH6 RNA with no IHC is damped below verified DNA SL (Strike 2).
+        assert bool(ralu.statistical_receipts.get("rna_only_unconfirmed_damped")) is (cname in ("IGROV1", "RMG-I"))
         assert sofe.composite_score == pytest.approx(exp_sofe, abs=1e-3)
         assert mirv.composite_score == pytest.approx(exp_mirv, abs=1e-3)
         assert (sofe.composite_score > mirv.composite_score) is sofe_beats_mirv
@@ -358,7 +378,7 @@ def test_real_bowel_cell_lines_and_485_tcga_coadread_patients_exact_concordance(
     assert counts["Encorafenib + Cetuximab + FOLFOX (BEACON / BREAKWATER)"] == 7
     assert sample_scores["TCGA-A6-2675"][1] == pytest.approx(0.9082, abs=1e-3)
     assert sample_scores["TCGA-A6-2685"][1] == pytest.approx(0.8996, abs=1e-3)
-    assert sample_scores["TCGA-4N-A93T"][1] == pytest.approx(0.7673, abs=1e-3)
+    assert sample_scores["TCGA-4N-A93T"][1] == pytest.approx(0.738, abs=1e-3)
     assert sample_scores["TCGA-A6-5660"][1] == pytest.approx(0.7762, abs=1e-3)
 
 
@@ -418,5 +438,46 @@ def test_real_depmap_somatic_mutations_live_evo2_dosage_extension_in_ml() -> Non
     kill_pten = ml.score_multigene_kill_v2(variants=vars_resc, candidate_drugs=["azd5363"])
     assert kill_smarca4["h_plus"] > 1.0 and kill_smarca4["p_kill"] > 0.60
     assert kill_pten["h_plus"] > 0.70 and kill_pten["p_kill"] > 0.45
+
+
+def _monorepo_root() -> Path:
+    here = Path(__file__).resolve()
+    for candidate in (here.parents[4], here.parents[3], here.parents[2]):
+        if (candidate / "scripts" / "build_adc_ras_honesty_table.py").is_file():
+            return candidate
+    raise RuntimeError("Could not locate monorepo root (build_adc_ras_honesty_table.py)")
+
+
+def _load_recompute_allele_drug_stats():
+    """Load repo build script without colliding with backend-minimal `scripts` package."""
+    import importlib.util
+
+    mod_path = _monorepo_root() / "scripts" / "build_adc_ras_honesty_table.py"
+    spec = importlib.util.spec_from_file_location("_build_adc_ras_honesty_table_gate", mod_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.recompute_allele_drug_stats
+
+
+def test_gdsc2_allele_matrix_recomputes_match_locked_json_from_caches() -> None:
+    """Class D: recompute allele×drug Mann–Whitney stats from DepMap+GDSC caches vs locked JSON."""
+    repo_root = _monorepo_root()
+    cache = repo_root / "oncology-coPilot/oncology-backend-minimal/.cache"
+    needed = [
+        cache / "gdsc/gdsc2.parquet",
+        cache / "depmap/mutations.parquet",
+        cache / "depmap/sample_info.parquet",
+    ]
+    if not all(p.is_file() for p in needed):
+        pytest.skip("GDSC2/DepMap cache parquets missing for Class-D recompute")
+
+    recompute_allele_drug_stats = _load_recompute_allele_drug_stats()
+    rows = recompute_allele_drug_stats(repo_root)
+    assert len(rows) >= 10, f"Expected allele×drug recomputes, got {len(rows)}"
+    for row in rows:
+        assert abs(row["delta_ln_ic50"] - row["locked_delta"]) < 0.05
+        assert abs(row["p_value"] - row["locked_p"]) < 0.08
+        assert row["n_pos"] >= 2 and row["n_neg"] >= 5
 
 

@@ -140,5 +140,9 @@ def _fuse_ml_and_claim8_two_regime(
         "pillar_e_v14_model_sha256": artifact_locks.get("pillar_e_v14_model.json", ""),
         "pillar_e_v12_model_sha256": artifact_locks.get("pillar_e_v12_model.json", ""),
         "empirical_matrix_sha256": artifact_locks.get("empirical_gene_drug_matrix_v1.json", ""),
+        "empirical_matrix_v2_sha256": artifact_locks.get("empirical_gene_drug_matrix_v2.json", ""),
+        "multigene_kill_v2_sha256": artifact_locks.get("crispro_multigene_kill_v2.json", ""),
+        "sl_ml_v2_sha256": artifact_locks.get("crispro_sl_ml_v2_portable.json", ""),
+        "evo2_sae_variant_dosage_sha256": artifact_locks.get("evo2_sae_variant_dosage_v1.json", ""),
         "door2_admissibility_sha256": artifact_locks.get("door2_empirical_admissibility_v1.json", ""),
     }

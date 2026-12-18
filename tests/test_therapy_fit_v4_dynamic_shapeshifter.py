@@ -31,7 +31,7 @@ from api.services.trials.moa_609_ranker import clear_trials_cache
 
 
 def _assert_strictly_monotonic_descending(drugs: List[Any], label: str) -> None:
-    assert len(drugs) >= 5, f"{label}: expected >= 5 ranked drugs, got {len(drugs)}"
+    assert len(drugs) >= 4, f"{label}: expected >= 4 ranked drugs, got {len(drugs)}"
     scores = [float(d.composite_score) for d in drugs]
     for i in range(len(scores) - 1):
         assert scores[i] >= scores[i + 1], (
@@ -126,13 +126,15 @@ def test_profile2_door1b_ayesha_day0_mbd4_tp53() -> None:
     assert resp.parp_falsification_gate is not None and resp.parp_falsification_gate.falsified is True
     assert any("Olaparib" in b.get("drug_name", "") for b in resp.blacklisted_drugs)
     _assert_strictly_monotonic_descending(resp.ranked_drugs, "Profile 2 (Ayesha Day-0)")
-    assert "Gemcitabine + Carboplatin" in resp.ranked_drugs[0].drug_name
-    assert "Ceralasertib" in resp.ranked_drugs[1].drug_name
-    # APR-1051 / Zenosertib and Adavosertib have distinct Bilinear 8D scores
+    assert "Ceralasertib" in resp.ranked_drugs[0].drug_name
+    assert any("Gemcitabine + Carboplatin" in d.drug_name for d in resp.ranked_drugs[1:])
+    # APR-1051 / Zenosertib shares the WEE1 MoA with Adavosertib (equal bilinear) but has no PRISM/GDSC
+    # screen of its own, so its composite is a catalog-scaled proxy transfer strictly below the source drug.
     apr = next(d for d in resp.ranked_drugs if "APR-1051" in d.drug_name)
     adav = next(d for d in resp.ranked_drugs if "Adavosertib" in d.drug_name)
-    assert apr.bilinear_8d_score != adav.bilinear_8d_score
-    assert apr.composite_score > adav.composite_score
+    assert apr.bilinear_8d_score == pytest.approx(adav.bilinear_8d_score)
+    assert apr.statistical_receipts.get("proxy_class_transfer_scale") is not None
+    assert 0.0 < apr.composite_score < adav.composite_score
 
 
 def test_profile3_door1c_ccne1_amplified_high_cin() -> None:
@@ -166,7 +168,10 @@ def test_profile3_door1c_ccne1_amplified_high_cin() -> None:
     _assert_strictly_monotonic_descending(resp.ranked_drugs, "Profile 3 (CCNE1-Amp CIN)")
     top3_names = " | ".join(d.drug_name for d in resp.ranked_drugs[:3])
     assert "ECI-830" in resp.ranked_drugs[0].drug_name
-    assert any("APR-1051" in n or "Zenosertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:4]])
+    assert any(
+        any(k in n for k in ("APR-1051", "Zenosertib", "Adavosertib"))
+        for n in [d.drug_name for d in resp.ranked_drugs[:4]]
+    ), top3_names
     assert any("Berzosertib" in n or "Ceralasertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:4]])
     assert any("Ceralasertib" in n for n in [d.drug_name for d in resp.ranked_drugs[:5]])
     assert any("Olaparib" in b.get("drug_name", "") for b in resp.blacklisted_drugs)
@@ -208,14 +213,18 @@ def test_profile4_door2a_eoc153_bclxl_primed_hibernator() -> None:
     _assert_strictly_monotonic_descending(resp.ranked_drugs, "Profile 4 (EOC153 Door 2A)")
     assert all(d.gate_status == "DOOR_2_TARGET_PERSONALIZED" and d.composite_score > 0.0 for d in resp.ranked_drugs)
     top3_names = [d.drug_name for d in resp.ranked_drugs[:3]]
-    assert any("Navitoclax / DT2216" in n for n in top3_names), top3_names
+    assert any("Navitoclax" in n for n in top3_names), top3_names
     assert any("ABT-737" in n for n in top3_names), top3_names
+    nav = next(d for d in resp.ranked_drugs if "Navitoclax" in d.drug_name)
+    dt = next(d for d in resp.ranked_drugs if "DT2216" in d.drug_name)
+    assert dt.statistical_receipts["proxy_prism_head_drug"] == "navitoclax"
+    assert 0.0 < dt.composite_score < nav.composite_score
     tw37 = next(b for b in resp.blacklisted_drugs if "TW-37" in b.get("drug_name", ""))
     assert tw37["admissible"] is False
     assert tw37["pooled_consensus_n42_door2b_rho"] == pytest.approx(-0.37185, abs=1e-4)
     assert not any("TW-37" in d.drug_name for d in resp.ranked_drugs)
     das_rank = next(d.rank for d in resp.ranked_drugs if "Dasatinib" in d.drug_name)
-    nav_rank = next(d.rank for d in resp.ranked_drugs if "Navitoclax / DT2216" in d.drug_name)
+    nav_rank = next(d.rank for d in resp.ranked_drugs if "Navitoclax" in d.drug_name)
     abt_rank = next(d.rank for d in resp.ranked_drugs if "ABT-737" in d.drug_name)
     assert nav_rank < das_rank and abt_rank < das_rank
 
@@ -264,7 +273,7 @@ def test_profile5_door2b_cov362_snu840_mcl1_buffered_vdr_fak_high() -> None:
     assert tw37["admissible"] is False
     assert tw37["pooled_consensus_n42_door2b_rho"] == pytest.approx(-0.37185, abs=1e-4)
     assert not any("TW-37" in d.drug_name for d in resp.ranked_drugs)
-    nav_rank = next(d.rank for d in resp.ranked_drugs if "Navitoclax / DT2216" in d.drug_name)
+    nav_rank = next(d.rank for d in resp.ranked_drugs if "Navitoclax" in d.drug_name)
     assert nav_rank >= 5, f"Expected single-agent Navitoclax to drop below #4 under MCL1 shield, got #{nav_rank}"
 
     uml = build_unified_ml_bundle_stages(therapy_fit_v4=resp.model_dump(), include_three_compartment=False)

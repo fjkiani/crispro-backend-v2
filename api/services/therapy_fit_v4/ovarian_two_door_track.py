@@ -106,7 +106,15 @@ def run_ovarian_two_door_track(
             f"{door_rationale} Artifact-backed Pillar E v14/v12 Door 2 ranking "
             f"(buffer={buf_str}, top={ranked_drugs[0].drug_name if ranked_drugs else 'N/A'})."
         )
-        blacklisted = get_universal_admissibility_operator().inadmissible_benchmark_records()
+        blacklisted = list(get_universal_admissibility_operator().inadmissible_benchmark_records())
+        if parp_gate.falsified:
+            blacklisted.append(
+                {
+                    "drug_name": "Olaparib / Niraparib",
+                    "status": parp_gate.status,
+                    "reason": parp_gate.reason,
+                }
+            )
     elif active_door == "DOOR_0_MOLECULAR_REMISSION_SURVEILLANCE":
         door_rationale = f"{door_rationale} Prefer maintenance/surveillance over cytotoxic Door 1 overtreatment."
         surv_candidates = [
@@ -226,6 +234,34 @@ def run_ovarian_two_door_track(
                 }
             )
 
+    if not rna_present and not any("DT2216" in d.drug_name for d in ranked_drugs):
+        ranked_drugs.append(
+            RankedDrugV4(
+                rank=0,
+                drug_name="DT2216 (VHL-Recruiting Platelet-Sparing BCL-XL [BCL2L1] PROTAC)",
+                drug_class="BCL2L1 degrader",
+                door="DOOR_2",
+                fda_approved=False,
+                bilinear_8d_score=0.0,
+                composite_score=0.0,
+                evidence_summary=(
+                    "Door 2 persister compartment is visible but not scored until post-cycle-4 "
+                    "RNA (H_clean / S_sen) and 14-21d post-nadir platelets >= 100k are measured. "
+                    "NCT06964009."
+                ),
+                statistical_receipts={
+                    "canonical_drug": "dt2216",
+                    "nct": "NCT06964009",
+                    "assay_locked_score": None,
+                    "execution_gates": [
+                        "post_cycle4_rna_H_clean_S_sen",
+                        "platelets_14_21d_post_nadir_gte_100k",
+                    ],
+                },
+                gate_status="NOT_ASSESSABLE_NEEDS_POST_CYCLE4_RNA",
+            )
+        )
+
     active_subgates = two_door_receipt.get("v14_orthogonal_subgates") or {}
     pan_cancer_routing = {
         "tumor_track": "OVARIAN_TWO_DOOR",
@@ -234,5 +270,30 @@ def run_ovarian_two_door_track(
         "mbd4_sae": ber_status.get("mbd4"),
         "v14_orthogonal_subgates": active_subgates,
         "bevacizumab_add_on_gate": active_subgates.get("bevacizumab_add_on_gate"),
+    }
+    two_door_receipt["hammer_and_anvil_protocol"] = {
+        "active_door": active_door,
+        "phase_a_hammer_proliferative": {
+            "door": "DOOR_1_DDR_REPLICATION_STRESS",
+            "active": active_door == "DOOR_1_DDR_REPLICATION_STRESS",
+            "rationale": "Door 1 proliferative DDR/replication-stress strike on dividing clones.",
+        },
+        "phase_b_anvil_persister_sweep": {
+            "door": "DOOR_2_HIBERNATION_SENOLYTIC",
+            "active": active_door == "DOOR_2_HIBERNATION_SENOLYTIC",
+            "status": (
+                "AWAITING_POST_CYCLE4_RNA"
+                if not rna_present
+                else ("ACTIVE" if active_door == "DOOR_2_HIBERNATION_SENOLYTIC" else "INACTIVE")
+            ),
+            "drug": "DT2216",
+            "nct": "NCT06964009",
+            "require_platelet_recovery_post_nadir": True,
+            "execution_gates": [
+                "post_cycle4_rna_H_clean_S_sen",
+                "platelets_14_21d_post_nadir_gte_100k",
+            ],
+            "rationale": "Door 2 dormant persister senolytic sweep after marrow recovery.",
+        },
     }
     return active_door, door_rationale, ranked_drugs, blacklisted, two_door_receipt, pan_cancer_routing

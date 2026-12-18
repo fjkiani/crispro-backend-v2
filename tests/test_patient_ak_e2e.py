@@ -424,3 +424,54 @@ class TestInputValidationHardened:
             assert kc.state != KillChainState.RESISTANCE_DETECTED, (
                 f"Single signal must NOT trigger RESISTANCE_DETECTED"
             )
+
+
+class TestAKChartSyncAndGRCh38Integrity:
+    """Verify Patient AK constants.py and both frontend ayesha_11_17_25.js files stay synchronized."""
+
+    def test_ayesha_base_profile_clinical_truths(self):
+        from api.services.ayesha_fit.constants import AYESHA_BASE_PROFILE
+
+        assert AYESHA_BASE_PROFILE["patient_id"] == "AK"
+        assert AYESHA_BASE_PROFILE["location"] == "NYC Metro, NY"
+        assert AYESHA_BASE_PROFILE["age"] == 40
+        assert AYESHA_BASE_PROFILE["stage"] == "IVB"
+        assert AYESHA_BASE_PROFILE["germline_homozygous_mans"] is True
+        assert AYESHA_BASE_PROFILE["bevacizumab_contraindicated_reason"] == "PROTEINURIA"
+
+        tc = AYESHA_BASE_PROFILE["tumor_context"]
+        assert tc["hrd_score"] is None
+        assert tc["tmb"] is None
+        assert tc["expression"] is None
+        assert tc["folr1_ihc_status"] == "NEGATIVE"
+        assert tc["folr1_ihc_pct"] == pytest.approx(0.5)
+        assert tc["pd_l1_cps"] == 10
+        assert tc["mmr_status"] == "PRESERVED_MSS"
+
+        tp53 = next(m for m in AYESHA_BASE_PROFILE["somatic_mutations"] if m["gene"] == "TP53")
+        assert tp53["hgvs_p"] == "p.R175H"
+        assert tp53["chrom"] == "17"
+        assert tp53["pos"] == 7675088
+        assert tp53["ref"] == "C"
+        assert tp53["alt"] == "T"
+        assert tp53["build"] == "GRCh38"
+
+    def test_frontend_ayesha_11_17_25_sync_and_no_stale_r273h(self):
+        from pathlib import Path
+
+        repo_root = Path(__file__).resolve().parents[2]
+        js_paths = [
+            repo_root / "src" / "constants" / "patients" / "ayesha_11_17_25.js",
+            repo_root / "oncology-coPilot" / "src" / "constants" / "patients" / "ayesha_11_17_25.js",
+        ]
+        for js_path in js_paths:
+            assert js_path.exists(), f"Missing frontend AK profile: {js_path}"
+            txt = js_path.read_text(encoding="utf-8")
+            assert "7675088" in txt
+            assert "p.R175H" in txt
+            assert "GRCh38" in txt
+            assert "7577120" not in txt
+            assert "R273H" not in txt
+            assert 'location_city: "NYC Metro"' in txt
+            assert 'location_state: "NY"' in txt
+

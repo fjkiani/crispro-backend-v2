@@ -37,10 +37,10 @@ _EXPECTED_EMPIRICAL_MATRIX_CANONICAL_SHA256 = (
     "51bc8a2e758189dfd3167fa643684c64e3ea4586630b176602905e1f8fc267dc"
 )
 _EXPECTED_DOSAGE_V1_RAW_SHA256 = (
-    "8a709e564bb491f81bf83b882ef777980179245b16486daa341a41f414da4bfd"
+    "e90ae84ae06202fe4837e593a9190625e258fa296d255d4a2f44aa3fa457739d"
 )
 _EXPECTED_DOSAGE_V1_CANONICAL_SHA256 = (
-    "413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c"
+    "ab46870dcb50afb29b0102f2c8562f3aa7852ed806aae3ccec96e457b4deb61e"
 )
 _EXPECTED_KILL_V2_RAW_SHA256 = (
     "945a2c41a6820b5e6eabf2ae3a3c335aafdb6870c10fc718b1ee36748cc26cf3"
@@ -136,6 +136,44 @@ def _is_extended_splice_or_regulatory_hgvs(hgvs_p: str, hgvs_c: str, consequence
     return False
 
 
+def _load_clinical_gate_zygosity_supplements(models_dir: Path) -> Tuple[frozenset, frozenset, Tuple[str, ...]]:
+    """Load haplosufficient gene set + overlapping-myelo drug keys from clinical gate catalog (safe fallback)."""
+    catalog_path = models_dir / "therapy_fit_v4_clinical_gate_catalog_v1.json"
+    try:
+        payload = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, TypeError):
+        return frozenset(), frozenset(), tuple()
+    hap_genes = frozenset(
+        str(g).strip().upper()
+        for g in (payload.get("haplosufficient_monoallelic_genes") or ())
+        if str(g).strip()
+    )
+    overlap_drugs = frozenset(
+        _norm_token(str(d))
+        for d in (payload.get("overlapping_myelosuppression_drugs") or ())
+        if str(d).strip()
+    )
+    myelo_axes = tuple(
+        str(ax).strip()
+        for ax in (payload.get("overlapping_myelosuppression_moa_axes") or ())
+        if str(ax).strip()
+    )
+    return hap_genes, overlap_drugs, myelo_axes
+
+
+def _variant_origin_is_germline(variant: Dict[str, Any]) -> bool:
+    origin_raw = str(
+        variant.get("origin")
+        or variant.get("source")
+        or variant.get("variant_origin")
+        or ""
+    ).strip().lower()
+    if variant.get("germline") is True or variant.get("is_germline") is True:
+        return True
+    zyg_raw = str(variant.get("zygosity") or "").strip().lower()
+    return "germline" in origin_raw or zyg_raw.startswith("germline")
+
+
 def _opt_float(val: Any) -> Optional[float]:
     if val is None or isinstance(val, bool):
         return None
@@ -220,8 +258,17 @@ class EmpiricalGeneDrugMatrixStore:
         self.evo2_sae_receipt_variants: Dict[str, Dict[str, Any]] = (
             dosage_payload.get("evo2_sae_receipt_variants") or {}
         )
+        self.biophysical_fallback_table: Dict[str, Dict[str, Any]] = (
+            dosage_payload.get("biophysical_fallback_table") or {}
+        )
+        self.biophysical_fallback_policy: Dict[str, Any] = (
+            dosage_payload.get("biophysical_fallback_policy") or {}
+        )
         self.truncation_boundaries: Dict[str, Dict[str, Any]] = (
             dosage_payload.get("truncation_boundaries") or {}
+        )
+        self.conserved_structural_motif_residues: Dict[str, Dict[str, Any]] = (
+            dosage_payload.get("conserved_structural_motif_residues") or {}
         )
         self.clinical_zygosity_law: Dict[str, Any] = (
             (dosage_payload.get("two_domain_zygosity_law") or {}).get("clinical_runtime") or {}
@@ -279,6 +326,11 @@ class EmpiricalGeneDrugMatrixStore:
         self.reversion_binding_spec: Dict[str, Any] = (
             (contra_payload.get("structural_classifier_bindings") or {}).get("EVO2_READING_FRAME_REVERSION") or {}
         )
+        (
+            self.haplosufficient_monoallelic_genes,
+            self.overlapping_myelosuppression_drugs,
+            self.overlapping_myelosuppression_moa_axes,
+        ) = _load_clinical_gate_zygosity_supplements(models_dir)
 
     def _detect_reverted_genes(self, variants: Sequence[Dict[str, Any]]) -> frozenset[str]:
         """Identify HRR genes whose primary LOF is functionally cancelled by cis ORF restoration."""
@@ -421,7 +473,29 @@ class EmpiricalGeneDrugMatrixStore:
             self.evo2_sae_receipt_variants.get(f"{g_sym}:{p_prefixed}")
             or self.evo2_sae_receipt_variants.get(f"{g_sym}:{p_norm}")
         )
+        fb_v = (
+            self.biophysical_fallback_table.get(f"{g_sym}:{p_prefixed}")
+            or self.biophysical_fallback_table.get(f"{g_sym}:{p_norm}")
+        )
         tb_spec = self.truncation_boundaries.get(g_sym)
+        min_stars = int(self.biophysical_fallback_policy.get("min_clinvar_review_stars", 2))
+        min_am = float(self.biophysical_fallback_policy.get("min_alphamissense_pathogenic", 0.85))
+        fb_sig = str((fb_v or {}).get("clinvar_significance") or "").lower()
+        fb_stars = int((fb_v or {}).get("clinvar_review_stars") or 0)
+        fb_am = float((fb_v or {}).get("alphamissense_score") or 0.0)
+        fb_d = float((fb_v or {}).get("biophysical_dosage_d_v", 0.0))
+        fb_is_path = bool(
+            fb_v is not None
+            and fb_d > 0.0
+            and not is_clinvar_benign
+            and (
+                (fb_stars >= min_stars and "pathogenic" in fb_sig and "benign" not in fb_sig)
+                or (in_essential and fb_am >= min_am)
+            )
+        )
+        fb_explicit_benign = bool(
+            fb_v is not None and "benign" in fb_sig and fb_stars >= min_stars
+        )
 
         if rec_v is not None and use_sequence_signal:
             d_v = float(rec_v.get("dosage_d_v", 0.0))
@@ -430,10 +504,22 @@ class EmpiricalGeneDrugMatrixStore:
             gate_dosage_weight = float(np.clip(d_v, 0.0, 1.0))
             if is_trunc or is_del:
                 verdict = "TRUNCATING_OR_HOMDEL_LOF" if d_v > 0.0 else raw_v_str
+                if d_v > 0.0:
+                    gate_dosage_weight = 1.0
             elif d_v > 0.0:
                 verdict = "EVO2_CRYPTIC_SPLICE_LOF" if is_ext_splice else "EVO2_CATALYTIC_MISSENSE_RESCUED"
             else:
                 verdict = "BENIGN_IN_DOMAIN_EXCLUDED" if in_essential else "OUTSIDE_CATALYTIC_DOMAIN_EXCLUDED"
+                missense_excluded = True
+        elif fb_v is not None and use_sequence_signal and not (is_trunc or is_del) and (fb_is_path or fb_explicit_benign):
+            if fb_is_path:
+                verdict = "BIOPHYSICAL_CATALYTIC_MISSENSE_RESCUED"
+                gate_is_disrupted = True
+                gate_dosage_weight = float(np.clip(fb_d, 0.0, 1.0))
+            else:
+                verdict = str(fb_v.get("verdict") or "BIOPHYSICAL_PASSENGER_BENIGN")
+                gate_is_disrupted = False
+                gate_dosage_weight = 0.0
                 missense_excluded = True
         elif (
             is_trunc
@@ -775,7 +861,7 @@ class EmpiricalGeneDrugMatrixStore:
                     else:
                         functional_dosage = float(np.clip(0.55 + 0.35 * eff_pct, 0.65, 0.90))
 
-            zyg_weight, zyg_status = self.compute_clinical_zygosity_weight(
+            zyg_weight, zyg_status, zyg_verify = self.compute_clinical_zygosity_weight(
                 v,
                 primary_mode=primary_mode,
                 is_amp=is_amp,
@@ -808,6 +894,7 @@ class EmpiricalGeneDrugMatrixStore:
                     "functional_dosage_d_v": round(functional_dosage, 6),
                     "zygosity_weight": round(zyg_weight, 6),
                     "zygosity_status": zyg_status,
+                    "zygosity_verification_required": bool(zyg_verify),
                     "genomic_bin_2mb": genomic_bin_2mb,
                     "seq_pct": seq_pct,
                     "total_delta_nats": total_nats,
@@ -1152,6 +1239,10 @@ class EmpiricalGeneDrugMatrixStore:
             confidence_cap = 0.55
             badges.append("TierC-PathwayPrior")
 
+        zygosity_verification_required = any(
+            bool(rec.get("zygosity_verification_required")) for rec in alt_records
+        )
+
         return {
             "tier_used": tier_used,
             "support_score": round(support_score, 4),
@@ -1160,10 +1251,39 @@ class EmpiricalGeneDrugMatrixStore:
             "confidence_cap": confidence_cap,
             "has_disrupted_driver": True,
             "tested_empirical_null": (tier_used == "TIER_B_TESTED_NULL"),
+            "zygosity_verification_required": zygosity_verification_required,
+            "classified_alterations": alt_records,
             "badges": badges,
             "rationale_notes": notes,
             "pairs_evaluated": pairs_evaluated,
         }
+
+    def _drug_moa_axis_keys(self, canonical_drug: str) -> frozenset:
+        reg = self.v2_drug_registry.get(canonical_drug) or {}
+        moa_block = reg.get("moa") if isinstance(reg.get("moa"), dict) else {}
+        return frozenset(str(k) for k, w in moa_block.items() if float(w or 0.0) > 0.0)
+
+    def _combo_has_overlapping_myelosuppression(self, canon_drugs: Sequence[str]) -> bool:
+        if len(canon_drugs) < 2:
+            return False
+        normed = {_norm_token(str(d)) for d in canon_drugs if str(d).strip()}
+        if self.overlapping_myelosuppression_drugs and len(normed & self.overlapping_myelosuppression_drugs) >= 2:
+            return True
+        myelo_axes = set(self.overlapping_myelosuppression_moa_axes or ())
+        if not myelo_axes:
+            return False
+        hits = 0
+        for cd in canon_drugs:
+            if self._drug_moa_axis_keys(cd) & myelo_axes:
+                hits += 1
+        return hits >= 2
+
+    def _combo_diminishing_gamma(self, canon_drugs: Sequence[str]) -> float:
+        if len(canon_drugs) < 2:
+            return 1.0
+        if self._combo_has_overlapping_myelosuppression(canon_drugs):
+            return 0.10
+        return 0.35
 
     def compute_clinical_zygosity_weight(
         self,
@@ -1173,7 +1293,7 @@ class EmpiricalGeneDrugMatrixStore:
         is_amp: bool = False,
         is_del: bool = False,
         tumor_context: Optional[Dict[str, Any]] = None,
-    ) -> Tuple[float, str]:
+    ) -> Tuple[float, str, bool]:
         """Two-Domain Clinical Zygosity resolver driven by `evo2_sae_variant_dosage_v1.json`."""
         law = self.clinical_zygosity_law
         w_act = float(law.get("oncogene_act_amp_weight", 1.0))
@@ -1183,9 +1303,9 @@ class EmpiricalGeneDrugMatrixStore:
         tol = float(law.get("loh_vaf_tolerance", 0.08))
 
         if is_amp or primary_mode in ("ACT", "AMP"):
-            return (w_act, "ONCOGENE_DOMINANT_GAIN")
+            return (w_act, "ONCOGENE_DOMINANT_GAIN", False)
         if is_del:
-            return (w_bi, "HOMDEL_BIALLELIC_LOSS")
+            return (w_bi, "HOMDEL_BIALLELIC_LOSS", False)
 
         bi_tokens = {str(t).strip().lower() for t in (law.get("explicit_biallelic_tokens") or [])}
         mono_tokens = {str(t).strip().lower() for t in (law.get("explicit_monoallelic_tokens") or [])}
@@ -1194,6 +1314,8 @@ class EmpiricalGeneDrugMatrixStore:
         loh_flag = variant.get("loh")
         bi_flag = variant.get("biallelic")
         cn_val = _opt_float(variant.get("copy_number"))
+        if cn_val is None:
+            cn_val = _opt_float(variant.get("cna"))
         vaf_val = _opt_float(
             variant.get("vaf")
             if variant.get("vaf") is not None
@@ -1205,29 +1327,54 @@ class EmpiricalGeneDrugMatrixStore:
             if variant.get("tumor_purity") is not None
             else tc.get("tumor_purity")
         )
+        if purity_val is not None:
+            purity_val = float(np.clip(purity_val, 0.05, 1.0))
+
+        gene_sym = str(variant.get("gene") or "").strip().upper()
+        is_germline = _variant_origin_is_germline(variant)
 
         if loh_flag is True or bi_flag is True or (zyg_raw and zyg_raw in bi_tokens):
-            return (w_bi, "BIALLELIC_TWO_HIT_LOF")
+            return (w_bi, "BIALLELIC_TWO_HIT_LOF", False)
         if cn_val is not None and cn_val <= 1.2:
-            return (w_bi, "CN_LOH_BIALLELIC_LOF")
-        if loh_flag is False or bi_flag is False or (zyg_raw and zyg_raw in mono_tokens):
-            return (w_mono, "MONOALLELIC_CARRIER_NO_LOH")
+            return (w_bi, "CN_LOH_BIALLELIC_LOF", False)
 
-        if vaf_val is not None:
-            if purity_val is not None and 0.05 <= purity_val <= 1.0:
-                exp_germ_loh = 1.0 / (2.0 - purity_val)
-                exp_som_loh = purity_val / (purity_val + 2.0 * (1.0 - purity_val))
-                if vaf_val >= min(exp_germ_loh, exp_som_loh) - tol:
-                    return (w_bi, "VAF_PURITY_CONSISTENT_LOH")
-                if vaf_val < max(0.35, exp_som_loh - tol):
-                    return (w_mono, "LOW_VAF_SUBCLONAL_OR_MONOALLELIC_NO_LOH")
+        is_monoallelic = (
+            loh_flag is False
+            or bi_flag is False
+            or (zyg_raw and zyg_raw in mono_tokens)
+        )
+
+        if vaf_val is not None and purity_val is not None:
+            exp_germ_no_loh = 0.50
+            exp_germ_del_loh = 1.0 / (2.0 - purity_val)
+            exp_germ_cn_loh = 0.50 + 0.50 * purity_val
+            exp_som_loh = purity_val / (purity_val + 2.0 * (1.0 - purity_val))
+            if is_germline:
+                if abs(vaf_val - exp_germ_no_loh) <= tol:
+                    is_monoallelic = True
+                elif vaf_val >= min(exp_germ_del_loh, exp_germ_cn_loh) - tol:
+                    return (w_bi, "GERMLINE_VAF_CONSISTENT_LOH", False)
             else:
-                if vaf_val >= 0.55:
-                    return (w_bi, "HIGH_VAF_BIALLELIC_OR_LOH")
-                if vaf_val < 0.35:
-                    return (w_mono, "LOW_VAF_NO_LOH")
+                if vaf_val >= exp_som_loh - tol:
+                    return (w_bi, "SOMATIC_VAF_CONSISTENT_LOH", False)
+                if vaf_val < max(0.35, exp_som_loh - tol):
+                    is_monoallelic = True
+        elif vaf_val is not None:
+            if vaf_val >= 0.55:
+                return (w_bi, "HIGH_VAF_BIALLELIC_OR_LOH", False)
+            if vaf_val < 0.35:
+                is_monoallelic = True
 
-        return (w_unspec, "UNSPECIFIED_LEGACY_DEFAULT")
+        if is_monoallelic and gene_sym in self.haplosufficient_monoallelic_genes:
+            return (0.0, "HAPLOSUFFICIENT_MONOALLELIC_CARRIER_NO_LOH", False)
+        if is_monoallelic:
+            return (w_mono, "LOW_VAF_SUBCLONAL_OR_MONOALLELIC_NO_LOH", False)
+
+        missing_vaf_cna = vaf_val is None and cn_val is None
+        if missing_vaf_cna:
+            return (w_unspec, "UNSPECIFIED_LEGACY_DEFAULT", True)
+
+        return (w_unspec, "UNSPECIFIED_LEGACY_DEFAULT", False)
 
     def resolve_v2_canonical_drug(self, raw_drug: str) -> str:
         tok = _norm_token(raw_drug)
@@ -1376,14 +1523,54 @@ class EmpiricalGeneDrugMatrixStore:
                 if meta[0] > 0.0
             }
 
+        ranked_monotherapies = sorted(
+            [
+                {
+                    "drug": cd,
+                    "h_plus": per_drug[cd]["h_plus"],
+                    "h_minus": per_drug[cd]["h_minus"],
+                    "p_kill": per_drug[cd]["p_kill"],
+                    "g_contra": per_drug[cd]["g_contra"],
+                    "max_contradiction": per_drug[cd]["max_contradiction"],
+                }
+                for cd in canon_list
+                if per_drug.get(cd, {}).get("assessed")
+            ],
+            key=lambda row: (-float(row["p_kill"]), -float(row["h_plus"]), float(row["h_minus"])),
+        )
+
         any_assessed = any(v["assessed"] for v in per_drug.values())
+        combo_gamma = 1.0
+        combo_gamma_applied = 1.0
+        ranked_combinations: List[Dict[str, Any]] = []
         if str(regimen_mode or "").strip().lower() == "combination":
-            h_plus_tot = float(sum(v["h_plus"] for v in per_drug.values()))
+            h_plus_vals = [float(v["h_plus"]) for v in per_drug.values()]
+            h_plus_raw = float(sum(h_plus_vals))
+            h_plus_max = float(max(h_plus_vals, default=0.0))
+            combo_gamma = self._combo_diminishing_gamma(canon_list)
+            h_plus_tot = float(h_plus_max + combo_gamma * max(0.0, h_plus_raw - h_plus_max))
+            combo_gamma_applied = combo_gamma
             h_minus_tot = float(sum(v["h_minus"] for v in per_drug.values()))
             max_contra_tot = float(max((v["max_contradiction"] for v in per_drug.values()), default=0.0))
             g_contra_tot = float(np.prod([v["g_contra"] for v in per_drug.values()])) if per_drug else 1.0
             p_kill_tot = float(g_contra_tot * (1.0 - np.exp(-alpha * h_plus_tot)))
             selected_drugs = canon_list
+            if len(canon_list) >= 2:
+                ranked_combinations = [
+                    {
+                        "drugs": list(canon_list),
+                        "regimen_mode": "combination",
+                        "h_plus_raw": round(h_plus_raw, 5),
+                        "combo_diminishing_gamma": round(combo_gamma, 4),
+                        "combo_gamma_applied": round(combo_gamma_applied, 4),
+                        "h_plus": round(h_plus_tot, 5),
+                        "h_minus": round(h_minus_tot, 5),
+                        "p_kill": round(p_kill_tot, 5),
+                        "g_contra": round(g_contra_tot, 5),
+                        "overlapping_myelosuppression": self._combo_has_overlapping_myelosuppression(canon_list),
+                        "max_contradiction": round(max_contra_tot, 4),
+                    }
+                ]
         else:
             best_cd = max(
                 canon_list,
@@ -1413,6 +1600,13 @@ class EmpiricalGeneDrugMatrixStore:
             "per_drug_hazards": per_drug,
             "genomic_bin_contributions": bin_trace_by_drug,
             "classified_alterations": alt_records,
+            "ranked_monotherapies": ranked_monotherapies,
+            "ranked_combinations": ranked_combinations,
+            "combo_diminishing_gamma": round(combo_gamma, 4) if combo_gamma != 1.0 else None,
+            "combo_gamma_applied": round(combo_gamma_applied, 4),
+            "zygosity_verification_required": any(
+                bool(rec.get("zygosity_verification_required")) for rec in alt_records
+            ),
         }
 
 

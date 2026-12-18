@@ -37,9 +37,33 @@ from .v14_artifact_loaders import (
     _load_clinical_gate_catalog,
     _opt_f,
     _sigmoid,
+    apply_patient_clinical_gates_to_ranked_drug,
 )
 from .v14_evo2_tier1_dosage import _extract_tier1_alterations_with_dosage
 from .v14_orthogonal_subgates import compute_v14_orthogonal_subgates
+
+
+def _door2_adc_targeted(moa_dict: Dict[str, Any]) -> bool:
+    return any("ADC" in str(k).upper() for k in (moa_dict or {}))
+
+
+def _door2_wrap_ranked(
+    drug: RankedDrugV4,
+    *,
+    canonical_key: str,
+    moa_dict: Dict[str, Any],
+    t1: Tier1GenomicInput,
+    t3: Tier3KineticsInput,
+    subgates: Dict[str, Any],
+) -> RankedDrugV4:
+    return apply_patient_clinical_gates_to_ranked_drug(
+        drug,
+        canonical_key=canonical_key,
+        t1=t1,
+        t3=t3,
+        subgates=subgates,
+        adc_targeted=_door2_adc_targeted(moa_dict),
+    )
 
 
 def _door2_composite_from_ml(ridge_score: float, b_prob: float) -> float:
@@ -193,43 +217,51 @@ def build_door2_dynamic_ranked_drugs(
             else:
                 warn_list.append("UNMEASURED_RNA_BIOMARKER")
             ranked.append(
-                RankedDrugV4(
-                    rank=0,
-                    drug_name=meta["drug_name"],
-                    drug_class=meta["drug_class"],
-                    door="DOOR_2",
-                    fda_approved=bool(meta["fda_approved"]),
-                    bilinear_8d_score=round(b_score, 4),
-                    composite_score=0.0,
-                    evidence_summary=f"NOT_ASSESSABLE_MISSING_INPUT (requires measured {', '.join(req_genes)} RNA): {meta['fdr_family_note']}",
-                    statistical_receipts={
-                        "status": "NOT_ASSESSABLE_MISSING_INPUT",
-                        "canonical_drug": dkey,
-                        "admissible": bool(adm_verdict.admissible_door2),
-                        "required_rna_genes": req_genes,
-                        "rho_H_clean": adm_verdict.metrics.get("rho_H_clean"),
-                        "rho_S_sen": adm_verdict.metrics.get("rho_S_sen"),
-                        "n_ovarian_donors": adm_verdict.metrics.get("n_ovarian_donors"),
-                        "family1_35drug_rho": meta["family1_35drug_rho"],
-                        "family1_35drug_bh_q": meta["family1_35drug_bh_q"],
-                        "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
-                        "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
-                        "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
-                        "h_plus_v2": round(h_plus_v2, 4),
-                        "h_minus_v2": round(h_minus_v2, 4),
-                        "p_kill_v2": round(p_kill_v2, 4),
-                        "contradiction_score_v2": round(contra_v2, 4),
-                        "g_contra_v2": round(g_contra_v2, 4),
-                        "v2_moa24_hazards": v2_moa24_map,
-                        "evo2_v2_moa_hazard": evo2_v2_moa_hazard,
-                        "evo2_gene_dosage_weights": evo2_dosage_map,
-                        "signed_bilinear_contribution": signed_b_contrib,
-                        "warnings": warn_list,
-                    },
-                    gate_status="NOT_ASSESSABLE_MISSING_INPUT",
-                    pgx_status=pgx_flag or "SAFE",
-                    calibrated_response_prob=None,
-                    scoring_engine_source="pillar_e_v14_missing_input",
+                _door2_wrap_ranked(
+                    RankedDrugV4(
+                        rank=0,
+                        drug_name=meta["drug_name"],
+                        drug_class=meta["drug_class"],
+                        door="DOOR_2",
+                        fda_approved=bool(meta["fda_approved"]),
+                        bilinear_8d_score=round(b_score, 4),
+                        composite_score=0.0,
+                        evidence_summary=f"NOT_ASSESSABLE_MISSING_INPUT (requires measured {', '.join(req_genes)} RNA): {meta['fdr_family_note']}",
+                        statistical_receipts={
+                            "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                            "canonical_drug": dkey,
+                            "admissible": bool(adm_verdict.admissible_door2),
+                            "required_rna_genes": req_genes,
+                            "rho_H_clean": adm_verdict.metrics.get("rho_H_clean"),
+                            "rho_S_sen": adm_verdict.metrics.get("rho_S_sen"),
+                            "n_ovarian_donors": adm_verdict.metrics.get("n_ovarian_donors"),
+                            "family1_35drug_rho": meta["family1_35drug_rho"],
+                            "family1_35drug_bh_q": meta["family1_35drug_bh_q"],
+                            "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
+                            "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
+                            "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
+                            "platelet_profile": meta.get("platelet_profile"),
+                            "h_plus_v2": round(h_plus_v2, 4),
+                            "h_minus_v2": round(h_minus_v2, 4),
+                            "p_kill_v2": round(p_kill_v2, 4),
+                            "contradiction_score_v2": round(contra_v2, 4),
+                            "g_contra_v2": round(g_contra_v2, 4),
+                            "v2_moa24_hazards": v2_moa24_map,
+                            "evo2_v2_moa_hazard": evo2_v2_moa_hazard,
+                            "evo2_gene_dosage_weights": evo2_dosage_map,
+                            "signed_bilinear_contribution": signed_b_contrib,
+                            "warnings": warn_list,
+                        },
+                        gate_status="NOT_ASSESSABLE_MISSING_INPUT",
+                        pgx_status=pgx_flag or "SAFE",
+                        calibrated_response_prob=None,
+                        scoring_engine_source="pillar_e_v14_missing_input",
+                    ),
+                    canonical_key=dkey,
+                    moa_dict=meta.get("moa") or {},
+                    t1=t1,
+                    t3=t3,
+                    subgates=sg,
                 )
             )
             continue
@@ -252,53 +284,119 @@ def build_door2_dynamic_ranked_drugs(
         comp = _door2_composite_from_ml(ridge_score, b_prob)
 
         ranked.append(
-            RankedDrugV4(
-                rank=0,
-                drug_name=meta["drug_name"],
-                drug_class=meta["drug_class"],
-                door="DOOR_2",
-                fda_approved=bool(meta["fda_approved"]),
-                bilinear_8d_score=round(b_score, 4),
-                composite_score=comp,
-                evidence_summary=(
-                    f"Pillar E v14 ({ridge_row.get('active_mechanistic_gate')}) artifact-ranked Door 2 candidate. "
-                    f"{meta['fdr_family_note']}"
+            _door2_wrap_ranked(
+                RankedDrugV4(
+                    rank=0,
+                    drug_name=meta["drug_name"],
+                    drug_class=meta["drug_class"],
+                    door="DOOR_2",
+                    fda_approved=bool(meta["fda_approved"]),
+                    bilinear_8d_score=round(b_score, 4),
+                    composite_score=comp,
+                    evidence_summary=(
+                        f"Pillar E v14 ({ridge_row.get('active_mechanistic_gate')}) artifact-ranked Door 2 candidate. "
+                        f"{meta['fdr_family_note']}"
+                    ),
+                    statistical_receipts={
+                        "status": "ASSESSABLE",
+                        "canonical_drug": dkey,
+                        "admissible": bool(adm_verdict.admissible_door2),
+                        "rho_H_clean": adm_verdict.metrics.get("rho_H_clean"),
+                        "rho_S_sen": adm_verdict.metrics.get("rho_S_sen"),
+                        "n_ovarian_donors": adm_verdict.metrics.get("n_ovarian_donors"),
+                        "v14_ridge_score": round(ridge_score, 6),
+                        "v14_logistic_prob": round(v14_prob, 6),
+                        "v12_all28_q75_prob": round(v12_prob, 6) if v12_prob is not None else None,
+                        "v14_ridge_head_params": v14_ridge_params,
+                        "v14_logistic_head_params": v14_log_params,
+                        "v12_q75_head_params": v12_log_params,
+                        "active_mechanistic_gate": ridge_row.get("active_mechanistic_gate"),
+                        "driver_breakdown": ridge_row.get("driver_breakdown"),
+                        "family1_35drug_rho": meta["family1_35drug_rho"],
+                        "family1_35drug_bh_q": meta["family1_35drug_bh_q"],
+                        "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
+                        "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
+                        "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
+                        "platelet_profile": meta.get("platelet_profile"),
+                        "posthoc_13drug_panel_label": "POST_HOC_EXPLORATORY_SUBSET_SUMMARY_ONLY",
+                        "h_plus_v2": round(h_plus_v2, 4),
+                        "h_minus_v2": round(h_minus_v2, 4),
+                        "p_kill_v2": round(p_kill_v2, 4),
+                        "contradiction_score_v2": round(contra_v2, 4),
+                        "g_contra_v2": round(g_contra_v2, 4),
+                        "evo2_v2_moa_hazard": evo2_v2_moa_hazard,
+                        "evo2_gene_dosage_weights": evo2_dosage_map,
+                        "signed_bilinear_contribution": signed_b_contrib,
+                        "warnings": row_warnings,
+                    },
+                    gate_status="DOOR_2_TARGET_PERSONALIZED",
+                    pgx_status=pgx_flag or "SAFE",
+                    calibrated_response_prob=round(v14_prob, 4),
+                    scoring_engine_source="pillar_e_v14_model+pillar_e_v12_model+crispro_8d_bilinear_v2+evo2_sae_dosage_v1",
                 ),
-                statistical_receipts={
-                    "status": "ASSESSABLE",
-                    "canonical_drug": dkey,
-                    "admissible": bool(adm_verdict.admissible_door2),
-                    "rho_H_clean": adm_verdict.metrics.get("rho_H_clean"),
-                    "rho_S_sen": adm_verdict.metrics.get("rho_S_sen"),
-                    "n_ovarian_donors": adm_verdict.metrics.get("n_ovarian_donors"),
-                    "v14_ridge_score": round(ridge_score, 6),
-                    "v14_logistic_prob": round(v14_prob, 6),
-                    "v12_all28_q75_prob": round(v12_prob, 6) if v12_prob is not None else None,
-                    "v14_ridge_head_params": v14_ridge_params,
-                    "v14_logistic_head_params": v14_log_params,
-                    "v12_q75_head_params": v12_log_params,
-                    "active_mechanistic_gate": ridge_row.get("active_mechanistic_gate"),
-                    "driver_breakdown": ridge_row.get("driver_breakdown"),
-                    "family1_35drug_rho": meta["family1_35drug_rho"],
-                    "family1_35drug_bh_q": meta["family1_35drug_bh_q"],
-                    "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
-                    "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
-                    "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
-                    "posthoc_13drug_panel_label": "POST_HOC_EXPLORATORY_SUBSET_SUMMARY_ONLY",
-                    "h_plus_v2": round(h_plus_v2, 4),
-                    "h_minus_v2": round(h_minus_v2, 4),
-                    "p_kill_v2": round(p_kill_v2, 4),
-                    "contradiction_score_v2": round(contra_v2, 4),
-                    "g_contra_v2": round(g_contra_v2, 4),
-                    "evo2_v2_moa_hazard": evo2_v2_moa_hazard,
-                    "evo2_gene_dosage_weights": evo2_dosage_map,
-                    "signed_bilinear_contribution": signed_b_contrib,
-                    "warnings": row_warnings,
-                },
-                gate_status="DOOR_2_TARGET_PERSONALIZED",
-                pgx_status=pgx_flag or "SAFE",
-                calibrated_response_prob=round(v14_prob, 4),
-                scoring_engine_source="pillar_e_v14_model+pillar_e_v12_model+crispro_8d_bilinear_v2+evo2_sae_dosage_v1",
+                canonical_key=dkey,
+                moa_dict=meta.get("moa") or {},
+                t1=t1,
+                t3=t3,
+                subgates=sg,
+            )
+        )
+
+    # Catalog-declared proxy candidates (not screened in PRISM) inherit a scaled composite from their
+    # PRISM-trained head drug; only emitted when the head row was itself assessable.
+    head_rows = {
+        str((r.statistical_receipts or {}).get("canonical_drug")): r
+        for r in ranked
+        if (r.statistical_receipts or {}).get("status") == "ASSESSABLE"
+    }
+    for pkey, pmeta in door2_meta_map.items():
+        head_key = pmeta.get("proxy_prism_head_drug")
+        scale = _opt_f(pmeta.get("proxy_transfer_scale"))
+        if not head_key or scale is None or pkey in authorized_keys or head_key not in head_rows:
+            continue
+        head_row = head_rows[head_key]
+        if not _is_drug_rna_measured(t2, pmeta):
+            continue
+        p_b_score = float(score_moa_bilinear_fn(patient_8d, pmeta["moa"], bilinear_contract))
+        p_rec = dict(head_row.statistical_receipts or {})
+        p_rec.update(
+            {
+                "canonical_drug": pkey,
+                "proxy_prism_head_drug": head_key,
+                "proxy_transfer_scale": float(scale),
+                "head_composite_score": head_row.composite_score,
+                "signed_bilinear_contribution": round(0.03 * (_sigmoid(p_b_score) - 0.5), 6),
+                "platelet_profile": pmeta.get("platelet_profile"),
+                "fdr_pass_prespecified": pmeta.get("fdr_pass_prespecified"),
+                "family1_35drug_bh_q": pmeta.get("family1_35drug_bh_q"),
+                "family2_full_library_bh_q": pmeta.get("family2_full_library_bh_q"),
+                "fdr_family_note": pmeta.get("fdr_family_note"),
+            }
+        )
+        ranked.append(
+            _door2_wrap_ranked(
+                RankedDrugV4(
+                    rank=0,
+                    drug_name=pmeta["drug_name"],
+                    drug_class=pmeta["drug_class"],
+                    door="DOOR_2",
+                    fda_approved=bool(pmeta["fda_approved"]),
+                    bilinear_8d_score=round(p_b_score, 4),
+                    composite_score=round(float(head_row.composite_score) * float(scale), 4),
+                    evidence_summary=(
+                        f"Proxy-transfer from PRISM-trained {head_key} (scale {scale}). {pmeta.get('fdr_family_note', '')}"
+                    ),
+                    statistical_receipts=p_rec,
+                    gate_status="DOOR_2_TARGET_PERSONALIZED",
+                    pgx_status=pgx_flag or "SAFE",
+                    calibrated_response_prob=head_row.calibrated_response_prob,
+                    scoring_engine_source="pillar_e_v14_proxy_transfer+crispro_8d_bilinear_v2",
+                ),
+                canonical_key=pkey,
+                moa_dict=pmeta.get("moa") or {},
+                t1=t1,
+                t3=t3,
+                subgates=sg,
             )
         )
 

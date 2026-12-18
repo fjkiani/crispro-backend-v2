@@ -50,9 +50,9 @@ def _score_variant_via_live_evo2_if_enabled(vrec: Dict[str, Any]) -> Optional[fl
     alt = vrec.get("alt") or vrec.get("alternate")
     if not (chrom and pos and ref and alt):
         return None
-    evo_url = os.environ.get(
-        "EVO_URL_1B",
-        "https://fjkiani--evo-service-evoservicewrapper-api.modal.run",
+    evo_url = (
+        os.environ.get("EVO_URL_7B", "").strip()
+        or os.environ.get("EVO_URL_1B", "https://fjkiani--evo-service-evoservicewrapper-api.modal.run").strip()
     ).rstrip("/")
     try:
         with httpx.Client(timeout=float(os.environ.get("EVO2_TIMEOUT_S", "30"))) as client:
@@ -84,20 +84,77 @@ def _score_variant_via_live_evo2_if_enabled(vrec: Dict[str, Any]) -> Optional[fl
 
 
 def _enrich_variant_from_dosage_catalog(vrec: Dict[str, Any]) -> None:
-    """Attach cataloged Evo2/SAE peak & delta telemetry from `evo2_sae_variant_dosage_v1.json` when present."""
+    """Attach cataloged Evo2/SAE peak, multi-window delta, Layer-26 SAE locus, and
+    empirical ClinVar/UniProt/AlphaMissense biophysical fallback telemetry from
+    `evo2_sae_variant_dosage_v1.json` when present (zero hardcoded gene/drug logic).
+    """
     g = str(vrec.get("gene") or "").strip().upper()
     hgvs_p = str(vrec.get("hgvs_p") or vrec.get("protein_change") or "").strip()
-    if not g or not hgvs_p:
-        return
-    p_pref = hgvs_p if hgvs_p.startswith("p.") else f"p.{hgvs_p}"
     cat = _load_evo2_sae_dosage_catalog()
+    p_pref = (hgvs_p if hgvs_p.startswith("p.") else f"p.{hgvs_p}") if hgvs_p else ""
+
+    # 1. Exact Evo2/SAE receipt variants (multi-window Evo2 + Layer-26 SAE receipts)
     receipts = cat.get("evo2_sae_receipt_variants") or {}
-    rec = receipts.get(f"{g}:{p_pref}") or receipts.get(f"{g}:{hgvs_p}")
+    rec = (
+        (receipts.get(f"{g}:{p_pref}") or receipts.get(f"{g}:{hgvs_p}"))
+        if (g and hgvs_p)
+        else None
+    )
     if isinstance(rec, dict):
         if vrec.get("sae_layer26_focal_peak") is None and rec.get("composite_peak_delta_sum") is not None:
             vrec["sae_layer26_focal_peak"] = float(rec["composite_peak_delta_sum"])
-        if vrec.get("evo2_delta_nats") is None and rec.get("max_abs_evo2_delta_ll"):
-            vrec["evo2_delta_nats"] = float(rec["max_abs_evo2_delta_ll"])
+        if vrec.get("evo2_delta_nats") is None:
+            if rec.get("evo2_total_delta_nats_ref_window") is not None:
+                vrec["evo2_delta_nats"] = float(rec["evo2_total_delta_nats_ref_window"])
+            elif rec.get("max_abs_evo2_delta_ll") is not None:
+                vrec["evo2_delta_nats"] = float(rec["max_abs_evo2_delta_ll"])
+        elif rec.get("evo2_total_delta_nats_ref_window") is not None:
+            # Prefer committed higher-resolution multi-window Evo2 receipt when present
+            rec_nats = float(rec["evo2_total_delta_nats_ref_window"])
+            if rec_nats > float(vrec.get("evo2_delta_nats") or 0.0):
+                vrec["evo2_delta_nats"] = rec_nats
+                vrec["evo2_source"] = str(rec.get("source_receipt") or "evo2_sae_variant_dosage_v1")
+        if vrec.get("calibrated_seq_percentile") is None:
+            pct = rec.get("evo2_calibrated_percentile_5w_peak") or rec.get("evo2_calibrated_percentile_ref_window")
+            if pct is not None:
+                vrec["calibrated_seq_percentile"] = float(pct)
+
+    # 2. Hydrated H100 Layer-26 SAE locus cache (213 loci by GRCh38 chr:pos:ref>alt or GENE:p.HGVS)
+    loci = cat.get("cached_layer26_sae_loci") or {}
+    locus_rec = None
+    chrom = vrec.get("chrom") or vrec.get("chr")
+    pos = vrec.get("pos") or vrec.get("position")
+    ref = vrec.get("ref") or vrec.get("reference")
+    alt = vrec.get("alt") or vrec.get("alternate")
+    if chrom and pos and ref and alt:
+        lkey = f"chr{str(chrom).replace('chr', '').upper()}:{int(pos)}:{str(ref).upper()}>{str(alt).upper()}"
+        locus_rec = loci.get(lkey)
+    if locus_rec is None and g and p_pref:
+        vkey = f"{g}:{p_pref}"
+        for lr in loci.values():
+            if isinstance(lr, dict) and lr.get("variant_key") == vkey:
+                locus_rec = lr
+                break
+    if isinstance(locus_rec, dict) and vrec.get("sae_layer26_focal_peak") is None:
+        pk = locus_rec.get("protocol_normalized_sae_peak")
+        if pk is not None:
+            vrec["sae_layer26_focal_peak"] = float(pk)
+            vrec["sae_layer26_protocol_type"] = str(locus_rec.get("protocol_type") or "")
+            vrec["sae_layer26_protocol_z"] = float(locus_rec.get("protocol_z_score") or 0.0)
+            vrec["sae_layer26_locus_hit"] = str(locus_rec.get("locus") or "")
+
+    # 3. Empirical ClinVar + UniProt functional-site + AlphaMissense biophysical fallback table
+    fb_table = cat.get("biophysical_fallback_table") or {}
+    fb_rec = (
+        (fb_table.get(f"{g}:{p_pref}") or fb_table.get(f"{g}:{hgvs_p}"))
+        if (g and hgvs_p)
+        else None
+    )
+    if isinstance(fb_rec, dict):
+        vrec.setdefault("biophysical_fallback_source", str(fb_rec.get("source") or ""))
+        vrec.setdefault("alphamissense_score", float(fb_rec.get("alphamissense_score") or 0.0))
+        vrec.setdefault("clinvar_review_stars", int(fb_rec.get("clinvar_review_stars") or 0))
+        vrec.setdefault("uniprot_functional_site", str(fb_rec.get("uniprot_functional_site") or ""))
 
 
 def _extract_tier1_alterations_with_dosage(

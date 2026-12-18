@@ -185,22 +185,25 @@ class KillChainPolicy:
         hrd_flag   = False
         repair_flag = False
 
-        if self._baseline_hrd is None:
-            self._baseline_hrd    = hrd_score
+        if self._baseline_repair is None:
             self._baseline_repair = repair_capacity
             baseline_set = True
-        else:
-            hrd_delta    = round(hrd_score    - self._baseline_hrd,          2)
-            repair_delta = round(repair_capacity - (self._baseline_repair or 0.0), 3)
 
-            if hrd_delta <= -HRD_SHIFT_THRESHOLD:
-                self._active_signals[SIGNAL_HRD_SHIFT] = True
-                hrd_flag = True
-                logger.info(
-                    f"[KillChain] HRD_SHIFT flagged — "
-                    f"drop={hrd_delta:.1f}pts (baseline={self._baseline_hrd})"
-                )
+        if hrd_score is not None:
+            if self._baseline_hrd is None:
+                self._baseline_hrd = hrd_score
+            else:
+                hrd_delta = round(hrd_score - self._baseline_hrd, 2)
+                if hrd_delta <= -HRD_SHIFT_THRESHOLD:
+                    self._active_signals[SIGNAL_HRD_SHIFT] = True
+                    hrd_flag = True
+                    logger.info(
+                        f"[KillChain] HRD_SHIFT flagged — "
+                        f"drop={hrd_delta:.1f}pts (baseline={self._baseline_hrd})"
+                    )
 
+        if self._baseline_repair is not None:
+            repair_delta = round(repair_capacity - self._baseline_repair, 3)
             if abs(repair_delta) > REPAIR_SHIFT_THRESHOLD:
                 self._active_signals[SIGNAL_REPAIR_SHIFT] = True
                 repair_flag = True
@@ -232,9 +235,8 @@ class KillChainPolicy:
         self, repair_capacity: float, date: str
     ) -> Dict[str, Any]:
         """Record a standalone repair-capacity observation; set REPAIR_SHIFT flag if delta > 0.2."""
-        # Use existing HRDEntry but set hrd_score to 0.0 (ignored for repair_shift standalone)
         self.hrd_history.append(
-            HRDEntry(hrd_score=0.0, repair_capacity=repair_capacity, date=date)
+            HRDEntry(hrd_score=None, repair_capacity=repair_capacity, date=date)
         )
         if self.state == KillChainState.BASELINE:
             self.state = KillChainState.MONITORING
@@ -448,6 +450,61 @@ class KillChainPolicy:
             "confidence": confidence,
             "resistance_risk_score":      self._resistance_risk_score,
             "resistance_risk_provenance": self._resistance_risk_provenance,
+        }
+
+    def export_therapy_fit_bridge(self) -> Dict[str, Any]:
+        """Deterministic Therapy Fit v4 bridge: 8D deltas, G_contra flags, provenance (RUO)."""
+        fired = {k: v for k, v in self._active_signals.items() if v}
+        delta: Dict[str, float] = {}
+        g_contra: Dict[str, float] = {"default": 1.0}
+        parp_resistance = False
+        platinum_resistance = False
+
+        if fired.get(SIGNAL_REPAIR_SHIFT) or fired.get(SIGNAL_HRD_SHIFT):
+            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) - 0.30
+            parp_resistance = True
+            g_contra["PARP_Inhibitor"] = min(g_contra.get("PARP_Inhibitor", 1.0), 0.55)
+
+        if fired.get(SIGNAL_CA125_RISING):
+            delta["d8_angio_metabolic_safety"] = delta.get("d8_angio_metabolic_safety", 0.0) + 0.20
+
+        if fired.get(SIGNAL_CTDNA_MRD):
+            delta["d5_io_effector"] = delta.get("d5_io_effector", 0.0) - 0.15
+            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) - 0.10
+
+        if fired.get(SIGNAL_NRF2_ACTIVATION):
+            delta["d8_angio_metabolic_safety"] = delta.get("d8_angio_metabolic_safety", 0.0) - 0.25
+            g_contra["default"] = min(g_contra["default"], 0.82)
+
+        if fired.get(SIGNAL_SLC31A1_LOSS):
+            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) - 0.20
+            platinum_resistance = True
+            g_contra["Platinum_Carbo_Cis"] = min(g_contra.get("Platinum_Carbo_Cis", 1.0), 0.60)
+            g_contra["FOLFOX_Oxaliplatin"] = min(g_contra.get("FOLFOX_Oxaliplatin", 1.0), 0.60)
+
+        pfi_block: Optional[Dict[str, Any]] = None
+        if self._pfi_months is not None:
+            pfi_block = self.get_pfi_reversion_risk(self._pfi_months)
+            rev_prob = float(pfi_block.get("reversion_prob") or 0.0)
+            if rev_prob >= 0.30:
+                parp_resistance = True
+                g_contra["PARP_Inhibitor"] = min(g_contra.get("PARP_Inhibitor", 1.0), max(0.35, 1.0 - rev_prob))
+
+        return {
+            "source": "kill_chain_policy_v1",
+            "ruo": True,
+            "active_signals": fired,
+            "patient_8d_delta": {k: round(v, 4) for k, v in delta.items()},
+            "g_contra": {k: round(v, 4) for k, v in g_contra.items()},
+            "parp_resistance_flag": parp_resistance,
+            "platinum_resistance_flag": platinum_resistance,
+            "pfi_reversion": pfi_block,
+            "provenance": {
+                "patient_id": self.patient_id,
+                "state": self.state.value,
+                "resistance_risk_score": self._resistance_risk_score,
+                "timestamp": datetime.now(_UTC).isoformat(),
+            },
         }
 
     def add_slc31a1_signal(self, log2fc: float) -> Dict[str, Any]:
@@ -761,8 +818,13 @@ class KillChainPolicy:
             "ca125_values":     last3 or None,
             "rise_magnitude":   round(rise_magnitude, 3),
             "hrd_delta":        (
-                round(self.hrd_history[-1].hrd_score - (self._baseline_hrd or 0), 2)
-                if self.hrd_history and self._baseline_hrd is not None else None
+                round(float(self.hrd_history[-1].hrd_score) - self._baseline_hrd, 2)
+                if (
+                    self.hrd_history
+                    and self._baseline_hrd is not None
+                    and self.hrd_history[-1].hrd_score is not None
+                )
+                else None
             ),
             "repair_delta":     (
                 round(self.hrd_history[-1].repair_capacity - (self._baseline_repair or 0), 3)
