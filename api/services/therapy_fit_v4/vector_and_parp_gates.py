@@ -69,7 +69,10 @@ def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
     )
 
     rna_unmeasured = (
-        t2.post_H_clean is None and t2.post_S_sen is None and t2.post_DDR is None
+        t2.post_H_clean is None
+        and t2.post_S_sen is None
+        and t2.post_DDR is None
+        and t2.post_DDR_proxy_4 is None
     )
     vdr = _f(t2.z_VDR, _f(t2.vdr_expr))
     obs = {
@@ -81,7 +84,7 @@ def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
         "hrd_ge_42": 1.0 if (t1.hrd_score is not None and float(t1.hrd_score) >= 42.0) else 0.0,
         "s3_gt": 1.0 if (t1.s3_score is not None and float(t1.s3_score) > 0.075) else 0.0,
         "has_ccne1": 1.0 if has_ccne1_cn_or_rna else 0.0,
-        "post_DDR": t2.post_DDR,
+        "post_DDR": t2.post_DDR if t2.post_DDR is not None else t2.post_DDR_proxy_4,
         "post_H_clean": t2.post_H_clean,
         "post_S_sen": t2.post_S_sen,
         "h_cut": H_CUT,

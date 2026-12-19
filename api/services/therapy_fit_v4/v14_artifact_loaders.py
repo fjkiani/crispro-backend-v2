@@ -69,6 +69,16 @@ def normalize_drug_catalog_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", (name or "").strip().lower()).strip("_")
 
 
+def normalize_door2_candidate_meta(canonical_key: str, meta: Dict[str, Any]) -> Dict[str, Any]:
+    """Runtime receipt corrections that must not edit SHA-locked catalog JSON."""
+    out = dict(meta or {})
+    key = normalize_drug_catalog_key(canonical_key)
+    if key == "dt2216":
+        out["fdr_pass_prespecified"] = None
+        out["fdr_status"] = "UNASSESSED_IN_GDSC2_BRIDGED_VIA_ABT737_BCL2L1"
+    return out
+
+
 def _tier_folr1_ihc_status(t1: Any, t3: Any) -> Optional[str]:
     st = getattr(t1, "folr1_ihc_status", None)
     if st is None:
@@ -334,7 +344,9 @@ def partition_drugs_by_clinical_phase(
     exploratory: List[Any] = []
     for d in ranked_drugs:
         rec = dict(getattr(d, "statistical_receipts", None) or {})
-        ck = str(rec.get("canonical_key") or getattr(d, "drug_name", "") or "")
+        ck = str(
+            rec.get("canonical_key") or rec.get("canonical_drug") or getattr(d, "drug_name", "") or ""
+        )
         meta = resolve_clinical_phase_metadata(
             ck,
             drug_name=str(getattr(d, "drug_name", "") or ""),

@@ -52,6 +52,7 @@ from .pan_cancer_tracks import score_non_ovarian_pan_cancer_track
 from .schemas import RankedDrugV4, TherapyFitV4Request, TherapyFitV4Response
 from .two_door_arbiter import DDR_CUT, H_CUT
 from .vector_and_parp_gates import (
+    FULL_POST_DDR_CUT,
     _panel_z,
     _resolve_post_nact_door,
     _resolve_trapping_index,
@@ -163,11 +164,12 @@ def score_therapy_fit_v4(
         post_h_clean = t2.z_stress_34_clean - t2.z_proliferation_106
 
     proxy_ddr = t2.post_DDR_proxy_4
-    post_ddr_is_proxy = proxy_ddr is not None and t2.post_DDR == proxy_ddr
+    post_ddr_is_proxy = t2.post_DDR is None and proxy_ddr is not None
+    effective_post_ddr = t2.post_DDR if t2.post_DDR is not None else proxy_ddr
     active_door, door_rationale, door2_persister_status = _resolve_post_nact_door(
         timepoint=t2.timepoint,
         post_h_clean=post_h_clean,
-        post_ddr=t2.post_DDR,
+        post_ddr=effective_post_ddr,
         post_s_sen=t2.post_S_sen,
         t3=t3,
         post_ddr_is_proxy=post_ddr_is_proxy,
@@ -244,6 +246,13 @@ def score_therapy_fit_v4(
     if clinical_intake_extensions:
         two_door_receipt = dict(two_door_receipt or {})
         two_door_receipt["clinical_intake_extensions"] = clinical_intake_extensions
+
+    if two_door_receipt and "cutpoints" in two_door_receipt:
+        two_door_receipt = dict(two_door_receipt)
+        cutpts = dict(two_door_receipt.get("cutpoints") or {})
+        cutpts["post_DDR"] = DDR_CUT if post_ddr_is_proxy else FULL_POST_DDR_CUT
+        cutpts["post_DDR_scale"] = "proxy_4" if post_ddr_is_proxy else "full_panel"
+        two_door_receipt["cutpoints"] = cutpts
 
     return finalize_therapy_fit_v4_score(
         req=req,

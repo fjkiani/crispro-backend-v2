@@ -103,13 +103,17 @@ class Tier2TranscriptomicInput(BaseModel):
     post_DDR: Optional[float] = Field(
         default=None,
         description=(
-            "Post-NACT DDR proliferation score compared to DDR_CUT (≈0.05212375, GSE165897 policy). "
-            "When unset, post_DDR_proxy_4 may be coalesced into this field for Door 0/1 routing."
+            "Full 10-gene post-NACT DDR proliferation score (GSE165897 policy). "
+            "When set, takes precedence over post_DDR_proxy_4 for Door 0/1 routing; "
+            "receipt cutpoint FULL_POST_DDR_CUT (0.22866), not proxy DDR_CUT."
         ),
     )
     post_DDR_proxy_4: Optional[float] = Field(
         default=None,
-        description="Optional calibrated 4-probe DDR proxy; coalesced into post_DDR when post_DDR is missing.",
+        description=(
+            "Optional calibrated 4-probe DDR proxy; used only when post_DDR is missing "
+            "(engine coalescence at runtime, not schema default)."
+        ),
     )
     post_BCL2A1_z: Optional[float] = None
     delta_MCL1_z: Optional[float] = None
@@ -206,13 +210,6 @@ class Tier2TranscriptomicInput(BaseModel):
         default=None,
         description="Optional per-gene expression overrides for Pillar E v12 (12-gene panel)",
     )
-
-    @model_validator(mode="after")
-    def _coalesce_post_ddr_proxy(self) -> "Tier2TranscriptomicInput":
-        if self.post_DDR is None and self.post_DDR_proxy_4 is not None:
-            object.__setattr__(self, "post_DDR", self.post_DDR_proxy_4)
-        return self
-
 
 class Tier3KineticsInput(BaseModel):
     """Tier 3: CA-125 KELIM Kinetics."""

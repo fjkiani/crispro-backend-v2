@@ -38,6 +38,7 @@ from .v14_artifact_loaders import (
     _opt_f,
     _sigmoid,
     apply_patient_clinical_gates_to_ranked_drug,
+    normalize_door2_candidate_meta,
 )
 from .v14_evo2_tier1_dosage import _extract_tier1_alterations_with_dosage
 from .v14_orthogonal_subgates import compute_v14_orthogonal_subgates
@@ -98,7 +99,10 @@ def build_door2_dynamic_ranked_drugs(
 ) -> Tuple[List[RankedDrugV4], Dict[str, Any]]:
     """Rank the 8 AUTHORIZED_DOOR2 candidates strictly from SHA-locked Pillar E v14 + v12 + signed 8D bilinear + Evo2 v2 hazards."""
     cat = _load_clinical_gate_catalog()
-    door2_meta_map: Dict[str, Dict[str, Any]] = cat["door2_candidates_meta"]
+    door2_meta_map: Dict[str, Dict[str, Any]] = {
+        k: normalize_door2_candidate_meta(k, v)
+        for k, v in (cat.get("door2_candidates_meta") or {}).items()
+    }
     sg = compute_v14_orthogonal_subgates(t1, t2, t3, ber_active=False)
     adm_op = get_universal_admissibility_operator()
     stat_adm_op = get_statistical_admissibility_operator()
@@ -240,6 +244,7 @@ def build_door2_dynamic_ranked_drugs(
                             "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
                             "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
                             "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
+                            "fdr_status": meta.get("fdr_status"),
                             "platelet_profile": meta.get("platelet_profile"),
                             "h_plus_v2": round(h_plus_v2, 4),
                             "h_minus_v2": round(h_minus_v2, 4),
@@ -317,6 +322,7 @@ def build_door2_dynamic_ranked_drugs(
                         "family2_full_library_bh_q": meta["family2_full_library_bh_q"],
                         "prism_matched_vs_venetoclax_bh_q": meta["prism_matched_vs_venetoclax_bh_q"],
                         "fdr_pass_prespecified": meta["fdr_pass_prespecified"],
+                        "fdr_status": meta.get("fdr_status"),
                         "platelet_profile": meta.get("platelet_profile"),
                         "posthoc_13drug_panel_label": "POST_HOC_EXPLORATORY_SUBSET_SUMMARY_ONLY",
                         "h_plus_v2": round(h_plus_v2, 4),
@@ -368,6 +374,7 @@ def build_door2_dynamic_ranked_drugs(
                 "signed_bilinear_contribution": round(0.03 * (_sigmoid(p_b_score) - 0.5), 6),
                 "platelet_profile": pmeta.get("platelet_profile"),
                 "fdr_pass_prespecified": pmeta.get("fdr_pass_prespecified"),
+                "fdr_status": pmeta.get("fdr_status"),
                 "family1_35drug_bh_q": pmeta.get("family1_35drug_bh_q"),
                 "family2_full_library_bh_q": pmeta.get("family2_full_library_bh_q"),
                 "fdr_family_note": pmeta.get("fdr_family_note"),

@@ -126,8 +126,8 @@ def test_profile2_door1b_ayesha_day0_mbd4_tp53() -> None:
     assert resp.parp_falsification_gate is not None and resp.parp_falsification_gate.falsified is True
     assert any("Olaparib" in b.get("drug_name", "") for b in resp.blacklisted_drugs)
     _assert_strictly_monotonic_descending(resp.ranked_drugs, "Profile 2 (Ayesha Day-0)")
-    assert "Ceralasertib" in resp.ranked_drugs[0].drug_name
-    assert any("Gemcitabine + Carboplatin" in d.drug_name for d in resp.ranked_drugs[1:])
+    assert "Gemcitabine + Carboplatin" in resp.ranked_drugs[0].drug_name
+    assert "Ceralasertib" in resp.ranked_drugs[1].drug_name
     # APR-1051 / Zenosertib shares the WEE1 MoA with Adavosertib (equal bilinear) but has no PRISM/GDSC
     # screen of its own, so its composite is a catalog-scaled proxy transfer strictly below the source drug.
     apr = next(d for d in resp.ranked_drugs if "APR-1051" in d.drug_name)

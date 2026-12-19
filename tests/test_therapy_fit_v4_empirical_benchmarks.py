@@ -228,7 +228,7 @@ def test_benchmark1_gse165897_paired_trajectory_and_clinical_pfi_stratification(
                 timepoint="post_nact",
                 post_H_clean=post_h_val,
                 post_S_sen=post_s_sen,
-                post_DDR=post_ddr_proxy,
+                post_DDR_proxy_4=post_ddr_proxy,
             ),
         )
         post_res = score_therapy_fit_v4(post_req)
@@ -780,7 +780,7 @@ def test_live_router_e2e_therapy_fit_v4_score():
         "tier2_rna": {
             "timepoint": "post_nact",
             "post_H_clean": 0.50,
-            "post_DDR": 0.20,
+            "post_DDR_proxy_4": 0.20,
             "post_S_sen": 0.20,
         },
     }
@@ -796,7 +796,7 @@ def test_live_router_e2e_therapy_fit_v4_score():
         "tier2_rna": {
             "timepoint": "post_nact",
             "post_H_clean": 0.36,
-            "post_DDR": 0.061,
+            "post_DDR_proxy_4": 0.061,
             "post_S_sen": 1.66,
         },
     }

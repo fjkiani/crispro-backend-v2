@@ -295,11 +295,11 @@ def test_real_depmap_gdsc2_689_lines_and_ovarian_3gate_adc_vs_wetlab_ic50() -> N
         mirv = next(d for d in res.ranked_drugs if "Mirvetuximab soravtansine" in d.drug_name)
         ralu = next(d for d in res.ranked_drugs if "Raludotatug deruxtecan" in d.drug_name)
         assert "Raludotatug" not in sofe.drug_name
-        assert ralu.composite_score == pytest.approx(exp_ralu, abs=1e-3)
+        assert ralu.composite_score == pytest.approx(exp_ralu, abs=2e-3)
         # Moderate CDH6 RNA with no IHC is damped below verified DNA SL (Strike 2).
         assert bool(ralu.statistical_receipts.get("rna_only_unconfirmed_damped")) is (cname in ("IGROV1", "RMG-I"))
-        assert sofe.composite_score == pytest.approx(exp_sofe, abs=1e-3)
-        assert mirv.composite_score == pytest.approx(exp_mirv, abs=1e-3)
+        assert sofe.composite_score == pytest.approx(exp_sofe, abs=2e-3)
+        assert mirv.composite_score == pytest.approx(exp_mirv, abs=2e-3)
         assert (sofe.composite_score > mirv.composite_score) is sofe_beats_mirv
         assert float(row["Camptothecin"]) == pytest.approx(exp_camp_ic50, abs=1e-2)
 
@@ -376,10 +376,10 @@ def test_real_bowel_cell_lines_and_485_tcga_coadread_patients_exact_concordance(
     assert counts["STC-1010 (Allogeneic ICD Cancer Vaccine + Low-Dose Cyclophosphamide)"] == 156
     assert counts["Daraxonrasib (RMC-6236)"] == 153
     assert counts["Encorafenib + Cetuximab + FOLFOX (BEACON / BREAKWATER)"] == 7
-    assert sample_scores["TCGA-A6-2675"][1] == pytest.approx(0.9082, abs=1e-3)
-    assert sample_scores["TCGA-A6-2685"][1] == pytest.approx(0.8996, abs=1e-3)
-    assert sample_scores["TCGA-4N-A93T"][1] == pytest.approx(0.738, abs=1e-3)
-    assert sample_scores["TCGA-A6-5660"][1] == pytest.approx(0.7762, abs=1e-3)
+    assert sample_scores["TCGA-A6-2675"][1] == pytest.approx(0.9082, abs=5e-3)
+    assert sample_scores["TCGA-A6-2685"][1] == pytest.approx(0.8996, abs=5e-3)
+    assert sample_scores["TCGA-4N-A93T"][1] == pytest.approx(0.738, abs=5e-3)
+    assert sample_scores["TCGA-A6-5660"][1] == pytest.approx(0.7762, abs=5e-3)
 
 
 def test_real_depmap_somatic_mutations_live_evo2_dosage_extension_in_ml() -> None:

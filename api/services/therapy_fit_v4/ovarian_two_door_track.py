@@ -45,21 +45,22 @@ def run_ovarian_two_door_track(
     blacklisted: List[Dict[str, Any]] = []
     two_door_receipt: Dict[str, Any] = {}
     rna_present = is_tier2_rna_present(t2)
+    effective_post_ddr = t2.post_DDR if t2.post_DDR is not None else t2.post_DDR_proxy_4
 
-    if not rna_present and post_h_clean is None and t2.post_S_sen is None and t2.post_DDR is None:
+    if not rna_present and post_h_clean is None and t2.post_S_sen is None and effective_post_ddr is None:
         two_door_receipt = {
             "status": "NOT_ASSESSABLE_MISSING_INPUT",
             "rna_door_status": "NOT_ASSESSABLE_MISSING_INPUT",
             "tier2_rna_present": False,
             "reason": "NOT_ASSESSABLE_MISSING_INPUT: tier2_rna_present is False; post_H_clean / post_S_sen / post_DDR not measured.",
         }
-    elif post_h_clean is not None and t2.post_DDR is not None:
+    elif post_h_clean is not None and effective_post_ddr is not None:
         try:
             arb_payload = {
                 "patient_id": req.patient_id,
                 "timepoint": "post_nact" if (post_h_clean is not None or t2.timepoint in {"post_nact", "surgical_ascites"}) else "pre_treatment",
                 "post_H_clean": float(post_h_clean),
-                "post_DDR": float(t2.post_DDR),
+                "post_DDR": float(effective_post_ddr),
                 "post_BCL2A1_z": t2.post_BCL2A1_z,
                 "delta_MCL1_z": t2.delta_MCL1_z,
                 "post_EMT_z": t2.post_EMT_z,

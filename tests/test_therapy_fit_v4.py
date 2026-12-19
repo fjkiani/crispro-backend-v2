@@ -1,7 +1,15 @@
-"""Strike 4 Verification Suite: Therapy Fit v4 (Two-Door + Signed 8D Bilinear Decoder)."""
+"""Strike 4 Verification Suite: Therapy Fit v4 (Two-Door + Signed 8D Bilinear Decoder).
+
+Legacy monolith — tests live under tests/therapy_fit_v4/. Do not delete this file;
+pytest skips collection here to avoid double-running the same contracts.
+"""
 from __future__ import annotations
 
 import pytest
+
+pytestmark = pytest.mark.skip(
+    reason="Modularized into tests/therapy_fit_v4/ — run that package instead.",
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 

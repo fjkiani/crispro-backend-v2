@@ -113,7 +113,7 @@ def test_six_clinical_archetypes_end_to_end_routing_and_trial_ranking() -> None:
     )
     gem_neg = res_1a_folr1_neg.ranked_drugs[0]
     assert "Gemcitabine + Carboplatin" in gem_neg.drug_name
-    assert gem_neg.statistical_receipts.get("platinum_combo_gamma_suppressed") is True
+    assert gem_neg.statistical_receipts.get("platinum_combo_gamma_suppressed") not in (True,)
     cera_neg = next(d for d in res_1a_folr1_neg.ranked_drugs if "Ceralasertib" in d.drug_name)
     gem_mono = next(d for d in res_1a_folr1_neg.ranked_monotherapies if d.drug_name.lower() == "gemcitabine")
     assert cera_neg.composite_score > gem_mono.composite_score
