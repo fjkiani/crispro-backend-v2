@@ -32,6 +32,19 @@ from .models import (
     RESISTANCE_RISK_DEFAULT_RUO,
     RESISTANCE_RISK_MODERATE,
     RESISTANCE_RISK_SEVERE,
+    BRIDGE_CALIBRATION_STATUS,
+    BRIDGE_DELTA_D1_DDR_RS_CTDNA,
+    BRIDGE_DELTA_D1_DDR_RS_REPAIR_OR_HRD,
+    BRIDGE_DELTA_D1_DDR_RS_SLC31A1,
+    BRIDGE_DELTA_D5_IO_CTDNA,
+    BRIDGE_DELTA_D8_ANGIO_CA125_RISING,
+    BRIDGE_DELTA_D8_ANGIO_NRF2,
+    BRIDGE_G_CONTRA_DEFAULT_MAX,
+    BRIDGE_G_CONTRA_DEFAULT_NRF2_MIN,
+    BRIDGE_G_CONTRA_PARP_MIN,
+    BRIDGE_G_CONTRA_PLATINUM_MIN,
+    BRIDGE_PFI_PARP_FLOOR_MIN,
+    BRIDGE_PFI_REVERSION_PROB_THRESHOLD,
     SIGNAL_CA125_RISING,
     SIGNAL_CTDNA_MRD,
     SIGNAL_HRD_BASELINE,
@@ -456,43 +469,73 @@ class KillChainPolicy:
         """Deterministic Therapy Fit v4 bridge: 8D deltas, G_contra flags, provenance (RUO)."""
         fired = {k: v for k, v in self._active_signals.items() if v}
         delta: Dict[str, float] = {}
-        g_contra: Dict[str, float] = {"default": 1.0}
+        g_contra: Dict[str, float] = {"default": BRIDGE_G_CONTRA_DEFAULT_MAX}
         parp_resistance = False
         platinum_resistance = False
 
         if fired.get(SIGNAL_REPAIR_SHIFT) or fired.get(SIGNAL_HRD_SHIFT):
-            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) - 0.30
+            delta["d1_ddr_rs"] = (
+                delta.get("d1_ddr_rs", 0.0) + BRIDGE_DELTA_D1_DDR_RS_REPAIR_OR_HRD
+            )
             parp_resistance = True
-            g_contra["PARP_Inhibitor"] = min(g_contra.get("PARP_Inhibitor", 1.0), 0.55)
+            g_contra["PARP_Inhibitor"] = min(
+                g_contra.get("PARP_Inhibitor", BRIDGE_G_CONTRA_DEFAULT_MAX),
+                BRIDGE_G_CONTRA_PARP_MIN,
+            )
+
+        if fired.get(SIGNAL_EVO2_D_RESISTANT):
+            parp_resistance = True
+            g_contra["PARP_Inhibitor"] = min(
+                g_contra.get("PARP_Inhibitor", BRIDGE_G_CONTRA_DEFAULT_MAX),
+                BRIDGE_G_CONTRA_PARP_MIN,
+            )
 
         if fired.get(SIGNAL_CA125_RISING):
-            delta["d8_angio_metabolic_safety"] = delta.get("d8_angio_metabolic_safety", 0.0) + 0.20
+            delta["d8_angio_metabolic_safety"] = (
+                delta.get("d8_angio_metabolic_safety", 0.0) + BRIDGE_DELTA_D8_ANGIO_CA125_RISING
+            )
 
         if fired.get(SIGNAL_CTDNA_MRD):
-            delta["d5_io_effector"] = delta.get("d5_io_effector", 0.0) - 0.15
-            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) - 0.10
+            delta["d5_io_effector"] = (
+                delta.get("d5_io_effector", 0.0) + BRIDGE_DELTA_D5_IO_CTDNA
+            )
+            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) + BRIDGE_DELTA_D1_DDR_RS_CTDNA
 
         if fired.get(SIGNAL_NRF2_ACTIVATION):
-            delta["d8_angio_metabolic_safety"] = delta.get("d8_angio_metabolic_safety", 0.0) - 0.25
-            g_contra["default"] = min(g_contra["default"], 0.82)
+            delta["d8_angio_metabolic_safety"] = (
+                delta.get("d8_angio_metabolic_safety", 0.0) + BRIDGE_DELTA_D8_ANGIO_NRF2
+            )
+            g_contra["default"] = min(
+                g_contra["default"], BRIDGE_G_CONTRA_DEFAULT_NRF2_MIN
+            )
 
         if fired.get(SIGNAL_SLC31A1_LOSS):
-            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) - 0.20
+            delta["d1_ddr_rs"] = delta.get("d1_ddr_rs", 0.0) + BRIDGE_DELTA_D1_DDR_RS_SLC31A1
             platinum_resistance = True
-            g_contra["Platinum_Carbo_Cis"] = min(g_contra.get("Platinum_Carbo_Cis", 1.0), 0.60)
-            g_contra["FOLFOX_Oxaliplatin"] = min(g_contra.get("FOLFOX_Oxaliplatin", 1.0), 0.60)
+            g_contra["Platinum_Carbo_Cis"] = min(
+                g_contra.get("Platinum_Carbo_Cis", BRIDGE_G_CONTRA_DEFAULT_MAX),
+                BRIDGE_G_CONTRA_PLATINUM_MIN,
+            )
+            g_contra["FOLFOX_Oxaliplatin"] = min(
+                g_contra.get("FOLFOX_Oxaliplatin", BRIDGE_G_CONTRA_DEFAULT_MAX),
+                BRIDGE_G_CONTRA_PLATINUM_MIN,
+            )
 
         pfi_block: Optional[Dict[str, Any]] = None
         if self._pfi_months is not None:
             pfi_block = self.get_pfi_reversion_risk(self._pfi_months)
             rev_prob = float(pfi_block.get("reversion_prob") or 0.0)
-            if rev_prob >= 0.30:
+            if rev_prob >= BRIDGE_PFI_REVERSION_PROB_THRESHOLD:
                 parp_resistance = True
-                g_contra["PARP_Inhibitor"] = min(g_contra.get("PARP_Inhibitor", 1.0), max(0.35, 1.0 - rev_prob))
+                g_contra["PARP_Inhibitor"] = min(
+                    g_contra.get("PARP_Inhibitor", BRIDGE_G_CONTRA_DEFAULT_MAX),
+                    max(BRIDGE_PFI_PARP_FLOOR_MIN, 1.0 - rev_prob),
+                )
 
         return {
             "source": "kill_chain_policy_v1",
             "ruo": True,
+            "calibration_status": BRIDGE_CALIBRATION_STATUS,
             "active_signals": fired,
             "patient_8d_delta": {k: round(v, 4) for k, v in delta.items()},
             "g_contra": {k: round(v, 4) for k, v in g_contra.items()},
@@ -575,10 +618,15 @@ class KillChainPolicy:
                 "scenario_code": scenario_code,
                 "source": "explicit_scenario_code",
             }
+        elif hrd_sum is None:
+            gate = {
+                "scenario_code": "NOT_ASSESSABLE_MISSING_HRD",
+                "source": "fail_closed_missing_hrd",
+            }
         else:
             gate = get_evo2_gates_service().score_patient(
                 ddr_mutations_found=list(ddr_mutations or []),
-                hrd_sum=hrd_sum if hrd_sum is not None else 0.0,
+                hrd_sum=hrd_sum,
             )
 
         sc = str(gate.get("scenario_code") or "")
@@ -588,13 +636,26 @@ class KillChainPolicy:
         self._active_signals[SIGNAL_EVO2_C_PHENOCOPY] = False
         self._active_signals[SIGNAL_EVO2_D_RESISTANT] = False
 
+        if sc == "NOT_ASSESSABLE_MISSING_HRD":
+            logger.info(
+                "[KillChain] Evo2 gate fail-closed — HRD missing, not assessable"
+            )
+            return {
+                "state": self.state.value,
+                "confidence": None,
+                "evo2_gate": gate,
+                "active_signals": dict(self._active_signals),
+                "resistance_event": None,
+                "resistance_risk_score": self._resistance_risk_score,
+            }
+
         if self.state == KillChainState.BASELINE:
             self.state = KillChainState.MONITORING
 
         if sc == code_c:
-            self._active_signals[SIGNAL_EVO2_C_PHENOCOPY] = True
             logger.info(
-                "[KillChain] Evo2 gate %s fired — BRCAness phenocopy counts toward 2-of-N",
+                "[KillChain] Evo2 gate %s — BRCAness phenocopy recorded on gate "
+                "(PARPi sensitivity, not resistance counting)",
                 code_c,
             )
         elif sc == code_d:
@@ -610,8 +671,6 @@ class KillChainPolicy:
             )
 
         event, confidence = self._check_2of3()
-        if event and self.state == KillChainState.RESISTANCE_DETECTED:
-            self.resistance_events.append(event)
 
         return {
             "state": self.state.value,
@@ -720,11 +779,54 @@ class KillChainPolicy:
         This prevents false alarms from static intake data (HRD_BASELINE +
         SLFN11_PRIOR) before the patient has even started treatment.
         """
-        if self.state == KillChainState.RESISTANCE_DETECTED:
-            return None, None
-
         sigs = self._active_signals
         fired_signals = [k for k, v in sigs.items() if v]
+
+        if self.state == KillChainState.RESISTANCE_DETECTED:
+            last3 = (
+                [e.value for e in self.ca125_history[-3:]]
+                if len(self.ca125_history) >= 3
+                else []
+            )
+            rise_magnitude = 0.0
+            if last3:
+                rise_magnitude = (last3[-1] - last3[0]) / max(last3[0], 1.0)
+            if (
+                self._resistance_risk_score > RESISTANCE_RISK_SEVERE
+                and (
+                    (sigs.get(SIGNAL_CA125_RISING) and rise_magnitude >= 0.5)
+                    or len(fired_signals) >= 3
+                )
+            ):
+                self._resistance_risk_score = RESISTANCE_RISK_SEVERE
+                self._resistance_risk_is_default = False
+                base_prov = dict(self._resistance_risk_provenance or {})
+                base_prov.update({
+                    "source": "kill_chain_v1",
+                    "confidence": CONFIDENCE_HIGH,
+                    "triggers": fired_signals,
+                    "escalated": True,
+                    "rise_magnitude": round(rise_magnitude, 3),
+                    "ca125_values": last3 or None,
+                })
+                self._resistance_risk_provenance = base_prov
+                event = {
+                    "state": KillChainState.RESISTANCE_DETECTED.value,
+                    "confidence": CONFIDENCE_HIGH,
+                    "triggers": fired_signals,
+                    "action": "escalate_to_severe",
+                    "resistance_risk_score": RESISTANCE_RISK_SEVERE,
+                }
+                self.resistance_events.append(event)
+                logger.warning(
+                    "[KillChain] Escalated resistance_risk_score to SEVERE — "
+                    "patient=%s signals=%s rise=%.3f",
+                    self.patient_id,
+                    fired_signals,
+                    rise_magnitude,
+                )
+                return event, CONFIDENCE_HIGH
+            return None, None
         total_fired = len(fired_signals)
 
         if total_fired < 1:
@@ -868,19 +970,29 @@ def compute_resistance_aware_score(
       - holistic_score (recomputed: 0.4×mech + 0.3×elig + 0.15×pgx + 0.15×resist)
       - mechanism_rank_score (0.7×eligibility + 0.3×mechanism_fit)
     """
-    e = trial.get("eligibility_score")  or 0.0
-    m = trial.get("mechanism_fit_score") or 0.0
+    e = trial.get("eligibility_score")
+    if e is None:
+        e = 0.0
+    else:
+        e = float(e)
+    m = trial.get("mechanism_fit_score")
+    if m is None:
+        m = 0.0
+    else:
+        m = float(m)
     trial["mechanism_rank_score"] = round(0.7 * e + 0.3 * m, 3)
 
     if kill_chain is None:
-        rr = trial.get("resistance_risk_score") or RESISTANCE_RISK_DEFAULT
+        rr_raw = trial.get("resistance_risk_score")
+        rr = RESISTANCE_RISK_DEFAULT if rr_raw is None else float(rr_raw)
         trial.setdefault("resistance_risk_score",       rr)
         trial.setdefault("resistance_risk_provenance", {
             "source": "default", "ruo": True,
             "note":   "Neutral placeholder; kill chain not attached",
         })
         if trial.get("holistic_score") is None:
-            pgx = trial.get("pgx_safety_score") or 1.0
+            pgx_raw = trial.get("pgx_safety_score")
+            pgx = 1.0 if pgx_raw is None else float(pgx_raw)
             trial["holistic_score"]  = round(0.4*m + 0.3*e + 0.15*pgx + 0.15*rr, 3)
             trial["combined_score"]  = trial["holistic_score"]
             trial["match_score"]     = trial["holistic_score"]
@@ -890,7 +1002,8 @@ def compute_resistance_aware_score(
     trial["resistance_risk_score"]      = rr
     trial["resistance_risk_provenance"] = rr_prov
 
-    pgx      = trial.get("pgx_safety_score") or 1.0
+    pgx_raw = trial.get("pgx_safety_score")
+    pgx = 1.0 if pgx_raw is None else float(pgx_raw)
     holistic = round(0.4*m + 0.3*e + 0.15*pgx + 0.15*rr, 3)
     trial["holistic_score"] = holistic
     trial["combined_score"] = holistic

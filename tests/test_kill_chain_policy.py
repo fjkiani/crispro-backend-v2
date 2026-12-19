@@ -30,12 +30,18 @@ from api.services.kill_chain_policy import (
     KillChainState,
     ResistanceClass,
     RESISTANCE_RISK_DEFAULT,
+    RESISTANCE_RISK_MODERATE,
+    RESISTANCE_RISK_SEVERE,
     CONFIDENCE_HIGH,
     CONFIDENCE_WATCH,
     SIGNAL_CA125_RISING,
     SIGNAL_HRD_SHIFT,
     SIGNAL_REPAIR_SHIFT,
     compute_resistance_aware_score,
+)
+from api.services.kill_chain.models import (
+    SIGNAL_EVO2_C_PHENOCOPY,
+    SIGNAL_EVO2_D_RESISTANT,
 )
 from api.services.mechanism_fit_ranker import MechanismFitRanker
 
@@ -452,4 +458,85 @@ class TestTwoOfThreeTriggers:
         )
         assert res.kill_chain_bridge is not None
         assert res.kill_chain_bridge["active_signals"][SIGNAL_REPAIR_SHIFT] is True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PASS 2B regression — falsy 0.0, Evo2 fail-closed, C/D semantics, escalation
+# ─────────────────────────────────────────────────────────────────────────────
+
+class TestPass2BKillChainRegressions:
+
+    def test_pgx_zero_preserved_without_kill_chain(self):
+        trial = {
+            "eligibility_score": 0.8,
+            "mechanism_fit_score": 0.7,
+            "pgx_safety_score": 0.0,
+            "resistance_risk_score": 0.0,
+        }
+        out = compute_resistance_aware_score(dict(trial), kill_chain=None)
+        assert out["pgx_safety_score"] == 0.0
+        assert out["resistance_risk_score"] == 0.0
+        assert out["holistic_score"] == pytest.approx(0.52)
+        assert out["combined_score"] == pytest.approx(0.52)
+
+    def test_pgx_zero_preserved_with_kill_chain(self):
+        kc = KillChainPolicy(patient_id="TEST-PGX-ZERO")
+        trial = {"eligibility_score": 0.8, "mechanism_fit_score": 0.7, "pgx_safety_score": 0.0}
+        out = compute_resistance_aware_score(trial, kill_chain=kc)
+        assert out["pgx_safety_score"] == 0.0
+        assert out["holistic_score"] == pytest.approx(0.595)
+
+    def test_apply_evo2_gate_missing_hrd_fail_closed(self):
+        kc = KillChainPolicy(patient_id="TEST-MISSING-HRD")
+        result = kc.apply_evo2_gate(ddr_mutations=[], hrd_sum=None)
+        assert result["evo2_gate"]["scenario_code"] == "NOT_ASSESSABLE_MISSING_HRD"
+        assert result["active_signals"][SIGNAL_EVO2_C_PHENOCOPY] is False
+        assert result["active_signals"][SIGNAL_EVO2_D_RESISTANT] is False
+        assert result["resistance_event"] is None
+        assert kc.state == KillChainState.BASELINE
+        assert kc.state != KillChainState.RESISTANCE_DETECTED
+
+    def test_c_phenocopy_plus_ca125_does_not_trigger_resistance(self):
+        kc = KillChainPolicy(patient_id="TEST-C-PHENOCOPY")
+        kc.add_ca125(2000, "2026-01-01")
+        kc.add_ca125(2400, "2026-01-15")
+        kc.add_ca125(2842, "2026-02-01")
+        result = kc.apply_evo2_gate(scenario_code="C_PHENOCOPY")
+        assert result["active_signals"][SIGNAL_EVO2_C_PHENOCOPY] is False
+        assert result["state"] == KillChainState.MONITORING.value
+        assert kc.state != KillChainState.RESISTANCE_DETECTED
+
+    def test_d_resistant_plus_ca125_triggers_single_event_and_bridge(self):
+        kc = KillChainPolicy(patient_id="TEST-D-RESISTANT")
+        kc.add_ca125(2000, "2026-01-01")
+        kc.add_ca125(2400, "2026-01-15")
+        kc.add_ca125(2842, "2026-02-01")
+        result = kc.apply_evo2_gate(scenario_code="D_RESISTANT")
+        assert result["state"] == KillChainState.RESISTANCE_DETECTED.value
+        assert len(kc.resistance_events) == 1
+        bridge = kc.export_therapy_fit_bridge()
+        assert bridge["parp_resistance_flag"] is True
+        assert bridge["g_contra"]["PARP_Inhibitor"] == pytest.approx(0.55)
+        assert bridge["calibration_status"] == "UNVERIFIED_HEURISTIC_POLICY_V1"
+        assert result["active_signals"][SIGNAL_EVO2_D_RESISTANT] is True
+
+    def test_moderate_escalates_to_severe_on_third_signal(self):
+        kc = KillChainPolicy(patient_id="TEST-ESCALATE")
+        kc.add_ca125(2000, "2026-01-01")
+        kc.add_ca125(2400, "2026-01-15")
+        kc.add_ca125(2842, "2026-02-01")
+        kc.add_hrd_event(55, 0.8, "2026-01-10")
+        kc.add_hrd_event(40, 0.7, "2026-02-10")
+        assert kc.state == KillChainState.RESISTANCE_DETECTED
+        assert kc._resistance_risk_score == RESISTANCE_RISK_MODERATE
+        assert len(kc.resistance_events) == 1
+
+        kc.add_nrf2_signal(True)
+        assert kc._resistance_risk_score == RESISTANCE_RISK_SEVERE
+        assert len(kc.resistance_events) == 2
+        escalate_events = [
+            e for e in kc.resistance_events if e.get("action") == "escalate_to_severe"
+        ]
+        assert len(escalate_events) == 1
+        assert kc._resistance_risk_provenance.get("escalated") is True
 

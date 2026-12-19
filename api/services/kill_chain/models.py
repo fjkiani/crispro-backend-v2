@@ -93,7 +93,6 @@ CONFIDENCE_INTAKE_RISK = "INTAKE_RISK"  # ≥2 BASELINE-only signals at intake
 BASELINE_SIGNALS = frozenset({
     SIGNAL_HRD_BASELINE,   # HRD_sum < 42 at intake → predicted PARPi-resistant
     SIGNAL_SLFN11_PRIOR,   # Population prior or single-timepoint methylation
-    SIGNAL_EVO2_C_PHENOCOPY,  # Genomic phenocopy at intake (Evo2 gates C)
     SIGNAL_EVO2_D_RESISTANT,  # Genomic PARPi-resistant class at intake (Evo2 gates D)
 })
 
@@ -115,7 +114,7 @@ SIGNAL_DIRECTION = {
     SIGNAL_NRF2_ACTIVATION:  "rising",
     SIGNAL_SLC31A1_LOSS:     "rising",
     SIGNAL_HRD_SHIFT:        "ambiguous",  # Could be HRD dropping (bad) or noise
-    SIGNAL_REPAIR_SHIFT:     "improving",  # Repair capacity increasing = HR restoring = treatment response
+    SIGNAL_REPAIR_SHIFT:     "rising",  # HR restoration / repair shift = acquired resistance trajectory
     SIGNAL_HRD_BASELINE:     "static",
     SIGNAL_SLFN11_PRIOR:     "static",
     SIGNAL_EVO2_C_PHENOCOPY: "static",
@@ -131,6 +130,22 @@ RESISTANCE_RISK_DEFAULT      = 0.5    # Neutral RUO default — not patient-deri
 RESISTANCE_RISK_DEFAULT_RUO  = True
 RESISTANCE_RISK_SEVERE       = 0.2   # High resistance probability
 RESISTANCE_RISK_MODERATE     = 0.4
+
+
+# ── Therapy Fit bridge heuristics (RUO policy weights — NOT empirically fitted) ──
+BRIDGE_G_CONTRA_DEFAULT_MAX           = 1.0
+BRIDGE_DELTA_D1_DDR_RS_REPAIR_OR_HRD  = -0.30
+BRIDGE_DELTA_D8_ANGIO_CA125_RISING    =  0.20
+BRIDGE_DELTA_D5_IO_CTDNA              = -0.15
+BRIDGE_DELTA_D1_DDR_RS_CTDNA          = -0.10
+BRIDGE_DELTA_D8_ANGIO_NRF2            = -0.25
+BRIDGE_DELTA_D1_DDR_RS_SLC31A1        = -0.20
+BRIDGE_G_CONTRA_PARP_MIN              =  0.55
+BRIDGE_G_CONTRA_DEFAULT_NRF2_MIN      =  0.82
+BRIDGE_G_CONTRA_PLATINUM_MIN          =  0.60
+BRIDGE_PFI_REVERSION_PROB_THRESHOLD   =  0.30
+BRIDGE_PFI_PARP_FLOOR_MIN             =  0.35
+BRIDGE_CALIBRATION_STATUS             = "UNVERIFIED_HEURISTIC_POLICY_V1"
 
 
 # ── HRD Baseline Thresholds ────────────────────────────────────────────────────
