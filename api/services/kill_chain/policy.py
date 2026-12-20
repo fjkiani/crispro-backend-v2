@@ -623,6 +623,18 @@ class KillChainPolicy:
                 "scenario_code": "NOT_ASSESSABLE_MISSING_HRD",
                 "source": "fail_closed_missing_hrd",
             }
+            logger.info(
+                "[KillChain] Evo2 gate fail-closed — HRD missing, not assessable"
+            )
+            # Do not mutate _evo2_gate or Evo2 signal flags when HRD is absent.
+            return {
+                "state": self.state.value,
+                "confidence": None,
+                "evo2_gate": gate,
+                "active_signals": dict(self._active_signals),
+                "resistance_event": None,
+                "resistance_risk_score": self._resistance_risk_score,
+            }
         else:
             gate = get_evo2_gates_service().score_patient(
                 ddr_mutations_found=list(ddr_mutations or []),
@@ -635,19 +647,6 @@ class KillChainPolicy:
         # Reset both before applying the active scenario
         self._active_signals[SIGNAL_EVO2_C_PHENOCOPY] = False
         self._active_signals[SIGNAL_EVO2_D_RESISTANT] = False
-
-        if sc == "NOT_ASSESSABLE_MISSING_HRD":
-            logger.info(
-                "[KillChain] Evo2 gate fail-closed — HRD missing, not assessable"
-            )
-            return {
-                "state": self.state.value,
-                "confidence": None,
-                "evo2_gate": gate,
-                "active_signals": dict(self._active_signals),
-                "resistance_event": None,
-                "resistance_risk_score": self._resistance_risk_score,
-            }
 
         if self.state == KillChainState.BASELINE:
             self.state = KillChainState.MONITORING
@@ -791,11 +790,12 @@ class KillChainPolicy:
             rise_magnitude = 0.0
             if last3:
                 rise_magnitude = (last3[-1] - last3[0]) / max(last3[0], 1.0)
+            dynamic_fired = [s for s in fired_signals if s not in BASELINE_SIGNALS]
             if (
                 self._resistance_risk_score > RESISTANCE_RISK_SEVERE
                 and (
                     (sigs.get(SIGNAL_CA125_RISING) and rise_magnitude >= 0.5)
-                    or len(fired_signals) >= 3
+                    or len(dynamic_fired) >= 3
                 )
             ):
                 self._resistance_risk_score = RESISTANCE_RISK_SEVERE
@@ -985,7 +985,8 @@ def compute_resistance_aware_score(
     if kill_chain is None:
         rr_raw = trial.get("resistance_risk_score")
         rr = RESISTANCE_RISK_DEFAULT if rr_raw is None else float(rr_raw)
-        trial.setdefault("resistance_risk_score",       rr)
+        if trial.get("resistance_risk_score") is None:
+            trial["resistance_risk_score"] = rr
         trial.setdefault("resistance_risk_provenance", {
             "source": "default", "ruo": True,
             "note":   "Neutral placeholder; kill chain not attached",

@@ -200,6 +200,153 @@ def extract_moa_vector_for_trial(
     return moa_dict, {"source": "runtime_keyword_matching", "interventions": interventions_text[:200]}
 
 
+def _eligibility_criteria_text(trial_data: Dict[str, Any]) -> str:
+    """Aggregate eligibility criteria from CT.gov v2 or flattened trial rows."""
+    protocol = trial_data.get("protocolSection", {}) or {}
+    if not isinstance(protocol, dict):
+        protocol = {}
+    elig = protocol.get("eligibilityModule", {}) or {}
+    if not isinstance(elig, dict):
+        elig = {}
+
+    text = (elig.get("eligibilityCriteria") or "").strip()
+    if text:
+        return text
+
+    parts: List[str] = []
+    for key in (
+        "inclusion_criteria",
+        "inclusion_criteria_full",
+        "eligibility_criteria",
+        "criteria_text",
+    ):
+        val = trial_data.get(key)
+        if isinstance(val, str) and val.strip():
+            parts.append(val.strip())
+    for key in ("exclusion_criteria", "exclusion_criteria_full"):
+        val = trial_data.get(key)
+        if isinstance(val, str) and val.strip():
+            parts.append(f"Exclusion Criteria:\n{val.strip()}")
+    return "\n\n".join(parts).strip()
+
+
+def _split_bullet_lines(block: str) -> List[str]:
+    items: List[str] = []
+    for raw in block.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        line = re.sub(r"^[\*\-\u2022]\s*", "", line)
+        line = re.sub(r"^\d+[\.\)]\s*", "", line)
+        if line:
+            items.append(line)
+    return items
+
+
+def extract_enrollment_criteria(
+    trial_data: Dict[str, Any],
+) -> Tuple[str, List[str], List[str]]:
+    """
+    Returns (full criteria text, inclusion bullets, exclusion bullets).
+    """
+    criteria_text = _eligibility_criteria_text(trial_data)
+    if not criteria_text:
+        return "", [], []
+
+    lower = criteria_text.lower()
+    inclusion_block = criteria_text
+    exclusion_block = ""
+    for marker in (
+        "exclusion criteria:",
+        "exclusion criterion:",
+        "exclusion criteria\n",
+        "exclusion:\n",
+    ):
+        idx = lower.find(marker)
+        if idx >= 0:
+            inclusion_block = criteria_text[:idx].strip()
+            exclusion_block = criteria_text[idx:].strip()
+            break
+
+    inclusion_list = _split_bullet_lines(inclusion_block)
+    exclusion_list = _split_bullet_lines(exclusion_block)
+    if not inclusion_list and inclusion_block:
+        inclusion_list = [inclusion_block[:4000]]
+    return criteria_text, inclusion_list, exclusion_list
+
+
+def extract_genetic_requirements(trial_data: Dict[str, Any]) -> List[str]:
+    """Heuristic gene / biomarker tokens mentioned in eligibility text."""
+    text = _eligibility_criteria_text(trial_data).lower()
+    if not text:
+        return []
+    patterns = [
+        r"\bbrca1\b",
+        r"\bbrca2\b",
+        r"\bhrd[- ]positive\b",
+        r"\bhomologous recombination deficient\b",
+        r"\bmsi[- ]high\b",
+        r"\btmb[- ]high\b",
+        r"\bfolr1[- ]positive\b",
+        r"\bher2[- ]positive\b",
+        r"\begfr\b",
+        r"\bkras\b",
+        r"\bbraf\b",
+    ]
+    found: List[str] = []
+    for pat in patterns:
+        m = re.search(pat, text)
+        if m:
+            found.append(m.group(0))
+    return sorted(set(found))
+
+
+def extract_therapy_types(trial_data: Dict[str, Any]) -> List[str]:
+    """Coarse intervention / therapy class labels from trial payload."""
+    protocol = trial_data.get("protocolSection", {}) or {}
+    arms = protocol.get("armsInterventionsModule", {}) or {}
+    interventions = arms.get("interventions", []) or []
+    types: List[str] = []
+    if isinstance(interventions, list):
+        for item in interventions:
+            if isinstance(item, dict):
+                t = item.get("type") or item.get("interventionType")
+                name = item.get("name") or item.get("interventionName")
+                if t:
+                    types.append(str(t))
+                if name:
+                    types.append(str(name))
+    for key in ("interventions", "intervention_names", "therapy_types"):
+        val = trial_data.get(key)
+        if isinstance(val, str) and val.strip():
+            types.append(val.strip())
+        elif isinstance(val, list):
+            types.extend(str(v) for v in val if v)
+    return sorted(set(types))
+
+
+def extract_location_details(trial_data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Normalize site rows from contactsLocationsModule or flat locations."""
+    protocol = trial_data.get("protocolSection", {}) or {}
+    contacts = protocol.get("contactsLocationsModule", {}) or {}
+    locations = contacts.get("locations", []) or trial_data.get("locations", []) or []
+    out: List[Dict[str, Any]] = []
+    if not isinstance(locations, list):
+        return out
+    for loc in locations[:25]:
+        if not isinstance(loc, dict):
+            continue
+        out.append({
+            "facility": loc.get("facility", "") or "",
+            "city": loc.get("city", "") or "",
+            "state": loc.get("state", "") or "",
+            "country": loc.get("country", "") or "",
+            "status": loc.get("status"),
+            "zip": loc.get("zip", "") or "",
+        })
+    return out
+
+
 def extract_pi_information(trial_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """
     Extract Principal Investigator information from trial data.
