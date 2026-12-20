@@ -105,12 +105,9 @@ def test_calibrated_match_score_strict_below_one_on_high_signal() -> None:
         assert cal == pytest.approx(expected_cal, abs=2e-3)
         assert cal < 1.0
         t = [float((row.get("learned_signed_8d") or {}).get(ax, 0.0)) for ax in SIGNED_AXIS_ORDER]
-        p_norm = math.sqrt(sum(x * x for x in p))
-        t_norm = math.sqrt(sum(x * x for x in t))
-        ndot = ranker._dot_score_normalized(p, t)
-        if raw > p_norm * t_norm:
-            assert expected_cal < 1.0
-        if ndot > 0.5:
+        attraction, opposition, _ = ranker._signed_bilinear_terms(p, t)
+        bilinear = attraction + opposition
+        if bilinear > 0.5:
             assert cal < 1.0
     assert float(active[0]["match_score"]) > 0.5
 
@@ -135,3 +132,102 @@ def test_sort_tiebreak_uses_nct_id_not_phase_rank(monkeypatch: pytest.MonkeyPatc
     assert active[1]["nct_id"] == "NCT09000009"
     for row in active:
         assert "phase_rank" not in row
+
+
+def test_breast_endocrine_cdks_not_soc_wiped_by_ovarian_contraindications() -> None:
+    cases = [
+        ("NCT05467891", "Ribociclib plus letrozole breast cancer"),
+        ("NCT05638594", "Letrozole anastrozole endocrine therapy breast"),
+        ("NCT05891093", "Fulvestrant endocrine resistant breast cancer"),
+    ]
+    for nct, title in cases:
+        trial = {"nct_id": nct, "title": title, "interventions_list": [], "moa_24d_weights": {}}
+        blocked = ranker._has_contraindicated_intervention(
+            trial,
+            None,
+            resolved_disease="breast",
+        )
+        assert blocked is False, f"{nct} should not be contraindicated for breast disease"
+
+
+def test_trop2_adc_maps_ceacam5_8d_and_exclusive_trop2_mailbox() -> None:
+    from api.services.trials.bilinear_ml_loto import load_bilinear_contract_prefer_v2
+    from api.services.trials.moa_drug_mapper import map_drugs_to_moa24, project_signed_8d
+
+    moa24, extra, _matched = map_drugs_to_moa24("Sacituzumab govitecan Trodelvy TROP-2")
+    assert float(moa24.get("CEACAM5_TOP1_ADC", 0.0)) > 0.0
+    assert float(extra.get("TACSTD2_TOP1_ADC", 0.0)) > 0.0
+
+    w_moa = load_bilinear_contract_prefer_v2()["W_MoA_matrix"]
+    vec8 = project_signed_8d(moa24, w_moa)
+    assert float(vec8.get("d7_surface_adc_payload", 0.0)) > 0.0
+
+    p = [0.0] * 8
+    p[6] = 0.5  # d7_surface_adc_payload
+    trial = {
+        "title": "Trodelvy sacituzumab govitecan TROP-2",
+        "interventions_list": ["Sacituzumab govitecan"],
+        "moa_24d_weights": moa24,
+        "moa_extra_weights": extra,
+        "learned_signed_8d": {ax: 0.0 for ax in SIGNED_AXIS_ORDER},
+    }
+    v14 = {
+        "z_CEACAM5": 2.0,
+        "z_TACSTD2": None,
+        "v2_moa24_hazards": {},
+    }
+    _score, _base_dot, subgate_dot, drivers = ranker._bilinear_with_orthogonal_subgates(
+        p,
+        p,
+        trial,
+        None,
+        "DOOR_1_DDR_REPLICATION_STRESS",
+        v14_subgates=v14,
+    )
+    assert "ADC_Gate1_Mailbox_Measured" not in drivers
+    # Trial MoA may list CEACAM5_TOP1_ADC for W_MoA projection; mailbox must not credit z_CEACAM5.
+    assert subgate_dot == pytest.approx(0.0, abs=1e-6)
+
+
+def test_raw_bilinear_score_is_base_dot_not_subgate_augmented(monkeypatch: pytest.MonkeyPatch) -> None:
+    vec = {ax: 0.6 for ax in SIGNED_AXIS_ORDER}
+    trial = {
+        "nct_id": "NCT09999901",
+        "title": "Olaparib PARP inhibitor ovarian epithelial carcinoma",
+        "conditions": ["Ovarian Cancer"],
+        "allowed_cancer_lineages": ["ovarian"],
+        "countries": ["United States"],
+        "geography_known": True,
+        "has_new_york_site": True,
+        "overall_status": "RECRUITING",
+        "learned_signed_8d": vec,
+        "moa_24d_weights": {"PARP_Inhibitor": 1.0},
+    }
+    ranker._load_compiled_trials_cached.cache_clear()
+    ranker._load_ctgov_cache.cache_clear()
+    monkeypatch.setattr(ranker, "_load_ctgov_cache", lambda: {})
+    monkeypatch.setattr(
+        ranker,
+        "_load_compiled_trials_cached",
+        lambda _k: {"trials": {"NCT09999901": trial}, "hrr_deficiency_gene_set": [], "hrd_score_positive_threshold": 42},
+    )
+
+    patient = _patient_8d_moderate()
+    v14 = {
+        "brca12_alt": True,
+        "Door1A_PARP_Specific": 0.8,
+        "v2_moa24_hazards": {},
+    }
+    res = rank_trials_609_signed8d(
+        patient,
+        top_k=5,
+        disease="ovarian_cancer",
+        v14_subgates=v14,
+    )
+    assert res["status"] == "ok"
+    row = (res.get("active_recruiting_trials") or res.get("ranked") or [])[0]
+    base_dot = float(row["base_dot"])
+    subgate_dot = float(row["orthogonal_subgate_dot"])
+    assert subgate_dot != 0.0
+    assert float(row["raw_bilinear_score"]) == pytest.approx(round(base_dot, 4))
+    assert float(row["match_score"]) == pytest.approx(round(base_dot + subgate_dot, 4), abs=1e-3)

@@ -1,6 +1,6 @@
 # 🔬 Trial Matching Agent - Module 05
 
-**Status:** ✅ **COMPLETE**  
+**Status:** 🔄 **In progress** (orchestrator wiring + static 609 ranker)  
 **Owner:** JR Agent D  
 **Priority:** 🟡 HIGH | **Dependencies:** 01, 02, 04 | **Consumers:** 07, 08
 
@@ -51,7 +51,7 @@ api/services/trials/
 ## 609 CT.gov status + ranker (RUO anchor)
 
 - **Anchor:** `docs/proofs/609_TRIAL_OPS_ANCHOR.md` (machine: `609_TRIAL_OPS_ANCHOR.json`)
-- **Modules:** `trial_status_enrichment.py` (status), `moa_609_ranker.py` (cosine rank + partition)
+- **Modules:** `trial_status_enrichment.py` (status), `moa_609_ranker.py` (signed 8D bilinear rank + partition)
 - **Sprint receipt:** `docs/proofs/ctgov_ingest_sprint_receipt.json` — 609/609 status coverage after ingest
 - **Rule:** Do not surface `historical_failure_decoder_benchmarks` as live patient recommendations
 
@@ -235,7 +235,7 @@ print(f"Top match: {result.top_match.title} (score: {result.top_match.combined_s
 
 ---
 
-**Module Status:** ✅ **COMPLETE**  
+**Module Status:** 🔄 **In progress**  
 **Last Updated:** January 2025  
 **Owner:** JR Agent D
 

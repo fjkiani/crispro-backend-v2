@@ -73,7 +73,6 @@ _DRUG_RULES_24: List[Tuple[str, Optional[str], Optional[str], Optional[str], flo
         None,
         1.0,
     ),
-    (r"\bdefactinib\b|\bfak\b|\brock1\b|\brock2\b|\bgsk2256098c?\b", None, "FAK_ROCK_Inhibitor", None, 1.0),
     # VDR differentiation (col 15 in 24D)
     (r"\bparicalcitol\b|\bcalcitriol\b|\bdoxercalciferol\b|\binecalcitol\b|vitamin\s+d\s+receptor|\bvdr\b", None, "VDR_Paricalcitol", None, 1.0),
     # mTORC1/2 & RICTOR & BBB PI3K/mTOR (col 17 in 24D)

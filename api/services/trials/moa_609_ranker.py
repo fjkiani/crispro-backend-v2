@@ -13,9 +13,12 @@ Pure Bilinear + Homogeneous Orthogonal Subgate Inner Product (Zero Flat Bonuses)
 
 Enforces verbatim CT.gov recruiting status (`RECRUITING` / `NOT_YET_RECRUITING`),
 HGSOC disease gates, non-therapeutic gates, and patient `contraindicated_blacklist` gates.
-Completed/inactive landmark trials (`NCT03287271 ROCKIF`, `NCT05691504 Pelcitoclax`,
-`NCT00672295 GOG-170M`) are returned in `historical_landmark_trials` with their true
-verbatim CT.gov status.
+Completed/inactive landmark trials are partitioned into `historical_landmark_trials` (not
+`ranked` / not `international_only`) with verbatim CT.gov status.
+
+Zero-patient / ``||p||_2 ≈ 0``: recruiting trials require ≥1 positive matched axis and
+``match_score > 0``; pure 8D sorts by ``(-base_dot, -has_patient_metro_site,
+-has_patient_country_site, nct_id)`` with no phase-rank tie-break.
 """
 from __future__ import annotations
 
@@ -120,8 +123,11 @@ NON_THERAPEUTIC_INTERVENTION_PATTERNS = [
     r"\bketogenic\b",
 ]
 
-CONTRAINDICATED_INTERVENTION_PATTERNS = [
+UNIVERSAL_CONTRAINDICATED_INTERVENTION_PATTERNS = [
     r"\bivermectin\b",
+]
+
+OVARIAN_HGSOC_CONTRAINDICATED_PATTERNS = [
     r"\bvismodegib\b",
     r"\bvenetoclax\b",
     r"\bvorinostat\b",
@@ -236,13 +242,6 @@ def _trial_vec(trial: Dict[str, Any]) -> List[float]:
     if isinstance(ls, dict) and ls:
         return [float(ls.get(ax, 0.0)) for ax in SIGNED_AXIS_ORDER]
     return [0.0] * 8
-
-
-def _dot_score_normalized(p: List[float], t: List[float]) -> float:
-    denom = math.sqrt(sum(x * x for x in t))
-    if denom < 1e-12:
-        return 0.0
-    return float(sum(a * b for a, b in zip(p, t)) / denom)
 
 
 def _infer_active_door(patient_8d: Dict[str, float], active_door: Optional[str]) -> str:
@@ -377,14 +376,15 @@ def _bilinear_with_orthogonal_subgates(
         z_cdh6 = sg.get("z_CDH6")
         z_tacstd2 = sg.get("z_TACSTD2")
         z_ceacam5 = sg.get("z_CEACAM5")
-        if w_folr1 > 0.0 and z_folr1 is not None:
-            mailbox_z = float(z_folr1)
-        elif w_cdh6 > 0.0 and z_cdh6 is not None:
-            mailbox_z = float(z_cdh6)
-        elif w_trop2 > 0.0 and z_tacstd2 is not None:
-            mailbox_z = float(z_tacstd2)
-        elif w_ceacam5 > 0.0 and z_ceacam5 is not None:
-            mailbox_z = float(z_ceacam5)
+        # Exclusive Gate-1 mailbox: do not fall through to a secondary antigen when primary is unmeasured.
+        if w_folr1 > 0.0:
+            mailbox_z = float(z_folr1) if z_folr1 is not None else None
+        elif w_cdh6 > 0.0:
+            mailbox_z = float(z_cdh6) if z_cdh6 is not None else None
+        elif w_trop2 > 0.0:
+            mailbox_z = float(z_tacstd2) if z_tacstd2 is not None else None
+        elif w_ceacam5 > 0.0:
+            mailbox_z = float(z_ceacam5) if z_ceacam5 is not None else None
 
     adc_emp = _load_adc_ras_empirical_model()
     adc_op_w = adc_emp["gdsc2_payload_and_allele_matrix"]["adc_3gate_operator_weights"]
@@ -553,9 +553,13 @@ def _has_contraindicated_intervention(
     contraindicated_blacklist: Optional[Sequence[Any]] = None,
     parp_falsified: bool = False,
     reading_frame_reversion: bool = False,
+    resolved_disease: Optional[str] = None,
 ) -> bool:
     blob = _trial_text_blob(trial, ctgov_row)
-    if any(re.search(p, blob) for p in CONTRAINDICATED_INTERVENTION_PATTERNS):
+    patterns = list(UNIVERSAL_CONTRAINDICATED_INTERVENTION_PATTERNS)
+    if resolved_disease in {None, "ovarian", "unknown"}:
+        patterns.extend(OVARIAN_HGSOC_CONTRAINDICATED_PATTERNS)
+    if any(re.search(p, blob) for p in patterns):
         return True
 
     w24 = trial.get("moa_24d_weights") or {}
@@ -645,7 +649,8 @@ def match_drug_to_patient(patient_8d: Dict[str, float], drug_name: str) -> Dict[
     drug_vec = project_signed_8d(moa24 if ncol >= 24 else moa15, w_moa)
     p = _patient_vec(patient_8d)
     t = [float(drug_vec.get(ax, 0.0)) for ax in SIGNED_AXIS_ORDER]
-    score = _dot_score_normalized(p, t)
+    attraction, opposition, _ = _signed_bilinear_terms(p, t)
+    score = attraction + opposition
     return {
         "status": "ok",
         "drug": drug_name,
@@ -783,15 +788,6 @@ def _resolve_patient_geography(
     return country, region_key
 
 
-def _phase_rank(trial: Dict[str, Any]) -> int:
-    best = 0
-    for ph in trial.get("phases") or []:
-        m = re.search(r"PHASE(\d)", str(ph).upper())
-        if m:
-            best = max(best, int(m.group(1)))
-    return best
-
-
 def rank_trials_609_signed8d(
     patient_8d: Dict[str, float],
     top_k: int = 10,
@@ -860,6 +856,7 @@ def rank_trials_609_signed8d(
             contraindicated_blacklist=contraindicated_blacklist,
             parp_falsified=parp_falsified,
             reading_frame_reversion=bool((v14_subgates or {}).get("reading_frame_reversion")),
+            resolved_disease=resolved_disease,
         ):
             continue
         status, status_src = enriched_status_with_source(trial)
@@ -917,7 +914,7 @@ def rank_trials_609_signed8d(
             "nct_id": nct_id,
             "title": trial.get("title"),
             "match_score": round(score, 4),
-            "raw_bilinear_score": round(score, 4),
+            "raw_bilinear_score": round(raw_dot, 4),
             "calibrated_match_score": round(calibrated, 4),
             "base_dot": round(raw_dot, 4),
             "orthogonal_subgate_dot": round(subgate_dot, 4),
@@ -935,10 +932,10 @@ def rank_trials_609_signed8d(
             "moa_vector": trial.get("moa_vector"),
             "overall_status": status,
             "status_source": status_src,
-            "recommendable": is_recruiting and (nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS),
+            "recommendable": is_recruiting and (nct_id not in HISTORICAL_LANDMARK_NCTS),
             "partition": (
                 "active_recruiting"
-                if (is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS)
+                if (is_recruiting and nct_id not in HISTORICAL_LANDMARK_NCTS)
                 else "historical_failure_decoder_benchmark"
             ),
             "cancer_types": trial.get("allowed_cancer_lineages") or trial.get("cancer_types") or infer_cancer_types(str(trial.get("title") or "")),
@@ -952,11 +949,11 @@ def rank_trials_609_signed8d(
             international_only
             and passes_recommendation_gates
             and is_recruiting
-            and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS
+            and nct_id not in HISTORICAL_LANDMARK_NCTS
         ):
             row_obj["partition"] = "international_only"
             international_rows.append(row_obj)
-        elif is_recruiting and nct_id not in HISTORICAL_FAILURE_BENCHMARK_NCTS:
+        elif is_recruiting and nct_id not in HISTORICAL_LANDMARK_NCTS:
             active_rows.append(row_obj)
         else:
             landmark_rows.append(row_obj)
