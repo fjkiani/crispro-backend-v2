@@ -36,10 +36,14 @@ def resolve_evo_tier() -> Dict[str, Any]:
     Resolve the Evo 2 tier to request, never claiming a tier whose URL is unconfigured.
 
     Order: explicit EVO_DEFAULT_MODEL -> evo2_7b (only when EVO_URL_7B is non-empty)
-    -> first tier with a configured dedicated URL. When 7B is absent the result is
-    stamped degraded so provenance can never imply a 7B score was obtained.
+    -> first tier whose URL an operator explicitly configured -> only then a tier
+    backed solely by a hardcoded default. When 7B is absent the result is stamped
+    degraded so provenance can never imply a 7B score was obtained.
+
+    The env-before-default ordering matters: EVO_URL_40B defaults to a host that no
+    longer serves, so without it a dead 40B silently shadows a live configured tier.
     """
-    from api.config import get_model_url
+    from api.config import evo_tier_url_source, get_model_url
 
     url_7b = (os.getenv("EVO_URL_7B", "") or "").strip()
     requested = (os.getenv("EVO_DEFAULT_MODEL", "") or "").strip().lower().replace("-", "_")
@@ -55,19 +59,38 @@ def resolve_evo_tier() -> Dict[str, Any]:
     candidates = [requested] if requested else []
     candidates += [t for t in ("evo2_7b", "evo2_40b", "evo2_1b") if t not in candidates]
 
-    for tier in candidates:
+    # Two passes: anything an operator explicitly pointed at a deployment wins over a
+    # tier that exists only because of a hardcoded default URL.
+    sources = {t: evo_tier_url_source(t) for t in candidates}
+    ordered = [t for t in candidates if sources.get(t) == "env"]
+    ordered += [t for t in candidates if sources.get(t) == "default"]
+
+    for tier in ordered:
         try:
-            if get_model_url(tier):
-                degraded = tier != "evo2_7b"
-                out: Dict[str, Any] = {"model_id": tier, "evo2_tier_degraded": degraded}
-                if degraded:
-                    out["reason"] = (
-                        "EVO_URL_7B_UNCONFIGURED" if not url_7b else "EVO_7B_URL_UNRESOLVED"
-                    )
-                return out
+            if not get_model_url(tier):
+                continue
         except Exception:
             # get_model_url fails closed for unconfigured tiers; try the next candidate.
             continue
+
+        degraded = tier != "evo2_7b"
+        out: Dict[str, Any] = {
+            "model_id": tier,
+            "evo2_tier_degraded": degraded,
+            "url_source": sources.get(tier),
+        }
+        if degraded:
+            out["reason"] = (
+                "EVO_URL_7B_UNCONFIGURED" if not url_7b else "EVO_7B_URL_UNRESOLVED"
+            )
+        elif sources.get(tier) == "default":
+            # 7B has no hardcoded default, so this branch is defensive only.
+            out["reason"] = "EVO_URL_FROM_HARDCODED_DEFAULT"
+        if sources.get(tier) == "default":
+            out["evo2_tier_degraded"] = True
+            out.setdefault("reason", "EVO_URL_FROM_HARDCODED_DEFAULT")
+            out["hardcoded_default_url_unverified"] = True
+        return out
 
     return {
         "model_id": None,
