@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from fastapi import HTTPException
+
 from api.schemas.ayesha_therapy_fit_bundle import BundleRequest
 from api.services.ayesha_fit import bundle_runtime as br
 from api.services.ayesha_fit.builder import (
@@ -32,6 +34,139 @@ logger = logging.getLogger(__name__)
 
 def _env_truthy(name: str, default: str = "0") -> bool:
     return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+_PROFILE_VARIANT_KEYS = ("germline_mutations", "somatic_mutations")
+
+
+def _hgvs_for_resolution(m: Dict[str, Any]) -> Optional[str]:
+    """Build the VEP HGVS query string for a mutation, preferring hgvs_c."""
+    gene = str(m.get("gene") or "").strip()
+    for key in ("hgvs_c", "hgvs_p"):
+        val = str(m.get(key) or "").strip()
+        if not val or not gene:
+            continue
+        if ":" in val:
+            return val
+        return f"{gene}:{val}"
+    return None
+
+
+async def normalize_profile_variants_grch38(profile: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Single upfront HGVS -> GRCh38 normalization at /bundle ingress.
+
+    Runs ONCE so `efficacy` and `synthetic_lethality` consume the same allele-complete
+    variant list, instead of each re-resolving (or silently dropping HGVS-only genes
+    such as MBD4 / PDGFRA) further downstream.
+
+    Gene-locus guard: when a caller supplies BOTH an HGVS change AND explicit
+    (chrom, pos), a disagreement between the gene's real locus and the supplied
+    coordinates fails closed with HTTP 422 LOCUS_MISMATCH. A coordinate is never
+    scored just because the base at that position happens to match the supplied REF.
+    """
+    from fastapi import HTTPException
+
+    from api.services.variant_resolution.vep_resolver import resolve_hgvs_to_grch38
+
+    receipts: List[Dict[str, Any]] = []
+
+    for bucket in _PROFILE_VARIANT_KEYS:
+        for m in list(profile.get(bucket) or []):
+            if not isinstance(m, dict):
+                continue
+            hgvs = _hgvs_for_resolution(m)
+            if not hgvs:
+                continue
+
+            supplied_chrom = str(m.get("chrom") or "").replace("chr", "").strip()
+            supplied_pos = m.get("pos")
+            has_supplied_locus = bool(supplied_chrom) and supplied_pos is not None
+
+            try:
+                res = await resolve_hgvs_to_grch38(hgvs=hgvs)
+            except Exception as exc:  # resolution is enrichment; never 500 the bundle
+                receipts.append({"gene": m.get("gene"), "hgvs": hgvs, "ok": False,
+                                 "error": f"{type(exc).__name__}: {str(exc)[:160]}"})
+                continue
+
+            if not res.get("ok"):
+                receipts.append({"gene": m.get("gene"), "hgvs": hgvs, "ok": False,
+                                 "status": res.get("status"), "error": str(res.get("error"))[:200]})
+                continue
+
+            # resolve_hgvs_to_grch38 nests the resolved locus under "response".
+            resolved = res.get("response") or {}
+            r_chrom = str(resolved.get("chrom") or "").replace("chr", "").strip()
+            r_pos = resolved.get("pos")
+            r_ref = resolved.get("ref")
+            r_alt = resolved.get("alt")
+            norm_meta = resolved.get("normalization") or {}
+
+            # Ensembl reports 1bp deletions as ALT='-'; convert to VCF style or the
+            # downstream allele-completeness filter drops it as non-SNV.
+            if norm_meta.get("needs_left_padding_for_deletion") and r_chrom and r_pos:
+                try:
+                    from api.services.variant_resolution.vep_resolver import (
+                        left_pad_single_base_deletion,
+                    )
+
+                    pad = await left_pad_single_base_deletion(
+                        chrom=r_chrom,
+                        pos_1based=int(r_pos),
+                        deleted_base_ref=str(r_ref or ""),
+                        assembly="GRCh38",
+                    )
+                    if pad.get("ok"):
+                        nv = pad.get("new_variant") or {}
+                        r_pos = nv.get("pos", r_pos)
+                        r_ref = nv.get("ref", r_ref)
+                        r_alt = nv.get("alt", r_alt)
+                except Exception as exc:
+                    receipts.append({"gene": m.get("gene"), "hgvs": hgvs, "ok": False,
+                                     "error": f"left_pad_failed: {str(exc)[:140]}"})
+                    continue
+
+            # --- gene-locus guard (fail closed, no off-target scoring) ---
+            if has_supplied_locus and r_chrom and r_pos is not None:
+                if r_chrom != supplied_chrom or int(r_pos) != int(supplied_pos):
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "error": "LOCUS_MISMATCH",
+                            "gene": m.get("gene"),
+                            "hgvs": hgvs,
+                            "supplied": {"chrom": supplied_chrom, "pos": int(supplied_pos)},
+                            "resolved_grch38": {"chrom": r_chrom, "pos": int(r_pos)},
+                            "message": (
+                                f"{m.get('gene')} {hgvs} resolves to GRCh38 {r_chrom}:{r_pos}, "
+                                f"not the supplied {supplied_chrom}:{supplied_pos}. "
+                                "Refusing to score an off-target locus."
+                            ),
+                        },
+                    )
+
+            if not has_supplied_locus:
+                m["chrom"] = r_chrom
+                m["pos"] = r_pos
+                m["ref"] = r_ref
+                m["alt"] = r_alt
+                m["build"] = "GRCh38"
+
+            receipts.append({
+                "gene": m.get("gene"), "hgvs": hgvs, "ok": True,
+                "resolved_grch38": {"chrom": r_chrom, "pos": r_pos,
+                                    "ref": r_ref, "alt": r_alt},
+                "locus_guard": "verified" if has_supplied_locus else "populated",
+            })
+
+    return {
+        "resolver": "ensembl_vep_hgvs",
+        "assembly": "GRCh38",
+        "attempted_count": len(receipts),
+        "resolved_count": sum(1 for r in receipts if r.get("ok")),
+        "receipts": receipts,
+    }
 
 
 def _bundle_skip_spe_efficacy(mode: str) -> bool:
@@ -403,6 +538,10 @@ async def build_therapy_fit_bundle_response(
         try:
             profile = build_profile_for_level(lk, scenario_id=scenario_id, l3_scenario_id=l3_scenario_id)
 
+            # Single upfront VEP normalization: one resolution pass feeding BOTH
+            # efficacy and synthetic_lethality. Raises 422 LOCUS_MISMATCH.
+            variant_normalization_receipt = await normalize_profile_variants_grch38(profile)
+
             if ctdna_status_override and profile.get("tumor_context"):
                 profile["tumor_context"]["ctdna_status"] = ctdna_status_override
 
@@ -609,6 +748,7 @@ async def build_therapy_fit_bundle_response(
                     "mutations": mutations_used,
                     "tumor_context": tumor_context_used,
                     "germline_status": germline_status_used,
+                    "variant_normalization": variant_normalization_receipt,
                 },
                 "efficacy": efficacy_wire,
                 "treatment_ranking": treatment_ranking,
@@ -631,6 +771,10 @@ async def build_therapy_fit_bundle_response(
             if io_harm_data is not None:
                 level_out["io_harm_prevention"] = io_harm_data
             out[lk.upper()] = level_out
+        except HTTPException:
+            # LOCUS_MISMATCH / REF_MISMATCH are hard stops — never degrade them into a
+            # silently skipped level.
+            raise
         except Exception as exc:
             logger.error("Bundle level %s failed: %s", lk, exc)
             continue

@@ -200,7 +200,10 @@ DEFAULT_EVO_MODEL = resolve_system_default_evo_model()
 
 
 def _normalize_evo_model_id(model_id: Optional[str]) -> str:
-    raw = str(model_id or DEFAULT_EVO_MODEL).strip().lower().replace("-", "_")
+    # When the caller named no tier, resolve the default against real deployments rather
+    # than trusting DEFAULT_EVO_MODEL's hardcoded URL, which may point at a dead host.
+    raw = str(model_id or resolve_default_evo_model().get("model_id") or DEFAULT_EVO_MODEL)
+    raw = raw.strip().lower().replace("-", "_")
     if raw in {"1b", "evo2_1b"}:
         return "evo2_1b"
     if raw in {"7b", "evo2_7b"}:
@@ -297,6 +300,72 @@ def get_model_url(model_id: str) -> str:
     """Get dedicated URL for model without silent cross-model fallback unless EVO_ALLOW_MODEL_FALLBACK=1."""
     res = get_strict_model_url(model_id)
     return str(res.get("base_url") or "")
+
+
+# Map tier -> the env var an operator sets to point it at a real deployment.
+_EVO_URL_ENV_VARS = {
+    "evo2_1b": "EVO_URL_1B",
+    "evo2_7b": "EVO_URL_7B",
+    "evo2_40b": "EVO_URL_40B",
+}
+
+
+def evo_tier_url_source(model_id: Optional[str]) -> str:
+    """
+    Report WHERE a tier's URL came from: "env", "default", or "unset".
+
+    The hardcoded URLs above are legacy conveniences, not deployment truth. EVO_URL_40B
+    in particular defaults to a host that is no longer serving, so a tier backed only by
+    a default must never be selected ahead of one an operator explicitly configured --
+    otherwise a dead 404/429 host silently shadows the live endpoint.
+    """
+    tier = _normalize_evo_model_id(model_id)
+    env_var = _EVO_URL_ENV_VARS.get(tier)
+    if env_var and (os.getenv(env_var, "") or "").strip():
+        return "env"
+    if (os.getenv("EVO_SERVICE_URL", "") or "").strip() and tier == "evo2_1b":
+        # EVO_SERVICE_URL is the generic wrapper endpoint; it backs the 1B tier.
+        return "env"
+    try:
+        if get_model_url(tier):
+            return "default"
+    except Exception:
+        return "unset"
+    return "unset"
+
+
+def resolve_default_evo_model() -> Dict[str, Any]:
+    """
+    Choose which tier to REQUEST when the caller named none.
+
+    DEFAULT_EVO_MODEL is evo2_40b, whose URL is a hardcoded default pointing at a host
+    that no longer serves. Requesting it produced `fallback: no_signal` with min_delta
+    None even while an operator had explicitly configured a live endpoint. So when the
+    system default is backed only by a hardcoded URL, defer to a tier the operator
+    actually configured and stamp the substitution.
+
+    This is tier SELECTION, not cross-model aliasing: get_strict_model_url still refuses
+    to serve one tier's URL under another tier's name, and `model`/`requested_model` in
+    the response continue to report the true upstream checkpoint.
+    """
+    system_default = DEFAULT_EVO_MODEL
+    if evo_tier_url_source(system_default) == "env":
+        return {"model_id": system_default, "source": "env",
+                "degraded_from_system_default": False}
+
+    for tier in ("evo2_7b", "evo2_40b", "evo2_1b"):
+        if evo_tier_url_source(tier) == "env":
+            return {
+                "model_id": tier,
+                "source": "env",
+                "degraded_from_system_default": tier != system_default,
+                "system_default": system_default,
+                "reason": "SYSTEM_DEFAULT_URL_FROM_HARDCODED_DEFAULT",
+            }
+
+    return {"model_id": system_default,
+            "source": evo_tier_url_source(system_default),
+            "degraded_from_system_default": False}
 
 # Legacy dictionary for backward compatibility (will use runtime lookup)
 MODEL_TO_BASE = {

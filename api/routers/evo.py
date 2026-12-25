@@ -2,7 +2,7 @@
 Evo2 model proxy endpoints
 """
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import httpx
 import os
 import hashlib
@@ -148,14 +148,25 @@ def _stamp_cache_provenance(result: Any, *, layer: str) -> Any:
 
 router = APIRouter(prefix="/api/evo", tags=["evo"])
 
+def _default_evo_model_id() -> str:
+    """Deployment-aware system default (prefers an operator-configured live tier)."""
+    try:
+        from api.config import resolve_default_evo_model
+
+        return str(resolve_default_evo_model().get("model_id") or DEFAULT_EVO_MODEL)
+    except Exception:
+        return DEFAULT_EVO_MODEL
+
+
 # Helper to resolve effective model id honoring EVO_FORCE_MODEL
 def _effective_model_id(request_model_id: str) -> str:
     try:
         # Only force if EVO_FORCE_MODEL is explicitly set (non-empty)
         if FORCE_MODEL_ID:
             return FORCE_MODEL_ID
-        # Otherwise, use request model_id or default from config
-        return (request_model_id or DEFAULT_EVO_MODEL).lower()
+        # Otherwise, use request model_id or the deployment-aware default. Substituting
+        # DEFAULT_EVO_MODEL blindly routed unspecified requests to a dead 40B host.
+        return (request_model_id or _default_evo_model_id()).lower()
     except Exception:
         return (FORCE_MODEL_ID or DEFAULT_EVO_MODEL).lower()
 
@@ -166,7 +177,7 @@ def _resolve_model_context(request_model_id: Optional[str]) -> Dict[str, Any]:
     Raises HTTP 503 if requested model lacks a dedicated endpoint and EVO_ALLOW_MODEL_FALLBACK!=1.
     """
     force_id = os.getenv("EVO_FORCE_MODEL", FORCE_MODEL_ID).strip().lower()
-    requested_raw = (request_model_id or DEFAULT_EVO_MODEL).strip().lower().replace("-", "_")
+    requested_raw = (request_model_id or _default_evo_model_id()).strip().lower().replace("-", "_")
     target_req = force_id if force_id else requested_raw
     strict = get_strict_model_url(target_req)
     if not strict["ok"]:
@@ -241,7 +252,9 @@ def _finalize_multiscale_result(
     *,
     persist: bool = True,
 ) -> Dict[str, Any]:
-    enriched = _enrich_evo2_window_metrics(result, ref=ref, alt=alt)
+    enriched = _enrich_evo2_window_metrics(
+        result, ref=ref, alt=alt, model_id=mc.get("actual_model")
+    )
     enriched = _stamp_model_provenance(enriched, mc, base_url=base_url)
     if cache_key and persist and enriched.get("min_delta") is not None:
         _cache_result(cache_key, enriched)
@@ -324,6 +337,58 @@ def _validate_window(seq: str, start: int, end: int) -> str:
     if bad:
         raise ValueError("reference window contains non-nucleotide characters: %s" % sorted(bad)[:5])
     return s
+
+
+async def _assert_ref_matches_reference_base(
+    *, assembly: str, chrom: str, pos: int, ref: str
+) -> Dict[str, Any]:
+    """
+    Strict fail-closed REF validation at the proxy boundary.
+
+    Compares the caller's REF allele against the actual reference base(s) at
+    (chrom, pos) for the declared assembly. Raises HTTP 422 REF_MISMATCH on
+    disagreement — the proxy never silently retries against the other assembly,
+    because a mismatch means the coordinates are not scoreable as given.
+    Reference-lookup failure fails closed (502) rather than scoring blind.
+    """
+    ref_u = str(ref or "").upper()
+    if not ref_u or set(ref_u) - _VALID_SEQ_CHARS:
+        raise HTTPException(
+            status_code=422,
+            detail={"error": "REF_MISMATCH", "reason": "ref_allele_missing_or_non_nucleotide",
+                    "ref": ref_u, "chrom": str(chrom), "pos": int(pos), "assembly": str(assembly)},
+        )
+
+    start = int(pos)
+    end = int(pos) + len(ref_u) - 1
+    try:
+        observed = (await _fetch_reference_window(assembly, str(chrom), start, end)).upper()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"error": "REF_LOOKUP_UNAVAILABLE", "assembly": str(assembly),
+                    "chrom": str(chrom), "pos": int(pos), "message": str(exc)[:200]},
+        )
+
+    if observed != ref_u:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "REF_MISMATCH",
+                "assembly": str(assembly),
+                "chrom": str(chrom),
+                "pos": int(pos),
+                "ref_provided": ref_u,
+                "reference_base": observed,
+                "message": (
+                    f"REF '{ref_u}' does not match {assembly} reference "
+                    f"'{observed}' at {chrom}:{pos}. No assembly fallback is performed."
+                ),
+            },
+        )
+    return {"assembly": str(assembly), "reference_base": observed, "ref_validated": True}
 
 
 async def _fetch_reference_window(assembly: str, chrom: str, start: int, end: int) -> str:
@@ -576,7 +641,7 @@ async def warmup_evo_model(request: Dict[str, Any]):
     Input: { model_id: "evo2_1b" | "evo2_7b" | "evo2_40b" }
     """
     try:
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         
         # Use the new get_model_url function with fallback logic
         target_url = get_model_url(model_id)
@@ -651,7 +716,7 @@ async def score_variant(request: Dict[str, Any]):
     Input: { sequence: str, model_id?: "evo2_1b" | "evo2_7b" | "evo2_40b" }
     """
     try:
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         
         # Use the new get_model_url function with fallback logic
         target_url = get_model_url(model_id)
@@ -718,7 +783,7 @@ async def generate_sequence(request: Dict[str, Any]):
             raise
         except Exception:
             pass
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         
         # Use the new get_model_url function with fallback logic
         target_url = get_model_url(model_id)
@@ -961,6 +1026,21 @@ async def score_variant_multi(request: Dict[str, Any]):
 
 DEFAULT_MULTISCALE_WINDOWS = [128, 256, 512, 1024, 2048]
 
+# evo2_7b/40b score disruption at 4096bp (see _enrich_evo2_window_metrics). Requesting
+# the 1B ladder on a wide tier left 4096 absent, so every SNV call tripped
+# window_fallback and reported the smallest window instead. 8192 is deliberately
+# omitted: it adds latency without improving separation in the pilot panel.
+WIDE_TIER_MULTISCALE_WINDOWS = [1024, 2048, 4096]
+
+
+def _default_windows_for_model(model_id: Optional[str]) -> List[int]:
+    from api.services.sequence_scorers.utils import is_wide_window_tier
+
+    return list(
+        WIDE_TIER_MULTISCALE_WINDOWS if is_wide_window_tier(model_id)
+        else DEFAULT_MULTISCALE_WINDOWS
+    )
+
 
 async def _score_indel_multiscale_windows(
     *,
@@ -1021,6 +1101,7 @@ def _enrich_evo2_window_metrics(
     result: Dict[str, Any],
     ref: Optional[str] = None,
     alt: Optional[str] = None,
+    model_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Attach un-averaged sequence log-likelihood shock (total_delta_nats),
@@ -1031,7 +1112,12 @@ def _enrich_evo2_window_metrics(
       Evo2 score_sequences(reduce_method='mean') computes:
         delta_mean(L) = mean_t log P(x_alt_t) - mean_t log P(x_ref_t)
       Therefore total log-likelihood ratio across window L is:
-        Delta_LL_nats(L) = L * |delta_mean(L)|
+        Delta_LL_nats(L) = L * max(0, -delta_mean(L))
+
+    Direction gate: only a NEGATIVE delta (alt less likely than ref) is sequence
+    disruption. A positive delta means the alt allele is *more* likely than ref; taking
+    its absolute value would convert a stabilizing variant into a fake disruption score.
+    Positive deltas contribute 0.0 nats and are recorded signed in provenance.
     """
     if not isinstance(result, dict):
         return result
@@ -1051,12 +1137,27 @@ def _enrich_evo2_window_metrics(
     total_nats = 0.0
     focal_delta = None
     best_eff_len = None
+    # The signed delta of the window that actually produced total_delta_nats. Kept
+    # separate from the upstream cross-window minimum so provenance stays arithmetically
+    # self-consistent (see the invariants stamped at the end of this function).
+    selected_signed_delta: Optional[float] = None
+    upstream_min_delta_window: Optional[int] = None
     is_snv = _is_snv_variant(ref, alt)
-  # SNV: focal windows only (<=512); indel: up to 2048
-    max_w_for_total = 512 if is_snv else 2048
+    # evo2_1b was only ever validated on focal windows (SNV <=512, indel <=2048).
+    # evo2_7b/40b measure disruption that those caps discard outright: BRCA1 p.C61G
+    # reads 0.47 nats at 512bp and 71.10 at 4096bp on the live 7B endpoint, i.e. the
+    # focal cap would report a known pathogenic as benign. Raise the cap to 4096 for
+    # the wide tiers only, leaving 1B byte-identical.
+    from api.services.sequence_scorers.utils import is_wide_window_tier
+
+    wide_tier = is_wide_window_tier(model_id)
+    if wide_tier:
+        max_w_for_total = 4096
+    else:
+        max_w_for_total = 512 if is_snv else 2048
 
     if isinstance(deltas, list) and deltas:
-        focal_candidates = []
+        parsed: List[Tuple[int, float]] = []
         for item in deltas:
             if not isinstance(item, dict):
                 continue
@@ -1067,24 +1168,78 @@ def _enrich_evo2_window_metrics(
                 continue
             if w <= 0:
                 continue
-            if w > max_w_for_total:
-                continue
-            nats_w = float(w) * abs(d)
+            parsed.append((w, d))
+
+        # Upstream deployments differ in the window ladder they return. When every
+        # returned window exceeds max_w_for_total (e.g. the [1024..8192] ladder), the
+        # old filter discarded the whole response and reported no shock at all. Fall
+        # back to the smallest window actually returned rather than dropping signal.
+        eligible = [(w, d) for (w, d) in parsed if w <= max_w_for_total]
+        window_fallback = None
+        if not eligible and parsed:
+            smallest = min(parsed, key=lambda wd: wd[0])
+            eligible = [smallest]
+            window_fallback = {
+                "reason": "no_window_at_or_below_max",
+                "max_w_for_total": max_w_for_total,
+                "windows_returned": sorted(w for w, _ in parsed),
+                "window_used_for_total": smallest[0],
+            }
+
+        by_window = {w: d for w, d in parsed}
+        # Which window did the upstream cross-window minimum come from? Reported
+        # separately; it is NOT assumed to be the window used for the total.
+        for w, d in parsed:
+            if abs(d - md_f) <= 1e-12:
+                upstream_min_delta_window = w
+                break
+
+        focal_candidates = []
+        signed_rows: List[Dict[str, Any]] = []
+        widest_shock_nats = -1.0
+        widest_shock_len = None
+        for w, d in eligible:
+            signed_rows.append({"window": w, "delta": round(float(d), 6)})
+            nats_w = float(w) * max(0.0, -d)
             if nats_w > total_nats:
                 total_nats = nats_w
                 best_eff_len = w
-            if w <= 512:
-                focal_candidates.append(abs(d))
+            shock_nats = float(w) * abs(d)
+            if shock_nats > widest_shock_nats:
+                widest_shock_nats = shock_nats
+                widest_shock_len = w
+            if w <= 512 or window_fallback is not None:
+                focal_candidates.append(max(0.0, -d))
         if focal_candidates:
             focal_delta = max(focal_candidates)
+        prov["signed_deltas"] = signed_rows
+        if best_eff_len is None:
+            # No negative delta anywhere: keep the window that carried the largest
+            # |delta| so provenance still names the measured window, with 0.0 nats.
+            best_eff_len = widest_shock_len
+
+        # Pin the wide tiers to 4096bp rather than maximising across the ladder. The
+        # provisional 7B bands were measured at a FIXED 4096bp window; picking the
+        # best-scoring window per variant would inflate every row against a benign
+        # ceiling that was never measured that way.
+        if wide_tier and 4096 in by_window and any(w == 4096 for w, _ in eligible):
+            d4096 = by_window[4096]
+            total_nats = 4096.0 * max(0.0, -d4096)
+            best_eff_len = 4096
+            prov["window_selection"] = "pinned_4096_wide_tier"
+
         if best_eff_len is not None:
             window_used = best_eff_len
+            selected_signed_delta = by_window.get(best_eff_len)
+        if window_fallback is not None:
+            prov["window_fallback"] = window_fallback
     elif flank_used is not None:
         try:
             eff_len = 2 * int(flank_used)
             if eff_len > 0:
-                total_nats = float(eff_len) * abs(md_f)
+                total_nats = float(eff_len) * max(0.0, -md_f)
                 best_eff_len = eff_len
+                selected_signed_delta = md_f
                 if window_used is None:
                     window_used = eff_len
         except Exception:
@@ -1093,8 +1248,9 @@ def _enrich_evo2_window_metrics(
         try:
             eff_len = int(window_used)
             if eff_len > 0:
-                total_nats = float(eff_len) * abs(md_f)
+                total_nats = float(eff_len) * max(0.0, -md_f)
                 best_eff_len = eff_len
+                selected_signed_delta = md_f
         except Exception:
             pass
 
@@ -1105,9 +1261,47 @@ def _enrich_evo2_window_metrics(
             prov["window_used"] = int(window_used)
         except Exception:
             pass
-    if total_nats > 0.0:
-        out["total_delta_nats"] = round(total_nats, 6)
-        prov["total_delta_nats"] = round(total_nats, 6)
+    # The upstream multiscale selector picks min_delta by max w*|d| across the whole
+    # ladder, which is frequently NOT the window this function used for the total. It
+    # is reported under its own name so no consumer can multiply it by
+    # effective_length_bp and get a number that means nothing.
+    prov["upstream_min_delta"] = round(md_f, 6)
+    if upstream_min_delta_window is not None:
+        prov["upstream_min_delta_window"] = int(upstream_min_delta_window)
+
+    # selected_window_signed_delta is the delta OF effective_length_bp, so the pair is
+    # arithmetically closed. signed_min_delta is kept as an alias of it (not of the
+    # upstream minimum) because downstream consumers already read that key.
+    if selected_signed_delta is None:
+        selected_signed_delta = md_f
+    # Deliberately NOT rounded: rounding to 6dp breaks invariant 1 (4096 * 0.002037
+    # = 8.3436 vs the true 8.3423). Rounded values live in signed_deltas for display.
+    prov["selected_window_signed_delta"] = float(selected_signed_delta)
+    prov["signed_min_delta"] = prov["selected_window_signed_delta"]
+    prov["disruption_direction_gate"] = "negative_delta_only"
+    out["total_delta_nats"] = round(total_nats, 6)
+    prov["total_delta_nats"] = round(total_nats, 6)
+    if total_nats <= 0.0:
+        prov["positive_delta_no_disruption"] = True
+        # Invariant 2: a no-disruption verdict must never be stamped with a negative
+        # selected delta. If the measured window was positive this already holds; the
+        # guard exists so a future ladder change cannot silently reintroduce the
+        # sign-flipped provenance this field was created to fix.
+        if prov["selected_window_signed_delta"] < 0.0:
+            prov["selected_window_signed_delta"] = 0.0
+            prov["signed_min_delta"] = 0.0
+            prov["selected_delta_clamped_to_zero"] = True
+
+    from api.services.sequence_scorers.utils import (
+        EVO2_7B_CALIBRATION_STATUS,
+        BAND_MODERATE_PROVISIONAL,
+        evo2_disruption_band,
+    )
+
+    band = evo2_disruption_band(total_nats, model_id=model_id, window_bp=best_eff_len)
+    prov["disruption_band"] = band
+    if band == BAND_MODERATE_PROVISIONAL:
+        prov["calibration_status"] = EVO2_7B_CALIBRATION_STATUS
     if best_eff_len is not None:
         out["effective_length_bp"] = int(best_eff_len)
         prov["effective_length_bp"] = int(best_eff_len)
@@ -1120,8 +1314,13 @@ def _enrich_evo2_window_metrics(
 
 async def _score_variant_multi_core(request: Dict[str, Any]):
     try:
-        def _flip_assembly(a: str) -> str:
-            return "GRCh37" if str(a).lower() in ("grch38", "hg38") else "GRCh38"
+        # Strict fail-closed REF validation at the proxy boundary (no assembly flipping).
+        _ref_receipt = await _assert_ref_matches_reference_base(
+            assembly=request.get("assembly", "GRCh38"),
+            chrom=str(request.get("chrom")),
+            pos=int(request.get("pos")),
+            ref=str(request.get("ref", "")),
+        )
 
         # Delta-only fast path (single upstream multi-window call) to avoid multiple HTTP round-trips when configured
         try:
@@ -1138,7 +1337,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                 mc = _resolve_model_context(request.get("model_id"))
                 actual_model = mc["actual_model"]
                 base = mc["base_url"]
-                req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
+                req_windows = request.get("windows") or _default_windows_for_model(actual_model)
                 win_sig = ",".join(str(int(w)) for w in req_windows)
                 cache_key = _multiscale_v3_cache_key(
                     chrom, pos, ref, alt, actual_model, win_sig, assembly, base
@@ -1177,27 +1376,23 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     return _finalize_multiscale_result(
                         raw_result, mc, base, ref, alt, cache_key
                     )
-                # If upstream rejects due to strict REF mismatch, retry with the other assembly (transparent).
+                # REF was already validated against the declared assembly at the proxy
+                # boundary. An upstream REF rejection is therefore a hard failure — never
+                # retry against the other assembly.
                 if upstream.get("hard_fail") and int(upstream.get("status") or 0) == 400:
-                    alt_asm = _flip_assembly(assembly)
-                    payload2 = dict(payload)
-                    payload2["assembly"] = alt_asm
-                    upstream2 = await _try_upstream_score_variant_multi(base_url=base, payload=payload2, timeout_s=60.0)
-                    if upstream2.get("ok") and upstream2.get("min_delta") is not None:
-                        u_raw2 = upstream2.get("raw") or {}
-                        raw_result = {
-                            "min_delta": float(upstream2["min_delta"]),
-                            "window_used": u_raw2.get("window_used"),
-                            "provenance": {
-                                "method": "delta_only_upstream",
-                                "window_used": u_raw2.get("window_used"),
-                                "deltas": u_raw2.get("deltas"),
-                                "assembly_fallback": {"from": assembly, "to": alt_asm, "reason": "ref_mismatch"},
-                            },
-                        }
-                        return _finalize_multiscale_result(
-                            raw_result, mc, base, ref, alt, cache_key
-                        )
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "error": "REF_MISMATCH",
+                            "source": "upstream",
+                            "assembly": assembly,
+                            "chrom": chrom,
+                            "pos": pos,
+                            "ref_provided": ref,
+                            "body": upstream.get("body"),
+                            "message": "Upstream rejected REF allele; no assembly fallback is performed.",
+                        },
+                    )
         except HTTPException:
             raise
         except Exception:
@@ -1209,7 +1404,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
         assembly = request.get("assembly", "GRCh38")
         mc = _resolve_model_context(request.get("model_id"))
         actual_model = mc["actual_model"]
-        req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
+        req_windows = request.get("windows") or _default_windows_for_model(actual_model)
         win_sig = ",".join(str(int(w)) for w in req_windows)
 
         import logging
@@ -1274,35 +1469,8 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                 }
                 return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
 
-            alt_asm = _flip_assembly(assembly)
-            mapped2 = await _score_indel_multiscale_windows(
-                base_url=base,
-                model_id=actual_model,
-                assembly=alt_asm,
-                chrom=chrom,
-                pos=pos,
-                ref=ref,
-                alt=alt,
-                windows=req_windows,
-            )
-            if mapped2.get("min_delta") is not None:
-                raw = {
-                    "min_delta": float(mapped2["min_delta"]),
-                    "window_used": mapped2.get("window_used"),
-                    "provenance": {
-                        "method": "mapped_score_delta_indel_multiscale",
-                        "assembly": alt_asm,
-                        "flank_used": (mapped2.get("provenance") or {}).get("flank_used"),
-                        "deltas": mapped2.get("deltas") or (mapped2.get("provenance") or {}).get("deltas"),
-                        "assembly_fallback": {
-                            "from": assembly,
-                            "to": alt_asm,
-                            "reason": "indel_score_delta_fallback",
-                        },
-                    },
-                }
-                return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
-
+            # No assembly-flip retry: REF is validated against the declared assembly at the
+            # proxy boundary, so an unscorable indel stays unscorable (fail closed).
             return _stamp_model_provenance(
                 {
                     "min_delta": None,
@@ -1353,97 +1521,27 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     logger = logging.getLogger(__name__)
                     logger.info(f"⚠️ /score_variant_multi not found on {base}, falling back to /score_delta")
                 elif r.status_code == 400:
-                    # Upstream strict REF mismatch: retry once with the other assembly (transparent),
-                    # because many caller inputs are effectively GRCh37/hg19.
+                    # REF was validated against the declared assembly at the proxy boundary,
+                    # so an upstream REF rejection is a hard 422 — never flip the assembly.
                     body = (r.text or "")[:500]
                     if "reference allele mismatch" in body.lower():
-                        req_asm = payload.get("assembly", "GRCh38")
-                        alt_asm = _flip_assembly(req_asm)
-                        payload2 = dict(payload)
-                        payload2["assembly"] = alt_asm
-                        rr = await client.post(f"{base}/score_variant_multi", json=payload2, headers={"Content-Type": "application/json"})
-                        if rr.status_code < 400:
-                            js2 = rr.json() or {}
-                            md2 = js2.get("min_delta")
-                            try:
-                                md2 = float(md2) if md2 is not None else None
-                            except Exception:
-                                md2 = None
-                            if md2 is not None:
-                                raw = {
-                                    "min_delta": md2,
-                                    "provenance": {
-                                        "method": "upstream_score_variant_multi",
-                                        "window_used": js2.get("window_used"),
-                                        "deltas": js2.get("deltas"),
-                                        "assembly_fallback": {
-                                            "from": req_asm,
-                                            "to": alt_asm,
-                                            "reason": "ref_mismatch",
-                                        },
-                                    },
-                                }
-                                return _finalize_multiscale_result(
-                                    raw, mc, base, ref, alt, cache_key
-                                )
-                        # If still mismatched, attempt mapped /score_delta (our proxy assembles ref/alt sequences,
-                        # supports indels, and uses Ensembl reference windows for validation).
-                        try:
-                            ff = get_feature_flags()
-                            max_flanks = int(ff.get("evo_max_flanks", 1))
-                        except Exception:
-                            max_flanks = 1
-                        # Try both assemblies with score_delta mapping for maximal recoverability.
-                        for asm_try in (req_asm, alt_asm):
-                            try:
-                                res = await _score_delta_with_flanks(
-                                    base,
-                                    actual_model,
-                                    asm_try,
-                                    chrom,
-                                    pos,
-                                    ref,
-                                    alt,
-                                    [4096, 8192, 16384][:max_flanks],
-                                    debug=False,
-                                )
-                                if res and res.get("delta") is not None:
-                                    raw = {
-                                        "min_delta": float(res.get("delta")),
-                                        "provenance": {
-                                            "method": "mapped_score_delta_after_ref_mismatch",
-                                            "flank": res.get("flank"),
-                                            "assembly_fallback": {
-                                                "from": req_asm,
-                                                "to": asm_try,
-                                                "reason": "ref_mismatch",
-                                            },
-                                        },
-                                    }
-                                    return _finalize_multiscale_result(
-                                        raw, mc, base, ref, alt, cache_key
-                                    )
-                            except Exception:
-                                continue
-                        # If still mismatched, surface as unscoreable (with receipts) instead of degrading into 0.0.
-                        return _stamp_model_provenance(
-                            {
-                                "min_delta": None,
-                                "provenance": {
-                                    "fallback": "ref_mismatch",
-                                    "upstream_status": 400,
-                                    "detail": body,
-                                    "assembly_fallback": {
-                                        "from": req_asm,
-                                        "to": alt_asm,
-                                        "reason": "ref_mismatch",
-                                        "retry_status": rr.status_code,
-                                    },
-                                },
+                        raise HTTPException(
+                            status_code=422,
+                            detail={
+                                "error": "REF_MISMATCH",
+                                "source": "upstream",
+                                "assembly": payload.get("assembly", "GRCh38"),
+                                "chrom": chrom,
+                                "pos": pos,
+                                "ref_provided": ref,
+                                "upstream_status": 400,
+                                "body": body,
+                                "message": "Upstream rejected REF allele; no assembly fallback is performed.",
                             },
-                            mc,
-                            base_url=base,
                         )
+            except HTTPException:
+                # REF_MISMATCH is a hard stop — must not degrade into the /score_delta fallback.
+                raise
             except Exception as e:
                 import logging
                 logger = logging.getLogger(__name__)
@@ -1693,7 +1791,7 @@ async def score_variant_profile(request: Dict[str, Any]):
         if not (chrom and pos and ref and alt):
             return {"profiles": [], "provenance": {"fallback": "missing_coords"}}
 
-        model_id = request.get("model_id", os.getenv("DEFAULT_EVO_MODEL", DEFAULT_EVO_MODEL))
+        model_id = request.get("model_id") or os.getenv("DEFAULT_EVO_MODEL")
         base = get_model_url(model_id)
         if not base:
             raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {model_id}")
@@ -1715,7 +1813,7 @@ async def score_variant_profile(request: Dict[str, Any]):
 @router.post("/score_variant_probe")
 async def score_variant_probe(request: Dict[str, Any]):
     try:
-        model_id = request.get("model_id", DEFAULT_EVO_MODEL)
+        model_id = request.get("model_id")
         base = get_model_url(model_id)
         if not base:
             raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {model_id}")
@@ -1734,7 +1832,7 @@ async def score_variant_probe(request: Dict[str, Any]):
 async def score_batch(request: Dict[str, Any]):
     """Batch delta scoring. Fallback to per-pair if upstream lacks /score_batch."""
     try:
-        model_id = request.get("model_id", DEFAULT_EVO_MODEL)
+        model_id = request.get("model_id")
         base = get_model_url(model_id)
         pairs = request.get("pairs") or []
         if not base:
@@ -1789,7 +1887,7 @@ async def score_variant_with_activations(request: Dict[str, Any]):
                 detail="SAE activations endpoint disabled (feature flags unavailable)"
             )
         
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         base = get_model_url(model_id)
         
         if not base:

@@ -30,6 +30,75 @@ def _norm_drug_name(name: str) -> str:
     """
     return "".join(ch.lower() for ch in (name or "").strip() if ch.isalnum())
 
+
+def resolve_evo_tier() -> Dict[str, Any]:
+    """
+    Resolve the Evo 2 tier to request, never claiming a tier whose URL is unconfigured.
+
+    Order: explicit EVO_DEFAULT_MODEL -> evo2_7b (only when EVO_URL_7B is non-empty)
+    -> first tier whose URL an operator explicitly configured -> only then a tier
+    backed solely by a hardcoded default. When 7B is absent the result is stamped
+    degraded so provenance can never imply a 7B score was obtained.
+
+    The env-before-default ordering matters: EVO_URL_40B defaults to a host that no
+    longer serves, so without it a dead 40B silently shadows a live configured tier.
+    """
+    from api.config import evo_tier_url_source, get_model_url
+
+    url_7b = (os.getenv("EVO_URL_7B", "") or "").strip()
+    requested = (os.getenv("EVO_DEFAULT_MODEL", "") or "").strip().lower().replace("-", "_")
+    if requested in {"7b", "evo2_7b"}:
+        requested = "evo2_7b"
+    elif requested in {"40b", "evo2_40b"}:
+        requested = "evo2_40b"
+    elif requested in {"1b", "evo2_1b"}:
+        requested = "evo2_1b"
+    else:
+        requested = "evo2_7b" if url_7b else ""
+
+    candidates = [requested] if requested else []
+    candidates += [t for t in ("evo2_7b", "evo2_40b", "evo2_1b") if t not in candidates]
+
+    # Two passes: anything an operator explicitly pointed at a deployment wins over a
+    # tier that exists only because of a hardcoded default URL.
+    sources = {t: evo_tier_url_source(t) for t in candidates}
+    ordered = [t for t in candidates if sources.get(t) == "env"]
+    ordered += [t for t in candidates if sources.get(t) == "default"]
+
+    for tier in ordered:
+        try:
+            if not get_model_url(tier):
+                continue
+        except Exception:
+            # get_model_url fails closed for unconfigured tiers; try the next candidate.
+            continue
+
+        degraded = tier != "evo2_7b"
+        out: Dict[str, Any] = {
+            "model_id": tier,
+            "evo2_tier_degraded": degraded,
+            "url_source": sources.get(tier),
+        }
+        if degraded:
+            out["reason"] = (
+                "EVO_URL_7B_UNCONFIGURED" if not url_7b else "EVO_7B_URL_UNRESOLVED"
+            )
+        elif sources.get(tier) == "default":
+            # 7B has no hardcoded default, so this branch is defensive only.
+            out["reason"] = "EVO_URL_FROM_HARDCODED_DEFAULT"
+        if sources.get(tier) == "default":
+            out["evo2_tier_degraded"] = True
+            out.setdefault("reason", "EVO_URL_FROM_HARDCODED_DEFAULT")
+            out["hardcoded_default_url_unverified"] = True
+        return out
+
+    return {
+        "model_id": None,
+        "evo2_tier_degraded": True,
+        "reason": "NO_EVO_TIER_CONFIGURED",
+    }
+
+
 # ============================================================================
 # Scenario preview cache
 # ============================================================================
@@ -136,11 +205,17 @@ async def run_therapy_fit_analysis(
         # L1 often lacks genomic coordinates; allow a conservative heuristic fallback so the UI
         # can render a best-effort ranked panel (RUO).
         "include_low_confidence": True,
-        "fast": True,
+        # Evo 2 insight heads (functionality / essentiality / regulatory) are zeroed out by
+        # fast mode. Only force fast when no live Evo tier is configured; Enformer chromatin
+        # stays optional/non-blocking either way.
+        "fast": False,
         "allow_heuristic_sequence": True,
         "include_evidence": False,
         "include_insights": True,
     }
+    evo_tier = resolve_evo_tier()
+    if not evo_tier.get("model_id"):
+        base_options["fast"] = True
     # Additive override only (backend-controlled). Do not allow arbitrary keys to change behavior.
     if isinstance(efficacy_options_override, dict) and efficacy_options_override:
         for k in ("fast", "include_evidence", "include_insights"):
@@ -148,7 +223,7 @@ async def run_therapy_fit_analysis(
                 base_options[k] = efficacy_options_override.get(k)
 
     request = EfficacyRequest(
-        model_id="evo2_1b",
+        model_id=evo_tier.get("model_id") or "evo2_1b",
         mutations=mutations,
         disease=profile["disease"],
         germline_status=profile["germline_status"],
@@ -160,6 +235,17 @@ async def run_therapy_fit_analysis(
     try:
         response = await orchestrator.predict(request)
         
+        # Stamp the true Evo tier actually requested. Never imply 7B when 7B has no URL.
+        try:
+            prov = dict(response.provenance or {})
+            prov["evo2_tier_requested"] = evo_tier.get("model_id")
+            if evo_tier.get("evo2_tier_degraded"):
+                prov["evo2_tier_degraded"] = True
+                prov["reason"] = evo_tier.get("reason")
+            response.provenance = prov
+        except Exception:
+            pass
+
         # Attach receipts for auditability (frontend can render "View receipts" drawer).
         if variant_resolution_receipts:
             try:
@@ -371,7 +457,7 @@ async def _run_sl_bundle(
         disease=profile.get("disease") or "unknown",
         mutations=sl_muts,
         options=SLOptions(
-            model_id="evo2_1b",
+            model_id=resolve_evo_tier().get("model_id") or "evo2_1b",
             include_explanations=include_explanations,
             true_scoring_required=True,
             resolve_hgvs_to_grch38=True,

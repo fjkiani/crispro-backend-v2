@@ -72,8 +72,56 @@ class HeuristicController:
             default=0.0,
         )
 
+        # -------------------------------------------------------------------
+        # Three-band disruption verdict (model- and window-aware)
+        # -------------------------------------------------------------------
+        # The 12.0-nat gate was calibrated on evo2_1b. On evo2_7b @ 4096bp a pilot
+        # panel (n=6 ClinVar pathogenic vs n=6 gnomAD AF>1% benign) put two true
+        # pathogenics BELOW it -- DNMT3A p.R882H at 7.51 and IDH2 p.R140Q at 11.84 --
+        # while no benign exceeded 6.57. So on the wide tiers a MODERATE_PROVISIONAL
+        # band promotes 7.0-12.0 rather than discarding it, and every such result is
+        # stamped PROVISIONAL because n=12 cannot validate a clinical cutpoint.
+        # evo2_1b keeps the single 12.0 edge untouched.
+        from api.services.sequence_scorers.utils import (
+            BAND_HIGH_CONFIDENCE,
+            BAND_LOW_OR_BENIGN,
+            BAND_MODERATE_PROVISIONAL,
+            EVO2_7B_CALIBRATION_STATUS,
+            evo2_disruption_band,
+        )
+
+        _BAND_RANK = {
+            BAND_LOW_OR_BENIGN: 0,
+            BAND_MODERATE_PROVISIONAL: 1,
+            BAND_HIGH_CONFIDENCE: 2,
+        }
+        bands = []
+        provisional_genes = []
+        for s in evo2_scored_genes:
+            f = s.flags or {}
+            band = f.get("evo2_disruption_band") or evo2_disruption_band(
+                f.get("evo2_delta_nats"),
+                model_id=f.get("evo2_model"),
+                window_bp=f.get("evo2_window_used"),
+            )
+            bands.append(band)
+            if band == BAND_MODERATE_PROVISIONAL:
+                provisional_genes.append(s.gene)
+        disruption_band = max(bands, key=lambda b: _BAND_RANK.get(b, 0)) if bands else BAND_LOW_OR_BENIGN
+
         result.provenance = result.provenance or {}
-        if evo2_used and (max_calibrated_disruption >= 0.70 or max_delta_nats >= 12.0):
+        if evo2_scored_genes:
+            result.provenance["disruption_band"] = disruption_band
+            # Disclose the provisional calibration whenever ANY gene rests on it, not
+            # only when it happens to be the top band. Otherwise a case carried to
+            # HIGH_CONFIDENCE by one gene would hide that a second gene was promoted
+            # on an n=12 pilot edge.
+            if provisional_genes:
+                result.provenance["calibration_status"] = EVO2_7B_CALIBRATION_STATUS
+                result.provenance["provisional_band_genes"] = sorted(provisional_genes)
+
+        band_promotes = disruption_band in (BAND_HIGH_CONFIDENCE, BAND_MODERATE_PROVISIONAL)
+        if evo2_used and (max_calibrated_disruption >= 0.70 or max_delta_nats >= 12.0 or band_promotes):
             hc["inferred_detection_method"] = "evo2_sequence_disruption"
             result.provenance["detection_method"] = "evo2_sequence_disruption"
             signals = ["evo2_multiscale_delta_nats", "pathway_mapper", "SYNTHETIC_LETHALITY_MAP"]
