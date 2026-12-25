@@ -479,7 +479,7 @@ async def test_scorer_reports_zero_disruption_for_stabilizing_variant(monkeypatc
     monkeypatch.setattr(httpx.AsyncClient, "post",
                         _make_post({"min_delta": 0.02, "total_delta_nats": 0.0,
                                     "window_used": 1024}))
-    disruption, window, receipt = await EssentialityScorer("http://127.0.0.1:1")._get_evo2_score(
+    disruption, window, receipt = await EssentialityScorer("http://evo-proxy.test")._get_evo2_score(
         mutation, model_id="evo2_1b")
 
     assert receipt["ok"] is True, receipt            # non-vacuous: the call succeeded
@@ -491,7 +491,7 @@ async def test_scorer_reports_zero_disruption_for_stabilizing_variant(monkeypatc
     monkeypatch.setattr(httpx.AsyncClient, "post",
                         _make_post({"min_delta": -0.02, "total_delta_nats": 20.48,
                                     "window_used": 1024}))
-    disruption_neg, _, receipt_neg = await EssentialityScorer("http://127.0.0.1:1")._get_evo2_score(
+    disruption_neg, _, receipt_neg = await EssentialityScorer("http://evo-proxy.test")._get_evo2_score(
         mutation, model_id="evo2_1b")
 
     assert disruption_neg == pytest.approx(0.02, abs=1e-9), receipt_neg
@@ -796,3 +796,101 @@ async def test_provisional_band_disclosed_even_when_another_gene_is_high_confide
     assert prov["disruption_band"] == "HIGH_CONFIDENCE"
     assert prov["calibration_status"] == "PROVISIONAL_PILOT_N12_4096BP_PENDING_LARGE_BENCHMARK"
     assert prov["provisional_band_genes"] == ["PDGFRA"]
+
+
+# ---------------------------------------------------------------------------
+# Loopback 404 trap: in-process scoring + explicit remote 404
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_default_local_scorer_calls_core_in_process_not_loopback_http(monkeypatch):
+    """
+    Default api_base is http://127.0.0.1:8000. On this host that port can be a
+    foreign listener that 404s without raising ConnectError, which used to make
+    Evo2 silently score 0.0. Default/loopback execution must call
+    _score_variant_multi_core directly and never POST to 127.0.0.1:8000.
+    """
+    import httpx
+
+    from api.services.synthetic_lethality.essentiality_scorer import EssentialityScorer
+    from api.services.synthetic_lethality.models import MutationInput
+
+    core_calls = []
+    http_calls = []
+
+    async def _fake_core(request):
+        core_calls.append(dict(request))
+        return {
+            "min_delta": -0.02,
+            "total_delta_nats": 20.48,
+            "window_used": 1024,
+            "provenance": {
+                "model": "evo2_1b",
+                "selected_window_signed_delta": -0.02,
+                "total_delta_nats": 20.48,
+                "effective_length_bp": 1024,
+            },
+        }
+
+    async def _http_must_not_run(self, url, **kwargs):
+        http_calls.append(url)
+        raise AssertionError(f"loopback HTTP must not be called, got {url}")
+
+    monkeypatch.setattr("api.routers.evo._score_variant_multi_core", _fake_core)
+    monkeypatch.setattr(httpx.AsyncClient, "post", _http_must_not_run)
+
+    mutation = MutationInput(
+        gene="TP53", hgvs_c="c.524G>A", chrom="17", pos=7675088, ref="C", alt="T"
+    )
+    # Unset-style default AND explicit loopback must both stay in-process.
+    for api_base in (None, "http://127.0.0.1:8000", "http://localhost:8000"):
+        core_calls.clear()
+        http_calls.clear()
+        scorer = EssentialityScorer() if api_base is None else EssentialityScorer(api_base)
+        disruption, window, receipt = await scorer._get_evo2_score(mutation, model_id="evo2_1b")
+        assert http_calls == [], (api_base, http_calls)
+        assert len(core_calls) == 1, (api_base, core_calls)
+        assert receipt["ok"] is True, receipt
+        assert receipt["engine"] == "evo_in_process", receipt
+        assert window == 1024, receipt
+        assert disruption == pytest.approx(0.02, abs=1e-9), receipt
+
+
+@pytest.mark.asyncio
+async def test_explicit_remote_404_stamps_evo2_error_instead_of_silent_zero(monkeypatch):
+    """A remote api_base that 404s must surface evo2_error; never a silent 0.0."""
+    import httpx
+
+    from api.services.synthetic_lethality.essentiality_scorer import EssentialityScorer
+    from api.services.synthetic_lethality.models import MutationInput
+
+    class _Resp:
+        status_code = 404
+        text = '{"detail":"Not Found"}'
+
+        def json(self):
+            return {"detail": "Not Found"}
+
+    async def _post_404(self, url, **kwargs):
+        return _Resp()
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", _post_404)
+
+    mutation = MutationInput(
+        gene="TP53", hgvs_c="c.524G>A", chrom="17", pos=7675088, ref="C", alt="T"
+    )
+    scorer = EssentialityScorer("https://evo.example.invalid")
+    disruption, window, receipt = await scorer._get_evo2_score(mutation, model_id="evo2_1b")
+
+    assert disruption == 0.0, receipt
+    assert receipt["ok"] is False, receipt
+    assert receipt["http_status"] == 404, receipt
+    assert receipt.get("error"), "404 must carry an explicit error, not error=None"
+    assert "404" in str(receipt.get("evo2_error") or receipt.get("error"))
+    prov = receipt.get("provenance") or {}
+    assert prov.get("evo2_error"), receipt
+
+    # score() must copy that error onto flags so a caller cannot miss it.
+    scored = await scorer.score(mutation, disease="ovarian_cancer", model_id="evo2_1b")
+    assert scored.flags.get("evo2_called") is False
+    assert scored.flags.get("evo2_error"), scored.flags
+    assert "404" in str(scored.flags["evo2_error"])
