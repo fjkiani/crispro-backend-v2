@@ -32,6 +32,12 @@ from .enrichment import (
 )
 from .recommendations import generate_soc_recommendation
 from .refresh import compute_freshness_metadata, refresh_top_trials_bounded
+from .recruiting_safety import (
+    HEMATOLOGY_CLEARANCE_BANNER,
+    hematologic_safety_hold_active,
+    is_open_recruiting_status,
+    trial_blocked_under_hematologic_hold,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +54,11 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
     # ─── Cache check ────────────────────────────────────────────────────────────
     # Cache key based on the request parameters that affect results.
     # Excludes fields like ca125_value that only affect ancillary intelligence.
-    _cache_key = f"ayesha_trials_search_{request.stage}_{request.germline_status}_{request.location_state}_{request.treatment_line}_{request.max_results}"
+    _cache_key = (
+        f"ayesha_trials_search_{request.stage}_{request.germline_status}_{request.location_state}_"
+        f"{request.treatment_line}_{request.max_results}_{request.include_closed}_"
+        f"{request.blasts_pct}_{request.anc}_{request.platelets}_{request.safety_hold}"
+    )
     _cached = persistent_cache.get(_cache_key)
     if _cached:
         logger.info(f"⚡ trials/search cache HIT — {_cache_key}")
@@ -59,10 +69,59 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
     # ─────────────────────────────────────────────────────────────────────────────
     try:
         logger.info(f"Ayesha trial search (Modular): CA-125={request.ca125_value}, stage={request.stage}")
+
+        hematologic_hold = hematologic_safety_hold_active(
+            blasts_pct=request.blasts_pct,
+            anc=request.anc,
+            platelets=request.platelets,
+            safety_hold=request.safety_hold,
+        )
         
         # Initialize services
         ca125_service = get_ca125_service()
         ngs_service = get_ngs_fast_track_service()
+
+        if hematologic_hold:
+            soc = generate_soc_recommendation(request)
+            ca125_result = None
+            if request.ca125_value:
+                try:
+                    ca125_result = ca125_service.analyze_ca125(request.ca125_value)
+                except Exception as e:
+                    logger.warning(f"CA125 analysis failed under hold: {e}")
+            if not ca125_result:
+                ca125_result = {
+                    "status": "not_evaluated",
+                    "trend": "unknown",
+                    "risk_assessment": "Data unavailable",
+                    "message": "CA-125 level required for analysis",
+                }
+            hold_summary = {
+                "total_candidates": 0,
+                "hard_filtered": 0,
+                "top_results": 0,
+                "avg_match_score": 0,
+                "avg_confidence_gate": 0,
+                "freshness_metrics": {"refreshed_on_login": 0, "stale_count": 0, "fresh_count": 0},
+                "hematologic_safety_hold": True,
+            }
+            hold_provenance = {
+                "search_method": "hematologic_safety_hold_fail_closed",
+                "generated_at": datetime.utcnow().isoformat(),
+                "hold_reason": HEMATOLOGY_CLEARANCE_BANNER["code"],
+            }
+            hold_response = AyeshaTrialSearchResponse(
+                trials=[],
+                soc_recommendation=soc,
+                ca125_intelligence=ca125_result,
+                ngs_fast_track=ngs_service.generate_ngs_checklist({"stage": request.stage}),
+                summary=hold_summary,
+                provenance=hold_provenance,
+                kill_chain_output=None,
+                hematologic_safety_hold=True,
+                clinical_safety_banner=dict(HEMATOLOGY_CLEARANCE_BANNER),
+            )
+            return hold_response
         
         # 1. Candidate Discovery (SQLite First)
         # Provenance: Local database search (Ovarian + Recruiting)
@@ -155,8 +214,15 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             return "unknown"
 
         for trial in enriched_trials:
-            # Status Check
-            if "suspended" in trial.get("status", "").lower() or "terminated" in trial.get("status", "").lower():
+            status_raw = trial.get("status", "")
+            status_lower = str(status_raw).lower()
+            if "suspended" in status_lower or "terminated" in status_lower:
+                hard_filtered.append(trial)
+                continue
+            if not is_open_recruiting_status(status_raw, include_closed=request.include_closed):
+                hard_filtered.append(trial)
+                continue
+            if hematologic_hold and trial_blocked_under_hematologic_hold(trial):
                 hard_filtered.append(trial)
                 continue
             
@@ -378,17 +444,21 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
         top_trials = ranked_trials[:request.max_results]
         top_ncts = {t.get("nct_id") for t in top_trials if t.get("nct_id")}
 
-        # Step 6b: guarantee all pinned NCTs appear — regardless of score.
-        # Pinned trials are surfaced for clinical relevance (ADC targets, cell therapy),
-        # NOT because they scored high on the 7D pathway model. Without this guarantee,
-        # mis-tagged discovery trials can crowd out the highest-evidence options.
+        # Step 6b: guarantee pinned NCTs only when still recruiting and not safety-blocked.
         pinned_registry_ids = set(get_pinned_trial_ids())
         for ranked_trial in ranked_trials:
             nct = ranked_trial.get("nct_id")
-            if nct and nct in pinned_registry_ids and nct not in top_ncts:
-                top_trials.append(ranked_trial)
-                top_ncts.add(nct)
-                logger.info(f"📌 Pin guarantee: inserted {nct} beyond max_results cutoff")
+            if not nct or nct not in pinned_registry_ids or nct in top_ncts:
+                continue
+            if not is_open_recruiting_status(ranked_trial.get("status"), include_closed=request.include_closed):
+                logger.info(f"📌 Pin skip (not recruiting): {nct}")
+                continue
+            if hematologic_hold and trial_blocked_under_hematologic_hold(ranked_trial):
+                logger.info(f"📌 Pin skip (hematologic hold): {nct}")
+                continue
+            top_trials.append(ranked_trial)
+            top_ncts.add(nct)
+            logger.info(f"📌 Pin guarantee: inserted {nct} beyond max_results cutoff")
 
         top_ids = [t.get("nct_id") for t in top_trials if t.get("nct_id")]
         
@@ -600,6 +670,8 @@ async def search_ayesha_trials(request: AyeshaTrialSearchRequest):
             summary=summary,
             provenance=provenance,
             kill_chain_output=kill_chain_output,
+            hematologic_safety_hold=hematologic_hold,
+            clinical_safety_banner=dict(HEMATOLOGY_CLEARANCE_BANNER) if hematologic_hold else None,
         )
         # ─── Cache the result ─────────────────────────────────────────────────
         try:

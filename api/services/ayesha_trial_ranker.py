@@ -35,6 +35,7 @@ class AyeshaTrialRanker:
         try:
             from api.routers.ayesha_trials.discovery import discover_ayesha_candidates, enrich_sqlite_candidates
             from api.routers.ayesha_trials.enrichment import enrich_trial_with_moa, parse_interventions_for_drug_names
+            from api.routers.ayesha_trials.recruiting_safety import is_open_recruiting_status
             
             # 1. Discover Candidate IDs
             # Location locked to NY for Ayesha
@@ -79,7 +80,8 @@ class AyeshaTrialRanker:
                             break
                 
                 is_pinned = nct_id in _pinned_ncts
-                if not has_drug and not is_pinned:
+                pinned_recruiting = is_pinned and is_open_recruiting_status(trial.get("status"))
+                if not has_drug and not pinned_recruiting:
                     continue
                 
                 # Basic Reasoning Stub (Honest)
@@ -93,9 +95,11 @@ class AyeshaTrialRanker:
                 
             # 4. Filter Suspended/Terminated
             active_trials = [
-                t for t in enriched_trials 
-                if "suspended" not in t.get("status", "").lower() 
+                t
+                for t in enriched_trials
+                if "suspended" not in t.get("status", "").lower()
                 and "terminated" not in t.get("status", "").lower()
+                and is_open_recruiting_status(t.get("status"))
             ]
             
             # Or by MoA confidence if available (safe float conversion)

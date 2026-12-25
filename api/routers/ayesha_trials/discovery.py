@@ -38,11 +38,6 @@ PINNED_TRIAL_REGISTRY: Dict[str, Dict[str, str]] = {
         "reason": "FT536 allogeneic NK cell (iPSC-derived) with IP delivery — Phase 1 RECRUITING; MUC16-targeted; peritoneal delivery for HGSOC disease; missed by DDR keywords; status unverified as of Feb 23 2026",
         "version": "pins.v2",
     },
-    "NCT05239143": {
-        "source": "manual_pin_zo",
-        "reason": "P-MUC1C-ALLO1 MUC1-C CAR-T — Phase 1 ACTIVE_NOT_RECRUITING; MUC1-C targeted; ~90-95% MUC16 expression in advanced OC; IV + IP delivery arms; missed by DDR keywords",
-        "version": "pins.v2",
-    },
 }
 
 

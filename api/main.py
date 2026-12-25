@@ -129,6 +129,24 @@ try:
 except ImportError:
     vus_router = None
     logger.warning("⚠️ vus router not available - skipping")
+
+try:
+    from .routers import population as population_router
+except ImportError:
+    population_router = None
+    logger.warning("⚠️ population router not available - skipping")
+
+try:
+    from .routers import doctor_portal as doctor_portal_router
+except ImportError:
+    doctor_portal_router = None
+    logger.warning("⚠️ doctor_portal router not available - skipping")
+
+try:
+    from .routers.patient import emr_router
+except ImportError:
+    emr_router = None
+    logger.warning("⚠️ emr_router (patient EMR) not available - skipping")
 # Copilot orchestrator removed - RAG integration is via evidence.router (evidence/rag.py)
 
 app = FastAPI(
@@ -257,6 +275,12 @@ if spe_arsenal_router and hasattr(spe_arsenal_router, 'router'):
 if ayesha_l1_router and hasattr(ayesha_l1_router, 'router'):
     app.include_router(ayesha_l1_router.router)  # NEW: Ayesha L1 simplified - Validated S/P/E scores (Jan 27, 2026)
 app.include_router(patient_router.router)  # NEW: Patient session & context management - FOR AYESHA (Jan 13, 2025)
+if emr_router is not None:
+    app.include_router(emr_router)  # EMR roster: /api/patients (tumor board, regimen hazard)
+if population_router is not None:
+    app.include_router(population_router.router)  # Population triage_list for doctor dashboard
+if doctor_portal_router is not None:
+    app.include_router(doctor_portal_router.router)  # Phase-2 case-resolution bridge
 app.include_router(doctor_router.router)  # NEW: Doctor/Oncologist profile management (Jan 2025)
 app.include_router(dsr_router.router)  # NEW: Data Subject Requests (GDPR compliance) (Jan 2025)
 app.include_router(ayesha_orchestrator_v2_router.router)  # NEW: Complete care v2 orchestrator - UNIFIED FOR CO-PILOT (Jan 13, 2025)

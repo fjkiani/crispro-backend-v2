@@ -26,6 +26,24 @@ class AyeshaTrialSearchRequest(BaseModel):
     has_peritoneal_disease: bool = Field(default=False, description="Presence of peritoneal disease")
     ecog_status: Optional[int] = Field(None, description="ECOG performance status (0-4)")
     max_results: int = Field(default=10, description="Maximum number of trials to return")
+    include_closed: bool = Field(
+        default=False,
+        description="If true, include ACTIVE_NOT_RECRUITING / NOT_YET_RECRUITING; default is recruiting-only.",
+    )
+
+    blasts_pct: Optional[float] = Field(
+        None,
+        description="Peripheral blood blasts (%). >=5.0 triggers hematologic safety hold (RUO).",
+    )
+    anc: Optional[float] = Field(
+        None, description="Absolute neutrophil count (×10^9/L). <1.0 triggers hematologic safety hold."
+    )
+    platelets: Optional[float] = Field(
+        None, description="Platelet count (×10^9/L). <75 triggers hematologic safety hold."
+    )
+    safety_hold: Optional[bool] = Field(
+        None, description="Explicit clinician safety hold flag (fail-closed trial routing when true)."
+    )
 
     # Tumor context (from pathology/IHC) - optional but strongly improves matching
     tumor_context: Optional[Dict[str, Any]] = Field(
@@ -128,4 +146,12 @@ class AyeshaTrialSearchResponse(BaseModel):
             "ca125_history ([{value,date}]), resistance_risk_score (float, safety: 1=safe/0=risk), "
             "ruo_banner (str). RUO — not clinical guidance."
         ),
+    )
+    hematologic_safety_hold: bool = Field(
+        default=False,
+        description="True when cytotoxic/PARPi interventional trial routing is blocked pending hematology clearance.",
+    )
+    clinical_safety_banner: Optional[Dict[str, Any]] = Field(
+        None,
+        description="Fail-closed safety banner (e.g. HOLD_FOR_HEMATOLOGY_CLEARANCE).",
     )
