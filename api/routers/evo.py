@@ -148,14 +148,25 @@ def _stamp_cache_provenance(result: Any, *, layer: str) -> Any:
 
 router = APIRouter(prefix="/api/evo", tags=["evo"])
 
+def _default_evo_model_id() -> str:
+    """Deployment-aware system default (prefers an operator-configured live tier)."""
+    try:
+        from api.config import resolve_default_evo_model
+
+        return str(resolve_default_evo_model().get("model_id") or DEFAULT_EVO_MODEL)
+    except Exception:
+        return DEFAULT_EVO_MODEL
+
+
 # Helper to resolve effective model id honoring EVO_FORCE_MODEL
 def _effective_model_id(request_model_id: str) -> str:
     try:
         # Only force if EVO_FORCE_MODEL is explicitly set (non-empty)
         if FORCE_MODEL_ID:
             return FORCE_MODEL_ID
-        # Otherwise, use request model_id or default from config
-        return (request_model_id or DEFAULT_EVO_MODEL).lower()
+        # Otherwise, use request model_id or the deployment-aware default. Substituting
+        # DEFAULT_EVO_MODEL blindly routed unspecified requests to a dead 40B host.
+        return (request_model_id or _default_evo_model_id()).lower()
     except Exception:
         return (FORCE_MODEL_ID or DEFAULT_EVO_MODEL).lower()
 
@@ -166,7 +177,7 @@ def _resolve_model_context(request_model_id: Optional[str]) -> Dict[str, Any]:
     Raises HTTP 503 if requested model lacks a dedicated endpoint and EVO_ALLOW_MODEL_FALLBACK!=1.
     """
     force_id = os.getenv("EVO_FORCE_MODEL", FORCE_MODEL_ID).strip().lower()
-    requested_raw = (request_model_id or DEFAULT_EVO_MODEL).strip().lower().replace("-", "_")
+    requested_raw = (request_model_id or _default_evo_model_id()).strip().lower().replace("-", "_")
     target_req = force_id if force_id else requested_raw
     strict = get_strict_model_url(target_req)
     if not strict["ok"]:
@@ -628,7 +639,7 @@ async def warmup_evo_model(request: Dict[str, Any]):
     Input: { model_id: "evo2_1b" | "evo2_7b" | "evo2_40b" }
     """
     try:
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         
         # Use the new get_model_url function with fallback logic
         target_url = get_model_url(model_id)
@@ -703,7 +714,7 @@ async def score_variant(request: Dict[str, Any]):
     Input: { sequence: str, model_id?: "evo2_1b" | "evo2_7b" | "evo2_40b" }
     """
     try:
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         
         # Use the new get_model_url function with fallback logic
         target_url = get_model_url(model_id)
@@ -770,7 +781,7 @@ async def generate_sequence(request: Dict[str, Any]):
             raise
         except Exception:
             pass
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         
         # Use the new get_model_url function with fallback logic
         target_url = get_model_url(model_id)
@@ -1083,7 +1094,12 @@ def _enrich_evo2_window_metrics(
       Evo2 score_sequences(reduce_method='mean') computes:
         delta_mean(L) = mean_t log P(x_alt_t) - mean_t log P(x_ref_t)
       Therefore total log-likelihood ratio across window L is:
-        Delta_LL_nats(L) = L * |delta_mean(L)|
+        Delta_LL_nats(L) = L * max(0, -delta_mean(L))
+
+    Direction gate: only a NEGATIVE delta (alt less likely than ref) is sequence
+    disruption. A positive delta means the alt allele is *more* likely than ref; taking
+    its absolute value would convert a stabilizing variant into a fake disruption score.
+    Positive deltas contribute 0.0 nats and are recorded signed in provenance.
     """
     if not isinstance(result, dict):
         return result
@@ -1138,15 +1154,28 @@ def _enrich_evo2_window_metrics(
             }
 
         focal_candidates = []
+        signed_rows: List[Dict[str, Any]] = []
+        widest_shock_nats = -1.0
+        widest_shock_len = None
         for w, d in eligible:
-            nats_w = float(w) * abs(d)
+            signed_rows.append({"window": w, "delta": round(float(d), 6)})
+            nats_w = float(w) * max(0.0, -d)
             if nats_w > total_nats:
                 total_nats = nats_w
                 best_eff_len = w
+            shock_nats = float(w) * abs(d)
+            if shock_nats > widest_shock_nats:
+                widest_shock_nats = shock_nats
+                widest_shock_len = w
             if w <= 512 or window_fallback is not None:
-                focal_candidates.append(abs(d))
+                focal_candidates.append(max(0.0, -d))
         if focal_candidates:
             focal_delta = max(focal_candidates)
+        prov["signed_deltas"] = signed_rows
+        if best_eff_len is None:
+            # No negative delta anywhere: keep the window that carried the largest
+            # |delta| so provenance still names the measured window, with 0.0 nats.
+            best_eff_len = widest_shock_len
         if best_eff_len is not None:
             window_used = best_eff_len
         if window_fallback is not None:
@@ -1155,7 +1184,7 @@ def _enrich_evo2_window_metrics(
         try:
             eff_len = 2 * int(flank_used)
             if eff_len > 0:
-                total_nats = float(eff_len) * abs(md_f)
+                total_nats = float(eff_len) * max(0.0, -md_f)
                 best_eff_len = eff_len
                 if window_used is None:
                     window_used = eff_len
@@ -1165,7 +1194,7 @@ def _enrich_evo2_window_metrics(
         try:
             eff_len = int(window_used)
             if eff_len > 0:
-                total_nats = float(eff_len) * abs(md_f)
+                total_nats = float(eff_len) * max(0.0, -md_f)
                 best_eff_len = eff_len
         except Exception:
             pass
@@ -1177,9 +1206,12 @@ def _enrich_evo2_window_metrics(
             prov["window_used"] = int(window_used)
         except Exception:
             pass
-    if total_nats > 0.0:
-        out["total_delta_nats"] = round(total_nats, 6)
-        prov["total_delta_nats"] = round(total_nats, 6)
+    prov["signed_min_delta"] = round(md_f, 6)
+    prov["disruption_direction_gate"] = "negative_delta_only"
+    out["total_delta_nats"] = round(total_nats, 6)
+    prov["total_delta_nats"] = round(total_nats, 6)
+    if total_nats <= 0.0:
+        prov["positive_delta_no_disruption"] = True
     if best_eff_len is not None:
         out["effective_length_bp"] = int(best_eff_len)
         prov["effective_length_bp"] = int(best_eff_len)
@@ -1669,7 +1701,7 @@ async def score_variant_profile(request: Dict[str, Any]):
         if not (chrom and pos and ref and alt):
             return {"profiles": [], "provenance": {"fallback": "missing_coords"}}
 
-        model_id = request.get("model_id", os.getenv("DEFAULT_EVO_MODEL", DEFAULT_EVO_MODEL))
+        model_id = request.get("model_id") or os.getenv("DEFAULT_EVO_MODEL")
         base = get_model_url(model_id)
         if not base:
             raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {model_id}")
@@ -1691,7 +1723,7 @@ async def score_variant_profile(request: Dict[str, Any]):
 @router.post("/score_variant_probe")
 async def score_variant_probe(request: Dict[str, Any]):
     try:
-        model_id = request.get("model_id", DEFAULT_EVO_MODEL)
+        model_id = request.get("model_id")
         base = get_model_url(model_id)
         if not base:
             raise HTTPException(status_code=503, detail=f"Evo service URL not configured for {model_id}")
@@ -1710,7 +1742,7 @@ async def score_variant_probe(request: Dict[str, Any]):
 async def score_batch(request: Dict[str, Any]):
     """Batch delta scoring. Fallback to per-pair if upstream lacks /score_batch."""
     try:
-        model_id = request.get("model_id", DEFAULT_EVO_MODEL)
+        model_id = request.get("model_id")
         base = get_model_url(model_id)
         pairs = request.get("pairs") or []
         if not base:
@@ -1765,7 +1797,7 @@ async def score_variant_with_activations(request: Dict[str, Any]):
                 detail="SAE activations endpoint disabled (feature flags unavailable)"
             )
         
-        model_id = _effective_model_id(request.get("model_id", DEFAULT_EVO_MODEL))
+        model_id = _effective_model_id(request.get("model_id"))
         base = get_model_url(model_id)
         
         if not base:

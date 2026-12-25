@@ -91,8 +91,10 @@ async def test_mbd4_and_pdgfra_not_dropped_by_sequence_processor(monkeypatch):
     mutations = [
         {"gene": "MBD4", "hgvs_p": "p.Glu359Ter", "chrom": "3", "pos": 129430000,
          "ref": "G", "alt": "T", "build": "GRCh38"},
-        {"gene": "PDGFRA", "hgvs_p": "p.Asp842Val", "chrom": "4", "pos": 54733155,
-         "ref": "A", "alt": "T", "build": "GRCh38"},
+        # AK's real PDGFRA VUS is p.Ser755Pro (c.2263T>C), GRCh38 4:54280422 T>C --
+        # NOT the GIST hotspot p.Asp842Val, which belongs to a different patient class.
+        {"gene": "PDGFRA", "hgvs_p": "p.Ser755Pro", "chrom": "4", "pos": 54280422,
+         "ref": "T", "alt": "C", "build": "GRCh38"},
     ]
     assert len(mutations) == 2  # non-vacuous input
 
@@ -209,7 +211,7 @@ async def test_hgvs_only_mbd4_and_pdgfra_get_grch38_coords_at_ingress():
     profile = {
         "somatic_mutations": [
             {"gene": "MBD4", "hgvs_c": "c.1293delA"},
-            {"gene": "PDGFRA", "hgvs_c": "c.2525A>T"},
+            {"gene": "PDGFRA", "hgvs_c": "c.2263T>C"},  # AK's real VUS (p.Ser755Pro)
         ]
     }
     receipt = await normalize_profile_variants_grch38(profile)
@@ -270,3 +272,134 @@ def test_window_metrics_unchanged_when_focal_window_present():
     assert out["total_delta_nats"] == pytest.approx(10.24, abs=0.01)  # 512 * 0.02
     assert out["window_used"] == 512
     assert "window_fallback" not in (out.get("provenance") or {})
+
+
+# ---------------------------------------------------------------------------
+# (e) Directional disruption: abs() sign erasure
+# ---------------------------------------------------------------------------
+def test_positive_delta_is_not_flipped_into_disruption():
+    """
+    delta = alt_ll - ref_ll. A POSITIVE delta means the alt allele is more likely
+    than ref (stabilizing). abs() used to convert that into a damaging-looking
+    shock, so a stabilizing variant scored like a pathogenic one.
+    """
+    from api.routers.evo import _enrich_evo2_window_metrics
+
+    stabilizing = {"min_delta": 0.02, "provenance": {"deltas": [
+        {"window": 1024, "delta": 0.02},
+    ]}}
+    out_pos = _enrich_evo2_window_metrics(dict(stabilizing), ref="C", alt="T")
+
+    assert out_pos["total_delta_nats"] == 0.0
+    prov_pos = out_pos["provenance"] or {}
+    assert prov_pos["signed_min_delta"] == pytest.approx(0.02)
+    assert prov_pos["positive_delta_no_disruption"] is True
+    assert prov_pos["signed_deltas"] == [{"window": 1024, "delta": 0.02}]
+
+    disruptive = {"min_delta": -0.02, "provenance": {"deltas": [
+        {"window": 1024, "delta": -0.02},
+    ]}}
+    out_neg = _enrich_evo2_window_metrics(dict(disruptive), ref="C", alt="T")
+
+    assert out_neg["total_delta_nats"] == pytest.approx(20.48, abs=1e-6)
+    assert (out_neg["provenance"] or {})["signed_min_delta"] == pytest.approx(-0.02)
+    assert "positive_delta_no_disruption" not in (out_neg["provenance"] or {})
+
+
+@pytest.mark.asyncio
+async def test_scorer_sequence_disruption_zero_for_positive_delta(monkeypatch):
+    """EssentialityScorer must report 0.0 sequence_disruption for a stabilizing delta."""
+    from api.services.synthetic_lethality.essentiality_scorer import EssentialityScorer
+    from api.services.synthetic_lethality.models import MutationInput
+
+    scorer = EssentialityScorer()
+
+    async def _fake_pos(mutation, model_id=None):
+        return 0.0, 1024, {
+            "ok": True,
+            "engine": "evo_proxy",
+            "response": {
+                "min_delta": 0.02,
+                "signed_min_delta": 0.02,
+                "total_delta_nats": 0.0,
+                "window_used": 1024,
+                "provenance": {"total_delta_nats": 0.0, "signed_min_delta": 0.02},
+            },
+        }
+
+    async def _fake_neg(mutation, model_id=None):
+        return 0.02, 1024, {
+            "ok": True,
+            "engine": "evo_proxy",
+            "response": {
+                "min_delta": -0.02,
+                "signed_min_delta": -0.02,
+                "total_delta_nats": 20.48,
+                "window_used": 1024,
+                "provenance": {"total_delta_nats": 20.48, "signed_min_delta": -0.02},
+            },
+        }
+
+    mut = MutationInput(
+        gene="TP53", chrom="17", pos=7675088, ref="C", alt="T", consequence="missense_variant"
+    )
+
+    monkeypatch.setattr(scorer, "_get_evo2_score", _fake_pos)
+    pos = await scorer.score(mut, disease="ovarian_cancer")
+    assert pos.sequence_disruption == 0.0
+
+    monkeypatch.setattr(scorer, "_get_evo2_score", _fake_neg)
+    neg = await scorer.score(mut, disease="ovarian_cancer")
+    assert neg.sequence_disruption > pos.sequence_disruption
+
+
+# ---------------------------------------------------------------------------
+# Commit 3: an explicitly configured live endpoint must beat a dead default URL
+# ---------------------------------------------------------------------------
+def test_unspecified_model_prefers_env_configured_tier_over_hardcoded_default(monkeypatch):
+    """
+    EVO_URL_40B defaults to a host that no longer serves. When a caller names no
+    model_id, the proxy used to substitute DEFAULT_EVO_MODEL (evo2_40b) and hit that
+    dead host, returning fallback=no_signal with min_delta=None -- even though an
+    operator had explicitly configured a live endpoint. The default must defer to the
+    tier that was actually configured, and say so.
+    """
+    from api.config import evo_tier_url_source, resolve_default_evo_model
+
+    monkeypatch.setenv("EVO_URL_1B", "https://testing-123--main-evoservicewrapper-api.modal.run")
+    monkeypatch.setenv("EVO_URL_7B", "")
+    monkeypatch.delenv("EVO_URL_40B", raising=False)
+
+    assert evo_tier_url_source("evo2_1b") == "env"
+    assert evo_tier_url_source("evo2_40b") == "default"
+
+    resolved = resolve_default_evo_model()
+    assert resolved["model_id"] == "evo2_1b", resolved
+    assert resolved["degraded_from_system_default"] is True, resolved
+    assert resolved["reason"] == "SYSTEM_DEFAULT_URL_FROM_HARDCODED_DEFAULT", resolved
+
+
+def test_explicit_model_id_is_never_overridden_by_default_resolution(monkeypatch):
+    """Tier selection only applies when the caller named none; an explicit ask stands."""
+    from api.config import _normalize_evo_model_id
+
+    monkeypatch.setenv("EVO_URL_1B", "https://testing-123--main-evoservicewrapper-api.modal.run")
+    assert _normalize_evo_model_id("evo2_40b") == "evo2_40b"
+    assert _normalize_evo_model_id("evo2_7b") == "evo2_7b"
+
+
+def test_resolve_evo_tier_skips_hardcoded_default_when_env_tier_exists(monkeypatch):
+    """resolve_evo_tier must not hand back the dead 40B host while 1B is configured."""
+    from api.services.ayesha_fit.service import resolve_evo_tier
+
+    monkeypatch.setenv("EVO_URL_1B", "https://testing-123--main-evoservicewrapper-api.modal.run")
+    monkeypatch.setenv("EVO_URL_7B", "")
+    monkeypatch.delenv("EVO_DEFAULT_MODEL", raising=False)
+    monkeypatch.delenv("EVO_URL_40B", raising=False)
+
+    tier = resolve_evo_tier()
+    assert tier["model_id"] == "evo2_1b", tier
+    assert tier["url_source"] == "env", tier
+    # 7B is unverified, so the result must stay stamped degraded.
+    assert tier["evo2_tier_degraded"] is True, tier
+    assert tier["reason"] == "EVO_URL_7B_UNCONFIGURED", tier
