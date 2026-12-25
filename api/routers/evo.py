@@ -2,7 +2,7 @@
 Evo2 model proxy endpoints
 """
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import httpx
 import os
 import hashlib
@@ -324,6 +324,58 @@ def _validate_window(seq: str, start: int, end: int) -> str:
     if bad:
         raise ValueError("reference window contains non-nucleotide characters: %s" % sorted(bad)[:5])
     return s
+
+
+async def _assert_ref_matches_reference_base(
+    *, assembly: str, chrom: str, pos: int, ref: str
+) -> Dict[str, Any]:
+    """
+    Strict fail-closed REF validation at the proxy boundary.
+
+    Compares the caller's REF allele against the actual reference base(s) at
+    (chrom, pos) for the declared assembly. Raises HTTP 422 REF_MISMATCH on
+    disagreement — the proxy never silently retries against the other assembly,
+    because a mismatch means the coordinates are not scoreable as given.
+    Reference-lookup failure fails closed (502) rather than scoring blind.
+    """
+    ref_u = str(ref or "").upper()
+    if not ref_u or set(ref_u) - _VALID_SEQ_CHARS:
+        raise HTTPException(
+            status_code=422,
+            detail={"error": "REF_MISMATCH", "reason": "ref_allele_missing_or_non_nucleotide",
+                    "ref": ref_u, "chrom": str(chrom), "pos": int(pos), "assembly": str(assembly)},
+        )
+
+    start = int(pos)
+    end = int(pos) + len(ref_u) - 1
+    try:
+        observed = (await _fetch_reference_window(assembly, str(chrom), start, end)).upper()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"error": "REF_LOOKUP_UNAVAILABLE", "assembly": str(assembly),
+                    "chrom": str(chrom), "pos": int(pos), "message": str(exc)[:200]},
+        )
+
+    if observed != ref_u:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "REF_MISMATCH",
+                "assembly": str(assembly),
+                "chrom": str(chrom),
+                "pos": int(pos),
+                "ref_provided": ref_u,
+                "reference_base": observed,
+                "message": (
+                    f"REF '{ref_u}' does not match {assembly} reference "
+                    f"'{observed}' at {chrom}:{pos}. No assembly fallback is performed."
+                ),
+            },
+        )
+    return {"assembly": str(assembly), "reference_base": observed, "ref_validated": True}
 
 
 async def _fetch_reference_window(assembly: str, chrom: str, start: int, end: int) -> str:
@@ -1056,7 +1108,7 @@ def _enrich_evo2_window_metrics(
     max_w_for_total = 512 if is_snv else 2048
 
     if isinstance(deltas, list) and deltas:
-        focal_candidates = []
+        parsed: List[Tuple[int, float]] = []
         for item in deltas:
             if not isinstance(item, dict):
                 continue
@@ -1067,18 +1119,38 @@ def _enrich_evo2_window_metrics(
                 continue
             if w <= 0:
                 continue
-            if w > max_w_for_total:
-                continue
+            parsed.append((w, d))
+
+        # Upstream deployments differ in the window ladder they return. When every
+        # returned window exceeds max_w_for_total (e.g. the [1024..8192] ladder), the
+        # old filter discarded the whole response and reported no shock at all. Fall
+        # back to the smallest window actually returned rather than dropping signal.
+        eligible = [(w, d) for (w, d) in parsed if w <= max_w_for_total]
+        window_fallback = None
+        if not eligible and parsed:
+            smallest = min(parsed, key=lambda wd: wd[0])
+            eligible = [smallest]
+            window_fallback = {
+                "reason": "no_window_at_or_below_max",
+                "max_w_for_total": max_w_for_total,
+                "windows_returned": sorted(w for w, _ in parsed),
+                "window_used_for_total": smallest[0],
+            }
+
+        focal_candidates = []
+        for w, d in eligible:
             nats_w = float(w) * abs(d)
             if nats_w > total_nats:
                 total_nats = nats_w
                 best_eff_len = w
-            if w <= 512:
+            if w <= 512 or window_fallback is not None:
                 focal_candidates.append(abs(d))
         if focal_candidates:
             focal_delta = max(focal_candidates)
         if best_eff_len is not None:
             window_used = best_eff_len
+        if window_fallback is not None:
+            prov["window_fallback"] = window_fallback
     elif flank_used is not None:
         try:
             eff_len = 2 * int(flank_used)
@@ -1120,8 +1192,13 @@ def _enrich_evo2_window_metrics(
 
 async def _score_variant_multi_core(request: Dict[str, Any]):
     try:
-        def _flip_assembly(a: str) -> str:
-            return "GRCh37" if str(a).lower() in ("grch38", "hg38") else "GRCh38"
+        # Strict fail-closed REF validation at the proxy boundary (no assembly flipping).
+        _ref_receipt = await _assert_ref_matches_reference_base(
+            assembly=request.get("assembly", "GRCh38"),
+            chrom=str(request.get("chrom")),
+            pos=int(request.get("pos")),
+            ref=str(request.get("ref", "")),
+        )
 
         # Delta-only fast path (single upstream multi-window call) to avoid multiple HTTP round-trips when configured
         try:
@@ -1177,27 +1254,23 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     return _finalize_multiscale_result(
                         raw_result, mc, base, ref, alt, cache_key
                     )
-                # If upstream rejects due to strict REF mismatch, retry with the other assembly (transparent).
+                # REF was already validated against the declared assembly at the proxy
+                # boundary. An upstream REF rejection is therefore a hard failure — never
+                # retry against the other assembly.
                 if upstream.get("hard_fail") and int(upstream.get("status") or 0) == 400:
-                    alt_asm = _flip_assembly(assembly)
-                    payload2 = dict(payload)
-                    payload2["assembly"] = alt_asm
-                    upstream2 = await _try_upstream_score_variant_multi(base_url=base, payload=payload2, timeout_s=60.0)
-                    if upstream2.get("ok") and upstream2.get("min_delta") is not None:
-                        u_raw2 = upstream2.get("raw") or {}
-                        raw_result = {
-                            "min_delta": float(upstream2["min_delta"]),
-                            "window_used": u_raw2.get("window_used"),
-                            "provenance": {
-                                "method": "delta_only_upstream",
-                                "window_used": u_raw2.get("window_used"),
-                                "deltas": u_raw2.get("deltas"),
-                                "assembly_fallback": {"from": assembly, "to": alt_asm, "reason": "ref_mismatch"},
-                            },
-                        }
-                        return _finalize_multiscale_result(
-                            raw_result, mc, base, ref, alt, cache_key
-                        )
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "error": "REF_MISMATCH",
+                            "source": "upstream",
+                            "assembly": assembly,
+                            "chrom": chrom,
+                            "pos": pos,
+                            "ref_provided": ref,
+                            "body": upstream.get("body"),
+                            "message": "Upstream rejected REF allele; no assembly fallback is performed.",
+                        },
+                    )
         except HTTPException:
             raise
         except Exception:
@@ -1274,35 +1347,8 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                 }
                 return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
 
-            alt_asm = _flip_assembly(assembly)
-            mapped2 = await _score_indel_multiscale_windows(
-                base_url=base,
-                model_id=actual_model,
-                assembly=alt_asm,
-                chrom=chrom,
-                pos=pos,
-                ref=ref,
-                alt=alt,
-                windows=req_windows,
-            )
-            if mapped2.get("min_delta") is not None:
-                raw = {
-                    "min_delta": float(mapped2["min_delta"]),
-                    "window_used": mapped2.get("window_used"),
-                    "provenance": {
-                        "method": "mapped_score_delta_indel_multiscale",
-                        "assembly": alt_asm,
-                        "flank_used": (mapped2.get("provenance") or {}).get("flank_used"),
-                        "deltas": mapped2.get("deltas") or (mapped2.get("provenance") or {}).get("deltas"),
-                        "assembly_fallback": {
-                            "from": assembly,
-                            "to": alt_asm,
-                            "reason": "indel_score_delta_fallback",
-                        },
-                    },
-                }
-                return _finalize_multiscale_result(raw, mc, base, ref, alt, cache_key)
-
+            # No assembly-flip retry: REF is validated against the declared assembly at the
+            # proxy boundary, so an unscorable indel stays unscorable (fail closed).
             return _stamp_model_provenance(
                 {
                     "min_delta": None,
@@ -1353,97 +1399,27 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                     logger = logging.getLogger(__name__)
                     logger.info(f"⚠️ /score_variant_multi not found on {base}, falling back to /score_delta")
                 elif r.status_code == 400:
-                    # Upstream strict REF mismatch: retry once with the other assembly (transparent),
-                    # because many caller inputs are effectively GRCh37/hg19.
+                    # REF was validated against the declared assembly at the proxy boundary,
+                    # so an upstream REF rejection is a hard 422 — never flip the assembly.
                     body = (r.text or "")[:500]
                     if "reference allele mismatch" in body.lower():
-                        req_asm = payload.get("assembly", "GRCh38")
-                        alt_asm = _flip_assembly(req_asm)
-                        payload2 = dict(payload)
-                        payload2["assembly"] = alt_asm
-                        rr = await client.post(f"{base}/score_variant_multi", json=payload2, headers={"Content-Type": "application/json"})
-                        if rr.status_code < 400:
-                            js2 = rr.json() or {}
-                            md2 = js2.get("min_delta")
-                            try:
-                                md2 = float(md2) if md2 is not None else None
-                            except Exception:
-                                md2 = None
-                            if md2 is not None:
-                                raw = {
-                                    "min_delta": md2,
-                                    "provenance": {
-                                        "method": "upstream_score_variant_multi",
-                                        "window_used": js2.get("window_used"),
-                                        "deltas": js2.get("deltas"),
-                                        "assembly_fallback": {
-                                            "from": req_asm,
-                                            "to": alt_asm,
-                                            "reason": "ref_mismatch",
-                                        },
-                                    },
-                                }
-                                return _finalize_multiscale_result(
-                                    raw, mc, base, ref, alt, cache_key
-                                )
-                        # If still mismatched, attempt mapped /score_delta (our proxy assembles ref/alt sequences,
-                        # supports indels, and uses Ensembl reference windows for validation).
-                        try:
-                            ff = get_feature_flags()
-                            max_flanks = int(ff.get("evo_max_flanks", 1))
-                        except Exception:
-                            max_flanks = 1
-                        # Try both assemblies with score_delta mapping for maximal recoverability.
-                        for asm_try in (req_asm, alt_asm):
-                            try:
-                                res = await _score_delta_with_flanks(
-                                    base,
-                                    actual_model,
-                                    asm_try,
-                                    chrom,
-                                    pos,
-                                    ref,
-                                    alt,
-                                    [4096, 8192, 16384][:max_flanks],
-                                    debug=False,
-                                )
-                                if res and res.get("delta") is not None:
-                                    raw = {
-                                        "min_delta": float(res.get("delta")),
-                                        "provenance": {
-                                            "method": "mapped_score_delta_after_ref_mismatch",
-                                            "flank": res.get("flank"),
-                                            "assembly_fallback": {
-                                                "from": req_asm,
-                                                "to": asm_try,
-                                                "reason": "ref_mismatch",
-                                            },
-                                        },
-                                    }
-                                    return _finalize_multiscale_result(
-                                        raw, mc, base, ref, alt, cache_key
-                                    )
-                            except Exception:
-                                continue
-                        # If still mismatched, surface as unscoreable (with receipts) instead of degrading into 0.0.
-                        return _stamp_model_provenance(
-                            {
-                                "min_delta": None,
-                                "provenance": {
-                                    "fallback": "ref_mismatch",
-                                    "upstream_status": 400,
-                                    "detail": body,
-                                    "assembly_fallback": {
-                                        "from": req_asm,
-                                        "to": alt_asm,
-                                        "reason": "ref_mismatch",
-                                        "retry_status": rr.status_code,
-                                    },
-                                },
+                        raise HTTPException(
+                            status_code=422,
+                            detail={
+                                "error": "REF_MISMATCH",
+                                "source": "upstream",
+                                "assembly": payload.get("assembly", "GRCh38"),
+                                "chrom": chrom,
+                                "pos": pos,
+                                "ref_provided": ref,
+                                "upstream_status": 400,
+                                "body": body,
+                                "message": "Upstream rejected REF allele; no assembly fallback is performed.",
                             },
-                            mc,
-                            base_url=base,
                         )
+            except HTTPException:
+                # REF_MISMATCH is a hard stop — must not degrade into the /score_delta fallback.
+                raise
             except Exception as e:
                 import logging
                 logger = logging.getLogger(__name__)

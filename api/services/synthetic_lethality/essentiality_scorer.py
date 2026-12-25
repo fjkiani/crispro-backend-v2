@@ -11,7 +11,7 @@ Where:
 - evo2_delta_boost: normalized Evo2 delta (0-0.5)
 - variant_type_boost: truncation=0.3, frameshift=0.25, hotspot=0.2
 
-Validated: 100% Evo2 usage on pilot benchmark
+Evo2 usage is reported per-variant via flags.evo2_called receipts; no aggregate claim.
 """
 from typing import Dict, Optional, Tuple, Any
 import httpx
@@ -40,7 +40,7 @@ class EssentialityScorer:
     - evo2_delta_boost: normalized Evo2 delta (0-0.5)
     - variant_type_boost: truncation=0.3, frameshift=0.25, hotspot=0.2
     
-    Validated: 100% Evo2 usage on pilot benchmark
+    Evo2 usage is reported per-variant via flags.evo2_called receipts; no aggregate claim.
     """
     
     def __init__(self, api_base: str = "http://127.0.0.1:8000"):

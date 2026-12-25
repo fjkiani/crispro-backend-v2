@@ -8,7 +8,7 @@ Pipeline:
 4. Recommend drugs targeting essential backups
 5. Generate AI explanations
 
-Validated: 50% drug match accuracy, 100% Evo2 usage (pilot benchmark)
+Evo2 usage is reported per-variant via flags.evo2_called receipts; no aggregate accuracy claim.
 """
 from typing import List, Optional, Dict, Any
 from datetime import datetime
@@ -47,7 +47,7 @@ class SyntheticLethalityAgent:
     4. Recommend drugs targeting essential backups
     5. Generate AI explanations
     
-    Validated: 50% drug match accuracy, 100% Evo2 usage (pilot benchmark)
+    Evo2 usage is reported per-variant via flags.evo2_called receipts; no aggregate accuracy claim.
     """
     
     def __init__(self, api_base: str = "http://127.0.0.1:8000"):
@@ -211,7 +211,7 @@ class SyntheticLethalityAgent:
         # NOTE: evo2_used is centrally enforced by HC (flags.evo2_called).
         evo2_used = any(bool((getattr(s, "flags", {}) or {}).get("evo2_called")) for s in essentiality_scores)
         benchmark_note = (
-            "50% drug match, 100% Evo2 usage"
+            "Evo2 called on allele-complete variants (per-variant receipts in variants_sent_to_engine)"
             if evo2_used
             else "Evo2 skipped (no allele-complete variants or backend unavailable)"
         )
