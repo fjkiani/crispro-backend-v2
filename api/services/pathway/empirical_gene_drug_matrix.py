@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -184,6 +185,42 @@ def _opt_float(val: Any) -> Optional[float]:
         return None
 
 
+_CANONICAL_PAYLOAD_SHA_RE = re.compile(
+    r'"canonical_payload_sha256"\s*:\s*"([a-f0-9]{64})"'
+)
+
+
+def _env_truthy(name: str, default: str = "0") -> bool:
+    return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _defer_v1_tier_b_bundle() -> bool:
+    """Skip parsing multi‑MB v1 `associations` on memory‑constrained bundle workers."""
+    if _env_truthy("EMPIRICAL_DEFER_V1_TIER_B"):
+        return True
+    return _env_truthy("RENDER") and _env_truthy("AYESHA_BUNDLE_V4_PRIMARY")
+
+
+def _parse_canonical_sha_from_v1_bytes(raw: bytes) -> str:
+    text = raw.decode("utf-8", errors="replace")
+    match = _CANONICAL_PAYLOAD_SHA_RE.search(text)
+    if not match:
+        raise RuntimeError("canonical_payload_sha256 not found in empirical_gene_drug_matrix_v1.json")
+    return match.group(1)
+
+
+def _load_verified_sl_feature_store(models_dir: Path) -> Dict[str, Any]:
+    store_path = models_dir / "sl_5layer_feature_store_v1.json"
+    raw = store_path.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    if sha != _EXPECTED_SL_FEATURE_STORE_SHA256:
+        raise RuntimeError(
+            f"sl_5layer_feature_store_v1.json SHA mismatch: "
+            f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, got {sha}"
+        )
+    return json.loads(raw.decode("utf-8"))
+
+
 class EmpiricalGeneDrugMatrixStore:
     """In-memory SHA-verified store for Tier A (S2-ML) + Tier B (4-confounder empirical matrix)."""
 
@@ -197,8 +234,44 @@ class EmpiricalGeneDrugMatrixStore:
                 f"Empirical matrix SHA mismatch on {self.matrix_path.name}: "
                 f"expected {_EXPECTED_EMPIRICAL_MATRIX_RAW_SHA256}, got {self.raw_sha256}"
             )
-        payload = json.loads(raw_bytes.decode("utf-8"))
-        self.canonical_sha256 = str(payload.get("canonical_payload_sha256") or "")
+        self.defer_v1_tier_b = _defer_v1_tier_b_bundle()
+        self._ml_engine: Any = None
+        sl_feature_store: Dict[str, Any]
+
+        if self.defer_v1_tier_b:
+            self.canonical_sha256 = _parse_canonical_sha_from_v1_bytes(raw_bytes)
+            self.schema_version = "1.0"
+            self.gene_profiles = {}
+            self.tested_alteration_counts = {}
+            self.screened_gdsc_drugs = frozenset()
+            self.drug_registry = {}
+            self.drug_synonyms = {}
+            self.civic_predictive = {}
+            self.associations = {}
+            sl_feature_store = _load_verified_sl_feature_store(models_dir)
+            logger.info("Empirical matrix: deferred v1 associations parse (Render bundle mode)")
+        else:
+            payload = json.loads(raw_bytes.decode("utf-8"))
+            self.canonical_sha256 = str(payload.get("canonical_payload_sha256") or "")
+            self.schema_version = str(payload.get("schema_version") or "1.0")
+            self.gene_profiles = payload.get("gene_empirical_profiles") or {}
+            self.tested_alteration_counts = payload.get("tested_alteration_counts") or {}
+            self.screened_gdsc_drugs = frozenset(payload.get("screened_gdsc_drugs") or [])
+            self.drug_registry = payload.get("drug_registry") or {}
+            self.drug_synonyms = payload.get("drug_synonyms") or {}
+            self.civic_predictive = payload.get("civic_predictive") or {}
+            self.associations = payload.get("associations") or {}
+            from api.ml.crispro_unified_ml import get_crispro_unified_ml
+
+            self._ml_engine = get_crispro_unified_ml()
+            if self._ml_engine.verified_shas.get("sl_s2_feature_store") != _EXPECTED_SL_FEATURE_STORE_SHA256:
+                raise RuntimeError(
+                    f"sl_5layer_feature_store_v1.json SHA mismatch: "
+                    f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, "
+                    f"got {self._ml_engine.verified_shas.get('sl_s2_feature_store')}"
+                )
+            sl_feature_store = self._ml_engine.sl_feature_store or {}
+
         self.canonical_payload_sha256 = self.canonical_sha256
         if self.canonical_sha256 != _EXPECTED_EMPIRICAL_MATRIX_CANONICAL_SHA256:
             raise RuntimeError(
@@ -206,34 +279,13 @@ class EmpiricalGeneDrugMatrixStore:
                 f"expected {_EXPECTED_EMPIRICAL_MATRIX_CANONICAL_SHA256}, got {self.canonical_sha256}"
             )
 
-        self.schema_version: str = str(payload.get("schema_version") or "1.0")
-        self.gene_profiles: Dict[str, Dict[str, Any]] = payload.get("gene_empirical_profiles") or {}
-        self.tested_alteration_counts: Dict[str, Dict[str, int]] = payload.get("tested_alteration_counts") or {}
-        self.screened_gdsc_drugs: frozenset[str] = frozenset(payload.get("screened_gdsc_drugs") or [])
-        self.drug_registry: Dict[str, Dict[str, Any]] = payload.get("drug_registry") or {}
-        self.drug_synonyms: Dict[str, str] = payload.get("drug_synonyms") or {}
-        self.civic_predictive: Dict[str, Dict[str, Dict[str, Any]]] = payload.get("civic_predictive") or {}
-        self.associations: Dict[str, Dict[str, Dict[str, Any]]] = payload.get("associations") or {}
-
-        # Discover biomarker alteration keys dynamically from tested_alteration_counts
         self.biomarker_keys: List[str] = [
             k.split(":")[0]
             for k in self.tested_alteration_counts
-            if k.endswith(":BIOMARKER")
+            if str(k).endswith(":BIOMARKER")
         ]
-
-        # Lazy / singleton reference to verified unified ML engine (Tier A + UniProt/Pfam structural domains)
-        from api.ml.crispro_unified_ml import get_crispro_unified_ml
-
-        self.ml_engine = get_crispro_unified_ml()
-        if self.ml_engine.verified_shas.get("sl_s2_feature_store") != _EXPECTED_SL_FEATURE_STORE_SHA256:
-            raise RuntimeError(
-                f"sl_5layer_feature_store_v1.json SHA mismatch: "
-                f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, "
-                f"got {self.ml_engine.verified_shas.get('sl_s2_feature_store')}"
-            )
         self.structural_domain_catalog: Dict[str, Dict[str, Any]] = dict(
-            self.ml_engine.sl_feature_store.get("structural_domain_catalog") or {}
+            sl_feature_store.get("structural_domain_catalog") or {}
         )
 
         # Load side-by-side Stage-1 Variant Dosage + Zygosity v1 & Stage-2 Multi-Gene Kill v2
@@ -321,6 +373,8 @@ class EmpiricalGeneDrugMatrixStore:
         self.v2_associations: Dict[str, Dict[str, Dict[str, Any]]] = (
             matrix_v2_payload.get("associations") or {}
         )
+        if self.defer_v1_tier_b:
+            self._overlay_v2_tier_b_metadata(matrix_v2_payload)
         contra_path = models_dir / "molecular_contraindication_matrix_v1.json"
         contra_payload = json.loads(contra_path.read_text(encoding="utf-8"))
         self.reversion_binding_spec: Dict[str, Any] = (
@@ -331,6 +385,38 @@ class EmpiricalGeneDrugMatrixStore:
             self.overlapping_myelosuppression_drugs,
             self.overlapping_myelosuppression_moa_axes,
         ) = _load_clinical_gate_zygosity_supplements(models_dir)
+
+    @property
+    def ml_engine(self) -> Any:
+        if self._ml_engine is None:
+            from api.ml.crispro_unified_ml import get_crispro_unified_ml
+
+            self._ml_engine = get_crispro_unified_ml()
+            if self._ml_engine.verified_shas.get("sl_s2_feature_store") != _EXPECTED_SL_FEATURE_STORE_SHA256:
+                raise RuntimeError(
+                    f"sl_5layer_feature_store_v1.json SHA mismatch: "
+                    f"expected {_EXPECTED_SL_FEATURE_STORE_SHA256}, "
+                    f"got {self._ml_engine.verified_shas.get('sl_s2_feature_store')}"
+                )
+        return self._ml_engine
+
+    def _overlay_v2_tier_b_metadata(self, matrix_v2_payload: Dict[str, Any]) -> None:
+        self.gene_profiles = matrix_v2_payload.get("gene_empirical_profiles") or {}
+        self.civic_predictive = matrix_v2_payload.get("civic_predictive") or {}
+        self.drug_registry = dict(self.v2_drug_registry)
+        self.drug_synonyms = dict(self.v2_drug_synonyms)
+        self.screened_gdsc_drugs = frozenset(self.v2_drug_registry.keys())
+        self.tested_alteration_counts = {ak: 1 for ak in self.v2_associations}
+        self.biomarker_keys = [
+            k.split(":")[0]
+            for k in self.tested_alteration_counts
+            if str(k).endswith(":BIOMARKER")
+        ]
+
+    def _tier_b_associations(self) -> Dict[str, Dict[str, Dict[str, Any]]]:
+        if self.associations:
+            return self.associations
+        return self.v2_associations
 
     def _detect_reverted_genes(self, variants: Sequence[Dict[str, Any]]) -> frozenset[str]:
         """Identify HRR genes whose primary LOF is functionally cancelled by cis ORF restoration."""
@@ -1010,16 +1096,17 @@ class EmpiricalGeneDrugMatrixStore:
 
             # ── Tier A: Portable S2-ML Ensemble (LOAO Held-Out) ──
             best_s2: Optional[Dict[str, Any]] = None
-            for dc in drug_candidates:
-                pred = self.ml_engine.predict_sl_s2(
-                    gene,
-                    dc,
-                    alteration_mode=mode,
-                    eval_mode="loao_heldout",
-                )
-                if pred is not None:
-                    if best_s2 is None or float(pred["score_ensemble"]) > float(best_s2["score_ensemble"]):
-                        best_s2 = pred
+            if not _env_truthy("AYESHA_BUNDLE_SKIP_UNIFIED_ML"):
+                for dc in drug_candidates:
+                    pred = self.ml_engine.predict_sl_s2(
+                        gene,
+                        dc,
+                        alteration_mode=mode,
+                        eval_mode="loao_heldout",
+                    )
+                    if pred is not None:
+                        if best_s2 is None or float(pred["score_ensemble"]) > float(best_s2["score_ensemble"]):
+                            best_s2 = pred
 
             if best_s2 is not None:
                 p_ens = float(best_s2["score_ensemble"])
@@ -1063,7 +1150,7 @@ class EmpiricalGeneDrugMatrixStore:
                     for cd in canon_drugs:
                         if cd in self.screened_gdsc_drugs:
                             was_screened_b = True
-                assoc_for_ak = self.associations.get(ak)
+                assoc_for_ak = self._tier_b_associations().get(ak)
                 if not assoc_for_ak:
                     continue
                 for cd in canon_drugs:
