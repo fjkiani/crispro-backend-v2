@@ -382,7 +382,10 @@ async def ayesha_analysis_bundle(
     level: Optional[str] = Query("all", description="Level to analyze: 'l1', 'l2', 'l3', or 'all'"),
     scenario_id: Optional[str] = Query(None, description="L2 scenario ID"),
     l3_scenario_id: Optional[str] = Query(None, description="L3 scenario ID"),
-    include_synthetic_lethality: bool = Query(True, description="Include SL panel"),
+    include_synthetic_lethality: bool = Query(
+        False,
+        description="Include SL panel (default false for lite first-paint; avoids DepMap OOM on small instances)",
+    ),
     ctdna_status_override: Optional[str] = Query(None, description="Force ctDNA status (e.g. RISING) for validation"),
     efficacy_mode: Optional[str] = Query(
         "fast",
