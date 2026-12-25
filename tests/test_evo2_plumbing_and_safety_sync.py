@@ -6,6 +6,8 @@ Covers:
   (c) blasts_pct=14.0 trips the hematologic safety hold
   (d) the Evo tier resolver never labels a tier whose URL is unconfigured
 """
+import time
+
 import pytest
 
 from api.routers.ayesha_trials.recruiting_safety import hematologic_safety_hold_active
@@ -494,3 +496,303 @@ async def test_scorer_reports_zero_disruption_for_stabilizing_variant(monkeypatc
 
     assert disruption_neg == pytest.approx(0.02, abs=1e-9), receipt_neg
     assert disruption_neg > disruption, "damaging must outrank stabilizing"
+
+
+# ---------------------------------------------------------------------------
+# Decision 1+2: evo2_7b @ 4096bp window selection, self-consistent provenance,
+# and the provisional 3-band gate.
+#
+# Ladders below are the VERBATIM per-window deltas returned by the live H100
+# endpoint https://testing-123--evo-service-7b-evo7bservice-api.us-east.modal.run
+# during the 15-variant Ensembl-verified calibration run.
+# ---------------------------------------------------------------------------
+
+# PDGFRA p.S755P, GRCh38 4:54280422 T>C (AK's real VUS)
+_PDGFRA_7B_LADDER = {
+    1024: -0.0009520053863525391,
+    2048: -0.001478433609008789,
+    4096: -0.0020366907119750977,
+    8192: -0.0011217594146728516,
+}
+
+# TP53 p.R213R, GRCh38 17:7674892 T>C (gnomAD AF 0.0146, synonymous benign).
+# Note 1024 is POSITIVE (alt more likely than ref) while 4096 is negative.
+_TP53_R213R_7B_LADDER = {
+    1024: 0.0012272000312805176,
+    2048: 0.00028705596923828125,
+    4096: -8.821487426757812e-05,
+    8192: 0.00015091896057128906,
+}
+
+
+def _ladder_result(ladder, min_delta=None):
+    """Shape a result the way the upstream multiscale endpoint returns it."""
+    md = min_delta if min_delta is not None else min(ladder.values())
+    return {
+        "min_delta": md,
+        "window_used": next(w for w, d in ladder.items() if d == md),
+        "provenance": {"deltas": [{"window": w, "delta": d} for w, d in ladder.items()]},
+    }
+
+
+def _assert_provenance_invariants(out):
+    """
+    Invariant 1: effective_length_bp * max(0, -selected_window_signed_delta)
+                 == total_delta_nats (the reported pair is arithmetically closed).
+    Invariant 2: positive_delta_no_disruption => selected delta is NEVER negative.
+    """
+    prov = out.get("provenance") or {}
+    eff = prov["effective_length_bp"]
+    sel = prov["selected_window_signed_delta"]
+    assert round(eff * max(0.0, -sel), 6) == pytest.approx(
+        round(prov["total_delta_nats"], 6), abs=1e-4
+    ), prov
+    assert prov["signed_min_delta"] == sel, "signed_min_delta must alias the selected window"
+    if prov.get("positive_delta_no_disruption"):
+        assert sel >= 0.0, f"no-disruption verdict stamped with negative delta: {prov}"
+
+
+def test_7b_pins_4096_window_and_closes_the_nats_arithmetic():
+    """
+    On evo2_1b this PDGFRA ladder tripped window_fallback (no window <=512) and
+    reported 1024 * 0.000952 = 0.9749 nats while stamping signed_min_delta from the
+    4096 window (-0.002037) -- so eff_len * |signed_min_delta| = 2.086 != 0.9749.
+    On evo2_7b the 4096 window is eligible and pinned, and the pair must close.
+    """
+    from api.routers.evo import _enrich_evo2_window_metrics
+
+    out = _enrich_evo2_window_metrics(
+        _ladder_result(_PDGFRA_7B_LADDER), ref="T", alt="C", model_id="evo2_7b"
+    )
+    prov = out["provenance"]
+
+    assert prov["effective_length_bp"] == 4096
+    assert prov["window_selection"] == "pinned_4096_wide_tier"
+    assert "window_fallback" not in prov, "4096 is eligible on 7B; fallback must not fire"
+    assert prov["total_delta_nats"] == pytest.approx(8.342285, abs=1e-4)
+    assert prov["selected_window_signed_delta"] == pytest.approx(-0.002037, abs=1e-6)
+    _assert_provenance_invariants(out)
+
+
+def test_1b_keeps_focal_cap_and_still_closes_the_arithmetic():
+    """evo2_1b behaviour is unchanged (fallback to 1024), but no longer self-contradictory."""
+    from api.routers.evo import _enrich_evo2_window_metrics
+
+    out = _enrich_evo2_window_metrics(
+        _ladder_result(_PDGFRA_7B_LADDER), ref="T", alt="C", model_id="evo2_1b"
+    )
+    prov = out["provenance"]
+
+    assert prov["effective_length_bp"] == 1024, "1B must keep the focal cap"
+    assert prov["window_fallback"]["max_w_for_total"] == 512
+    assert prov["total_delta_nats"] == pytest.approx(0.974854, abs=1e-4)
+    # The defect being fixed: this used to be -0.002037 (the 4096 window's delta).
+    assert prov["selected_window_signed_delta"] == pytest.approx(-0.000952, abs=1e-6)
+    assert prov["upstream_min_delta"] == pytest.approx(-0.002037, abs=1e-6)
+    assert prov["upstream_min_delta_window"] == 4096
+    _assert_provenance_invariants(out)
+
+
+def test_benign_selected_delta_never_flips_sign_against_measured_window():
+    """
+    TP53 p.R213R measures POSITIVE at 1024 and negative at 4096. Whichever window is
+    selected, the stamped delta must be that window's delta -- a no-disruption verdict
+    must never carry a negative delta borrowed from a different window.
+    """
+    from api.routers.evo import _enrich_evo2_window_metrics
+
+    # 1B: falls back to 1024, where the delta is POSITIVE -> 0 nats, positive stamp.
+    out_1b = _enrich_evo2_window_metrics(
+        _ladder_result(_TP53_R213R_7B_LADDER), ref="T", alt="C", model_id="evo2_1b"
+    )
+    prov_1b = out_1b["provenance"]
+    assert prov_1b["effective_length_bp"] == 1024
+    assert prov_1b["total_delta_nats"] == 0.0
+    assert prov_1b["positive_delta_no_disruption"] is True
+    assert prov_1b["selected_window_signed_delta"] == pytest.approx(0.001227, abs=1e-6)
+    assert prov_1b["selected_window_signed_delta"] >= 0.0
+    # The upstream cross-window minimum is still reported, under its own name.
+    assert prov_1b["upstream_min_delta"] == pytest.approx(-0.000088, abs=1e-6)
+    assert prov_1b["upstream_min_delta_window"] == 4096
+    _assert_provenance_invariants(out_1b)
+
+    # 7B: pins 4096, where the delta IS negative -> a small real shock.
+    out_7b = _enrich_evo2_window_metrics(
+        _ladder_result(_TP53_R213R_7B_LADDER), ref="T", alt="C", model_id="evo2_7b"
+    )
+    prov_7b = out_7b["provenance"]
+    assert prov_7b["effective_length_bp"] == 4096
+    assert prov_7b["selected_window_signed_delta"] == pytest.approx(-0.000088, abs=1e-6)
+    assert prov_7b["total_delta_nats"] == pytest.approx(0.361328, abs=1e-3)
+    _assert_provenance_invariants(out_7b)
+
+
+@pytest.mark.parametrize(
+    "label,nats,expected_band",
+    [
+        # Measured on the live 7B endpoint at 4096bp during calibration:
+        ("DNMT3A_p.R882H_ClinVar_pathogenic", 7.510010, "MODERATE_PROVISIONAL"),
+        ("IDH2_p.R140Q_ClinVar_pathogenic", 11.843994, "MODERATE_PROVISIONAL"),
+        ("TP53_p.R175H_AK", 12.192871, "HIGH_CONFIDENCE"),
+        ("PDGFRA_p.S755P_AK_VUS", 8.342285, "MODERATE_PROVISIONAL"),
+        ("TP53_p.P72R_benign_AF0.716", 6.573730, "LOW_OR_BENIGN_RANGE"),
+        ("PDGFRA_p.S478P_benign_AF0.12", 0.0, "LOW_OR_BENIGN_RANGE"),
+    ],
+)
+def test_7b_4096_three_band_promotion(label, nats, expected_band):
+    """The whole pilot panel must land in its measured band at 4096bp on 7B."""
+    from api.services.sequence_scorers.utils import evo2_disruption_band
+
+    assert evo2_disruption_band(nats, model_id="evo2_7b", window_bp=4096) == expected_band, label
+
+
+def test_moderate_band_is_7b_wide_window_only():
+    """
+    The 7.0 edge came from n=12 at 4096bp on 7B. It must not leak onto evo2_1b, nor
+    onto a 7B score measured at a narrow window the pilot never covered.
+    """
+    from api.services.sequence_scorers.utils import evo2_disruption_band
+
+    assert evo2_disruption_band(7.51, model_id="evo2_1b", window_bp=512) == "LOW_OR_BENIGN_RANGE"
+    assert evo2_disruption_band(7.51, model_id="evo2_7b", window_bp=1024) == "LOW_OR_BENIGN_RANGE"
+    assert evo2_disruption_band(7.51, model_id="evo2_7b", window_bp=4096) == "MODERATE_PROVISIONAL"
+    # 12.0 remains a hard HIGH edge on every tier.
+    assert evo2_disruption_band(12.0, model_id="evo2_1b", window_bp=512) == "HIGH_CONFIDENCE"
+
+
+def test_moderate_band_is_stamped_provisional_in_provenance():
+    """A 7-12 nat promotion must never look like a validated HIGH call."""
+    from api.routers.evo import _enrich_evo2_window_metrics
+
+    out = _enrich_evo2_window_metrics(
+        _ladder_result({4096: -0.0020366907119750977}), ref="T", alt="C", model_id="evo2_7b"
+    )
+    prov = out["provenance"]
+    assert prov["disruption_band"] == "MODERATE_PROVISIONAL"
+    assert prov["calibration_status"] == "PROVISIONAL_PILOT_N12_4096BP_PENDING_LARGE_BENCHMARK"
+
+
+def test_7b_4096_calibration_does_not_crush_weakest_pathogenic_or_inflate_benign():
+    """
+    Hill(delta_0=8.0) is a 1B curve. At 4096bp on 7B it must keep the weakest true
+    pathogenic (7.51) above the strongest benign (6.57) with real separation, and must
+    put the HIGH edge at the 0.70 the heuristic controller already acts on.
+    """
+    from api.services.sequence_scorers.utils import calibrate_evo2_nats_tiered
+
+    def c(n):
+        return calibrate_evo2_nats_tiered(n, model_id="evo2_7b", window_bp=4096)
+
+    benign_max, path_min = c(6.573730), c(7.510010)
+    assert path_min > benign_max, (path_min, benign_max)
+    assert benign_max < 0.45, "the measured benign ceiling must stay below the MODERATE edge"
+    assert c(12.0) == pytest.approx(0.70, abs=1e-6), "HIGH edge pinned to the 0.70 HC trigger"
+    assert c(62.709473) > 0.98, "MBD4 frameshift must still saturate"
+    assert c(0.0) == 0.0
+    # Monotonic across the whole pilot range.
+    xs = [0.0, 0.36, 2.29, 6.57, 7.51, 8.34, 11.84, 12.19, 29.94, 62.71]
+    ys = [c(x) for x in xs]
+    assert ys == sorted(ys), ys
+
+
+def test_1b_calibration_curve_is_byte_identical():
+    """Legacy tier must be untouched by the 7B work."""
+    from api.services.sequence_scorers.utils import (
+        calibrate_evo2_nats,
+        calibrate_evo2_nats_tiered,
+    )
+
+    for n in (0.0, 1.0, 6.57, 7.51, 12.0, 18.4, 62.7):
+        assert calibrate_evo2_nats_tiered(n, model_id="evo2_1b", window_bp=512) == calibrate_evo2_nats(n)
+        assert calibrate_evo2_nats_tiered(n, model_id=None, window_bp=None) == calibrate_evo2_nats(n)
+
+
+# ---------------------------------------------------------------------------
+# Decision 3: the 300s synchronous DepMap download must not fire in a request
+# ---------------------------------------------------------------------------
+def test_depmap_never_downloads_at_runtime_when_disabled(tmp_path, monkeypatch):
+    """
+    depmap_loader.py called a SYNCHRONOUS httpx.get(timeout=300) on a cold cache,
+    which blocks the event loop long enough for the platform to 502. With runtime
+    download disabled it must fail closed immediately and never touch the network.
+    """
+    from api.services.synthetic_lethality.v3.data import depmap_loader
+
+    monkeypatch.setenv("DEPMAP_ALLOW_RUNTIME_DOWNLOAD", "false")
+
+    calls = []
+
+    def _boom(*a, **k):
+        calls.append(a)
+        raise AssertionError("httpx.get must NEVER be called when runtime download is disabled")
+
+    monkeypatch.setattr(depmap_loader.httpx, "get", _boom)
+    monkeypatch.setattr(depmap_loader, "_cache_path", lambda name: tmp_path / f"{name}.parquet")
+    assert not (tmp_path / "mutations.parquet").exists()  # non-vacuous: cache really is cold
+
+    t0 = time.time()
+    with pytest.raises(depmap_loader.DepMapDataUnavailableError) as ei:
+        depmap_loader._load_or_download("mutations", "https://example.invalid/mutations.csv")
+    elapsed_ms = (time.time() - t0) * 1000.0
+
+    assert calls == [], "network was touched despite the gate"
+    assert ei.value.code == "cache_missing_runtime_download_disabled"
+    assert elapsed_ms < 1000.0, f"fail-closed took {elapsed_ms:.1f}ms; must be immediate"
+
+
+def test_depmap_runtime_download_is_opt_in(monkeypatch):
+    """Default is OFF; only an explicit opt-in re-enables the blocking download."""
+    from api.services.synthetic_lethality.v3.data import depmap_loader
+
+    monkeypatch.delenv("DEPMAP_ALLOW_RUNTIME_DOWNLOAD", raising=False)
+    assert depmap_loader.runtime_download_allowed() is False
+    for truthy in ("1", "true", "TRUE", "yes", "on"):
+        monkeypatch.setenv("DEPMAP_ALLOW_RUNTIME_DOWNLOAD", truthy)
+        assert depmap_loader.runtime_download_allowed() is True, truthy
+    for falsy in ("0", "false", "no", ""):
+        monkeypatch.setenv("DEPMAP_ALLOW_RUNTIME_DOWNLOAD", falsy)
+        assert depmap_loader.runtime_download_allowed() is False, falsy
+
+
+@pytest.mark.asyncio
+async def test_provisional_band_disclosed_even_when_another_gene_is_high_confidence():
+    """
+    AK's real case: MBD4 at 62.71 nats (HIGH) alongside PDGFRA at 8.34 (PROVISIONAL).
+    The top band is HIGH, but the provisional basis of PDGFRA must still be disclosed
+    -- otherwise one strong gene silently launders an n=12 pilot promotion.
+    """
+    from api.services.synthetic_lethality.heuristic_controller import HeuristicController
+    from api.services.synthetic_lethality.models import SyntheticLethalityResult
+
+    class _Score:
+        def __init__(self, gene, nats, band):
+            self.gene = gene
+            self.sequence_disruption = 0.9 if band == "HIGH_CONFIDENCE" else 0.5
+            self.evo2_raw_delta = 0.01
+            self.flags = {
+                "evo2_called": True,
+                "evo2_delta_nats": nats,
+                "evo2_model": "evo2_7b",
+                "evo2_window_used": 4096,
+                "evo2_disruption_band": band,
+            }
+
+    scores = [
+        _Score("MBD4", 62.709473, "HIGH_CONFIDENCE"),
+        _Score("PDGFRA", 8.342285, "MODERATE_PROVISIONAL"),
+    ]
+    assert len(scores) == 2  # non-vacuous
+
+    result = SyntheticLethalityResult(disease="ovarian_cancer")
+    HeuristicController().apply(
+        result=result,
+        essentiality_scores=scores,
+        broken_pathways=[],
+        essential_pathways=[],
+        recommended_drugs=[],
+    )
+
+    prov = result.provenance or {}
+    assert prov["disruption_band"] == "HIGH_CONFIDENCE"
+    assert prov["calibration_status"] == "PROVISIONAL_PILOT_N12_4096BP_PENDING_LARGE_BENCHMARK"
+    assert prov["provisional_band_genes"] == ["PDGFRA"]

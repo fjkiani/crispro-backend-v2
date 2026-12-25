@@ -252,7 +252,9 @@ def _finalize_multiscale_result(
     *,
     persist: bool = True,
 ) -> Dict[str, Any]:
-    enriched = _enrich_evo2_window_metrics(result, ref=ref, alt=alt)
+    enriched = _enrich_evo2_window_metrics(
+        result, ref=ref, alt=alt, model_id=mc.get("actual_model")
+    )
     enriched = _stamp_model_provenance(enriched, mc, base_url=base_url)
     if cache_key and persist and enriched.get("min_delta") is not None:
         _cache_result(cache_key, enriched)
@@ -1024,6 +1026,21 @@ async def score_variant_multi(request: Dict[str, Any]):
 
 DEFAULT_MULTISCALE_WINDOWS = [128, 256, 512, 1024, 2048]
 
+# evo2_7b/40b score disruption at 4096bp (see _enrich_evo2_window_metrics). Requesting
+# the 1B ladder on a wide tier left 4096 absent, so every SNV call tripped
+# window_fallback and reported the smallest window instead. 8192 is deliberately
+# omitted: it adds latency without improving separation in the pilot panel.
+WIDE_TIER_MULTISCALE_WINDOWS = [1024, 2048, 4096]
+
+
+def _default_windows_for_model(model_id: Optional[str]) -> List[int]:
+    from api.services.sequence_scorers.utils import is_wide_window_tier
+
+    return list(
+        WIDE_TIER_MULTISCALE_WINDOWS if is_wide_window_tier(model_id)
+        else DEFAULT_MULTISCALE_WINDOWS
+    )
+
 
 async def _score_indel_multiscale_windows(
     *,
@@ -1084,6 +1101,7 @@ def _enrich_evo2_window_metrics(
     result: Dict[str, Any],
     ref: Optional[str] = None,
     alt: Optional[str] = None,
+    model_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Attach un-averaged sequence log-likelihood shock (total_delta_nats),
@@ -1119,9 +1137,24 @@ def _enrich_evo2_window_metrics(
     total_nats = 0.0
     focal_delta = None
     best_eff_len = None
+    # The signed delta of the window that actually produced total_delta_nats. Kept
+    # separate from the upstream cross-window minimum so provenance stays arithmetically
+    # self-consistent (see the invariants stamped at the end of this function).
+    selected_signed_delta: Optional[float] = None
+    upstream_min_delta_window: Optional[int] = None
     is_snv = _is_snv_variant(ref, alt)
-  # SNV: focal windows only (<=512); indel: up to 2048
-    max_w_for_total = 512 if is_snv else 2048
+    # evo2_1b was only ever validated on focal windows (SNV <=512, indel <=2048).
+    # evo2_7b/40b measure disruption that those caps discard outright: BRCA1 p.C61G
+    # reads 0.47 nats at 512bp and 71.10 at 4096bp on the live 7B endpoint, i.e. the
+    # focal cap would report a known pathogenic as benign. Raise the cap to 4096 for
+    # the wide tiers only, leaving 1B byte-identical.
+    from api.services.sequence_scorers.utils import is_wide_window_tier
+
+    wide_tier = is_wide_window_tier(model_id)
+    if wide_tier:
+        max_w_for_total = 4096
+    else:
+        max_w_for_total = 512 if is_snv else 2048
 
     if isinstance(deltas, list) and deltas:
         parsed: List[Tuple[int, float]] = []
@@ -1153,6 +1186,14 @@ def _enrich_evo2_window_metrics(
                 "window_used_for_total": smallest[0],
             }
 
+        by_window = {w: d for w, d in parsed}
+        # Which window did the upstream cross-window minimum come from? Reported
+        # separately; it is NOT assumed to be the window used for the total.
+        for w, d in parsed:
+            if abs(d - md_f) <= 1e-12:
+                upstream_min_delta_window = w
+                break
+
         focal_candidates = []
         signed_rows: List[Dict[str, Any]] = []
         widest_shock_nats = -1.0
@@ -1176,8 +1217,20 @@ def _enrich_evo2_window_metrics(
             # No negative delta anywhere: keep the window that carried the largest
             # |delta| so provenance still names the measured window, with 0.0 nats.
             best_eff_len = widest_shock_len
+
+        # Pin the wide tiers to 4096bp rather than maximising across the ladder. The
+        # provisional 7B bands were measured at a FIXED 4096bp window; picking the
+        # best-scoring window per variant would inflate every row against a benign
+        # ceiling that was never measured that way.
+        if wide_tier and 4096 in by_window and any(w == 4096 for w, _ in eligible):
+            d4096 = by_window[4096]
+            total_nats = 4096.0 * max(0.0, -d4096)
+            best_eff_len = 4096
+            prov["window_selection"] = "pinned_4096_wide_tier"
+
         if best_eff_len is not None:
             window_used = best_eff_len
+            selected_signed_delta = by_window.get(best_eff_len)
         if window_fallback is not None:
             prov["window_fallback"] = window_fallback
     elif flank_used is not None:
@@ -1186,6 +1239,7 @@ def _enrich_evo2_window_metrics(
             if eff_len > 0:
                 total_nats = float(eff_len) * max(0.0, -md_f)
                 best_eff_len = eff_len
+                selected_signed_delta = md_f
                 if window_used is None:
                     window_used = eff_len
         except Exception:
@@ -1196,6 +1250,7 @@ def _enrich_evo2_window_metrics(
             if eff_len > 0:
                 total_nats = float(eff_len) * max(0.0, -md_f)
                 best_eff_len = eff_len
+                selected_signed_delta = md_f
         except Exception:
             pass
 
@@ -1206,12 +1261,47 @@ def _enrich_evo2_window_metrics(
             prov["window_used"] = int(window_used)
         except Exception:
             pass
-    prov["signed_min_delta"] = round(md_f, 6)
+    # The upstream multiscale selector picks min_delta by max w*|d| across the whole
+    # ladder, which is frequently NOT the window this function used for the total. It
+    # is reported under its own name so no consumer can multiply it by
+    # effective_length_bp and get a number that means nothing.
+    prov["upstream_min_delta"] = round(md_f, 6)
+    if upstream_min_delta_window is not None:
+        prov["upstream_min_delta_window"] = int(upstream_min_delta_window)
+
+    # selected_window_signed_delta is the delta OF effective_length_bp, so the pair is
+    # arithmetically closed. signed_min_delta is kept as an alias of it (not of the
+    # upstream minimum) because downstream consumers already read that key.
+    if selected_signed_delta is None:
+        selected_signed_delta = md_f
+    # Deliberately NOT rounded: rounding to 6dp breaks invariant 1 (4096 * 0.002037
+    # = 8.3436 vs the true 8.3423). Rounded values live in signed_deltas for display.
+    prov["selected_window_signed_delta"] = float(selected_signed_delta)
+    prov["signed_min_delta"] = prov["selected_window_signed_delta"]
     prov["disruption_direction_gate"] = "negative_delta_only"
     out["total_delta_nats"] = round(total_nats, 6)
     prov["total_delta_nats"] = round(total_nats, 6)
     if total_nats <= 0.0:
         prov["positive_delta_no_disruption"] = True
+        # Invariant 2: a no-disruption verdict must never be stamped with a negative
+        # selected delta. If the measured window was positive this already holds; the
+        # guard exists so a future ladder change cannot silently reintroduce the
+        # sign-flipped provenance this field was created to fix.
+        if prov["selected_window_signed_delta"] < 0.0:
+            prov["selected_window_signed_delta"] = 0.0
+            prov["signed_min_delta"] = 0.0
+            prov["selected_delta_clamped_to_zero"] = True
+
+    from api.services.sequence_scorers.utils import (
+        EVO2_7B_CALIBRATION_STATUS,
+        BAND_MODERATE_PROVISIONAL,
+        evo2_disruption_band,
+    )
+
+    band = evo2_disruption_band(total_nats, model_id=model_id, window_bp=best_eff_len)
+    prov["disruption_band"] = band
+    if band == BAND_MODERATE_PROVISIONAL:
+        prov["calibration_status"] = EVO2_7B_CALIBRATION_STATUS
     if best_eff_len is not None:
         out["effective_length_bp"] = int(best_eff_len)
         prov["effective_length_bp"] = int(best_eff_len)
@@ -1247,7 +1337,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
                 mc = _resolve_model_context(request.get("model_id"))
                 actual_model = mc["actual_model"]
                 base = mc["base_url"]
-                req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
+                req_windows = request.get("windows") or _default_windows_for_model(actual_model)
                 win_sig = ",".join(str(int(w)) for w in req_windows)
                 cache_key = _multiscale_v3_cache_key(
                     chrom, pos, ref, alt, actual_model, win_sig, assembly, base
@@ -1314,7 +1404,7 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
         assembly = request.get("assembly", "GRCh38")
         mc = _resolve_model_context(request.get("model_id"))
         actual_model = mc["actual_model"]
-        req_windows = request.get("windows") or DEFAULT_MULTISCALE_WINDOWS
+        req_windows = request.get("windows") or _default_windows_for_model(actual_model)
         win_sig = ",".join(str(int(w)) for w in req_windows)
 
         import logging

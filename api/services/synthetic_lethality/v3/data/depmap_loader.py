@@ -13,6 +13,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -50,6 +51,23 @@ class DepMapDataUnavailableError(RuntimeError):
     def __init__(self, message: str, *, code: str = "data_not_hydrated"):
         super().__init__(message)
         self.code = code
+
+
+_RUNTIME_DOWNLOAD_ENV = "DEPMAP_ALLOW_RUNTIME_DOWNLOAD"
+DEPMAP_CACHE_MISSING_CODE = "cache_missing_runtime_download_disabled"
+
+
+def runtime_download_allowed() -> bool:
+    """
+    Whether a cold cache may be filled by downloading inside a request.
+
+    Defaults to FALSE: the download is a synchronous 300s httpx.get, which blocks the
+    event loop long enough for the platform to 502 the request. Hydrate the cache
+    offline (scripts/hydrate_depmap_cache.py) instead of enabling this in production.
+    """
+    return (os.getenv(_RUNTIME_DOWNLOAD_ENV, "false") or "").strip().lower() in {
+        "1", "true", "yes", "on",
+    }
 
 
 def clear_depmap_cache_files() -> int:
@@ -321,6 +339,19 @@ def _load_or_download(
             cache.unlink(missing_ok=True)
         except OSError:
             pass
+
+    # Fail closed before the download rather than during it. This is a SYNCHRONOUS
+    # httpx.get with a 300s timeout sitting in a request path: on a cold parquet cache
+    # it blocks the event loop for up to five minutes and the platform returns 502
+    # before it ever finishes. Runtime download is therefore opt-in, so a missing cache
+    # degrades in <10ms with a named status instead of hanging the request.
+    if not runtime_download_allowed():
+        raise DepMapDataUnavailableError(
+            f"{name}: parquet cache missing at {cache} and runtime download is disabled "
+            f"({_RUNTIME_DOWNLOAD_ENV}=false). Prebuild the cache offline, or set "
+            f"{_RUNTIME_DOWNLOAD_ENV}=true for a local/offline run.",
+            code=DEPMAP_CACHE_MISSING_CODE,
+        )
 
     cfg = get_settings()
     logger.info("Downloading %s from %s …", name, url)

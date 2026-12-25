@@ -116,10 +116,33 @@ class SyntheticLethalityAgent:
                         result.explanation = llm_expl
                 except Exception as exc:
                     logger.warning("SL v3 explanation LLM overlay failed: %s", exc)
+            result.provenance = result.provenance or {}
+            result.provenance.setdefault("depmap_status", "cache_hit")
             return result
 
-        except DepMapDataUnavailableError:
-            raise
+        except DepMapDataUnavailableError as dep_err:
+            # A cold parquet cache with runtime download disabled is an expected,
+            # fast-failing degradation (<10ms) rather than a crash: surface it as a
+            # named status so the caller can tell "DepMap not hydrated" apart from a
+            # genuine DepMap corruption, which still propagates.
+            from ..v3.data.depmap_loader import DEPMAP_CACHE_MISSING_CODE
+
+            if getattr(dep_err, "code", None) != DEPMAP_CACHE_MISSING_CODE:
+                raise
+            logger.warning("SL v3: %s", dep_err)
+            req_genes = [m.gene for m in (request.mutations or []) if m.gene]
+            try:
+                pg = resolve_primary_gene(request)
+            except Exception:
+                pg = req_genes[0] if req_genes else ""
+            degraded = error_result(
+                str(dep_err),
+                primary_sl_gene=pg or None,
+                request_genes=req_genes or None,
+            )
+            degraded.provenance = degraded.provenance or {}
+            degraded.provenance["depmap_status"] = DEPMAP_CACHE_MISSING_CODE
+            return degraded
         except Exception as e:
             logger.error("v3_adapter.analyze error: %s", e, exc_info=True)
             req_genes = [m.gene for m in (request.mutations or []) if m.gene]
