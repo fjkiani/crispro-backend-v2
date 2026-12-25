@@ -51,6 +51,6 @@ crons:
     schedule: "*/10 * * * *"
     buildCommand: echo "keepalive"
     startCommand: >
-      curl -sf https://crispro-backend-v2.onrender.com/ping
+      curl -sf https://crispro-backend-v2-e614.onrender.com/ping
       && echo "ping ok"
       || echo "ping failed (service may be waking)"
