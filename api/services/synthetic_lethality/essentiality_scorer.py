@@ -72,8 +72,8 @@ class EssentialityScorer:
         )
         
         # Step 2: Calibrate Evo2 sequence disruption to [0, 1] using un-averaged sequence
-        # log-likelihood shock (total_delta_nats = L_eff * |delta_mean|), falling back to
-        # legacy _normalize_delta only if total_delta_nats is absent.
+        # log-likelihood shock (total_delta_nats = L_eff * max(0, -delta_mean)), falling
+        # back to legacy _normalize_delta only if total_delta_nats is absent.
         from api.services.sequence_scorers.utils import calibrate_evo2_nats
         resp_meta = (evo2_receipt.get("response") or {}) if isinstance(evo2_receipt, dict) else {}
         total_delta_nats = resp_meta.get("total_delta_nats")
@@ -158,7 +158,9 @@ class EssentialityScorer:
         does not return a meaningless 0.0 min_delta from default tiny/wrong windows.
 
         Returns:
-            Tuple of (delta_score_abs, window_size, receipt)
+            Tuple of (delta_disruption, window_size, receipt) where delta_disruption is
+            max(0, -min_delta): positive deltas are stabilizing and score 0.0 disruption,
+            with the raw signed value kept in receipt["response"]["signed_min_delta"].
             window_size=0 indicates Evo2 window is unknown/not provided for this path.
         """
         # FIX: Use 'is not None' checks instead of truthiness
@@ -224,6 +226,7 @@ class EssentialityScorer:
                 "request": req_payload,
                 "response": {
                     "min_delta": min_delta_f,
+                    "signed_min_delta": min_delta_f,
                     "total_delta_nats": total_nats,
                     "focal_delta": focal_delta,
                     "provenance": data.get("provenance"),
@@ -232,8 +235,10 @@ class EssentialityScorer:
                 "http_status": http_status,
                 "error": None,
             }
-            delta_abs = abs(min_delta_f) if min_delta_f is not None else 0.0
-            return delta_abs, window_used_i, receipt
+            # Directional: only a negative delta (alt less likely than ref) is disruption.
+            # abs() here would score a stabilizing variant as if it were damaging.
+            delta_disruption = max(0.0, -min_delta_f) if min_delta_f is not None else 0.0
+            return delta_disruption, window_used_i, receipt
 
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:

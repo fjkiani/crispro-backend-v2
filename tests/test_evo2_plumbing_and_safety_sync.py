@@ -403,3 +403,94 @@ def test_resolve_evo_tier_skips_hardcoded_default_when_env_tier_exists(monkeypat
     # 7B is unverified, so the result must stay stamped degraded.
     assert tier["evo2_tier_degraded"] is True, tier
     assert tier["reason"] == "EVO_URL_7B_UNCONFIGURED", tier
+
+
+# ---------------------------------------------------------------------------
+# Directional disruption: a positive delta is NOT damage
+# ---------------------------------------------------------------------------
+def test_positive_delta_yields_zero_nats_and_zero_disruption():
+    """
+    delta_mean > 0 means the ALT allele is MORE likely than REF under Evo 2 --
+    a stabilizing change. Taking abs() would convert that into a fake disruption
+    score indistinguishable from a damaging variant.
+    """
+    from api.routers.evo import _enrich_evo2_window_metrics
+    from api.services.sequence_scorers.utils import calibrate_evo2_nats
+
+    out = _enrich_evo2_window_metrics(
+        {"min_delta": 0.02, "deltas": [{"window": 1024, "delta": 0.02}], "window_used": 1024},
+        ref="C", alt="T",
+    )
+    prov = out["provenance"]
+
+    assert prov["total_delta_nats"] == 0.0, prov
+    assert calibrate_evo2_nats(float(prov["total_delta_nats"])) == 0.0, prov
+    assert prov["focal_delta"] == 0.0, prov
+    # The measured window is still named, and the signed value survives for audit.
+    assert prov["signed_deltas"] == [{"window": 1024, "delta": 0.02}], prov
+    assert prov["disruption_direction_gate"] == "negative_delta_only", prov
+
+
+def test_negative_delta_of_same_magnitude_yields_full_nats():
+    """Non-vacuity companion: the identical magnitude, negated, must score 20.48 nats."""
+    from api.routers.evo import _enrich_evo2_window_metrics
+
+    out = _enrich_evo2_window_metrics(
+        {"min_delta": -0.02, "deltas": [{"window": 1024, "delta": -0.02}], "window_used": 1024},
+        ref="C", alt="T",
+    )
+    prov = out["provenance"]
+
+    assert prov["total_delta_nats"] == pytest.approx(20.48, abs=1e-6), prov
+    assert prov["focal_delta"] == pytest.approx(0.02, abs=1e-9), prov
+    assert prov["effective_length_bp"] == 1024, prov
+
+
+@pytest.mark.asyncio
+async def test_scorer_reports_zero_disruption_for_stabilizing_variant(monkeypatch):
+    """
+    The same direction gate must hold in EssentialityScorer: a +delta upstream
+    response has to come back as 0.0 disruption, not abs(+delta).
+    """
+    import httpx
+
+    from api.services.synthetic_lethality.essentiality_scorer import EssentialityScorer
+    from api.services.synthetic_lethality.models import MutationInput
+
+    class _Resp:
+        status_code = 200
+
+        def __init__(self, payload):
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    def _make_post(payload):
+        async def _post(self, url, **kwargs):
+            return _Resp(payload)
+        return _post
+
+    mutation = MutationInput(gene="TP53", hgvs_c="c.639A>G", chrom="17",
+                             pos=7674892, ref="T", alt="C")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post",
+                        _make_post({"min_delta": 0.02, "total_delta_nats": 0.0,
+                                    "window_used": 1024}))
+    disruption, window, receipt = await EssentialityScorer("http://127.0.0.1:1")._get_evo2_score(
+        mutation, model_id="evo2_1b")
+
+    assert receipt["ok"] is True, receipt            # non-vacuous: the call succeeded
+    assert window == 1024, receipt
+    assert disruption == 0.0, receipt
+    # Signed value preserved so a stabilizing variant is auditable, not erased.
+    assert receipt["response"]["signed_min_delta"] == 0.02, receipt
+
+    monkeypatch.setattr(httpx.AsyncClient, "post",
+                        _make_post({"min_delta": -0.02, "total_delta_nats": 20.48,
+                                    "window_used": 1024}))
+    disruption_neg, _, receipt_neg = await EssentialityScorer("http://127.0.0.1:1")._get_evo2_score(
+        mutation, model_id="evo2_1b")
+
+    assert disruption_neg == pytest.approx(0.02, abs=1e-9), receipt_neg
+    assert disruption_neg > disruption, "damaging must outrank stabilizing"
