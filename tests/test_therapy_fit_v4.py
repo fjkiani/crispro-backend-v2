@@ -107,9 +107,13 @@ def test_ayesha_day0_door1_ranking_and_parp_falsification() -> None:
     assert resp.parp_falsification_gate is not None
     assert resp.parp_falsification_gate.falsified is True
     assert resp.parp_falsification_gate.status == "GENOTYPE_FALSIFIED"
-    assert resp.parp_falsification_gate.parp1_upregulation_p == pytest.approx(0.605)
-    assert resp.parp_falsification_gate.gdsc2_olaparib_auroc == pytest.approx(0.401)
-    assert resp.parp_falsification_gate.gdsc2_olaparib_p == pytest.approx(0.905)
+    gate = resp.parp_falsification_gate
+    assert gate.s3_oof_auroc_n98 == pytest.approx(0.7285)
+    assert gate.gdsc2_mbd4_status == "UNTESTABLE_IN_GDSC2"
+    raw_gate = gate.model_dump()
+    assert "0.887" not in str(raw_gate)
+    assert "0.401" not in str(raw_gate)
+    assert "0.605" not in str(raw_gate)
     assert any("Olaparib" in b["drug_name"] for b in resp.blacklisted_drugs)
 
 

@@ -36,6 +36,48 @@ _HRR_AXIS_GENES = frozenset({"BRCA1", "BRCA2", "PALB2", "RAD51C", "RAD51D", "ATM
 _CIN_AXIS_GENES = frozenset({"CCNE1", "MYC", "ARID1A"})
 _TP53_AXIS_GENES = frozenset({"TP53"})
 
+# BriTROC-1 n=98 unbiased OOF receipts + PanCanAtlas 2018 PARP1 MBD4 MSS (verified; debunked 0.887/0.401/0.605 retired).
+_PARP_FALSIFICATION_VERIFIED_RECEIPT_FIELDS: Dict[str, Any] = {
+    "s3_oof_auroc_n98": 0.7285,
+    "clinical_plus_s3_oof_auroc_n98": 0.7442,
+    "gdsc2_mbd4_status": "UNTESTABLE_IN_GDSC2",
+    "parp1_lof_n": 14,
+    "parp1_wt_n": 10057,
+    "parp1_mwu_p": 0.0582,
+    "parp1_direction": "UP",
+    "parp1_tost_p": 0.665,
+    "parp1_median_lof": 0.633,
+    "parp1_median_wt": 0.114,
+    "mbd4_lof_unique_patients_n": 15,
+    "biallelic_mss_n": 3,
+    "parp1_rna_rho": None,
+    "parp1_expr_vs_gdsc2_parp_z_spearman_rho": -0.4163667519753189,
+    "s3_threshold": 0.075,
+}
+
+_F = _PARP_FALSIFICATION_VERIFIED_RECEIPT_FIELDS
+
+_GENOTYPE_FALSIFIED_REASON = (
+    "GENOTYPE_FALSIFIED: MBD4 LoF in BRCA-WT does not confer single-agent PARP synthetic lethality "
+    "without genomic HRD evidence (BRCA1/2 or HRR LOF, hrd_score >= 42, or DNA S3 > 0.075). "
+    f"Receipts — BriTROC-1 n=98 OOF AUROC S3={_F['s3_oof_auroc_n98']:.4f}, "
+    f"clinical+S3={_F['clinical_plus_s3_oof_auroc_n98']:.4f}; "
+    f"GDSC2 MBD4 olaparib stratification {_F['gdsc2_mbd4_status']} "
+    "(18/21 heterozygous MSI-H passengers, 0 biallelic MSI-H, 1 MSS); "
+    f"PanCanAtlas 2018: {_F['mbd4_lof_unique_patients_n']} unique MBD4-LOF patients "
+    f"(n={_F['biallelic_mss_n']} somatic biallelic MSS; 0 OV, 0 AML, 0 CRC); "
+    f"PARP1 mRNA in all MBD4-LOF (n={_F['parp1_lof_n']}) vs WT (n={_F['parp1_wt_n']:,}): "
+    f"MWU p={_F['parp1_mwu_p']:.4f} ({_F['parp1_direction']}, median "
+    f"+{_F['parp1_median_lof']:.3f} vs +{_F['parp1_median_wt']:.3f}), TOST p={_F['parp1_tost_p']:.3f}. "
+    "PARP1 mRNA alone does not rescue HR-proficient BRCA-WT tumors."
+)
+
+
+def _parp_receipt_kwargs(**overrides: Any) -> Dict[str, Any]:
+    fields = dict(_PARP_FALSIFICATION_VERIFIED_RECEIPT_FIELDS)
+    fields.update(overrides)
+    return fields
+
 
 def build_patient_8d_vector(req: TherapyFitV4Request) -> Dict[str, float]:
     """Construct signed 8D patient latent vector p in [-1, +1]^8 from 3-Tier inputs.
@@ -272,6 +314,7 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
             reason=str(contra.get("reason") or "Secondary reading-frame reversion detected; PARP contraindicated."),
             patient_s3_score=t1.s3_score,
             patient_parp1_rna_z=t2.parp1_rna_z,
+            **_parp_receipt_kwargs(),
         )
 
     brca_muts = [
@@ -308,14 +351,20 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
             reason="Canonical BRCA1/2 loss-of-function present; PARP inhibition indicated.",
             patient_s3_score=t1.s3_score,
             patient_parp1_rna_z=t2.parp1_rna_z,
+            **_parp_receipt_kwargs(),
         )
     if t1.s3_score is not None and t1.s3_score > 0.075:
+        s3_oof = _PARP_FALSIFICATION_VERIFIED_RECEIPT_FIELDS["s3_oof_auroc_n98"]
         return PARP1FalsificationReceipt(
             status="RESCUED_BY_S3_DNA",
             falsified=False,
-            reason=f"DNA S3 score ({t1.s3_score:.4f} > 0.075) rescues homologous recombination deficiency (LOTO AUROC = 0.887).",
+            reason=(
+                f"DNA S3 score ({t1.s3_score:.4f} > 0.075) rescues homologous recombination deficiency "
+                f"(BriTROC-1 n=98 unbiased S3 OOF AUROC = {s3_oof:.4f})."
+            ),
             patient_s3_score=t1.s3_score,
             patient_parp1_rna_z=t2.parp1_rna_z,
+            **_parp_receipt_kwargs(),
         )
 
     genomic_hrd = _has_genomic_hrd_evidence(t1)
@@ -335,6 +384,7 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
                 ),
                 patient_s3_score=t1.s3_score,
                 patient_parp1_rna_z=t2.parp1_rna_z,
+                **_parp_receipt_kwargs(),
             )
 
     if genomic_hrd and t2.parp1_rna_z is not None and t2.parp1_rna_z >= 1.0:
@@ -342,26 +392,22 @@ def evaluate_parp_falsification_gate(req: TherapyFitV4Request) -> PARP1Falsifica
             status="RESCUED_BY_PARP1_RNA",
             falsified=False,
             reason=(
-                f"High PARP1 RNA expression (z = {t2.parp1_rna_z:.2f}, trapping substrate rho = -0.416) "
+                f"High PARP1 RNA expression (z = {t2.parp1_rna_z:.2f}) "
                 "rescues PARP trapping only because genomic HRD evidence is also present "
                 "(BRCA/HRR LOF, hrd_score >= 42, or s3_score > 0.075)."
             ),
             patient_s3_score=t1.s3_score,
             patient_parp1_rna_z=t2.parp1_rna_z,
+            **_parp_receipt_kwargs(),
         )
 
     return PARP1FalsificationReceipt(
         status="GENOTYPE_FALSIFIED",
         falsified=True,
-        reason=(
-            "GENOTYPE_FALSIFIED (PARP1 upregulation p = 0.605; GDSC2 Olaparib AUROC = 0.401, p = 0.905): "
-            "MBD4 loss-of-function in BRCA-WT does not confer single-agent PARP inhibitor synthetic lethality "
-            "without genomic HRD evidence (BRCA1/2 or HRR LOF, hrd_score >= 42, or DNA S3 > 0.075). "
-            "PARP1 mRNA alone (z >= 1.0, ~16% of a normal bell curve; GDSC2 MBD4 Olaparib AUROC = 0.401, p = 0.905) "
-            "does not rescue an HR-proficient BRCA-WT tumor."
-        ),
+        reason=_GENOTYPE_FALSIFIED_REASON,
         patient_s3_score=t1.s3_score,
         patient_parp1_rna_z=t2.parp1_rna_z,
+        **_parp_receipt_kwargs(),
     )
 
 

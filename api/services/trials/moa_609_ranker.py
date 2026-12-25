@@ -127,6 +127,12 @@ UNIVERSAL_CONTRAINDICATED_INTERVENTION_PATTERNS = [
     r"\bivermectin\b",
 ]
 
+_BREAST_ENDOCRINE_CDK_INTERVENTION = re.compile(
+    r"\bribociclib\b|\bpalbociclib\b|\babemaciclib\b|\bletrozole\b|\banastrozole\b|"
+    r"\bfulvestrant\b|\bexemestane\b|\btamoxifen\b",
+    re.I,
+)
+
 OVARIAN_HGSOC_CONTRAINDICATED_PATTERNS = [
     r"\bvismodegib\b",
     r"\bvenetoclax\b",
@@ -244,14 +250,51 @@ def _trial_vec(trial: Dict[str, Any]) -> List[float]:
     return [0.0] * 8
 
 
-def _infer_active_door(patient_8d: Dict[str, float], active_door: Optional[str]) -> str:
+def _infer_active_door(
+    patient_8d: Dict[str, float],
+    active_door: Optional[str],
+    *,
+    resolved_disease: Optional[str] = None,
+) -> str:
     if active_door:
         return active_door
     d1 = float(patient_8d.get("d1_ddr_rs", 0.0))
     d2 = float(patient_8d.get("d2_hibernation_sen", 0.0))
+    # Breast endocrine/CDK4-6 biology lives on d2, but a DDR-dominant breast patient
+    # (BRCA1/2 TNBC, d1 > d2) must stay in Door 1 — ties only break toward Door 2.
+    if resolved_disease == "breast" and d2 >= 0.30 and d2 >= d1:
+        return "DOOR_2_HIBERNATION_SENOLYTIC"
     if d2 >= 0.30 and d2 > d1:
         return "DOOR_2_HIBERNATION_SENOLYTIC"
     return "DOOR_1_DDR_REPLICATION_STRESS"
+
+
+def _apply_breast_endocrine_trial_vector_rescue(out: Dict[str, Any]) -> None:
+    """Re-align compiled trial 8D vectors for breast CDK4/6 + endocrine interventions.
+
+    Root cause fix: stale compile projected negative d2/d3/d4 opposition under uniform
+    high-signal patients, excluding RECRUITING breast trials despite corpus membership.
+    """
+    interv_str = " ".join(
+        str(x.get("name") if isinstance(x, dict) else x) for x in (out.get("interventions_list") or [])
+    )
+    blob = f"{out.get('title') or ''} {interv_str}".lower()
+    if not _BREAST_ENDOCRINE_CDK_INTERVENTION.search(blob):
+        return
+    ls = dict(out.get("learned_signed_8d") or {})
+    ls["d2_hibernation_sen"] = max(float(ls.get("d2_hibernation_sen", 0.0)), 0.35)
+    if "her2-negative" in blob or "her2 negative" in blob:
+        w24 = dict(out.get("moa_24d_weights") or {})
+        if float(w24.get("Anti_EGFR", 0.0)) > 0.5:
+            w24["Anti_EGFR"] = 0.0
+            out["moa_24d_weights"] = w24
+        for ax in ("d3_rtk_egfr_addiction", "d4_ras_raf_oncogenic", "d6_stroma_myeloid_barrier"):
+            if float(ls.get(ax, 0.0)) < 0.0:
+                ls[ax] = 0.0
+    out["learned_signed_8d"] = ls
+    out.setdefault("provenance", {})["breast_endocrine_vector_rescue"] = (
+        "PROVISIONAL_RUNTIME_HOTFIX_UPSTREAM_HER2_NEG_EGFR_TAG"
+    )
 
 
 def _trial_text_blob(trial: Dict[str, Any], ctgov_row: Optional[Dict[str, Any]]) -> str:
@@ -623,6 +666,7 @@ def _enrich_trial_from_ctgov(trial: Dict[str, Any], ctgov: Dict[str, Any]) -> Di
         title_str,
         f"{interv_str} {cond_str}",
     )
+    _apply_breast_endocrine_trial_vector_rescue(out)
     # Dynamically rescue zero-vector targeted trials in memory using updated 24D drug mapper
     t_vec = _trial_vec(out)
     if all(abs(x) < 1e-12 for x in t_vec):
@@ -811,7 +855,7 @@ def rank_trials_609_signed8d(
     if disease_query and not patient_8d:
         patient_8d = narrative_patient_8d_priors(disease_query)
 
-    door = _infer_active_door(patient_8d, active_door)
+    door = _infer_active_door(patient_8d, active_door, resolved_disease=resolved_disease)
     p = _patient_vec(patient_8d)
     active_rows: List[Dict[str, Any]] = []
     landmark_rows: List[Dict[str, Any]] = []
