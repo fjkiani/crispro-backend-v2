@@ -147,6 +147,10 @@ class HeuristicController:
             if evo2_used:
                 result.provenance["detection_method"] = "evo2_negative_or_subthreshold"
                 result.provenance["delta_role"] = "quantitative_negative_gate"
+            elif any(bool((s.flags or {}).get("evo2_disabled")) for s in essentiality_scores):
+                hc["inferred_detection_method"] = "evo2_disabled"
+                result.provenance["detection_method"] = "evo2_disabled"
+                result.provenance["delta_role"] = "evo2_disabled_no_sequence_gate"
 
         # -------------------------------------------------------------------
         # H3: Scale check on calibrated disruption / total_delta_nats

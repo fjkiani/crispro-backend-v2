@@ -10,7 +10,13 @@ from ..models import SyntheticLethalityRequest, SyntheticLethalityResult, SLOpti
 
 from .engine_bootstrap import SLQueryInput, V3_AVAILABLE, _V3Orchestrator
 from .constants import BRIDGE_ENGINE_ID
-from .merge import merge_patient_variant_essentiality
+from .merge import (
+    ANCHOR_GATE_SUPPRESSED,
+    apply_scored_patient_essentiality,
+    evaluate_anchor_gate,
+    merge_patient_variant_essentiality,
+    score_patient_mutations,
+)
 from .request_parse import normalize_cancer_type, resolve_primary_gene
 from .wire_finalize import finalize_synthetic_lethality_wire
 from .rs_features import parse_rs_features_for_multimodal
@@ -60,11 +66,59 @@ class SyntheticLethalityAgent:
 
         start = time.time()
         try:
-            primary_gene = resolve_primary_gene(request)
-            if not primary_gene:
+            if not any(m.gene for m in (request.mutations or [])):
                 return error_result("No gene symbols in mutations[]")
 
+            scored = await score_patient_mutations(request, self.api_base)
+            gate = evaluate_anchor_gate(
+                request,
+                scored.get("patient_scores") or [],
+                evo2_disabled=bool(scored.get("evo2_disabled")),
+            )
             cancer_type = normalize_cancer_type(request.disease)
+
+            if not gate.get("passing_genes"):
+                elapsed_ms = int((time.time() - start) * 1000)
+                result = SyntheticLethalityResult(
+                    patient_id=request.patient_id,
+                    disease=request.disease or cancer_type,
+                    synthetic_lethality_detected=False,
+                    essentiality_scores=list(scored.get("patient_scores") or []),
+                    broken_pathways=[],
+                    essential_pathways=[],
+                    recommended_drugs=[],
+                    suggested_therapy=None,
+                    explanation=None,
+                    calculation_time_ms=elapsed_ms,
+                    evo2_used=bool(scored.get("any_evo")),
+                    provenance={
+                        "engine": BRIDGE_ENGINE_ID,
+                        "status": "success",
+                        "ruo": True,
+                        "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                        "suppressed_genes": list(gate.get("suppressed_genes") or []),
+                        "passing_genes": [],
+                        "anchor_gate_details": gate.get("details") or [],
+                    },
+                    gating={
+                        "primary_sl_gene": None,
+                        "request_genes": [m.gene for m in (request.mutations or []) if m.gene],
+                        "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                        "suppressed_genes": list(gate.get("suppressed_genes") or []),
+                    },
+                )
+                apply_scored_patient_essentiality(result, request, scored)
+                result.recommended_drugs = []
+                result.synthetic_lethality_detected = False
+                result.suggested_therapy = None
+                finalize_synthetic_lethality_wire(result)
+                result.provenance = result.provenance or {}
+                result.provenance.setdefault("depmap_status", "skipped_anchor_gate")
+                return result
+
+            primary_gene = resolve_primary_gene(request, allowed_genes=gate.get("passing_genes"))
+            if not primary_gene:
+                return error_result("No gene symbols in mutations[]")
 
             query = SLQueryInput(
                 gene=primary_gene,
@@ -77,7 +131,16 @@ class SyntheticLethalityAgent:
 
             elapsed_ms = int((time.time() - start) * 1000)
             result = translate_to_v2_single(r_dict, request, primary_gene, cancer_type, elapsed_ms)
-            await merge_patient_variant_essentiality(result, request, self.api_base)
+            await merge_patient_variant_essentiality(result, request, self.api_base, scored=scored)
+            result.provenance = result.provenance or {}
+            result.provenance["anchor_gate"] = gate.get("anchor_gate")
+            result.provenance["passing_genes"] = list(gate.get("passing_genes") or [])
+            result.provenance["suppressed_genes"] = list(gate.get("suppressed_genes") or [])
+            result.provenance["anchor_gate_details"] = gate.get("details") or []
+            result.gating = result.gating or {}
+            result.gating["anchor_gate"] = gate.get("anchor_gate")
+            result.gating["passing_genes"] = list(gate.get("passing_genes") or [])
+            result.gating["suppressed_genes"] = list(gate.get("suppressed_genes") or [])
             finalize_synthetic_lethality_wire(result)
             if os.getenv("SL_DEBUG_WIRE", "").strip().lower() in ("1", "true", "yes"):
                 evo = (result.provenance or {}).get("evo2") or {}

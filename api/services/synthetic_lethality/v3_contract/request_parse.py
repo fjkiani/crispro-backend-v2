@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from ..models import SyntheticLethalityRequest, SLOptions
 
 from .constants import _DDR_PRIORITY
@@ -43,8 +45,14 @@ def disease_from_cancer_type(cancer_type: str, request_disease: str) -> str:
     return ct or "unknown"
 
 
-def resolve_primary_gene(request: SyntheticLethalityRequest) -> str:
+def resolve_primary_gene(
+    request: SyntheticLethalityRequest,
+    allowed_genes: Optional[list] = None,
+) -> str:
     genes = [m.gene for m in request.mutations if m.gene]
+    if allowed_genes is not None:
+        allowed = {str(g).upper() for g in allowed_genes if g}
+        genes = [g for g in genes if g.upper() in allowed]
     if not genes:
         return ""
     opts = request.options or SLOptions()

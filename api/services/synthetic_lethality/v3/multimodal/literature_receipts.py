@@ -311,6 +311,74 @@ _FROZEN_RECEIPTS: _ReceiptStore = {
             pmids=["29760383", "35863105", "36323843"],
         ),
     },
+
+    # ── BRCA1/2 + PARP Inhibitors ────────────────────────────────────────────
+    # Clinical/FDA receipts for canonical HR-deficient BRCA1/2. These fill the
+    # previously empty (gene, PARP) literature slot so Gate-2/3 fusion is not
+    # hard-excluded at n_positive=0. They do NOT bypass Gate 1: a benign BRCA
+    # missense never reaches this matrix.
+    ("BRCA1", CandidateAxis.PARP_INHIBITORS): {
+        "clinical": ModalityEvidence(
+            modality=Modality.CLINICAL,
+            status=ModalityStatus.POSITIVE,
+            summary=(
+                "FDA-approved PARP inhibitors (olaparib, rucaparib, niraparib) for "
+                "BRCA1/2-mutated ovarian cancer. Clinical synthetic lethality is "
+                "established for pathogenic BRCA1 loss-of-function / HR deficiency, "
+                "not for common benign BRCA1 polymorphisms."
+            ),
+            pmids=["27998224", "28327265"],
+        ),
+        "in_vitro": ModalityEvidence(
+            modality=Modality.IN_VITRO_FUNCTIONAL,
+            status=ModalityStatus.POSITIVE,
+            summary=(
+                "BRCA1-deficient cells are selectively sensitive to PARP inhibition "
+                "via unrepaired single-strand breaks collapsing to DSBs in HR-null "
+                "backgrounds (Farmer/Bryant PARP-BRCA SL)."
+            ),
+            pmids=["15829966", "15829967"],
+        ),
+        "expression": ModalityEvidence(
+            modality=Modality.EXPRESSION_ASSOC,
+            status=ModalityStatus.POSITIVE,
+            summary=(
+                "Pathogenic BRCA1 loss disables homologous recombination and creates "
+                "PARP dependence. Common benign BRCA1 missense polymorphisms do not."
+            ),
+            pmids=["15829966"],
+        ),
+    },
+    ("BRCA2", CandidateAxis.PARP_INHIBITORS): {
+        "clinical": ModalityEvidence(
+            modality=Modality.CLINICAL,
+            status=ModalityStatus.POSITIVE,
+            summary=(
+                "FDA-approved PARP inhibitors for BRCA1/2-mutated ovarian cancer. "
+                "Clinical synthetic lethality is established for pathogenic BRCA2 "
+                "loss-of-function / HR deficiency, not for benign BRCA2 polymorphisms."
+            ),
+            pmids=["27998224", "28327265"],
+        ),
+        "in_vitro": ModalityEvidence(
+            modality=Modality.IN_VITRO_FUNCTIONAL,
+            status=ModalityStatus.POSITIVE,
+            summary=(
+                "BRCA2-deficient cells are selectively sensitive to PARP inhibition "
+                "via HR deficiency synthetic lethality."
+            ),
+            pmids=["15829966", "15829967"],
+        ),
+        "expression": ModalityEvidence(
+            modality=Modality.EXPRESSION_ASSOC,
+            status=ModalityStatus.POSITIVE,
+            summary=(
+                "Pathogenic BRCA2 loss disables homologous recombination and creates "
+                "PARP dependence."
+            ),
+            pmids=["15829966"],
+        ),
+    },
 }
 
 

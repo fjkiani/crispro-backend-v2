@@ -17,6 +17,7 @@ from typing import Dict, Optional, Tuple, Any
 from urllib.parse import urlparse
 import httpx
 import logging
+import os
 
 from api.services.sequence_scorers.utils import (
     is_wide_window_tier as _is_wide_window_tier,
@@ -32,6 +33,25 @@ from .constants import (
 logger = logging.getLogger(__name__)
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def evo2_scoring_disabled() -> bool:
+    """True when SL must not call Evo2 / Modal.
+
+    Reads the live env first so a process-level DISABLE_EVO2=true is honored even
+    if api.config was imported earlier with the flag unset.
+    """
+    raw = os.getenv("DISABLE_EVO2")
+    if raw is not None and str(raw).strip() != "":
+        return str(raw).strip().lower() in ("true", "1", "yes")
+    try:
+        from api.config import DISABLE_EVO2, get_feature_flags
+
+        if bool(DISABLE_EVO2):
+            return True
+        return bool(get_feature_flags().get("disable_evo2", False))
+    except Exception:
+        return False
 
 
 def _is_in_process_api_base(api_base: Optional[str]) -> bool:
@@ -126,7 +146,10 @@ class EssentialityScorer:
         # (Do not infer from numeric magnitudes elsewhere.)
         receipt_min_delta = resp_meta.get("min_delta")
         flags["evo2_called"] = bool(evo2_receipt.get("ok") and (receipt_min_delta is not None))
-        if total_delta_nats is not None and float(total_delta_nats or 0.0) > 0.0:
+        if evo2_scoring_disabled() or (isinstance(evo2_receipt, dict) and evo2_receipt.get("reason") == "evo2_disabled"):
+            flags["evo2_called"] = False
+            flags["evo2_disabled"] = True
+        if flags.get("evo2_called") and total_delta_nats is not None:
             flags["evo2_delta_nats"] = round(float(total_delta_nats), 4)
             flags["evo2_calibrated_disruption"] = round(sequence_disruption, 4)
         # Carry tier + window + band so heuristic_controller can gate without
@@ -218,6 +241,24 @@ class EssentialityScorer:
             with the raw signed value kept in receipt["response"]["signed_min_delta"].
             window_size=0 indicates Evo2 window is unknown/not provided for this path.
         """
+        if evo2_scoring_disabled():
+            return 0.0, 0, {
+                "ok": False,
+                "engine": "evo_disabled",
+                "reason": "evo2_disabled",
+                "request": {
+                    "chrom": mutation.chrom,
+                    "pos": mutation.pos,
+                    "ref": mutation.ref,
+                    "alt": mutation.alt,
+                    "assembly": "GRCh38",
+                    "model_id": model_id,
+                },
+                "response": None,
+                "error": None,
+                "http_status": None,
+            }
+
         # FIX: Use 'is not None' checks instead of truthiness
         # This correctly handles deletions with alt="" (empty string is valid for deletions)
         # Required fields: chrom, pos, ref (ref must have content for deletions)

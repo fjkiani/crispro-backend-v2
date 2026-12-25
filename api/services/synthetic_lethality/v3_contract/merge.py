@@ -4,20 +4,141 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set
 
-from ..models import GeneEssentialityScore, SyntheticLethalityRequest, SyntheticLethalityResult, SLOptions
+from ..models import (
+    GeneEssentialityScore,
+    MutationInput,
+    SyntheticLethalityRequest,
+    SyntheticLethalityResult,
+    SLOptions,
+)
 
 logger = logging.getLogger(__name__)
 
+ANCHOR_GATE_SUPPRESSED = "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED"
+ANCHOR_GATE_PASS = "EVO2_ANCHOR_GATE_PASS"
 
-async def merge_patient_variant_essentiality(
-    result: SyntheticLethalityResult,
+_CANONICAL_SPLICE = (
+    "splice_acceptor",
+    "splice_donor",
+    "canonical_splice",
+    "splice_site",
+)
+
+
+def _score_flags(score: Optional[GeneEssentialityScore]) -> Dict[str, Any]:
+    return dict((score.flags or {}) if score is not None else {})
+
+
+def variant_is_truncating_lof(
+    mutation: Optional[MutationInput],
+    score: Optional[GeneEssentialityScore] = None,
+) -> bool:
+    flags = _score_flags(score)
+    if flags.get("truncation") or flags.get("frameshift") or flags.get("splice"):
+        return True
+    consequence = str(getattr(mutation, "consequence", None) or "").lower()
+    hgvs_p = str(getattr(mutation, "hgvs_p", None) or "").lower()
+    if any(tok in consequence for tok in ("frameshift", "stop_gained", "nonsense", "truncat")):
+        return True
+    if any(tok in consequence for tok in _CANONICAL_SPLICE):
+        return True
+    if "fs" in hgvs_p or "*" in hgvs_p or "ter" in hgvs_p:
+        return True
+    return False
+
+
+def variant_passes_anchor_gate(
+    mutation: Optional[MutationInput],
+    score: Optional[GeneEssentialityScore],
+    *,
+    evo2_disabled: bool,
+) -> bool:
+    """Gate 1: allele may act as an SL anchor only with sequence disruption or LOF."""
+    if variant_is_truncating_lof(mutation, score):
+        return True
+    if evo2_disabled or score is None:
+        return False
+    flags = _score_flags(score)
+    if not flags.get("evo2_called"):
+        return False
+    band = str(flags.get("evo2_disruption_band") or "")
+    nats = flags.get("evo2_delta_nats")
+    try:
+        nats_f = float(nats) if nats is not None else 0.0
+    except (TypeError, ValueError):
+        nats_f = 0.0
+    if band in {"HIGH_CONFIDENCE", "MODERATE_PROVISIONAL"}:
+        return True
+    if nats_f >= 7.0:
+        return True
+    return False
+
+
+def evaluate_anchor_gate(
+    request: SyntheticLethalityRequest,
+    patient_scores: List[GeneEssentialityScore],
+    *,
+    evo2_disabled: bool,
+) -> Dict[str, Any]:
+    scores_by_gene: Dict[str, List[GeneEssentialityScore]] = {}
+    for s in patient_scores:
+        scores_by_gene.setdefault(str(s.gene or "").upper(), []).append(s)
+
+    passing: List[str] = []
+    suppressed: List[str] = []
+    details: List[Dict[str, Any]] = []
+    seen: Set[str] = set()
+    for m in request.mutations or []:
+        gene = str(m.gene or "").strip()
+        if not gene:
+            continue
+        key = gene.upper()
+        gene_scores = scores_by_gene.get(key) or [None]
+        passed = any(
+            variant_passes_anchor_gate(m, sc, evo2_disabled=evo2_disabled)
+            for sc in gene_scores
+        )
+        details.append(
+            {
+                "gene": gene,
+                "passed": passed,
+                "lof": any(variant_is_truncating_lof(m, sc) for sc in gene_scores),
+                "bands": [
+                    (_score_flags(sc).get("evo2_disruption_band") if sc is not None else None)
+                    for sc in gene_scores
+                ],
+                "nats": [
+                    (_score_flags(sc).get("evo2_delta_nats") if sc is not None else None)
+                    for sc in gene_scores
+                ],
+            }
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        if passed:
+            passing.append(gene)
+        else:
+            suppressed.append(gene)
+
+    gate = ANCHOR_GATE_PASS if passing else ANCHOR_GATE_SUPPRESSED
+    return {
+        "anchor_gate": gate,
+        "passing_genes": passing,
+        "suppressed_genes": suppressed,
+        "details": details,
+        "evo2_disabled": bool(evo2_disabled),
+    }
+
+
+async def score_patient_mutations(
     request: SyntheticLethalityRequest,
     api_base: str,
-) -> None:
-    """Prefix essentiality_scores with patient-mutation Evo2 scores when coords are complete."""
-    from ..essentiality_scorer import EssentialityScorer
+) -> Dict[str, Any]:
+    """Score every patient mutation once (Evo2 unless DISABLE_EVO2)."""
+    from ..essentiality_scorer import EssentialityScorer, evo2_scoring_disabled
 
     opts = request.options or SLOptions()
     scorer = EssentialityScorer(api_base=api_base)
@@ -26,8 +147,8 @@ async def merge_patient_variant_essentiality(
     except Exception:
         scorer.timeout = 60.0
     disease = (request.disease or "").strip() or "ovarian_cancer"
+    disabled = evo2_scoring_disabled()
 
-    # Upstream HGVS -> GRCh38 coordinate normalization (shared with EfficacyOrchestrator)
     coord_resolution_receipt: Any = None
     mutations_for_scoring = list(request.mutations or [])
     if getattr(opts, "resolve_hgvs_to_grch38", True) and mutations_for_scoring:
@@ -90,6 +211,10 @@ async def merge_patient_variant_essentiality(
                 }
             )
             continue
+        if disabled:
+            s.flags = dict(s.flags or {})
+            s.flags["evo2_called"] = False
+            s.flags["evo2_disabled"] = True
         patient_scores.append(s)
         rec = (s.flags or {}).get("evo2_receipt") or {}
         attempts.append(
@@ -103,6 +228,31 @@ async def merge_patient_variant_essentiality(
         )
         if s.flags.get("evo2_called"):
             any_evo = True
+
+    return {
+        "patient_scores": patient_scores,
+        "attempts": attempts,
+        "any_evo": bool(any_evo) and not disabled,
+        "coord_resolution_receipt": coord_resolution_receipt,
+        "mutations_for_scoring": mutations_for_scoring,
+        "evo2_disabled": disabled,
+    }
+
+
+def apply_scored_patient_essentiality(
+    result: SyntheticLethalityResult,
+    request: SyntheticLethalityRequest,
+    scored: Dict[str, Any],
+) -> None:
+    """Attach precomputed patient scores, pathway remap, and HeuristicController."""
+    from ..essentiality_scorer import evo2_scoring_disabled
+
+    patient_scores: List[GeneEssentialityScore] = list(scored.get("patient_scores") or [])
+    attempts: List[Dict[str, Any]] = list(scored.get("attempts") or [])
+    any_evo = bool(scored.get("any_evo"))
+    disabled = bool(scored.get("evo2_disabled") or evo2_scoring_disabled())
+    coord_resolution_receipt = scored.get("coord_resolution_receipt")
+
     prov = result.provenance or {}
     evo = dict(prov.get("evo2") or {})
     if request.mutations:
@@ -111,7 +261,11 @@ async def merge_patient_variant_essentiality(
         evo["patient_variant_scoring_attempts"] = attempts
         evo["evo2_used"] = bool(any_evo)
         evo["v2_style_evo2_receipt"] = "serialized_per_attempt_in_patient_variant_scoring_attempts"
-        if any_evo:
+        if disabled:
+            evo["reason"] = "evo2_disabled"
+            evo["note"] = "DISABLE_EVO2=true; SL skipped _score_variant_multi_core and Modal."
+            evo["evo2_used"] = False
+        elif any_evo:
             evo["reason"] = "patient_mutations_scored_via_evo_proxy"
             evo["note"] = (
                 "essentiality_scores prefixed with patient-variant Evo2 where allele-complete coords exist"
@@ -133,10 +287,12 @@ async def merge_patient_variant_essentiality(
         )
         prov["evo2"] = evo
         result.provenance = prov
+
     if not patient_scores:
         if request.mutations:
             result.evo2_used = bool(any_evo)
         return
+
     seen: Set[str] = set()
     merged: List[GeneEssentialityScore] = []
     for s in patient_scores:
@@ -150,8 +306,7 @@ async def merge_patient_variant_essentiality(
             merged.append(s)
             seen.add(g)
     result.essentiality_scores = merged[:10]
-    if any_evo:
-        result.evo2_used = True
+    result.evo2_used = bool(any_evo)
 
     try:
         from ..heuristic_controller import HeuristicController
@@ -170,3 +325,23 @@ async def merge_patient_variant_essentiality(
         )
     except Exception as exc:
         logger.warning("SL v3 merge pathway/HC step skipped (non-fatal): %s", exc)
+
+    if disabled:
+        result.evo2_used = False
+        result.provenance = result.provenance or {}
+        result.provenance["detection_method"] = "evo2_disabled"
+        evo = dict((result.provenance.get("evo2") or {}))
+        evo["evo2_used"] = False
+        evo["reason"] = "evo2_disabled"
+        result.provenance["evo2"] = evo
+
+
+async def merge_patient_variant_essentiality(
+    result: SyntheticLethalityResult,
+    request: SyntheticLethalityRequest,
+    api_base: str,
+    scored: Optional[Dict[str, Any]] = None,
+) -> None:
+    """Prefix essentiality_scores with patient-mutation Evo2 scores when coords are complete."""
+    bundle = scored if scored is not None else await score_patient_mutations(request, api_base)
+    apply_scored_patient_essentiality(result, request, bundle)

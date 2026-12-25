@@ -237,7 +237,7 @@ def build_evidence_matrix(
             row.prism = ModalityEvidence(
                 modality=Modality.PRISM_PHARMACOLOGIC,
                 status=ModalityStatus.NEGATIVE,
-                summary=f"No significant PRISM signal for {row.axis_label} in MBD4-LOF vs WT.",
+                summary=f"No significant PRISM signal for {row.axis_label} in {gene}-mutant vs WT.",
             )
 
         if axis_key in gdsc_by_axis:
@@ -261,7 +261,7 @@ def build_evidence_matrix(
             row.gdsc = ModalityEvidence(
                 modality=Modality.GDSC_PHARMACOLOGIC,
                 status=ModalityStatus.NEGATIVE,
-                summary=f"No significant GDSC signal for {row.axis_label} in MBD4-LOF vs WT.",
+                summary=f"No significant GDSC signal for {row.axis_label} in {gene}-mutant vs WT.",
             )
 
     # ── Step 4: Fill literature receipts ─────────────────────────────────────
