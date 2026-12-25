@@ -140,11 +140,15 @@ async def compute_resistance_gate(
             tumor_context=profile.get("tumor_context"),
             patient_profile=profile,
         )
-        _effective_mode = (
-            "ruo"
-            if (requested_sae_mode == "ruo" or bool(_coord_vars))
-            else (requested_sae_mode or "heuristic")
-        )
+        _forced_gate_mode = (os.getenv("AYESHA_RESISTANCE_GATE_MODE") or "").strip().lower()
+        if _forced_gate_mode in ("heuristic", "proxy", "ruo"):
+            _effective_mode = _forced_gate_mode
+        else:
+            _effective_mode = (
+                "ruo"
+                if (requested_sae_mode == "ruo" or bool(_coord_vars))
+                else (requested_sae_mode or "heuristic")
+            )
 
         _gate_timeout = float(os.getenv("AYESHA_RESISTANCE_GATE_TIMEOUT_SECONDS", "8.0"))
         try:

@@ -30,6 +30,38 @@ from api.services.ayesha_fit.utils import _infer_effective_assembly
 logger = logging.getLogger(__name__)
 
 
+def _env_truthy(name: str, default: str = "0") -> bool:
+    return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _bundle_skip_spe_efficacy(mode: str) -> bool:
+    """Skip legacy S/P/E WIWFM when v4 will supply bedside drugs (avoids double artifact load)."""
+    if _env_truthy("AYESHA_BUNDLE_V4_PRIMARY"):
+        return True
+    if _env_truthy("AYESHA_BUNDLE_SKIP_SPE_EFFICACY"):
+        return True
+    if _env_truthy("RENDER") and mode == "fast" and not _env_truthy("AYESHA_BUNDLE_ENABLE_SPE_EFFICACY"):
+        return True
+    return False
+
+
+def _minimal_efficacy_for_bundle(profile: Dict[str, Any], level_key: str) -> Dict[str, Any]:
+    comp = calculate_completeness_level(profile)
+    return {
+        "level": level_key,
+        "drugs": [],
+        "mutations_used": build_mutations_for_api(profile),
+        "tumor_context_used": build_tumor_context_for_api(profile),
+        "completeness": comp,
+        "pathway_scores": {},
+        "provenance": {
+            "status": "v4_primary_skip_spe",
+            "spe_efficacy_skipped": True,
+        },
+        "analysis_date": datetime.now().isoformat(),
+    }
+
+
 def _build_three_compartment_from_body(body: BundleRequest) -> Optional[Dict[str, Any]]:
     """Attach unified arbiter when requested and at least one compartment payload is present."""
     if not body.include_three_compartment:
@@ -418,37 +450,41 @@ async def build_therapy_fit_bundle_response(
                     len(body.expression_data),
                 )
 
-            try:
-                efficacy = await asyncio.wait_for(
-                    run_therapy_fit_analysis(
-                        profile,
-                        lk.upper(),
-                        is_preview=(lk != "l1"),
-                        efficacy_options_override=efficacy_options_override,
-                    ),
-                    timeout=bundle_tf_timeout,
-                )
-            except asyncio.TimeoutError:
-                logger.warning(
-                    "[Bundle] therapy_fit timeout level=%s after %.1fs — returning degraded efficacy",
-                    lk,
-                    bundle_tf_timeout,
-                )
-                comp = calculate_completeness_level(profile)
-                efficacy = {
-                    "error": f"therapy_fit_timeout_after_{int(bundle_tf_timeout)}s",
-                    "level": lk.upper(),
-                    "drugs": [],
-                    "mutations_used": build_mutations_for_api(profile),
-                    "tumor_context_used": build_tumor_context_for_api(profile),
-                    "completeness": comp,
-                    "pathway_scores": {},
-                    "provenance": {
-                        "status": "degraded_timeout",
-                        "timeout_seconds": bundle_tf_timeout,
-                    },
-                    "analysis_date": datetime.now().isoformat(),
-                }
+            if _bundle_skip_spe_efficacy(mode):
+                efficacy = _minimal_efficacy_for_bundle(profile, lk.upper())
+                logger.info("[Bundle] skipped SPE/WIWFM (v4-primary) level=%s mode=%s", lk, mode)
+            else:
+                try:
+                    efficacy = await asyncio.wait_for(
+                        run_therapy_fit_analysis(
+                            profile,
+                            lk.upper(),
+                            is_preview=(lk != "l1"),
+                            efficacy_options_override=efficacy_options_override,
+                        ),
+                        timeout=bundle_tf_timeout,
+                    )
+                except asyncio.TimeoutError:
+                    logger.warning(
+                        "[Bundle] therapy_fit timeout level=%s after %.1fs — returning degraded efficacy",
+                        lk,
+                        bundle_tf_timeout,
+                    )
+                    comp = calculate_completeness_level(profile)
+                    efficacy = {
+                        "error": f"therapy_fit_timeout_after_{int(bundle_tf_timeout)}s",
+                        "level": lk.upper(),
+                        "drugs": [],
+                        "mutations_used": build_mutations_for_api(profile),
+                        "tumor_context_used": build_tumor_context_for_api(profile),
+                        "completeness": comp,
+                        "pathway_scores": {},
+                        "provenance": {
+                            "status": "degraded_timeout",
+                            "timeout_seconds": bundle_tf_timeout,
+                        },
+                        "analysis_date": datetime.now().isoformat(),
+                    }
 
             sl_payload = None
             if include_synthetic_lethality:
@@ -699,16 +735,23 @@ async def build_therapy_fit_bundle_response(
     if three_compartment is not None:
         payload["three_compartment"] = three_compartment
 
-    from api.ml.unified_ml_bundle_stages import build_unified_ml_bundle_stages
+    if _env_truthy("AYESHA_BUNDLE_SKIP_UNIFIED_ML"):
+        payload["unified_ml"] = {
+            "skipped": True,
+            "reason": "AYESHA_BUNDLE_SKIP_UNIFIED_ML",
+            "ruo": True,
+        }
+    else:
+        from api.ml.unified_ml_bundle_stages import build_unified_ml_bundle_stages
 
-    cn_segments = getattr(body, "cn_segments", None) if body else None
-    cn_timing = getattr(body, "cn_specimen_timing", None) if body else None
-    include_tc = bool(getattr(body, "include_three_compartment", False)) if body else False
-    payload["unified_ml"] = build_unified_ml_bundle_stages(
-        cn_segments=cn_segments,
-        cn_specimen_timing=cn_timing,
-        therapy_fit_v4=tf_v4,
-        three_compartment=three_compartment,
-        include_three_compartment=include_tc,
-    )
+        cn_segments = getattr(body, "cn_segments", None) if body else None
+        cn_timing = getattr(body, "cn_specimen_timing", None) if body else None
+        include_tc = bool(getattr(body, "include_three_compartment", False)) if body else False
+        payload["unified_ml"] = build_unified_ml_bundle_stages(
+            cn_segments=cn_segments,
+            cn_specimen_timing=cn_timing,
+            therapy_fit_v4=tf_v4,
+            three_compartment=three_compartment,
+            include_three_compartment=include_tc,
+        )
     return payload

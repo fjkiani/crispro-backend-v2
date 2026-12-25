@@ -381,7 +381,14 @@ async def _on_startup():
         except Exception as e:
             logger.warning(f"⚠️ Cache pre-warm failed (non-critical): {e}")
 
-    asyncio.create_task(_prewarm_cache())
+    def _startup_prewarm_disabled() -> bool:
+        flag = os.getenv("DISABLE_STARTUP_PREWARM", "").strip().lower()
+        return flag in ("1", "true", "yes", "on")
+
+    if not _startup_prewarm_disabled():
+        asyncio.create_task(_prewarm_cache())
+    else:
+        logger.info("Startup cache pre-warm disabled (DISABLE_STARTUP_PREWARM)")
 
     async def _prewarm_trials_cache():
         await asyncio.sleep(10)  # After complete_care_v2 pre-warm (5s)
@@ -402,7 +409,8 @@ async def _on_startup():
         except Exception as e:
             logger.warning(f"⚠️ Trials cache pre-warm failed (non-critical): {e}")
 
-    asyncio.create_task(_prewarm_trials_cache())
+    if not _startup_prewarm_disabled():
+        asyncio.create_task(_prewarm_trials_cache())
 
 @app.on_event("shutdown")
 async def _on_shutdown():
