@@ -362,6 +362,14 @@ def _score_door1_candidate_from_artifacts(
 
     loao_role = str(head_spec.get("sl_ml_loao_role") or "diagnostic_telemetry_only")
     loao_w = float(head_spec.get("sl_ml_loao_composite_weight") or 0.0)
+    sl_ml_weight_clamped_reason: Optional[str] = None
+    portable = getattr(ml, "sl_v2_portable", None) or {}
+    prov = portable.get("provenance") if isinstance(portable, dict) else None
+    use_portable = portable if isinstance(portable, dict) else {}
+    provenance_ok = isinstance(prov, dict) and bool(prov) and use_portable.get("n_positive") is not None
+    if loao_w > 0.0 and not provenance_ok:
+        sl_ml_weight_clamped_reason = "PORTABLE_ARTIFACT_MISSING_PROVENANCE"
+        loao_w = 0.0
     sl_ml_by_gene: Dict[str, float] = {}
     if loao_role != "omit":
         for g in altered_genes:
@@ -397,6 +405,7 @@ def _score_door1_candidate_from_artifacts(
             "sl_ml_loao_score": sl_ml_loao_score,
             "sl_ml_loao_role": loao_role,
             "sl_ml_loao_composite_weight": loao_w,
+            "sl_ml_weight_clamped_reason": sl_ml_weight_clamped_reason,
             "sl_ml_by_gene": sl_ml_by_gene,
             "sl_ml_model_version": "crispro_sl_ml_v2_portable" if sl_ml_by_gene else None,
             "sl_ml_portable_sha256": ml.verified_shas.get("sl_v2_portable") if sl_ml_by_gene else None,

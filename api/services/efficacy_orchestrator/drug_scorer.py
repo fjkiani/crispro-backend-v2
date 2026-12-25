@@ -65,8 +65,13 @@ def _resolve_drug_target_ontology(drug: Dict[str, Any]) -> tuple[frozenset[str],
                 extra_parts.append(str(reg["putative_target_raw"]))
             if reg.get("pathway_name"):
                 extra_parts.append(str(reg["pathway_name"]))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(
+            "Drug target ontology resolution degraded for %s: %s",
+            drug.get("name") or drug.get("legacy_name"),
+            exc,
+            exc_info=True,
+        )
     return frozenset(targets), " ".join(p for p in extra_parts if p).upper()
 
 
@@ -87,7 +92,11 @@ def _load_molecular_contraindication_matrix() -> Dict[str, Any]:
         / "models"
         / "molecular_contraindication_matrix_v1.json"
     )
-    raw_bytes = matrix_path.read_bytes()
+    try:
+        raw_bytes = matrix_path.read_bytes()
+    except OSError as exc:
+        logger.error("Contraindication matrix unreadable at %s: %s", matrix_path, exc, exc_info=True)
+        raise
     raw_sha = hashlib.sha256(raw_bytes).hexdigest()
     if raw_sha != _EXPECTED_CONTRAINDICATION_MATRIX_RAW_SHA256:
         raise RuntimeError(
@@ -156,8 +165,12 @@ def detect_evo2_reading_frame_reversion(
             try:
                 if abs(float(rev_ll)) <= max_rev_nats:
                     return True
-            except (TypeError, ValueError):
-                pass
+            except (TypeError, ValueError) as exc:
+                logger.warning(
+                    "Evo2 reading-frame reversion delta parse failed for gene=%s: %s",
+                    g,
+                    exc,
+                )
 
         ref_nt = str(v.get("ref") or "").strip().upper()
         alt_nt = str(v.get("alt") or "").strip().upper()
@@ -167,8 +180,13 @@ def detect_evo2_reading_frame_reversion(
             if hap_nats is not None:
                 try:
                     per_gene_haplotype_nats.setdefault(g, []).append(abs(float(hap_nats)))
-                except (TypeError, ValueError):
-                    pass
+                except (TypeError, ValueError) as exc:
+                    logger.warning(
+                        "Haplotype delta_ll parse failed for gene=%s hap_nats=%r: %s",
+                        g,
+                        hap_nats,
+                        exc,
+                    )
 
     for g, shifts in per_gene_indel_shifts.items():
         if len(shifts) >= 2 and (sum(shifts) % 3) == 0:
@@ -227,7 +245,23 @@ def evaluate_molecular_contraindication_gate(
     Evaluate the Hard Molecular Contraindication Gate G(i, d) in {0.0, 1.0}
     strictly from the SHA-locked `molecular_contraindication_matrix_v1.json` artifact.
     """
-    matrix = _load_molecular_contraindication_matrix()
+    try:
+        matrix = _load_molecular_contraindication_matrix()
+    except Exception as exc:
+        logger.error("Molecular contraindication matrix load failed; fail-closed: %s", exc, exc_info=True)
+        return {
+            "gate": 0.0,
+            "gate_multiplier": 0.0,
+            "verdict": "CONTRAINDICATION_MATRIX_LOAD_FAILED",
+            "contraindicated": True,
+            "moa_class": "MATRIX_LOAD_ERROR",
+            "patient_alteration_class": "UNKNOWN",
+            "code": "MOLECULAR_CONTRAINDICATION_MATRIX_LOAD_FAILED",
+            "reason": f"Molecular contraindication matrix could not be verified: {exc}",
+            "clinical_trial_evidence_ref": None,
+            "artifact_sha256": None,
+            "degraded": True,
+        }
     drug_targets, d_upper = _resolve_drug_target_ontology(drug)
     tc = tumor_context or {}
 
@@ -415,16 +449,21 @@ def _evaluate_measured_biomarker_assay_signal(
                 tmb_val = float(tmb_raw)
                 if tmb_val >= 10.0:
                     io_score = max(io_score, 1.0 / (1.0 + math.exp(-(tmb_val - 10.0) / 5.0)))
-            except (TypeError, ValueError):
-                pass
+            except (TypeError, ValueError) as exc:
+                logger.warning("IO TMB parse failed for %s: tmb_raw=%r err=%s", drug.get("name"), tmb_raw, exc)
         for p_raw in (cps_raw, tps_raw):
             if p_raw is not None:
                 try:
                     pval = float(p_raw)
                     if pval >= 10.0:
                         io_score = max(io_score, min(0.75, 0.35 + 0.01 * min(pval, 40.0)))
-                except (TypeError, ValueError):
-                    pass
+                except (TypeError, ValueError) as exc:
+                    logger.warning(
+                        "IO PD-L1 parse failed for %s: pd_l1=%r err=%s",
+                        drug.get("name"),
+                        p_raw,
+                        exc,
+                    )
         return io_score
 
     # Measured somatic HRD assay for PARP / DNA-crosslinking platinum agents
@@ -441,8 +480,8 @@ def _evaluate_measured_biomarker_assay_signal(
                 hrd_val = float(hrd_raw)
                 if hrd_val >= 42.0:
                     return 1.0 / (1.0 + math.exp(-(hrd_val - 42.0) / 10.0))
-            except (TypeError, ValueError):
-                pass
+            except (TypeError, ValueError) as exc:
+                logger.warning("HRD assay parse failed for %s: hrd_raw=%r err=%s", drug.get("name"), hrd_raw, exc)
 
     return 0.0
 
@@ -473,6 +512,7 @@ class DrugScorer:
         """Score an individual drug strictly from trained ML/OLS/MM/Pillar-E artifacts."""
         drug_name = drug["name"]
         drug_moa = drug.get("moa", "")
+        score_degraded_flags: List[str] = []
 
         active_req = getattr(self, "_active_request", None)
         full_seq_scores = getattr(self, "_active_full_seq_scores", None)
@@ -580,7 +620,9 @@ class DrugScorer:
                 sl_min_path = float(os.getenv("SL_PUBLICATION_MIN_PATH_PCT", "0.10"))
                 sl_max_conf = float(os.getenv("SL_PATHWAY_GATE_MAX_CONF", "0.25"))
                 sl_pathway_gate = effective_mech_pct < sl_min_path
-        except Exception:
+        except Exception as exc:
+            logger.warning("SL publication gate env parse failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("SL_PUBLICATION_GATE_PARSE_DEGRADED")
             sl_pathway_gate = False
 
         # Evidence score
@@ -597,8 +639,9 @@ class DrugScorer:
                 if mes > s_evd:
                     s_evd = mes
                     matrix_evidence_applied = True
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Matrix evidence strength parse failed for %s: %s", drug_name, exc)
+                score_degraded_flags.append("MATRIX_EVIDENCE_PARSE_DEGRADED")
 
         # ClinVar prior/data
         clinvar_prior = 0.0
@@ -618,8 +661,9 @@ class DrugScorer:
                 badges.extend(
                     compute_badges(evidence_result.strength, evidence_result.filtered or [], clinvar_data, s_path)
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Evidence badge compute failed for %s: %s", drug_name, exc)
+                score_degraded_flags.append("EVIDENCE_BADGES_DEGRADED")
         try:
             rv = str((clinvar_data or {}).get("review_status") or "").lower()
             cls = str((clinvar_data or {}).get("classification") or "").lower()
@@ -628,22 +672,25 @@ class DrugScorer:
                     badges.append("ClinVar-Strong")
                 elif "criteria" in rv:
                     badges.append("ClinVar-Moderate")
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("ClinVar badge annotate failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("CLINVAR_BADGES_DEGRADED")
 
         try:
             if os.getenv("RESEARCH_USE_CLINVAR_CANONICAL", "0") == "1" and emp_sup >= 0.65 and emp_con < 0.20:
                 if "ClinVar-Strong" not in badges:
                     badges.append("ClinVar-Strong")
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("ClinVar canonical research overlay failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("CLINVAR_CANONICAL_OVERLAY_DEGRADED")
         try:
             if os.getenv("RESEARCH_USE_COHORT_OVERLAY", "0") == "1" and emp_sup >= 0.65 and emp_con < 0.20:
                 if "Cohort-Evidence" not in badges:
                     badges.append("Cohort-Evidence")
                     s_evd = max(s_evd, 0.4)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Cohort overlay research flag failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("COHORT_OVERLAY_DEGRADED")
         if empirical_sig is not None and g_val > 0.0:
             for _eb in empirical_sig.get("badges") or []:
                 if _eb not in badges:
@@ -654,8 +701,9 @@ class DrugScorer:
         try:
             if include_fda_badges and is_on_label(disease or "", drug_name):
                 badges.append("FDA-OnLabel")
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("FDA on-label badge check failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("FDA_ONLABEL_BADGE_DEGRADED")
         if path_pct >= 0.2 and "PathwayAligned" not in badges:
             badges.append("PathwayAligned")
 
@@ -667,8 +715,9 @@ class DrugScorer:
             if os.getenv("RESEARCH_USE_CLINVAR_CANONICAL", "0") == "1" and "ClinVar-Strong" in badges and path_pct >= 0.1:
                 if tier == "insufficient":
                     tier = "consider"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("ClinVar canonical tier lift failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("CLINVAR_TIER_LIFT_DEGRADED")
 
         insights_dict = {
             "functionality": insights.functionality or 0.0,
@@ -681,7 +730,9 @@ class DrugScorer:
         if sl_pathway_gate:
             try:
                 confidence = min(float(confidence), float(sl_max_conf))
-            except Exception:
+            except Exception as exc:
+                logger.warning("SL pathway confidence cap failed for %s: %s", drug_name, exc)
+                score_degraded_flags.append("SL_PATHWAY_CONFIDENCE_CAP_DEGRADED")
                 confidence = 0.0
 
         drug_targets_ont, d_ont_upper = _resolve_drug_target_ontology(drug)
@@ -693,14 +744,16 @@ class DrugScorer:
             if os.getenv("RESEARCH_DDR_CLASS_GATING", "1") == "1" and (is_parp or is_platinum):
                 if ddr_signal < 0.02 and path_pct < 0.05:
                     confidence -= 0.10
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("DDR class confidence gate failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("DDR_CLASS_GATING_DEGRADED")
 
         try:
             if clinvar_prior > 0 and path_pct >= 0.2:
                 confidence += min(0.1, clinvar_prior)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("ClinVar prior confidence blend failed for %s: %s", drug_name, exc)
+            score_degraded_flags.append("CLINVAR_PRIOR_CONFIDENCE_DEGRADED")
 
         # Dynamic Synthetic Lethality Agent boost (ontology-driven; zero hardcoded drug names)
         if sl_result and sl_result.get("synthetic_lethality_detected"):
@@ -859,6 +912,9 @@ class DrugScorer:
             citations = evidence_result.filtered or []
             pubmed_query = evidence_result.pubmed_query
         manifest = compute_evidence_manifest(citations, clinvar_data, pubmed_query)
+        if score_degraded_flags:
+            manifest = dict(manifest or {})
+            manifest["degraded_flags"] = list(dict.fromkeys(score_degraded_flags))
 
         rationale = compute_rationale_breakdown(s_seq, seq_pct, pathway_scores, effective_mech_pct, s_evd)
         rationale.append(
@@ -906,7 +962,9 @@ class DrugScorer:
                     regimen_mode="monotherapy",
                     use_sequence_signal=use_s_channel,
                 )
-            except Exception:
+            except Exception as exc:
+                logger.warning("v2 Noisy-OR regimen hazard failed for %s: %s", drug_name, exc)
+                score_degraded_flags.append("V2_REGIMEN_HAZARD_DEGRADED")
                 v2_regimen_rec = None
             rationale.append(
                 {

@@ -205,11 +205,20 @@ def run_ovarian_two_door_track(
                     "status": parp_gate.status,
                     "reason": parp_gate.reason,
                     "statistical_receipts": {
-                        "parp1_upregulation_p": 0.605,
-                        "gdsc2_olaparib_auroc": 0.401,
-                        "gdsc2_olaparib_p": 0.905,
-                        "parp1_rna_rho": -0.416,
-                        "s3_loto_auroc": 0.887,
+                        "s3_oof_auroc_n98": parp_gate.s3_oof_auroc_n98,
+                        "clinical_plus_s3_oof_auroc_n98": parp_gate.clinical_plus_s3_oof_auroc_n98,
+                        "gdsc2_mbd4_status": parp_gate.gdsc2_mbd4_status,
+                        "parp1_mwu_p": parp_gate.parp1_mwu_p,
+                        "parp1_direction": parp_gate.parp1_direction,
+                        "parp1_tost_p": parp_gate.parp1_tost_p,
+                        "parp1_lof_n": parp_gate.parp1_lof_n,
+                        "parp1_wt_n": parp_gate.parp1_wt_n,
+                        "mbd4_lof_unique_patients_n": parp_gate.mbd4_lof_unique_patients_n,
+                        "biallelic_mss_n": parp_gate.biallelic_mss_n,
+                        "parp1_expr_vs_gdsc2_parp_z_spearman_rho": (
+                            parp_gate.parp1_expr_vs_gdsc2_parp_z_spearman_rho
+                        ),
+                        "parp1_rho_provenance": parp_gate.parp1_rho_provenance,
                     },
                 }
             )

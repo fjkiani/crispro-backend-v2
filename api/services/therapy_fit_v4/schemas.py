@@ -188,7 +188,7 @@ class Tier2TranscriptomicInput(BaseModel):
     ceacam5_expr: Optional[float] = Field(default=None, description="CEACAM5 surface expression z-score")
     top1_slfn11_score: Optional[float] = Field(default=None, description="TOP1/SLFN11 payload sensitivity z-score")
     ceacam5_top1_high: Optional[bool] = Field(default=None, description="Combined CEACAM5-Hi + TOP1/SLFN11+")
-    parp1_rna_z: Optional[float] = Field(default=None, description="PARP1 RNA z-score (rho=-0.416 with Olaparib IC50)")
+    parp1_rna_z: Optional[float] = Field(default=None, description="PARP1 RNA z-score")
     parp1_expr_log2tpm: Optional[float] = Field(
         default=None,
         description="Continuous PARP1 expression (log1p TPM / log2 TPM) for trapping-index rescue (not boolean proxy)",
@@ -373,11 +373,29 @@ class PARP1FalsificationReceipt(BaseModel):
     ]
     falsified: bool
     reason: str
-    parp1_upregulation_p: float = 0.605
-    gdsc2_olaparib_auroc: float = 0.401
-    gdsc2_olaparib_p: float = 0.905
-    parp1_rna_rho: float = -0.416
-    s3_loto_auroc: float = 0.887
+    s3_oof_auroc_n98: float = 0.7285
+    clinical_plus_s3_oof_auroc_n98: float = 0.7442
+    gdsc2_mbd4_status: str = "UNTESTABLE_IN_GDSC2"
+    # PanCanAtlas 2018 PARP1 mRNA test denominator is the MBD4-LOF expression cohort (n=14),
+    # NOT the somatic-biallelic-MSS subset (n=3). Both are reported separately on purpose.
+    parp1_lof_n: int = 14
+    parp1_wt_n: int = 10057
+    parp1_mwu_p: float = 0.0582
+    parp1_direction: str = "UP"
+    parp1_tost_p: float = 0.665
+    parp1_median_lof: float = 0.633
+    parp1_median_wt: float = 0.114
+    mbd4_lof_unique_patients_n: int = 15
+    biallelic_mss_n: int = 3
+    # Zombie `parp1_rna_rho = -0.416` purged: no in-repo receipt computed a PARP1-RNA-vs-Olaparib-IC50
+    # trapping rho. The only real -0.4163667519753189 receipt is PARP1 *expression* vs GDSC2 PARP
+    # sensitivity Z (n=481) — exposed under its true name below.
+    parp1_rna_rho: Optional[float] = None
+    parp1_expr_vs_gdsc2_parp_z_spearman_rho: Optional[float] = -0.4163667519753189
+    parp1_rho_provenance: str = (
+        "tests/test_therapy_fit_v4_empirical_benchmarks.py:532-540 "
+        "(PARP1 OmicsExpression.parquet vs GDSC2 parp_mean_z, n=481, p=1.3645432568789883e-21)"
+    )
     s3_threshold: float = 0.075
     patient_s3_score: Optional[float] = None
     patient_parp1_rna_z: Optional[float] = None

@@ -150,6 +150,53 @@ def test_breast_endocrine_cdks_not_soc_wiped_by_ovarian_contraindications() -> N
         assert blocked is False, f"{nct} should not be contraindicated for breast disease"
 
 
+def test_breast_er_hr_uniform_high_signal_surfaces_endocrine_cdk_trials() -> None:
+    """Regression: uniform 0.95 patient vector must not drop RECRUITING breast endocrine/CDK trials."""
+    ranker.clear_trials_cache()
+    patient = {ax: 0.95 for ax in SIGNED_AXIS_ORDER}
+    res = rank_trials_609_signed8d(
+        patient,
+        top_k=609,
+        disease="breast",
+        patient_country="United States",
+        patient_location="New York, NY",
+    )
+    assert res["status"] == "ok"
+    active_ids = {t["nct_id"] for t in (res.get("active_recruiting_trials") or [])}
+    intl_ids = {t["nct_id"] for t in (res.get("international_only_trials") or [])}
+    recruiting_ids = active_ids | intl_ids
+    assert "NCT05467891" in active_ids, "US-recruiting ribociclib/letrozole trial must surface domestically"
+    for nct in ("NCT05638594", "NCT05891093"):
+        assert nct in recruiting_ids, f"{nct} must not be dropped by nonpositive bilinear score"
+    ribo_hits = [
+        t
+        for t in (res.get("active_recruiting_trials") or []) + (res.get("international_only_trials") or [])
+        if "ribociclib" in (t.get("title") or "").lower()
+    ]
+    assert ribo_hits, "expected at least one ribociclib trial among recruiting partitions"
+    assert res["active_door"] == "DOOR_2_HIBERNATION_SENOLYTIC"
+
+
+def test_breast_brca_tnbc_ddr_dominant_stays_door1() -> None:
+    """BRCA1/2 TNBC (d1=0.95 DDR-high, d2=0.35) must NOT be misrouted into Door 2."""
+    ranker.clear_trials_cache()
+    patient = {ax: 0.0 for ax in SIGNED_AXIS_ORDER}
+    patient["d1_ddr_rs"] = 0.95
+    patient["d2_hibernation_sen"] = 0.35
+    assert ranker._infer_active_door(patient, None, resolved_disease="breast") == (
+        "DOOR_1_DDR_REPLICATION_STRESS"
+    )
+    res = rank_trials_609_signed8d(
+        patient,
+        top_k=609,
+        disease="breast",
+        patient_country="United States",
+        patient_location="New York, NY",
+    )
+    assert res["status"] == "ok"
+    assert res["active_door"] == "DOOR_1_DDR_REPLICATION_STRESS"
+
+
 def test_trop2_adc_maps_ceacam5_8d_and_exclusive_trop2_mailbox() -> None:
     from api.services.trials.bilinear_ml_loto import load_bilinear_contract_prefer_v2
     from api.services.trials.moa_drug_mapper import map_drugs_to_moa24, project_signed_8d
