@@ -1,0 +1,26 @@
+case_label,origin,gene,hgvs_c,hgvs_p,vaf_pct,tier_or_note
+COOPER_CASE1,GERMLINE,MBD4,c.939dup,p.(Glu314Argfs*13),NOT_REPORTED,biallelic truncating variant 1 of 2 (compound heterozygous; skin fibroblast 61-gene panel)
+COOPER_CASE1,GERMLINE,MBD4,c.614_615del,p.(Ser205*),NOT_REPORTED,biallelic truncating variant 2 of 2 (compound heterozygous)
+COOPER_CASE2B,GERMLINE,MBD4,c.1291C>T,p.(Arg431*),NOT_REPORTED,"biallelic in trans, variant 1 of 2 (whole-exome sequencing)"
+COOPER_CASE2B,GERMLINE,MBD4,c.1688T>A,p.(Leu563*),NOT_REPORTED,"biallelic in trans, variant 2 of 2 (whole-exome sequencing)"
+COOPER_CASE3,GERMLINE,MBD4,c.939dup,p.(Glu314Argfs*13),NOT_REPORTED,biallelic variant 1 of 2 (expanded leukemia panel)
+COOPER_CASE3,GERMLINE,MBD4,c.1562-1G>A,NOT_REPORTED,NOT_REPORTED,biallelic variant 2 of 2 (novel splice variant; no protein change reported in text)
+COOPER_CASE1,SOMATIC,BCOR,c.3649C>T,p.R1217*,38.7,AML bone marrow; driver
+COOPER_CASE1,SOMATIC,RUNX1,c.1076C>T,p.(Pro359L),44.5,AML bone marrow; CpG>TpG SNV classified as VUS (51-gene panel)
+COOPER_CASE1,SOMATIC,BCORL1,c.1825C>T,p.R609*,46.5,AML bone marrow; driver
+COOPER_CASE1,SOMATIC,DNMT3A,c.2645G>A,p.R882H,44.5,AML bone marrow; driver
+COOPER_CASE1,SOMATIC,IDH2,c.419G>A,p.R140Q,43.2,AML bone marrow; driver
+COOPER_CASE1,SOMATIC,WT1,c.1372C>T,p.R458*,4.2,AML bone marrow; driver
+COOPER_CASE1,SOMATIC,WT1,c.1288C>T,p.R430*,7.6,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,DNMT3A,c.2644C>T,p.Arg882Cys,20.5,AML bone marrow; driver; SNP-array copy LOH 1p/1q
+COOPER_CASE2B,SOMATIC,TET2,c.4546C>T,p.Arg1516*,20.8,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,CSF3R,c.2308C>T,p.Gln770*,34.2,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,ETV6,c.641C>T,p.Pro214Leu,20.9,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,RUNX1,c.602G>A,p.Arg201Gln,18.7,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,STAG2,c.775C>T,p.Arg259*,22.2,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,CBL,c.1259G>A,p.Arg420Gln,40.2,AML bone marrow; driver
+COOPER_CASE2B,SOMATIC,BRINP3,NOT_REPORTED,NOT_REPORTED,NOT_REPORTED,AML bone marrow; CpG>TpG tier-2 mutation (68-gene panel); no c./p./VAF reported in text
+COOPER_CASE2B,SOMATIC,WT1,NOT_REPORTED,NOT_REPORTED,NOT_REPORTED,AML bone marrow; CpG>TpG tier-2 mutation (68-gene panel); no c./p./VAF reported in text
+COOPER_CASE2B,SOMATIC,KMT2A,NOT_REPORTED,NOT_REPORTED,NOT_REPORTED,AML bone marrow; CpG>TpG tier-2 mutation (68-gene panel); no c./p./VAF reported in text
+COOPER_CASE2B,SOMATIC,BCOR,NOT_REPORTED,NOT_REPORTED,NOT_REPORTED,AML bone marrow; CpG>TpG tier-2 mutation (68-gene panel); no c./p./VAF reported in text
+COOPER_CASE2B,SOMATIC,SMC1A,NOT_REPORTED,NOT_REPORTED,NOT_REPORTED,AML bone marrow; CpG>TpG tier-2 mutation (68-gene panel); no c./p./VAF reported in text

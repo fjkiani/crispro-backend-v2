@@ -1,0 +1,55 @@
+{
+ "receipt": "tcga_pancan2018_mbd4_receipt",
+ "generated": "2026-12-25",
+ "source": "cBioPortal public API, 32 non-overlapping *_tcga_pan_can_atlas_2018 studies, queried live 2026-12-25; zero new downloads",
+ "mbd4_mutation_rows": 127,
+ "unique_mbd4_patients": 115,
+ "unique_lof_patients": 15,
+ "lof_rows_raw": 37,
+ "somatic_biallelic_mss_n": 3,
+ "biallelic_rule": "VAF>=0.65 OR GISTIC CNA<=-1; MSS = MSI_SCORE_MANTIS<0.4",
+ "biallelic_tumors": [
+  "TCGA-85-A4QR (VAF 0.6875 AND CNA -1)",
+  "TCGA-50-5946 (CNA -1)",
+  "TCGA-97-7554 (CNA -1)"
+ ],
+ "ov_am_crc_lof_count": 0,
+ "mbd4_rna_nmd_drop": "NOT_MEASURABLE - raw rna_seq_v2_mrna values for MBD4 are 0 in these public profiles (constant z-score artifact); verified 2026-12-25",
+ "parp1_all_lof_vs_wt": {
+  "n_lof": 14,
+  "median_z_lof": 0.633,
+  "n_wt": 10057,
+  "median_z_wt": 0.114,
+  "mwu_p": 0.0582,
+  "direction": "UP (not down)"
+ },
+ "parp1_tost": {
+  "margin_sd": 0.752,
+  "p": 0.665,
+  "conclusion": "equivalence NOT established"
+ },
+ "mbd4_missense_export": {
+  "file": "tcga_mbd4_missense_for_evo2.csv",
+  "n_variants": 113,
+  "available_columns": [
+   "study",
+   "patient",
+   "sample",
+   "mut_type",
+   "protein",
+   "t_alt",
+   "t_ref",
+   "vaf"
+  ],
+  "absent_columns": [
+   "chrom",
+   "start_pos",
+   "ref",
+   "alt",
+   "hgvs_c",
+   "msi_status",
+   "cpg_to_tpg_count"
+  ],
+  "note": "local file carries study/patient/sample/mut_type/protein/t_alt/t_ref/vaf only; genomic coordinates NOT present locally and NOT re-downloaded"
+ }
+}

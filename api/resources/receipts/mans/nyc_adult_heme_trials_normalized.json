@@ -1,0 +1,1981 @@
+{
+  "snapshot_utc": "2026-12-26T00:07:10Z",
+  "adult_trial_count": 49,
+  "trials": [
+    {
+      "nct_id": "NCT07007312",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine (AZA)",
+        "Cytarabine (Ara-C)",
+        "Daunorubicin",
+        "Venetoclax",
+        "Ziftomenib"
+      ],
+      "institution_tags": [
+        "COLUMBIA",
+        "MOUNT_SINAI",
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "KMT2A",
+        "MENIN",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07007312",
+        "bucket": "FORK_A",
+        "brief_title": "Studies to Assess Ziftomenib in Combination With Ven+Aza or 7+3 in Patients With Untreated NPM1-m or KMT2A-r AML",
+        "phase": "PHASE3",
+        "nyc_recruiting_sites": "Columbia University; Icahn School of Medicine at Mount Sinai; Weill Cornell Medical Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Ziftomenib; Placebo; Venetoclax; Azacitidine (AZA); Daunorubicin; Cytarabine (Ara-C)",
+        "molecular_target": "KMT2A,Menin,NPM1,menin",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "* History of other active concurrent malignancies prior to study entry except:",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05554406",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Azacitidine",
+        "Cytarabine",
+        "Daunorubicin Hydrochloride",
+        "Liposome-encapsulated Daunorubicin-Cytarabine",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI",
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05554406",
+        "bucket": "FORK_A",
+        "brief_title": "Testing New Therapies for Patients With Acute Myeloid Leukemia Who Are Newly Diagnosed and Have Not Yet Started Treatment (A MyeloMATCH Treatment Trial)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center; Mount Sinai Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "59 Years",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Azacitidine; Biospecimen Collection; Bone Marrow Aspiration; Cytarabine; Daunorubicin Hydrochloride; Echocardiography Test; Liposome-encapsulated Daunorubicin-Cytarabine; Multigated Acquisition Scan; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:* Participants with therapy-related AML (t-AML), or with AML evolving from an antecedent h",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06317649",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "Gilteritinib",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06317649",
+        "bucket": "FORK_A",
+        "brief_title": "Venetoclax and HMA Treatment of Older and Unfit Adults With FLT3 Mutated Acute Myeloid Leukemia (AML) (A MyeloMATCH Treatment Trial)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Azacitidine; Biospecimen Collection; Bone Marrow Aspiration; Bone Marrow Biopsy; Gilteritinib; Venetoclax",
+        "molecular_target": "FLT3",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06672146",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Decitabine and Cedazuridine",
+        "Enasidenib",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "IDH2"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06672146",
+        "bucket": "FORK_A",
+        "brief_title": "Comparing New Treatments for People With Newly Diagnosed Acute Myeloid Leukemia That Has an IDH2 Gene Change (A MyeloMATCH Treatment Trial)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Biospecimen Collection; Bone Marrow Aspiration; Bone Marrow Biopsy; Decitabine and Cedazuridine; Enasidenib; Venetoclax",
+        "molecular_target": "IDH2",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "* Participants must not have received prior therapy for AML, myelodysplastic syndrome (MDS) or myeloproliferative neoplasm (MPN) with the exception of"
+      }
+    },
+    {
+      "nct_id": "NCT06917911",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Cytarabine",
+        "Daunorubicin Hydrochloride",
+        "Gemtuzumab Ozogamicin",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "CBF",
+        "FLT3"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06917911",
+        "bucket": "FORK_A",
+        "brief_title": "Testing the Addition of Venetoclax or Gemtuzumab Ozogamicin (GO) to Usual Treatment Regimen (Cytarabine and Daunorubicin, \"7+3\") for Core Binding Factor Acute Myeloid Leukemia (CBF-AML) to Improve Response (A MYELOMATCH Treatment Trial)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "59 Years",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Biospecimen Collection; Bone Marrow Aspiration; Cytarabine; Daunorubicin Hydrochloride; Echocardiography Test; Gemtuzumab Ozogamicin; Multigated Acquisition Scan; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:* Secondary CBF-AML (e",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "* GENERAL MYELOMATCH CRITERIA: Participants must not have received prior anti-cancer therapy for AML or myelodysplastic syndrome (MDS)"
+      }
+    },
+    {
+      "nct_id": "NCT02781883",
+      "fork_bucket": "FORK_B",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "BP1001 in combination with Ventoclax plus decitabine",
+        "BP1001 plus decitabine"
+      ],
+      "institution_tags": [
+        "NYU_LANGONE",
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT02781883",
+        "bucket": "FORK_B",
+        "brief_title": "Clinical Trial of BP1001 in Combination With With Venetoclax Plus Decitabine in AML",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Laura & Isaac Pe lmutter Cancer Center at NYU Langone Health; Weill Cornell Medical College - New York - Presbyterian Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "BP1001 in combination with Ventoclax plus decitabine; BP1001 plus decitabine",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:Untreated secondary AML, including AML that has progressed from MDS | INC:Investigator considers previously untreated participant ineligible for (or unwilling to re",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "Active non-hematologic or lymphoid malignancy other than AML treated with immuno- or chemotherapy within the previous 12 months except active non- melanoma, non-invasive skin cancer will be allowed.",
+        "prior_washout_clause": "Receipt of any investigational agent or study treatment within 30 days prior to C1D1"
+      }
+    },
+    {
+      "nct_id": "NCT04256317",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "ASTX030 (cedazuridine + azacitidine)",
+        "Azacitidine",
+        "Cedazuridine",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI",
+        "NYU_LANGONE"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT04256317",
+        "bucket": "FORK_A",
+        "brief_title": "A Multi-phase Study of ASTX030 (Azacitidine and Cedazuridine) in Myeloid Neoplasm Alone or in Combination With Venetoclax in AML (AZTOUND Study)",
+        "phase": "PHASE2/PHASE3",
+        "nyc_recruiting_sites": "Icahn School of Medicine at Mount Sinai; Perlmutter Cancer Center - 34th Street",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Azacitidine; ASTX030 (cedazuridine + azacitidine); Cedazuridine; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "Has a history of other malignancies prior to study entry, with the exception of adequately treated in situ carcinoma of the breast or cervix uteri;",
+        "prior_washout_clause": "Has received treatment with any of the following:"
+      }
+    },
+    {
+      "nct_id": "NCT05564390",
+      "fork_bucket": "BOTH",
+      "disease_line": "SCREENING_MASTER",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "Busulfan",
+        "Cytarabine",
+        "Daunorubicin",
+        "Daunorubicin Hydrochloride",
+        "Decitabine and Cedazuridine",
+        "Emavusertib",
+        "Enasidenib",
+        "Epoetin Alfa",
+        "Fludarabine",
+        "Gemtuzumab Ozogamicin",
+        "Gilteritinib",
+        "Liposome-encapsulated Daunorubicin-Cytarabine",
+        "Luspatercept",
+        "Melphalan",
+        "Olutasidenib",
+        "Quizartinib",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI",
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05564390",
+        "bucket": "BOTH",
+        "brief_title": "MYELOMATCH: A Screening Study to Assign People With Myeloid Cancer to a Treatment Study or Standard of Care Treatment Within myeloMATCH (MyeloMATCH Screening Trial)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center; Mount Sinai Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "SCREENING_MASTER",
+        "drugs_or_intervention": "Allogeneic Hematopoietic Stem Cell Transplantation; Azacitidine; Best Practice; Biopsy Procedure; Biospecimen Collection; Bone Marrow Aspiration; Bone Marrow Biopsy; Busulfan; Chest Radiography; Computed Tomography; Cytarabine; Daunorubicin; Daunorubicin Hydrochloride; Decitabine and Cedazuridine; Echocardiography Test; Emavusertib; Enasidenib; Epoetin Alfa; Fludarabine; Gemtuzumab Ozogamicin; Gilteritinib; Liposome-encapsulated Daunorubicin-Cytarabine; Luspatercept; Melphalan; Multigated Acquisition Scan; Mutation Carrier Screening; Olutasidenib; Positron Emission Tomography; Quizartinib; Total-Body Irradiation; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "* Participants must not have received prior anti-cancer therapy for AML or MDS."
+      }
+    },
+    {
+      "nct_id": "NCT06859424",
+      "fork_bucket": "FORK_B",
+      "disease_line": "HSCT_GVHD",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Conditioning Regimen A",
+        "Conditioning Regimen B",
+        "Conditioning Regimen C",
+        "Conditioning Regimen D",
+        "Conditioning Regimen E",
+        "Post-transplant Abatacept",
+        "Post-transplant Mycophenolate mofetil",
+        "Post-transplant Ruxolitinib",
+        "Post-transplant Tacrolimus",
+        "PTCy (25 mg/kg D3, D4)",
+        "PTCy (50 mg/kg D3, D4)",
+        "Supportive Care: Growth Factors",
+        "Supportive Care: Prophylaxis against infections",
+        "Supportive Care: Seizure prophylaxis"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06859424",
+        "bucket": "FORK_B",
+        "brief_title": "A Platform Protocol to Investigate Post-Transplant Cyclophosphamide-Based Graft-Versus-Host Disease Prophylaxis in Patients With Hematologic Malignancies Undergoing Mismatched Unrelated Donor Peripheral Blood Stem Cell Transplantation",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering",
+        "minimum_age": "18 Years",
+        "maximum_age": "66 Years",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "HSCT_GVHD",
+        "drugs_or_intervention": "Conditioning Regimen A; Conditioning Regimen B; Conditioning Regimen C; Conditioning Regimen D; Conditioning Regimen E; Hematopoietic Cell Transplantation; PTCy (50 mg/kg D3, D4); PTCy (25 mg/kg D3, D4); Post-transplant Tacrolimus; Post-transplant Mycophenolate mofetil; Post-transplant Abatacept; Post-transplant Ruxolitinib; Supportive Care: Growth Factors; Supportive Care: Blood Products; Supportive Care: Infection Prophylaxis; Supportive Care: Intravenous immune globulin (IVIG); Supportive Care: Seizure prophylaxis; Supportive Care: Monitoring and management of CRS; Supportive Care: Prophylaxis against infections; Supportive Care: Lipid elevations; Study treatment compliance; Prohibited Concomitant Therapy; Permitted Concomitant Therapy",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:The presence of prior malignancy will not be used to calculate HCT-CI for this trial, to a",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06297941",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "REM-422"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06297941",
+        "bucket": "FORK_B",
+        "brief_title": "Study of REM-422 in Patients With AML or Higher Risk MDS",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "REM-422",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "Concurrent or previous other malignancy \u2264 2 years of enrollment, except curatively treated malignancies including basal or squamous cell skin cancer, breast cancer, prostate intraepithelial neoplasm, and carcinoma in sit",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06501196",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "BH-30236",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06501196",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of BH-30236 in Relapsed/ Refractory Acute Myelogenous Leukemia and Higher Risk Myelodysplastic Syndrome",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "BH-30236; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "* History of other active malignancy (with certain exceptions)",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06846606",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "AUTX-703"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06846606",
+        "bucket": "FORK_B",
+        "brief_title": "Phase 1 Study of AUTX-703 in Relapsed/Refractory AML and MDS",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "AUTX-703",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "Participant has another malignancy that may interfere with diagnosis and treatment of R/R AML or R/R MDS.",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06994676",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "CBX-250"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06994676",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of CBX-250 in Participants With Relapsed or Refractory Myeloid Leukemias",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "12 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "CBX-250",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "Concurrent malignancy in the previous 2 years with the exception of basal cell carcinoma of the skin, squamous cell carcinoma of the skin, or carcinoma in situ (eg, breast carcinoma, cervical cancer in situ, melanoma in ",
+        "prior_washout_clause": "Participation in another therapeutic interventional clinical study in which an investigational agent was administered within 14 days or 5-halflives, w"
+      }
+    },
+    {
+      "nct_id": "NCT07320235",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "Imetelstat",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07320235",
+        "bucket": "FORK_B",
+        "brief_title": "Imetelstat Combinations in Relapsed AML",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Icahn School of Medicine at Mount Sinai",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Imetelstat; Azacitidine; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT",
+        "verbatim_prior_malignancy_clause": "* Participants with a history of other cancers must not be receiving active treatment (with radiation or chemotherapy) and must be free of disease for 2 years prior to the Screening Visit with the exception of localized ",
+        "prior_washout_clause": "* Is currently participating and receiving study therapy or has participated in a study of an investigational agent and received study therapy or used"
+      }
+    },
+    {
+      "nct_id": "NCT06465953",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "Ivosidenib"
+      ],
+      "institution_tags": [],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "IDH1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06465953",
+        "bucket": "FORK_A",
+        "brief_title": "Ivosidenib (IVO) Monotherapy and Azacitidine (AZA) Monotherapy in Patients With Hypomethylating Agent (HMA) Naive Myelodysplastic Syndromes (MDS) With an IDH1 Mutation",
+        "phase": "PHASE3",
+        "nyc_recruiting_sites": "MSKCC",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Ivosidenib; Azacitidine",
+        "molecular_target": "IDH1",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "* Received prior anticancer/disease modifying treatment for MDS (including HMA's, cytotoxic chemotherapy, investigational agents, bcl-2 inhibitor based-regimens, hematopoietic stem cell transplant (HSCT), IDH1 inhibitors",
+        "prior_washout_clause": "* Received prior anticancer/disease modifying treatment for MDS (including HMA's, cytotoxic chemotherapy, investigational agents, bcl-2 inhibitor base"
+      }
+    },
+    {
+      "nct_id": "NCT06852222",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine (AZA)",
+        "Bleximenib",
+        "Venetoclax (VEN)"
+      ],
+      "institution_tags": [
+        "MSKCC",
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "KMT2A",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06852222",
+        "bucket": "FORK_A",
+        "brief_title": "A Study of Bleximenib, Venetoclax and Azacitidine For Treatment of Participants With Newly Diagnosed Acute Myeloid Leukemia (AML)",
+        "phase": "PHASE3",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center; New York Presbyterian - Weill Cornell",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Bleximenib; Venetoclax (VEN); Azacitidine (AZA); Placebo",
+        "molecular_target": "KMT2A,NPM1",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06001788",
+      "fork_bucket": "FORK_A",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Cytarabine",
+        "Fludarabine",
+        "Gilteritinib",
+        "Granulocyte colony-stimulating factor",
+        "Idarubicin",
+        "Ziftomenib"
+      ],
+      "institution_tags": [
+        "MSKCC",
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "KMT2A",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06001788",
+        "bucket": "FORK_A",
+        "brief_title": "A Study to Investigate Safety and Tolerability of Ziftomenib Combinations in Patients With Relapsed/Refractory Acute Myeloid Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center; Weill Cornell Medical College-NY Presbyterian Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Ziftomenib; Fludarabine; Idarubicin; Cytarabine; Gilteritinib; Granulocyte colony-stimulating factor",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "* Has received radiation, chemotherapy, immunotherapy, or any other anticancer therapy including investigational therapy \\<14 days or within 5 drug half-lives of the first day of study participation, whichever is shorter",
+        "prior_washout_clause": "* Has received radiation, chemotherapy, immunotherapy, or any other anticancer therapy including investigational therapy \\<14 days or within 5 drug ha"
+      }
+    },
+    {
+      "nct_id": "NCT06366789",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "ZE46-0134"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06366789",
+        "bucket": "FORK_B",
+        "brief_title": "Dose Escalation and Expansion Study to Evaluate the Safety, PK, PD and Efficacy of ZE46-0134 in Adults With FLT3 Mutated or Spliceosome Mutated Relapsed or Refractory Acute Myeloid Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "ZE46-0134",
+        "molecular_target": "FLT3",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "Patients who have received an investigational agent (for any indication) within 5 half-lives of the agent;"
+      }
+    },
+    {
+      "nct_id": "NCT06533761",
+      "fork_bucket": "BOTH",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Azacitadine (AZA)",
+        "Eganelisib",
+        "Eganelisib in combination with azacitidine",
+        "Eganelisib in combination with cytarabine"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06533761",
+        "bucket": "BOTH",
+        "brief_title": "Eganelisib as Monotherapy and in Combination With Cytarabine in Relapsed/Refractory AML/HR-MDS and in Combination With Azacitidine in Previously Untreated HR-MDS",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Eganelisib; Eganelisib in combination with cytarabine; Eganelisib in combination with azacitidine; Azacitadine (AZA)",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:* Part 1: Pathological diagnosis of either: AML according to World Health Organization (WH",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06773208",
+      "fork_bucket": "FORK_A",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine (AZC)",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "CBF",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06773208",
+        "bucket": "FORK_A",
+        "brief_title": "A Study of Azacitidine and Venetoclax in People With Acute Myeloid Leukemia (AML)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center (All Protocol Activities)",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Azacitidine (AZC); Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "Patient has received 1-3 cycles of intensive chemotherapy for remission induction."
+      }
+    },
+    {
+      "nct_id": "NCT07011004",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Atezolizumb",
+        "CIML-NK cell therapy",
+        "Cytokine Induced Memory-Like Natural Killer Cells"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "IDH1",
+        "IDH2",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07011004",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of Natural Killer Cells in Combination With Atezolizumab in People With Acute Myelogenous Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "70 Years",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Cytokine Induced Memory-Like Natural Killer Cells; Atezolizumb; CIML-NK cell therapy",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "NO_PRIOR_MALIGNANCY_EXCLUSION",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05554393",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "MANUAL_REVIEW",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Azacitidine",
+        "Cytarabine",
+        "Daunorubicin Hydrochloride",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI",
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "NPM1",
+        "TP53"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05554393",
+        "bucket": "FORK_A",
+        "brief_title": "Comparing Cytarabine + Daunorubicin Therapy Versus Cytarabine + Daunorubicin + Venetoclax Versus Venetoclax + Azacitidine in Younger Patients With Intermediate Risk AML (A MyeloMATCH Treatment Trial)",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center; Mount Sinai Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "59 Years",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Azacitidine; Biospecimen Collection; Bone Marrow Aspiration; Cytarabine; Daunorubicin Hydrochloride; Echocardiography Test; Multigated Acquisition Scan; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:* Therapy related AML, or AML following a diagnosis of myelodysplasia or myeloproliferativ",
+        "prior_solid_tumor_exclusion_flag": "MANUAL_REVIEW",
+        "verbatim_prior_malignancy_clause": "Because there is an unknown but potential risk for adverse events in nursing infants secondary to treatment of the mother with venetoclax, cytarabine and azacitidine breastfeeding should be discontinued if the mother is ",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07392242",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "MANUAL_REVIEW",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "Ivosidenib",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "IDH1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07392242",
+        "bucket": "FORK_A",
+        "brief_title": "A Study of the Combination of Ivosidenib, Azacitidine, and Venetoclax Followed by Ivosidenib Alone in People With Acute Myeloid Leukemia",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center (All Protocol Activities)",
+        "minimum_age": "60 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Ivosidenib; Azacitidine; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "MANUAL_REVIEW",
+        "verbatim_prior_malignancy_clause": "* Participant receiving any other investigational anti-cancer agents.",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06462365",
+      "fork_bucket": "FORK_B",
+      "disease_line": "HSCT_GVHD",
+      "prior_malignancy_tier": "MANUAL_REVIEW",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "TRX103"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06462365",
+        "bucket": "FORK_B",
+        "brief_title": "Prevention of GvHD in Participants With Hematological Malignancies Undergoing Hematopoietic Stem Cell Transplant (HSCT)",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "HSCT_GVHD",
+        "drugs_or_intervention": "TRX103",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "MANUAL_REVIEW",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "Positive hepatitis-C antibody with positive Recombinant Immunoblot Assay (RIBA) or PCR unless the subject has received curative anti-viral treatment a"
+      }
+    },
+    {
+      "nct_id": "NCT06824168",
+      "fork_bucket": "FORK_A",
+      "disease_line": "MAINTENANCE_MRD",
+      "prior_malignancy_tier": "MANUAL_REVIEW",
+      "t_mn_status": "EXCLUDES",
+      "clean_drugs": [
+        "Quizartinib High Dose",
+        "Quizartinib Low Dose"
+      ],
+      "institution_tags": [
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06824168",
+        "bucket": "FORK_A",
+        "brief_title": "Evaluation of Two Dose Levels of Quizartinib as Maintenance in FLT3-ITD (+) Acute Myeloid Leukemia Patients in Complete Remission",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Weill Cornell",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "MAINTENANCE_MRD",
+        "drugs_or_intervention": "Quizartinib High Dose; Quizartinib Low Dose",
+        "molecular_target": "FLT3",
+        "allows_t_mn_or_secondary": "N",
+        "t_mn_evidence": "INC:Newly diagnosed, morphologically documented primary AML or AML secondary to myelodysplasti | EXC:Diagnosis of AML secondary to prior chemotherapy or radiotherapy for other neoplasms",
+        "prior_solid_tumor_exclusion_flag": "MANUAL_REVIEW",
+        "verbatim_prior_malignancy_clause": "Diagnosis of AML secondary to prior chemotherapy or radiotherapy for other neoplasms.",
+        "prior_washout_clause": "Has received at least one cycle of induction therapy but no more than two to achieve CR1."
+      }
+    },
+    {
+      "nct_id": "NCT04243785",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "MANUAL_REVIEW",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "BTX-A51"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT04243785",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of BTX-A51 in People With Relapsed or Refractory Acute Myeloid Leukemia or High-Risk Myelodysplastic Syndrome",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan-Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "BTX-A51; Azacitidine",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "MANUAL_REVIEW",
+        "verbatim_prior_malignancy_clause": "* Receipt of cancer chemotherapy (other than hydroxyurea) within 2 weeks prior to the start of study drug",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05768932",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "MANUAL_REVIEW",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "BAL0891"
+      ],
+      "institution_tags": [],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05768932",
+        "bucket": "FORK_B",
+        "brief_title": "BAL0891 in Patients With Advanced Solid Tumors or Relapsed or Refractory Acute Myeloid Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "New York Medicine-New York-Presbyterian Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "BAL0891",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:AML either de novo or secondary as any subtype diagnosed according to the WHO 2022 classif",
+        "prior_solid_tumor_exclusion_flag": "MANUAL_REVIEW",
+        "verbatim_prior_malignancy_clause": "NONE",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05735184",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "Cytarabine",
+        "Daunorubicin",
+        "Quizartinib",
+        "Venetoclax",
+        "Ziftomenib"
+      ],
+      "institution_tags": [
+        "COLUMBIA",
+        "MOUNT_SINAI",
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "KMT2A",
+        "MENIN",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05735184",
+        "bucket": "FORK_A",
+        "brief_title": "A Study to Investigate the Safety and Tolerability of Ziftomenib in Combination With Venetoclax/Azacitidine, Venetoclax, 7+3, or 7+3+Quizartinib in Patients With AML",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Columbia University Medical Center; Mount Sinai - Ruttenberg Treatment Center; New York - Presbyterian / Weill Cornell Medicine",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Ziftomenib; Venetoclax; Azacitidine; Daunorubicin; Cytarabine; Quizartinib",
+        "molecular_target": "KMT2A,Menin,NPM1",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* An active malignancy and currently receiving chemotherapy for that malignancy or disease that is uncontrolled/progressing",
+        "prior_washout_clause": "* For newly diagnosed cohorts: received prior chemotherapy for leukemia, except hydroxyurea and/or leukapheresis and/or up to 2 doses of cytarabine pe"
+      }
+    },
+    {
+      "nct_id": "NCT07486713",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "CYP1A2, CYP2B6, CYP2C8, CYP2C9, CYP2C19, CYP3A4, and OATP1B1 Probe Substrates",
+        "Olutasidenib"
+      ],
+      "institution_tags": [
+        "COLUMBIA"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "IDH1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07486713",
+        "bucket": "FORK_A",
+        "brief_title": "Olutasidenib DDI Study in Patients With IDH1 Mutation Positive Malignancies",
+        "phase": "PHASE4",
+        "nyc_recruiting_sites": "New York Presbyterian Hospital-Columbia University Medical Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "Olutasidenib; CYP1A2, CYP2B6, CYP2C8, CYP2C9, CYP2C19, CYP3A4, and OATP1B1 Probe Substrates",
+        "molecular_target": "IDH1",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* History of prior second malignancy unless disease-free for \u2265 12 months or considered surgically cured.",
+        "prior_washout_clause": "Use of investigational agents within 4 weeks prior to study enrollment (within 6 weeks if the treatment was with a long-acting agent)."
+      }
+    },
+    {
+      "nct_id": "NCT05320198",
+      "fork_bucket": "FORK_A",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "EXCLUDES",
+      "clean_drugs": [
+        "DISC-0974"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI",
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05320198",
+        "bucket": "FORK_A",
+        "brief_title": "Study of DISC-0974 (RALLY-MF) in Participants With Myelofibrosis or Myelodysplastic Syndrome and Anemia",
+        "phase": "PHASE1/PHASE2",
+        "nyc_recruiting_sites": "Icahn School of Medicine at Mount Sinai; Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "DISC-0974",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "N",
+        "t_mn_evidence": "EXC:Secondary MDS, ie, MDS that is known to have arisen as the result of chemical injury or tr",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Malignancy within the past 3 years, other than primary MF, post ET, or post PV MF.",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07722767",
+      "fork_bucket": "FORK_B",
+      "disease_line": "FRONTLINE_UNTREATED",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Azacitidine",
+        "CLN-049",
+        "Venetoclax"
+      ],
+      "institution_tags": [],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "IDH1",
+        "KMT2A",
+        "NPM1",
+        "TP53"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07722767",
+        "bucket": "FORK_B",
+        "brief_title": "A Phase 1b Study of CLN-049 in Combination With Azacitidine and Venetoclax in AML Patients",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "New York University Langone Health",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "FRONTLINE_UNTREATED",
+        "drugs_or_intervention": "CLN-049; Azacitidine; Venetoclax",
+        "molecular_target": "TP53",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:* De novo and secondary AML are eligible",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Patients with concomitant second malignancies requiring active treatment in the past 12 months, or if additional therapy is required or anticipated during study participation.",
+        "prior_washout_clause": "Patients who have received an investigational agent (for any indication) within 5 half-lives of the agent and until toxicity from this has resolved to"
+      }
+    },
+    {
+      "nct_id": "NCT03013998",
+      "fork_bucket": "BOTH",
+      "disease_line": "SCREENING_MASTER",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "AG-120 (BAML-16-001-S16)",
+        "AG-221 (BAML-16-001-S3)",
+        "Azacitidine (BAML-16-001-S12 Arm A)",
+        "Azacitidine (BAML-16-001-S12 Arm B)",
+        "Azacitidine (BAML-16-001-S16)",
+        "Azacitidine (BAML-16-001-S17)",
+        "Azacitidine (BAML-16-001-S18)",
+        "Azacitidine (BAML-16-001-S2)",
+        "Azacitidine (BAML-16-001-S24)",
+        "Azacitidine (BAML-16-001-S3)",
+        "Azacitidine (BAML-16-001-S4)",
+        "Azacitidine (BAML-16-001-S9)",
+        "AZD5153 (BAML-16-001-S10)",
+        "AZD5991 (BAML-16-001-S18)",
+        "BI 836858 (BAML-16-001-S2)",
+        "Bleximenib (BAML-16-001-S25/HO181)",
+        "Cytarabine (BAML-16-001-S1)",
+        "Cytarabine (BAML-16-001-S25/HO181)",
+        "Cytarabine (BAML-16-001-S6)",
+        "Daunorubicin (BAML-16-001-S1)",
+        "Daunorubicin (BAML-16-001-S6)",
+        "Daunorubicin or Idarubicin (BAML-16-001-S25/HO181)",
+        "Decitabine (BAML-16-001-S14)",
+        "Decitabine (BAML-16-001-S5)",
+        "Decitabine (BAML-16-001-S8 Group 1)",
+        "Decitabine (BAML-16-001-S8 Group 2)",
+        "Entospletinib (BAML-16-001-S4)",
+        "Entospletinib (BAML-16-001-S5)",
+        "Entospletinib (BAML-16-001-S6)",
+        "ficlatuzumab (BAML-16-001-S24)",
+        "Gilteritinib (BAML-16-001-S8 Group 1)",
+        "Gilteritinib (BAML-16-001-S8 Group 2)",
+        "Pevonedistat (BAML-16-001-S9)",
+        "Placebo (BAML-16-001-S25/HO181)",
+        "Placebo (BAML-16-001-S26/HO177)",
+        "Revumenib (BAML-16-001-S26/HO177)",
+        "Samalizumab (BAML-16-001-S1)",
+        "SNDX-5613 (BAML-16-001-S17)",
+        "TP-0903 (BAML-16-001-S14)",
+        "Venetoclax (BAML-16-001-S10)",
+        "Venetoclax (BAML-16-001-S12 Arm A)",
+        "Venetoclax (BAML-16-001-S12 Arm B)",
+        "Venetoclax (BAML-16-001-S17)",
+        "Venetoclax (BAML-16-001-S24)",
+        "Venetoclax (BAML-16-001-S8 Group 2)",
+        "ZE46-0134 (BAML-16-001-S21 Group 1)",
+        "ZE46-0134 (BAML-16-001-S21 Group 2)"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "KMT2A",
+        "NPM1"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT03013998",
+        "bucket": "BOTH",
+        "brief_title": "Study of Biomarker-Based Treatment of Acute Myeloid Leukemia",
+        "phase": "PHASE2/PHASE3",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "SCREENING_MASTER",
+        "drugs_or_intervention": "Samalizumab (BAML-16-001-S1); BI 836858 (BAML-16-001-S2); Laboratory Biomarker Analysis; Daunorubicin (BAML-16-001-S1); Cytarabine (BAML-16-001-S1); Azacitidine (BAML-16-001-S2); AG-221 (BAML-16-001-S3); Azacitidine (BAML-16-001-S3); Entospletinib (BAML-16-001-S4); Azacitidine (BAML-16-001-S4); Entospletinib (BAML-16-001-S5); Decitabine (BAML-16-001-S5); Entospletinib (BAML-16-001-S6); Daunorubicin (BAML-16-001-S6); Cytarabine (BAML-16-001-S6); Pevonedistat (BAML-16-001-S9); Azacitidine (BAML-16-001-S9); AG-120 (BAML-16-001-S16); Azacitidine (BAML-16-001-S16); Gilteritinib (BAML-16-001-S8 Group 1); Decitabine (BAML-16-001-S8 Group 1); AZD5153 (BAML-16-001-S10); Venetoclax (BAML-16-001-S10); TP-0903 (BAML-16-001-S14); Decitabine (BAML-16-001-S14); Decitabine (BAML-16-001-S8 Group 2); Venetoclax (BAML-16-001-S8 Group 2); AZD5991 (BAML-16-001-S18); Azacitidine (BAML-16-001-S18); SNDX-5613 (BAML-16-001-S17); Azacitidine (BAML-16-001-S17); Venetoclax (BAML-16-001-S17); Gilteritinib (BAML-16-001-S8 Group 2); Venetoclax (BAML-16-001-S12 Arm A); Azacitidine (BAML-16-001-S12 Arm A); Venetoclax (BAML-16-001-S12 Arm B); Azacitidine (BAML-16-001-S12 Arm B); ZE46-0134 (BAML-16-001-S21 Group 1); ficlatuzumab (BAML-16-001-S24); Azacitidine (BAML-16-001-S24); Venetoclax (BAML-16-001-S24); ZE46-0134 (BAML-16-001-S21 Group 2); Bleximenib (BAML-16-001-S25/HO181); Cytarabine (BAML-16-001-S25/HO181); Daunorubicin or Idarubicin (BAML-16-001-S25/HO181); Placebo (BAML-16-001-S25/HO181); Revumenib (BAML-16-001-S26/HO177); Placebo (BAML-16-001-S26/HO177)",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Patient w/ currently active second malignancy.",
+        "prior_washout_clause": "Patients who have received an investigational agent (for any indication) w/in 5 half-lives of the agent \\& until toxicity from this has resolved to \u2264 "
+      }
+    },
+    {
+      "nct_id": "NCT03802695",
+      "fork_bucket": "FORK_B",
+      "disease_line": "HSCT_GVHD",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "OrcaGraft (Orca-Q)"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT03802695",
+        "bucket": "FORK_B",
+        "brief_title": "A Phase 1 Study of Orca-Q in Recipients Undergoing Allogeneic Transplantation for Hematologic Malignancies",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "12 Years",
+        "maximum_age": "78 Years",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "HSCT_GVHD",
+        "drugs_or_intervention": "OrcaGraft (Orca-Q)",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Patients with concurrent indolent hematologic malignancies that do not require active treatment and are under active surveillance only (such as CLL, low-grade lymphomas, smoldering MM, MZL) may be included with the appro",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07216443",
+      "fork_bucket": "FORK_B",
+      "disease_line": "HSCT_GVHD",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "Orca-T"
+      ],
+      "institution_tags": [
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07216443",
+        "bucket": "FORK_B",
+        "brief_title": "Trial of Orca-T Following Reduced Intensity or Nonmyeloablative Conditioning in Patients With Acute Myeloid Leukemia or Myelodysplastic Syndrome",
+        "phase": "PHASE2",
+        "nyc_recruiting_sites": "Weill Cornell Medicine - New York Presbyterian Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "HSCT_GVHD",
+        "drugs_or_intervention": "Orca-T",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:Myelodysplastic syndrome that is indicated for alloHCT per the 2017 International Expert P",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Concurrent malignancy requiring specific treatment (eg, chemotherapy, radiation, major surgery) that is ongoing or was completed within 12 months prior to enrollment, or any concurrent malignancy that, in the investigato",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06284486",
+      "fork_bucket": "FORK_A",
+      "disease_line": "MAINTENANCE_MRD",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Revumenib",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "MENIN"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06284486",
+        "bucket": "FORK_A",
+        "brief_title": "A Multi-Site Break Through Cancer Trial: Phase II Study Investigating Dual Inhibition of BCL2 and Menin in AML MRD Using the Combination of Venetoclax and Revumenib",
+        "phase": "PHASE1/PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "12 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "MAINTENANCE_MRD",
+        "drugs_or_intervention": "Venetoclax; Revumenib",
+        "molecular_target": "Menin",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Participants with a concurrent active malignancy under treatment.",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05143996",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "CLN-049"
+      ],
+      "institution_tags": [
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "TP53"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05143996",
+        "bucket": "FORK_B",
+        "brief_title": "CLN-049 in Patients With Relapsed/Refractory Acute Myeloid Leukemia (AML) or Myelodysplastic Syndrome (MDS)",
+        "phase": "PHASE1/PHASE2",
+        "nyc_recruiting_sites": "New York University; New York-Presbyterian / Weill Cornell Medical Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "CLN-049",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:AML either de novo or secondary ii | INC:Confirmed diagnosis of de novo or secondary R/R AML (includes patients with MDS/AML) ii | INC:Patient has a confirmed diagnosis of de novo or secondary newly diagnosed AML (includes pa",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Patients with concomitant second malignancies requiring active treatment in the past 12 months, or if additional therapy is required or anticipated during study participation.",
+        "prior_washout_clause": "Patient has received, and has progressed, recurred, or is intolerant of approved therapeutic options that are available or declines treatment with the"
+      }
+    },
+    {
+      "nct_id": "NCT04872478",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "MRX-2843"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT04872478",
+        "bucket": "FORK_B",
+        "brief_title": "Pharmacokinetic and Safety Study of MRX-2843 in Adolescents and Adults With Relapsed/Refractory AML, ALL, or MPAL",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "12 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "MRX-2843",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Patient has a history of other malignancies that have required systemic treatment within the last 2 years or are deemed by the investigator to have a potential to interfere with the safety and efficacy assessment of MR",
+        "prior_washout_clause": "* Patient has received radionuclide treatment within 6 weeks of the first dose of study treatment."
+      }
+    },
+    {
+      "nct_id": "NCT05748197",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "ADCLEC.syn1 CAR T cells",
+        "Conditioning chemotherapy"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "IDH1",
+        "MENIN"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05748197",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of ADCLEC.syn1 in People With Acute Myeloid Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "ADCLEC.syn1 CAR T cells; Conditioning chemotherapy",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Active second malignancy that requires systemic treatments, with the exception of malignancy treated with curative intent and without evidence of disease for \\>2 years before screening.",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06017258",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "CD371-specific/YSNVz/I-18 CAR T cells"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "IDH1",
+        "IDH2"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06017258",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of CD371-YSNVZIL-18 CAR T Cells in People With Acute Myeloid Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center (All protocol activites)",
+        "minimum_age": "1 Year",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "CD371-specific/YSNVz/I-18 CAR T cells",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Active second malignancy that requires systemic treatments, with the exception of malignancy treated with curative intent and without evidence of disease for \\> 2 years before screening",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06484062",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Cirtuvivint",
+        "Decitabine and Cedazuridine",
+        "Venetoclax"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "FLT3",
+        "IDH1",
+        "IDH2"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06484062",
+        "bucket": "FORK_B",
+        "brief_title": "Testing the Anti-cancer Drug, Cirtuvivint, and Its Combination With ASTX727 and Venetoclax to Improve Outcomes in Patients With Acute Myeloid Leukemia and Myelodysplastic Syndromes",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Biospecimen Collection; Bone Marrow Aspiration; Cirtuvivint; Decitabine and Cedazuridine; Echocardiography Test; Multigated Acquisition Scan; Venetoclax",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Patient has immediate life-threatening, severe complications of their myeloid malignancy such as uncontrolled bleeding and/or uncontrolled infection",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07107126",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "RPT1G"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07107126",
+        "bucket": "FORK_B",
+        "brief_title": "Safety and Proof-of-Concept Study of RPT1G in Adults With Acute Myeloid Leukemia and High-Risk Myelodysplastic Syndromes",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "RPT1G",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Prior or concurrent malignancy",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07356154",
+      "fork_bucket": "FORK_A",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Mezigdomide",
+        "Revumenib"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "KMT2A",
+        "MENIN",
+        "NPM1",
+        "NUP98"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07356154",
+        "bucket": "FORK_A",
+        "brief_title": "A Study of Revumenib and Mezigdomide in People With Leukemia",
+        "phase": "PHASE1/PHASE2",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center (All Protocol Activities)",
+        "minimum_age": "12 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "Revumenib; Mezigdomide",
+        "molecular_target": "KMT2A,NPM1,NUP98",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Participants with immediate life-threatening, severe complications of leukemia such as uncontrolled bleeding, pneumonia with hypoxia or shock, disseminated intravascular coagulation, or uncontrolled tumor lysis syndrom",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07661095",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "CRD3874-SI"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07661095",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of CRD3874-SI in People With Leukemia",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center (All Protocol Activities)",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "CRD3874-SI",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Participants with immediate life-threatening, severe complications of leukemia such as uncontrolled bleeding, pneumonia with hypoxia or shock, disseminated intravascular coagulation, or uncontrolled tumor lysis syndrom",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07723703",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "AMX-883",
+        "Posaconazole"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07723703",
+        "bucket": "FORK_B",
+        "brief_title": "Phase 1 Open-label Study of AMX-883 Alone in Participants With AML and High-risk MDS and in Combination in Participants With AML",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan-Kettering Cancer Center - Hematology Service MSKCC",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "AMX-883; Posaconazole",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* History of another malignancy that is active, progressing, or has required systemic treatment within the past 2 years",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT07751991",
+      "fork_bucket": "FORK_A",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "CHM-029"
+      ],
+      "institution_tags": [
+        "MSKCC"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [
+        "KMT2A",
+        "MENIN",
+        "NPM1",
+        "NUP98"
+      ],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT07751991",
+        "bucket": "FORK_A",
+        "brief_title": "A Study of CHM-029 in Participants With NPM1 Mutated, KMT2A or NUP98 Rearranged AML",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Memorial Sloan Kettering Cancer Center",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "CHM-029",
+        "molecular_target": "KMT2A,Menin,NPM1,NUP98",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Other cancers that require treatment",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05190471",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "BP1002; Liposomal Bcl-2 Antisense Oligodeoxynucleotide",
+        "Decitabine (in combination with BP1002)"
+      ],
+      "institution_tags": [
+        "WEILL_CORNELL"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05190471",
+        "bucket": "FORK_B",
+        "brief_title": "A Clinical Trial of BP1002 in Patients With Refractory/Relapsed Acute Myeloid Leukemia (AML)",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Weill Cornell Medical College - NewYork-Presbyterian Hospital",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "BP1002; Liposomal Bcl-2 Antisense Oligodeoxynucleotide; Decitabine (in combination with BP1002)",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Active non-hematologic or lymphoid malignancy other than AML treated with immunotherapy, targeted therapy or chemotherapy within the previous 12 months",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT05308264",
+      "fork_bucket": "FORK_A",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "EXCLUDES",
+      "clean_drugs": [
+        "R906289 Monosodium (R289 Na)"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT05308264",
+        "bucket": "FORK_A",
+        "brief_title": "Study of R289 in Patients With Lower-risk Myelodysplastic Syndromes (LR MDS)",
+        "phase": "PHASE1/PHASE2",
+        "nyc_recruiting_sites": "Ichan School of Medicine at Mount Sinai",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "R906289 Monosodium (R289 Na)",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "N",
+        "t_mn_evidence": "EXC:* MDS secondary to treatment with radiotherapy, chemotherapy, and/or immunotherapy for mal",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Patients with an malignancy other than leukemia appropriately treated with curative intent and the malignancy has been in remission without treatment for \u2265 2 years prior to study entry are eligible as are:",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06146257",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "ALLOWS",
+      "clean_drugs": [
+        "GLB-001"
+      ],
+      "institution_tags": [
+        "MOUNT_SINAI"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06146257",
+        "bucket": "FORK_B",
+        "brief_title": "A Study of GLB-001 in Patients With Relapsed or Refractory Acute Myeloid Leukemia or Relapsed or Refractory Higher Risk Myelodysplastic Syndromes",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "Icahn School of Medicine at Mount Sinai",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "GLB-001",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "Y",
+        "t_mn_evidence": "INC:* Participants with histologically or cytologically confirmed AML including de novo AML or",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "* Participants with active malignancies other than AML or MDS.",
+        "prior_washout_clause": "NONE"
+      }
+    },
+    {
+      "nct_id": "NCT06656494",
+      "fork_bucket": "FORK_B",
+      "disease_line": "RELAPSED_REFRACTORY",
+      "prior_malignancy_tier": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+      "t_mn_status": "UNSPECIFIED",
+      "clean_drugs": [
+        "Azacitidine",
+        "ICP-248"
+      ],
+      "institution_tags": [
+        "NYU_LANGONE"
+      ],
+      "nyc_site_verified_recruiting": true,
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:07:10Z",
+      "source": {
+        "nct_id": "NCT06656494",
+        "bucket": "FORK_B",
+        "brief_title": "ICP-248 in Combination With Azacitidine for the Treatment in Patients With Myeloid Malignancies",
+        "phase": "PHASE1",
+        "nyc_recruiting_sites": "NYU Langone Health",
+        "minimum_age": "18 Years",
+        "maximum_age": "",
+        "study_overall_status": "RECRUITING",
+        "site_verified_recruiting": "Y",
+        "disease_line": "RELAPSED_REFRACTORY",
+        "drugs_or_intervention": "ICP-248; Azacitidine",
+        "molecular_target": "UNSPECIFIED",
+        "allows_t_mn_or_secondary": "UNSPECIFIED",
+        "t_mn_evidence": "NONE",
+        "prior_solid_tumor_exclusion_flag": "LIKELY_EXCLUDES_RECENT_OVARIAN",
+        "verbatim_prior_malignancy_clause": "Subjects have another active malignancy within the past 2 years before study entry, except for curatively treated.",
+        "prior_washout_clause": "NONE"
+      }
+    }
+  ],
+  "counts": {
+    "fork_bucket": {
+      "FORK_A": 20,
+      "FORK_B": 26,
+      "BOTH": 3
+    },
+    "disease_line": {
+      "FRONTLINE_UNTREATED": 15,
+      "SCREENING_MASTER": 2,
+      "HSCT_GVHD": 4,
+      "RELAPSED_REFRACTORY": 26,
+      "MAINTENANCE_MRD": 2
+    },
+    "prior_malignancy_tier": {
+      "ALLOWS_IF_CONTROLLED_OR_T_MN_CARVEOUT": 14,
+      "NO_PRIOR_MALIGNANCY_EXCLUSION": 7,
+      "MANUAL_REVIEW": 6,
+      "LIKELY_EXCLUDES_RECENT_OVARIAN": 22
+    },
+    "t_mn_status": {
+      "UNSPECIFIED": 35,
+      "ALLOWS": 11,
+      "EXCLUDES": 3
+    },
+    "institution_tags": {
+      "COLUMBIA": 3,
+      "MOUNT_SINAI": 10,
+      "WEILL_CORNELL": 9,
+      "MSKCC": 33,
+      "NYU_LANGONE": 3
+    }
+  },
+  "ctgov_refresh_log": "ctgov_refresh_log.json"
+}

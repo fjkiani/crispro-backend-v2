@@ -1,0 +1,540 @@
+{
+ "receipt": "beataml_myeloid_priming_receipt",
+ "generated": "2026-12-25",
+ "source": "BeatAML 2.0 (Bottomly et al., Cancer Cell 2022; PMID 35868306) official dbGaP release biodev/beataml2.0_data, files verified by LFS OID + SHA-256",
+ "ex_vivo_venetoclax_validated": true,
+ "clinical_hma_ven_os_validated": false,
+ "absent_drugs": [
+  "Azacitidine",
+  "Decitabine",
+  "Navitoclax",
+  "Ivosidenib",
+  "Enasidenib",
+  "Ceralasertib",
+  "Adavosertib",
+  "Gemcitabine",
+  "S63845",
+  "DT2216"
+ ],
+ "scope_guardrails": [
+  "All drug-sensitivity results are 72-hour ex vivo AUC from probit curve fits (paper_inclusion=TRUE, converged=TRUE); lower AUC = more sensitive",
+  "Wave1+2 -> Wave3+4 split mirrors Bottomly 2022; 'Both' cohort (n=23) assigned to train and disclosed",
+  "AUROC_resistant uses resistant tertile as positive class (low value = predictor marks sensitivity)",
+  "Clinical HMA+Venetoclax subset is n=27 with RNA + known vital - NOT a validation cohort",
+  "Allo_HSCT rows are unlandmarked immortal-time biased; do not interpret causally"
+ ],
+ "deooverlap_wave_split": {
+  "train_waves_1_2_n": 185,
+  "test_waves_3_4_n": 167,
+  "shared_dbgap_subject_id": 0,
+  "venetoclax": [
+   {
+    "predictor": "BCL2",
+    "n_train": 185,
+    "rho_train": -0.5758,
+    "p_train": 1e-17,
+    "n_test": 167,
+    "rho_test": -0.5758,
+    "p_test": 3.92e-16,
+    "auroc_resistant_tertile_test": 0.1052,
+    "auroc_sensitive_tertile_test": 0.8948
+   },
+   {
+    "predictor": "BCL2L1",
+    "n_train": 185,
+    "rho_train": -0.1329,
+    "p_train": 0.0714,
+    "n_test": 167,
+    "rho_test": -0.2388,
+    "p_test": 0.00188,
+    "auroc_resistant_tertile_test": 0.3347,
+    "auroc_sensitive_tertile_test": 0.6653
+   },
+   {
+    "predictor": "MCL1",
+    "n_train": 185,
+    "rho_train": 0.367,
+    "p_train": 2.76e-07,
+    "n_test": 167,
+    "rho_test": 0.2335,
+    "p_test": 0.00239,
+    "auroc_resistant_tertile_test": 0.6476,
+    "auroc_sensitive_tertile_test": 0.3524
+   },
+   {
+    "predictor": "BCL2A1",
+    "n_train": 185,
+    "rho_train": 0.6715,
+    "p_train": 1.3e-25,
+    "n_test": 167,
+    "rho_test": 0.6302,
+    "p_test": 7.19e-20,
+    "auroc_resistant_tertile_test": 0.9008,
+    "auroc_sensitive_tertile_test": 0.0992
+   },
+   {
+    "predictor": "PMAIP1",
+    "n_train": 185,
+    "rho_train": -0.0093,
+    "p_train": 0.9,
+    "n_test": 167,
+    "rho_test": -0.0062,
+    "p_test": 0.936,
+    "auroc_resistant_tertile_test": 0.4986,
+    "auroc_sensitive_tertile_test": 0.5014
+   },
+   {
+    "predictor": "BCL2-BCL2A1-MCL1",
+    "n_train": 185,
+    "rho_train": -0.6991,
+    "p_train": 1.86e-28,
+    "n_test": 167,
+    "rho_test": -0.6403,
+    "p_test": 1.2e-20,
+    "auroc_resistant_tertile_test": 0.0922,
+    "auroc_sensitive_tertile_test": 0.9078
+   },
+   {
+    "predictor": "BCL2-BCL2L1-MCL1-BCL2A1",
+    "n_train": 185,
+    "rho_train": -0.68,
+    "p_train": 1.87e-26,
+    "n_test": 167,
+    "rho_test": -0.6145,
+    "p_test": 1.02e-18,
+    "auroc_resistant_tertile_test": 0.1068,
+    "auroc_sensitive_tertile_test": 0.8932
+   },
+   {
+    "predictor": "BCL2L1+PMAIP1-MCL1",
+    "n_train": 185,
+    "rho_train": -0.2468,
+    "p_train": 0.000706,
+    "n_test": 167,
+    "rho_test": -0.2029,
+    "p_test": 0.00854,
+    "auroc_resistant_tertile_test": 0.3689,
+    "auroc_sensitive_tertile_test": 0.6311
+   },
+   {
+    "predictor": "BCL2L1-MCL1",
+    "n_train": 185,
+    "rho_train": -0.3409,
+    "p_train": 2.05e-06,
+    "n_test": 167,
+    "rho_test": -0.2907,
+    "p_test": 0.000139,
+    "auroc_resistant_tertile_test": 0.3061,
+    "auroc_sensitive_tertile_test": 0.6939
+   }
+  ],
+  "cytarabine": [
+   {
+    "predictor": "BCL2",
+    "n_train": 167,
+    "rho_train": -0.1554,
+    "p_train": 0.0449,
+    "n_test": 150,
+    "rho_test": -0.0419,
+    "p_test": 0.611,
+    "auroc_resistant_tertile_test": 0.4672,
+    "auroc_sensitive_tertile_test": 0.5328
+   },
+   {
+    "predictor": "BCL2L1",
+    "n_train": 167,
+    "rho_train": -0.0838,
+    "p_train": 0.281,
+    "n_test": 150,
+    "rho_test": -0.0748,
+    "p_test": 0.363,
+    "auroc_resistant_tertile_test": 0.4476,
+    "auroc_sensitive_tertile_test": 0.5524
+   },
+   {
+    "predictor": "MCL1",
+    "n_train": 167,
+    "rho_train": 0.1059,
+    "p_train": 0.173,
+    "n_test": 150,
+    "rho_test": 0.1523,
+    "p_test": 0.0629,
+    "auroc_resistant_tertile_test": 0.5952,
+    "auroc_sensitive_tertile_test": 0.4048
+   },
+   {
+    "predictor": "BCL2A1",
+    "n_train": 167,
+    "rho_train": 0.2238,
+    "p_train": 0.00364,
+    "n_test": 150,
+    "rho_test": 0.1395,
+    "p_test": 0.0887,
+    "auroc_resistant_tertile_test": 0.604,
+    "auroc_sensitive_tertile_test": 0.396
+   },
+   {
+    "predictor": "PMAIP1",
+    "n_train": 167,
+    "rho_train": -0.0462,
+    "p_train": 0.554,
+    "n_test": 150,
+    "rho_test": 0.0035,
+    "p_test": 0.966,
+    "auroc_resistant_tertile_test": 0.4768,
+    "auroc_sensitive_tertile_test": 0.5232
+   },
+   {
+    "predictor": "BCL2-BCL2A1-MCL1",
+    "n_train": 167,
+    "rho_train": -0.221,
+    "p_train": 0.0041,
+    "n_test": 150,
+    "rho_test": -0.1452,
+    "p_test": 0.0762,
+    "auroc_resistant_tertile_test": 0.4016,
+    "auroc_sensitive_tertile_test": 0.5984
+   },
+   {
+    "predictor": "BCL2-BCL2L1-MCL1-BCL2A1",
+    "n_train": 167,
+    "rho_train": -0.2123,
+    "p_train": 0.00588,
+    "n_test": 150,
+    "rho_test": -0.1191,
+    "p_test": 0.147,
+    "auroc_resistant_tertile_test": 0.4152,
+    "auroc_sensitive_tertile_test": 0.5848
+   },
+   {
+    "predictor": "BCL2L1+PMAIP1-MCL1",
+    "n_train": 167,
+    "rho_train": -0.137,
+    "p_train": 0.0775,
+    "n_test": 150,
+    "rho_test": -0.139,
+    "p_test": 0.0898,
+    "auroc_resistant_tertile_test": 0.392,
+    "auroc_sensitive_tertile_test": 0.608
+   },
+   {
+    "predictor": "BCL2L1-MCL1",
+    "n_train": 167,
+    "rho_train": -0.1192,
+    "p_train": 0.125,
+    "n_test": 150,
+    "rho_test": -0.1551,
+    "p_test": 0.058,
+    "auroc_resistant_tertile_test": 0.396,
+    "auroc_sensitive_tertile_test": 0.604
+   }
+  ],
+  "headline": "BCL2-BCL2A1-MCL1 held-out rho=-0.6403 p=1.2e-20 AUROC_resistant=0.0922/AUROC_sensitive=0.9078; BCL2L1 opposite sign rho=-0.2388"
+ },
+ "flt3_itd_pcr_neg_wes_wt_pure_tp53mut_vs_denovo": [
+  {
+   "drug": "Crenolanib",
+   "n_a": 47,
+   "median_a": 244.06,
+   "n_b": 136,
+   "median_b": 220.26,
+   "p_mwu": 0.00163,
+   "bh_q": 0.00326
+  },
+  {
+   "drug": "Sorafenib",
+   "n_a": 48,
+   "median_a": 219.59,
+   "n_b": 146,
+   "median_b": 194.66,
+   "p_mwu": 0.00137,
+   "bh_q": 0.00326
+  },
+  {
+   "drug": "KW-2449",
+   "n_a": 42,
+   "median_a": 227.63,
+   "n_b": 132,
+   "median_b": 220.3,
+   "p_mwu": 0.228,
+   "bh_q": 0.274
+  },
+  {
+   "drug": "Regorafenib (BAY 73-4506)",
+   "n_a": 44,
+   "median_a": 204.92,
+   "n_b": 136,
+   "median_b": 180.18,
+   "p_mwu": 0.000304,
+   "bh_q": 0.00182
+  },
+  {
+   "drug": "Venetoclax",
+   "n_a": 36,
+   "median_a": 166.49,
+   "n_b": 113,
+   "median_b": 157.79,
+   "p_mwu": 0.931,
+   "bh_q": 0.931
+  },
+  {
+   "drug": "Cytarabine",
+   "n_a": 31,
+   "median_a": 224.56,
+   "n_b": 97,
+   "median_b": 198.12,
+   "p_mwu": 0.00298,
+   "bh_q": 0.00447
+  }
+ ],
+ "clean_fork_os": [
+  {
+   "group": "ForkA",
+   "n_patients": 56,
+   "n_events_deaths": 32,
+   "median_os_days": 740.0,
+   "median_os_months": 24.3,
+   "cr_rate": 0.59,
+   "hsct_rate": 0.304,
+   "logrank_p_vs_DeNovoTP53WT": "0.225"
+  },
+  {
+   "group": "PureForkB",
+   "n_patients": 75,
+   "n_events_deaths": 68,
+   "median_os_days": 187.0,
+   "median_os_months": 6.1,
+   "cr_rate": 0.333,
+   "hsct_rate": 0.107,
+   "logrank_p_vs_DeNovoTP53WT": "5.94e-26"
+  },
+  {
+   "group": "SecondaryPriorMN",
+   "n_patients": 206,
+   "n_events_deaths": 145,
+   "median_os_days": 316.0,
+   "median_os_months": 10.4,
+   "cr_rate": 0.542,
+   "hsct_rate": 0.15,
+   "logrank_p_vs_DeNovoTP53WT": "3.11e-10"
+  },
+  {
+   "group": "DeNovoTP53WT",
+   "n_patients": 322,
+   "n_events_deaths": 142,
+   "median_os_days": 973.0,
+   "median_os_months": 32.0,
+   "cr_rate": 0.73,
+   "hsct_rate": 0.273,
+   "logrank_p_vs_DeNovoTP53WT": "reference"
+  },
+  {
+   "group": "Other_NonDeNovo_TP53WT",
+   "n_patients": 119,
+   "n_events_deaths": 67,
+   "median_os_days": 604.0,
+   "median_os_months": 19.8,
+   "cr_rate": 0.537,
+   "hsct_rate": 0.168,
+   "logrank_p_vs_DeNovoTP53WT": "0.114"
+  },
+  {
+   "group": "WES_MISSING",
+   "n_patients": 26,
+   "n_events_deaths": 14,
+   "median_os_days": 1287.0,
+   "median_os_months": 42.3,
+   "cr_rate": 0.526,
+   "hsct_rate": 0.115,
+   "logrank_p_vs_DeNovoTP53WT": "0.351"
+  }
+ ],
+ "frontline_induction_os": [
+  {
+   "frontline_class": "INDUCTION_UNKNOWN",
+   "group": "ForkA",
+   "n": 13,
+   "median_os_days": "596.0",
+   "cr_rate": "COLUMN_ABSENT",
+   "logrank_p_vs_DeNovo": "0.3",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "INDUCTION_UNKNOWN",
+   "group": "PureForkB",
+   "n": 24,
+   "median_os_days": "80.0",
+   "cr_rate": "COLUMN_ABSENT",
+   "logrank_p_vs_DeNovo": "0.112",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "INDUCTION_UNKNOWN",
+   "group": "DeNovoTP53WT",
+   "n": 36,
+   "median_os_days": "179.0",
+   "cr_rate": "COLUMN_ABSENT",
+   "logrank_p_vs_DeNovo": "reference",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "INDUCTION_UNKNOWN",
+   "group": "logrank_3group",
+   "n": 73,
+   "median_os_days": NaN,
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "p=0.0617",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Standard_Chemotherapy_frontline",
+   "group": "ForkA",
+   "n": 41,
+   "median_os_days": "864.0",
+   "cr_rate": "0.622",
+   "logrank_p_vs_DeNovo": "0.197",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Standard_Chemotherapy_frontline",
+   "group": "PureForkB",
+   "n": 51,
+   "median_os_days": "214.0",
+   "cr_rate": "0.333",
+   "logrank_p_vs_DeNovo": "6.01e-22",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Standard_Chemotherapy_frontline",
+   "group": "DeNovoTP53WT",
+   "n": 283,
+   "median_os_days": "1373.0",
+   "cr_rate": "0.735",
+   "logrank_p_vs_DeNovo": "reference",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Standard_Chemotherapy_frontline",
+   "group": "logrank_3group",
+   "n": 375,
+   "median_os_days": NaN,
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "p=8.7e-22",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Targeted_Therapy_frontline",
+   "group": "ForkA",
+   "n": 2,
+   "median_os_days": "INSUFFICIENT_N",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "INSUFFICIENT_N",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Targeted_Therapy_frontline",
+   "group": "PureForkB",
+   "n": 0,
+   "median_os_days": "INSUFFICIENT_N",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "INSUFFICIENT_N",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Targeted_Therapy_frontline",
+   "group": "DeNovoTP53WT",
+   "n": 2,
+   "median_os_days": "INSUFFICIENT_N",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "INSUFFICIENT_N",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Supportive_Palliative_frontline",
+   "group": "ForkA",
+   "n": 0,
+   "median_os_days": "INSUFFICIENT_N",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "INSUFFICIENT_N",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Supportive_Palliative_frontline",
+   "group": "PureForkB",
+   "n": 0,
+   "median_os_days": "INSUFFICIENT_N",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "INSUFFICIENT_N",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Supportive_Palliative_frontline",
+   "group": "DeNovoTP53WT",
+   "n": 1,
+   "median_os_days": "INSUFFICIENT_N",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "INSUFFICIENT_N",
+   "bias_warning": NaN
+  },
+  {
+   "frontline_class": "Allo_HSCT_descriptive_only",
+   "group": "ForkA",
+   "n": 17,
+   "median_os_days": "1472.0",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "NOT_COMPUTED",
+   "bias_warning": "UNLANDMARKED_IMMORTAL_TIME_BIASED_DO_NOT_INTERPRET_CAUSALLY"
+  },
+  {
+   "frontline_class": "Allo_HSCT_descriptive_only",
+   "group": "PureForkB",
+   "n": 8,
+   "median_os_days": "452.0",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "NOT_COMPUTED",
+   "bias_warning": "UNLANDMARKED_IMMORTAL_TIME_BIASED_DO_NOT_INTERPRET_CAUSALLY"
+  },
+  {
+   "frontline_class": "Allo_HSCT_descriptive_only",
+   "group": "DeNovoTP53WT",
+   "n": 88,
+   "median_os_days": "inf",
+   "cr_rate": NaN,
+   "logrank_p_vs_DeNovo": "NOT_COMPUTED",
+   "bias_warning": "UNLANDMARKED_IMMORTAL_TIME_BIASED_DO_NOT_INTERPRET_CAUSALLY"
+  }
+ ],
+ "hma_ven_os_cox_n27": [
+  {
+   "predictor": "BCL2",
+   "HR": 0.623,
+   "ci": [
+    0.315,
+    1.23
+   ],
+   "p": 0.1728
+  },
+  {
+   "predictor": "BCL2A1",
+   "HR": 0.835,
+   "ci": [
+    0.64,
+    1.09
+   ],
+   "p": 0.1839
+  },
+  {
+   "predictor": "BCL2-BCL2A1-MCL1",
+   "HR": 1.108,
+   "ci": [
+    0.907,
+    1.355
+   ],
+   "p": 0.3155
+  }
+ ],
+ "bcl2l1_group_comparison": {
+  "TP53_mut_vs_denovo_TP53WT_p": 0.0032,
+  "priorMN_vs_denovo_TP53WT_p": 0.441
+ }
+}

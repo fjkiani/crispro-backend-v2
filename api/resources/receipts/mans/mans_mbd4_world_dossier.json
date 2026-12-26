@@ -1,0 +1,178 @@
+{
+ "dossier": "MANS_MBD4_WORLD_TREATMENT_HSCT",
+ "generated_utc": "2026-12-25T16:11:10.716801Z",
+ "scope": "World published biallelic MBD4-AML treatment and HSCT dossier. Sources: PubMed/PMC retrieved text ONLY (no memory-fill, no DepMap/GDSC/CTRP/PRISM/TCGA).",
+ "source_hashes": {
+  "world_mbd4_aml_cases.csv": "fa5367497327ab55750475ca971b6f7784cd0b0952c95042663569b200b78a94",
+  "guidance_verbatim_quotes.txt": "73b84d02b056dfabfa7fbcf5f89838bc22e82d97da4971c57fffcfccb49fa36a",
+  "paywalled_pmids.txt": "98f57bb4c69550df61a4762b3a7d7f51f38364fce7d7e84d21dab88ab344f43e",
+  "MANIFEST.sha256_of_source_dir": "f5235b57e7962fed581e0feeba26ef1b675fde5d732e318ff76e12d4ac1ffdce"
+ },
+ "key_publications": {
+  "sanders_2018": {
+   "pmid": "30049810",
+   "pmcid": "PMC6172562",
+   "citation": "Blood 2018;132(14):1526-1534. doi:10.1182/blood-2018-05-852566"
+  },
+  "palles_2022": {
+   "pmid": "35460607",
+   "pmcid": "PMC9118112",
+   "citation": "Am J Hum Genet 2022;109(5):953-960. doi:10.1016/j.ajhg.2022.03.018"
+  },
+  "blombery_2022": {
+   "pmid": "35381620",
+   "pmcid": null,
+   "citation": "Br J Haematol 2022;198(1):196-199. doi:10.1111/bjh.18178 (PAYWALLED_VERIFY_MANUALLY)"
+  },
+  "cooper_2026": {
+   "pmid": "42101541",
+   "pmcid": "PMC13156161",
+   "citation": "Fam Cancer 2026;25(2):50. doi:10.1007/s10689-026-00566-z"
+  },
+  "genereviews": {
+   "pmid": "42594245",
+   "book": "NBK624097",
+   "citation": "Bijns C, Palles C, de Voer RM, Nielsen M. MBD4-Related Tumor Predisposition Syndrome. GeneReviews 2026 Aug 13 (chapter body NOT retrievable; abstract-level text only)"
+  }
+ },
+ "n_documented_cases": 9,
+ "cases": [
+  {
+   "case_label": "COOPER_CASE1",
+   "pmid": "42101541",
+   "pmcid": "PMC13156161",
+   "age_at_aml": "28",
+   "germline_mbd4_variant": "biallelic truncating: c.939dup p.(Glu314Argfs*13) + c.614_615del p.(Ser205*) (compound heterozygous, skin fibroblast 61-gene panel)",
+   "somatic_drivers": "DNMT3A p.R882H (44.5%); IDH2 p.R140Q (43.2%); RUNX1 p.Pro359L (44.5%); BCOR p.R1217* (38.7%); BCORL1 p.R609* (46.5%); WT1 p.R458* (4.2%) + p.R430* (7.6%); hypermutated CpG>TpG; normal karyotype 46,XX[20]",
+   "frontline_regimen": "7+3 (cytarabine + daunorubicin) induction",
+   "salvage_regimen": "NONE_DOCUMENTED",
+   "best_response": "morphologic remission: marrow 1% myeloblasts, no evidence of disease at 2 months",
+   "allo_hsct": "Y",
+   "donor_type_and_donor_derived_event": "youngest brother, full HLA match; cascade-tested NEGATIVE for both MBD4 variants (MBD4-wildtype donor); no donor-derived event documented",
+   "survival_or_outcome": "alive post-transplant; post-transplant brain MRI revealed vestibular schwannoma; two subsequent colonoscopies with 2 and 3 tubular adenomas",
+   "data_completeness": "FULL_TEXT_VERIFIED"
+  },
+  {
+   "case_label": "COOPER_CASE2A",
+   "pmid": "42101541",
+   "pmcid": "PMC13156161",
+   "age_at_aml": "30",
+   "germline_mbd4_variant": "NOT_TESTED (paper: \"Neither somatic nor germline genetic testing had been completed for him\"); sibling 2B carries biallelic c.1291C>T p.(Arg431*) + c.1688T>A p.(Leu563*)",
+   "somatic_drivers": "NOT_DOCUMENTED (no somatic testing completed)",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "NOT_DOCUMENTED",
+   "allo_hsct": "Y",
+   "donor_type_and_donor_derived_event": "allogeneic HSCT using his sister (2B) as donor; sister later genetically confirmed BIALLELIC MBD4 LOF (c.1291C>T + c.1688T>A in trans) and developed AML at age 35 - donor was an undiagnosed MBD4-TPDS individual",
+   "survival_or_outcome": "died following relapse of his AML",
+   "data_completeness": "FULL_TEXT_VERIFIED"
+  },
+  {
+   "case_label": "COOPER_CASE2B",
+   "pmid": "42101541",
+   "pmcid": "PMC13156161",
+   "age_at_aml": "35",
+   "germline_mbd4_variant": "biallelic in trans: c.1291C>T p.(Arg431*) + c.1688T>A p.(Leu563*) (WES); no germline APC or NF2 variants",
+   "somatic_drivers": "DNMT3A p.Arg882Cys (20.5%); TET2 p.Arg1516* (20.8%); CSF3R p.Gln770* (34.2%); ETV6 p.Pro214Leu (20.9%); RUNX1 p.Arg201Gln (18.7%); STAG2 p.Arg259* (22.2%); CBL p.Arg420Gln (40.2%); CpG>TpG tier-2 in BRINP3, WT1, KMT2A, BCOR, SMC1A; SNP-array LOH 1p/1q",
+   "frontline_regimen": "two cycles of 7+3",
+   "salvage_regimen": "NONE_DOCUMENTED",
+   "best_response": "remission achieved after 2 cycles of 7+3, prior to HSCT",
+   "allo_hsct": "Y",
+   "donor_type_and_donor_derived_event": "matched unrelated donor; no donor-derived event documented; post-transplant chronic GVHD treated with tacrolimus",
+   "survival_or_outcome": "remains in remission post-HSCT (now age 49); papillary thyroid carcinoma at 44; bilateral vestibular schwannomas",
+   "data_completeness": "FULL_TEXT_VERIFIED"
+  },
+  {
+   "case_label": "COOPER_CASE3",
+   "pmid": "42101541",
+   "pmcid": "PMC13156161",
+   "age_at_aml": "37",
+   "germline_mbd4_variant": "biallelic: c.939dup p.(Glu314Argfs*13) + c.1562-1G>A (novel splice variant; expanded leukemia panel)",
+   "somatic_drivers": "NOT_DOCUMENTED (diagnosed before routine somatic testing; mutational signature cannot be known per authors)",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "in remission at time of report",
+   "allo_hsct": "UNKNOWN",
+   "donor_type_and_donor_derived_event": "NOT_DOCUMENTED",
+   "survival_or_outcome": "alive, in remission (age 50 at report); polyposis diagnosed age 29",
+   "data_completeness": "FULL_TEXT_VERIFIED"
+  },
+  {
+   "case_label": "PALLES_D-II-1",
+   "pmid": "35460607",
+   "pmcid": "PMC9118112",
+   "age_at_aml": "49 (MDS diagnosed ~48, progressed to AML within 3 months)",
+   "germline_mbd4_variant": "homozygous c.612_615del p.Ser205Thrfs*9",
+   "somatic_drivers": "NOT_DOCUMENTED in retrieved text",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "NOT_DOCUMENTED",
+   "allo_hsct": "UNKNOWN",
+   "donor_type_and_donor_derived_event": "NOT_DOCUMENTED",
+   "survival_or_outcome": "NOT_DOCUMENTED beyond AML diagnosis (MDS 7 months after panproctocolectomy at 47, AML within 3 months); >130 adenomas",
+   "data_completeness": "FULL_TEXT_VERIFIED"
+  },
+  {
+   "case_label": "SANDERS_WEHI-2",
+   "pmid": "30049810",
+   "pmcid": "PMC6172562",
+   "age_at_aml": "34 (age per Palles 2022 Table 1, citing Sanders ref 10)",
+   "germline_mbd4_variant": "c.939dup / c.1562-1G>T p.Glu314Argfs*13 / abnormal splicing (compound heterozygous; per Palles 2022 Table 1)",
+   "somatic_drivers": "DNMT3A pathogenic mutations with repeated expansion of blood cell progenitors on sequential sampling (per abstract/Key Points); full per-case driver list not in retrieved text",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "NOT_DOCUMENTED",
+   "allo_hsct": "UNKNOWN",
+   "donor_type_and_donor_derived_event": "NOT_DOCUMENTED",
+   "survival_or_outcome": "CRC at age 40 (per Palles 2022 Table 1); AML outcome not in retrieved text",
+   "data_completeness": "ABSTRACT_ONLY"
+  },
+  {
+   "case_label": "SANDERS_WEHI-AML-1",
+   "pmid": "30049810",
+   "pmcid": "PMC6172562",
+   "age_at_aml": "31 (age per Palles 2022 Table 1, citing Sanders ref 10)",
+   "germline_mbd4_variant": "c.939dup / c.1562-1G>T p.Glu314Argfs*13 / abnormal splicing (compound heterozygous; per Palles 2022 Table 1)",
+   "somatic_drivers": "DNMT3A pathogenic mutations with repeated expansion on sequential sampling (per abstract/Key Points); full per-case driver list not in retrieved text",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "NOT_DOCUMENTED",
+   "allo_hsct": "UNKNOWN",
+   "donor_type_and_donor_derived_event": "NOT_DOCUMENTED",
+   "survival_or_outcome": "NOT_DOCUMENTED in retrieved text; no colonoscopy performed per Palles Table 1",
+   "data_completeness": "ABSTRACT_ONLY"
+  },
+  {
+   "case_label": "SANDERS_EMC-AML-1",
+   "pmid": "30049810",
+   "pmcid": "PMC6172562",
+   "age_at_aml": "33 (age per Palles 2022 Table 1, citing Sanders ref 10)",
+   "germline_mbd4_variant": "homozygous c.1699_1701del p.His567del (per Palles 2022 Table 1)",
+   "somatic_drivers": "DNMT3A pathogenic mutations with repeated expansion on sequential sampling (per abstract/Key Points); full per-case driver list not in retrieved text",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "NOT_DOCUMENTED",
+   "allo_hsct": "UNKNOWN",
+   "donor_type_and_donor_derived_event": "NOT_DOCUMENTED",
+   "survival_or_outcome": "NOT_DOCUMENTED in retrieved text; multiple adenomas per Palles Table 1",
+   "data_completeness": "ABSTRACT_ONLY"
+  },
+  {
+   "case_label": "BLOMBERY_2022_HOMOZYGOUS_MISSENSE",
+   "pmid": "35381620",
+   "pmcid": "NONE",
+   "age_at_aml": "NOT_DOCUMENTED",
+   "germline_mbd4_variant": "homozygous missense MBD4 variant (per title only: \"MBD4-associated neoplasia syndrome associated with a homozygous missense variant in MBD4: Expansion of an emerging phenotype\")",
+   "somatic_drivers": "NOT_DOCUMENTED",
+   "frontline_regimen": "NOT_DOCUMENTED",
+   "salvage_regimen": "NOT_DOCUMENTED",
+   "best_response": "NOT_DOCUMENTED",
+   "allo_hsct": "UNKNOWN",
+   "donor_type_and_donor_derived_event": "NOT_DOCUMENTED",
+   "survival_or_outcome": "NOT_DOCUMENTED; PubMed record carries NO abstract body (title/authors only)",
+   "data_completeness": "PAYWALLED_VERIFY_MANUALLY"
+  }
+ ],
+ "verbatim_guidance_heterozygous_hsct_donors_and_dnmt3a_persistence": "VERBATIM PUBLISHED GUIDANCE - retrieved text only (no paraphrase, no memory-fill)\n================================================================================\n\n(A) HETEROZYGOUS / MONOALLELIC MBD4 HSCT DONOR GUIDANCE\n--------------------------------------------------------------------------------\n[A1] Palles et al., Am J Hum Genet 2022 (PMID 35460607, PMC9118112) - the only explicit\n     donor-testing guidance found in any retrieved text:\n\n  \"If the individual presents with AML, then we suggest genetic testing for any family\n   member being considered as a haematopoietic stem cell donor, in keeping with current\n   expert recommendations for managing inherited predisposition to myeloid malignancy.\"\n\n     (Sentence continues: \"Given that heterozygous LOF MBD4 variant carriers appear to be\n      susceptible to uveal melanoma and our identification of uveal melanoma in three of\n      eight individuals with MANS suggests annual ophthalmological surveillance may also be\n      appropriate.\")\n\n[A2] Cooper et al., Fam Cancer 2026 (PMID 42101541, PMC13156161) - worked examples of the\n     donor-testing rule in practice (Case 1):\n\n  \"The patient's youngest brother was identified as a full HLA match and preferred\n   hematopoietic stem cell (HSCT) donor.\"\n  \"Cascade testing was performed, prioritizing the fully HLA-matched brother; he tested\n   negative for both variants. Her other two brothers were each heterozygotes bearing\n   c.614_615del, p.(Ser205*) and negative for c.939dup, p.(Glu314Argfs*13).\"\n\n[A3] Cooper et al., Fam Cancer 2026 (PMC13156161) - the cautionary counter-example (Case 2A,\n     transplanted BEFORE genetic diagnosis, donor was his sister who was herself biallelic\n     MBD4-deficient and later developed AML at 35):\n\n  \"He was diagnosed with AML at 30 years and underwent allogenic-HSCT using his sister as\n   donor but subsequently passed away following relapse of his AML. Neither somatic nor\n   germline genetic testing had been completed for him.\"\n\n[A4] Cooper et al., Fam Cancer 2026 (PMC13156161) - general statement:\n\n  \"Increased recognition of this syndrome will improve diagnosis, inform transplant\n   decision-making, and enable rational surveillance strategies for affected individuals\n   and their families.\"\n\n[A5] NEGATIVE FINDING (relevant to heterozygote interpretation): Saint-Ghislain-cohort\n     screening study, Eur J Hum Genet 2023 (PMID 37402954, PMC10545785):\n\n  \"...none of the patients included in the study had an MBD4-associated hereditary syndrome\n   and that the heterozygous variants identified were not associated with the disease.\"\n\n[A6] EXPLICIT ABSENCE: NO sentence in any retrieved text (including the GeneReviews\n     NBK624097 abstract-level text retrieved 2026-12-25) states whether heterozygous\n     (monoallelic) MBD4 carriers may or may not serve as allogeneic HSCT donors. The\n     retrieved guidance is limited to [A1] donor genetic testing; the retrieved case record\n     shows a biallelic-MBD4 sibling used as donor ([A3]). GeneReviews chapter BODY (which\n     could contain additional management text) was NOT retrievable - see paywalled_pmids.txt.\n\n(B) REMISSION PERSISTENCE OF DNMT3A CLONES\n--------------------------------------------------------------------------------\n[B1] Sanders et al., Blood 2018 (PMID 30049810) - PubMed abstract + PMC6172562 Key Points\n     (full body paywalled):\n\n  \"Sequential sampling of germ line cases demonstrated repeated expansion of blood cell\n   progenitors with pathogenic mutations in DNMT3A, a key driver gene for both clonal\n   hematopoiesis and AML.\"\n\n[B2] Boertjes et al., Blood Adv 2025 (PMID 39693514) - background mechanistic statement:\n\n  \"Congenital MBD4 deficiency has been linked to early-onset CH and AML and is marked by\n   exceedingly high levels of DNA damage and mutation of DNMT3A.\"\n\n[B3] EXPLICIT ABSENCE: NO retrieved text explicitly documents DNMT3A clone persistence or\n     clearance IN MORPHOLOGIC REMISSION in a biallelic MBD4 patient. The closest published\n     statement is [B1] (repeated expansion on sequential sampling; sampling timepoints are\n     not specified in the abstract). If remission-timepoint MRD/CHIP-persistence data are\n     required, the Sanders Blood 2018 full body (PMID 30049810, paywalled) must be checked\n     manually.\n\n(C) GENE REVIEWS NBK624097 (PMID 42594245) - abstract-level text retrieved 2026-12-25\n     (chapter body NOT retrievable; see paywalled_pmids.txt):\n\n  \"MANAGEMENT: Treatment of manifestations: Polyp resection during colonoscopy; subtotal\n   colectomy or proctocolectomy when colonoscopy with polypectomy can no longer manage size\n   and density of polyps; standard treatment for AML, MDS, schwannoma, colorectal carcinoma,\n   uveal melanoma, meningioma, and papillary thyroid cancer. Surveillance: Colonoscopy every\n   two years starting at age 18-20 years; recommended frequency of complete blood count is\n   undetermined; annual dilated eye exam beginning in adulthood; annual assessment for social\n   work, care coordination, and genetic counseling needs.\"\n\n  \"The diagnosis of MBD4-TPDS is established in a proband with suggestive findings and\n   biallelic pathogenic variants in MBD4 identified by molecular genetic testing.\"\n\n  \"MBD4-TPDS is inherited in an autosomal recessive manner.\"\n",
+ "paywalled_pmids_needing_manual_pdf_check": "PMIDs needing manual PDF check (case-level detail exists but full text not retrievable):\nPMID 35381620 - Blombery et al., Br J Haematol 2022 (homozygous missense MBD4; NO abstract body in PubMed; no PMC link)\nPMID 40605265 - Querido et al., Clin Genet 2026 (5 individuals, 4 families, polyposis+AML, founder variant; abstract only, no PMC link; per-individual AML ages/regimens not in abstract)\nPMID 30049810 - Sanders et al., Blood 2018 (PMC6172562 deposit contains abstract + Key Points ONLY, full body paywalled at Blood; per-case drivers/regimens/HSCT not retrievable)\nGeneReviews NBK624097 - full chapter BODY not retrievable (NCBI Bookshelf serves reCAPTCHA to scripts on /books/NBK624097 and ?report=reader; Europe PMC fullTextXML HTTP 500; efetch db=books returns empty IdList). Only the indexed abstract-level text (management/surveillance/genetic counseling summary) was retrieved.\n"
+}
