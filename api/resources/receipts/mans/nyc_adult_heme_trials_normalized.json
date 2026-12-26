@@ -1,5 +1,5 @@
 {
-  "snapshot_utc": "2026-12-26T00:20:23Z",
+  "snapshot_utc": "2026-12-26T00:36:09Z",
   "adult_trial_count": 49,
   "trials": [
     {
@@ -22,12 +22,11 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [
-        "FLT3",
         "KMT2A",
         "MENIN",
         "NPM1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07007312",
         "bucket": "FORK_A",
@@ -66,10 +65,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05554406",
         "bucket": "FORK_A",
@@ -108,7 +105,7 @@
       "molecular_targets": [
         "FLT3"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06317649",
         "bucket": "FORK_A",
@@ -147,7 +144,7 @@
       "molecular_targets": [
         "IDH2"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06672146",
         "bucket": "FORK_A",
@@ -185,10 +182,9 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [
-        "CBF",
-        "FLT3"
+        "CBF"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06917911",
         "bucket": "FORK_A",
@@ -225,7 +221,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT02781883",
         "bucket": "FORK_B",
@@ -264,7 +260,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT04256317",
         "bucket": "FORK_A",
@@ -317,7 +313,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05564390",
         "bucket": "BOTH",
@@ -365,7 +361,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06859424",
         "bucket": "FORK_B",
@@ -400,7 +396,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06297941",
         "bucket": "FORK_B",
@@ -436,7 +432,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06501196",
         "bucket": "FORK_B",
@@ -471,7 +467,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06846606",
         "bucket": "FORK_B",
@@ -506,7 +502,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06994676",
         "bucket": "FORK_B",
@@ -543,7 +539,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07320235",
         "bucket": "FORK_B",
@@ -581,7 +577,7 @@
       "molecular_targets": [
         "IDH1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06465953",
         "bucket": "FORK_A",
@@ -622,7 +618,7 @@
         "KMT2A",
         "NPM1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06852222",
         "bucket": "FORK_A",
@@ -663,11 +659,10 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [
-        "FLT3",
         "KMT2A",
         "NPM1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06001788",
         "bucket": "FORK_A",
@@ -704,7 +699,7 @@
       "molecular_targets": [
         "FLT3"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06366789",
         "bucket": "FORK_B",
@@ -742,7 +737,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06533761",
         "bucket": "BOTH",
@@ -777,11 +772,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "CBF",
-        "NPM1"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06773208",
         "bucket": "FORK_A",
@@ -817,13 +809,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3",
-        "IDH1",
-        "IDH2",
-        "NPM1"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07011004",
         "bucket": "FORK_B",
@@ -861,12 +848,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3",
-        "NPM1",
-        "TP53"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05554393",
         "bucket": "FORK_A",
@@ -905,7 +888,7 @@
       "molecular_targets": [
         "IDH1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07392242",
         "bucket": "FORK_A",
@@ -940,7 +923,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06462365",
         "bucket": "FORK_B",
@@ -978,7 +961,7 @@
       "molecular_targets": [
         "FLT3"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06824168",
         "bucket": "FORK_A",
@@ -1014,7 +997,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT04243785",
         "bucket": "FORK_B",
@@ -1047,7 +1030,7 @@
       "institution_tags": [],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05768932",
         "bucket": "FORK_B",
@@ -1089,12 +1072,11 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [
-        "FLT3",
         "KMT2A",
         "MENIN",
         "NPM1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05735184",
         "bucket": "FORK_A",
@@ -1132,7 +1114,7 @@
       "molecular_targets": [
         "IDH1"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07486713",
         "bucket": "FORK_A",
@@ -1168,7 +1150,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05320198",
         "bucket": "FORK_A",
@@ -1205,13 +1187,9 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [
-        "FLT3",
-        "IDH1",
-        "KMT2A",
-        "NPM1",
         "TP53"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07722767",
         "bucket": "FORK_B",
@@ -1291,11 +1269,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "KMT2A",
-        "NPM1"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT03013998",
         "bucket": "BOTH",
@@ -1330,7 +1305,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT03802695",
         "bucket": "FORK_B",
@@ -1365,7 +1340,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07216443",
         "bucket": "FORK_B",
@@ -1403,7 +1378,7 @@
       "molecular_targets": [
         "MENIN"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06284486",
         "bucket": "FORK_A",
@@ -1439,10 +1414,9 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [
-        "FLT3",
-        "TP53"
+        "FLT3"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05143996",
         "bucket": "FORK_B",
@@ -1476,10 +1450,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT04872478",
         "bucket": "FORK_B",
@@ -1514,12 +1486,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3",
-        "IDH1",
-        "MENIN"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05748197",
         "bucket": "FORK_B",
@@ -1553,12 +1521,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3",
-        "IDH1",
-        "IDH2"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06017258",
         "bucket": "FORK_B",
@@ -1594,12 +1558,8 @@
         "MSKCC"
       ],
       "nyc_site_verified_recruiting": true,
-      "molecular_targets": [
-        "FLT3",
-        "IDH1",
-        "IDH2"
-      ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "molecular_targets": [],
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06484062",
         "bucket": "FORK_B",
@@ -1634,7 +1594,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07107126",
         "bucket": "FORK_B",
@@ -1675,7 +1635,7 @@
         "NPM1",
         "NUP98"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07356154",
         "bucket": "FORK_A",
@@ -1710,7 +1670,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07661095",
         "bucket": "FORK_B",
@@ -1746,7 +1706,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07723703",
         "bucket": "FORK_B",
@@ -1786,7 +1746,7 @@
         "NPM1",
         "NUP98"
       ],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT07751991",
         "bucket": "FORK_A",
@@ -1822,7 +1782,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05190471",
         "bucket": "FORK_B",
@@ -1857,7 +1817,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT05308264",
         "bucket": "FORK_A",
@@ -1892,7 +1852,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06146257",
         "bucket": "FORK_B",
@@ -1928,7 +1888,7 @@
       ],
       "nyc_site_verified_recruiting": true,
       "molecular_targets": [],
-      "snapshot_utc": "2026-12-26T00:20:23Z",
+      "snapshot_utc": "2026-12-26T00:36:09Z",
       "source": {
         "nct_id": "NCT06656494",
         "bucket": "FORK_B",

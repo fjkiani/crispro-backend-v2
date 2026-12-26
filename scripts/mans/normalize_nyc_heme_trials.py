@@ -143,8 +143,9 @@ def _clean_drugs_from_study(study: dict) -> List[str]:
 
 
 def _molecular_targets_from_evidence(
-    source_trial: dict, live_study: dict
+    source_trial: dict, live_study: dict, clean_drugs: List[str]
 ) -> List[str]:
+    """Evidence-limited targets: Phylo molecular_target, titles, clean_drugs only (no eligibility text)."""
     found: Set[str] = set()
     ps = live_study.get("protocolSection") or live_study
     text_parts = [
@@ -152,7 +153,7 @@ def _molecular_targets_from_evidence(
         str(source_trial.get("brief_title") or ""),
         str((ps.get("identificationModule") or {}).get("briefTitle") or ""),
         str((ps.get("identificationModule") or {}).get("officialTitle") or ""),
-        str((ps.get("eligibilityModule") or {}).get("eligibilityCriteria") or ""),
+        " ".join(clean_drugs),
     ]
     blob = " ".join(text_parts)
     mt = str(source_trial.get("molecular_target") or "").strip().upper()
@@ -231,16 +232,17 @@ def _normalize_trial(source: dict, live_by_nct: Dict[str, dict], snapshot_utc: s
     if tmn_raw not in TMN_MAP:
         tmn_raw = "UNSPECIFIED"
 
+    clean_drugs = _clean_drugs_from_study(live)
     return {
         "nct_id": nct,
         "fork_bucket": source.get("bucket"),
         "disease_line": source.get("disease_line"),
         "prior_malignancy_tier": flag,
         "t_mn_status": TMN_MAP[tmn_raw],
-        "clean_drugs": _clean_drugs_from_study(live),
+        "clean_drugs": clean_drugs,
         "institution_tags": sorted(institution_tags),
         "nyc_site_verified_recruiting": nyc_recruiting,
-        "molecular_targets": _molecular_targets_from_evidence(source, live),
+        "molecular_targets": _molecular_targets_from_evidence(source, live, clean_drugs),
         "snapshot_utc": snapshot_utc,
         "source": {k: source[k] for k in source.keys()},
     }
@@ -297,6 +299,18 @@ def main() -> int:
     }
     NORMALIZED_JSON.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     _write_manifest()
+    by_nct = {t["nct_id"]: t for t in normalized}
+    nct7012 = by_nct["NCT07007312"]
+    nct772 = by_nct["NCT07722767"]
+    if "FLT3" in nct7012["molecular_targets"]:
+        print("ASSERT_FAIL: FLT3 leaked into NCT07007312 molecular_targets", file=sys.stderr)
+        return 1
+    if "TP53" not in nct772["molecular_targets"]:
+        print("ASSERT_FAIL: NCT07722767 missing TP53 in molecular_targets", file=sys.stderr)
+        return 1
+    if "NYU_LANGONE" not in nct772["institution_tags"]:
+        print("ASSERT_FAIL: NCT07722767 missing NYU_LANGONE institution_tags", file=sys.stderr)
+        return 1
     print(json.dumps(out["counts"], indent=2))
     return 0
 
