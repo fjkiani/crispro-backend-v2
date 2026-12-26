@@ -52,6 +52,20 @@ def test_mans_preparedness_200_and_counts() -> None:
     guard = body["beataml_priming"]["scope_guardrails"]
     assert guard["clinical_hma_ven_os_validated"] is False
     assert len(body["world_mbd4_aml_dossier"]["paywalled_pmids"]) == 4
+    tcga = body["tcga_mbd4"]
+    assert tcga["entrez_gene_id"] == 8930
+    assert tcga["hugo_symbol"] == "MBD4"
+    assert tcga["hugo_symbol"] != "MAGEB4"
+    rna = tcga["mbd4_rna_nmd_drop"]
+    assert isinstance(rna, dict)
+    assert rna["zero_rna_artifact"] is False
+    assert rna["status"] == "MEASURABLE"
+    assert float(rna["rsem_all_min"]) > 0
+    assert int(rna["rsem_n_zero"]) == 0
+    raw = (MANS_DIR / "tcga_pancan2018_mbd4_receipt.json").read_text(encoding="utf-8")
+    assert "NOT_MEASURABLE - raw rna_seq_v2_mrna values for MBD4 are 0" not in raw
+    assert '"hugo_symbol": "MAGEB4"' not in raw
+    assert '"entrez_gene_id": 4115' not in raw
 
 
 def test_mans_preparedness_503_on_tamper(monkeypatch, tmp_path: Path) -> None:
