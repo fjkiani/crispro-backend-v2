@@ -18,6 +18,10 @@ logger = logging.getLogger(__name__)
 
 ANCHOR_GATE_SUPPRESSED = "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED"
 ANCHOR_GATE_PASS = "EVO2_ANCHOR_GATE_PASS"
+ANCHOR_GATE_BA1_SUPPRESSED = "ACMG_BA1_COMMON_BENIGN_SUPPRESSED"
+ANCHOR_GATE_CLINVAR_SUPPRESSED = "CLINVAR_BENIGN_REVIEWED_SUPPRESSED"
+ANCHOR_GATE_SYNONYMOUS_SUPPRESSED = "SYNONYMOUS_NON_SPLICE_SUPPRESSED"
+ACMG_BA1_AF = 0.01
 
 _CANONICAL_SPLICE = (
     "splice_acceptor",
@@ -25,6 +29,11 @@ _CANONICAL_SPLICE = (
     "canonical_splice",
     "splice_site",
 )
+_PREFILTER_REASONS = {
+    ANCHOR_GATE_BA1_SUPPRESSED,
+    ANCHOR_GATE_CLINVAR_SUPPRESSED,
+    ANCHOR_GATE_SYNONYMOUS_SUPPRESSED,
+}
 
 
 def _score_flags(score: Optional[GeneEssentialityScore]) -> Dict[str, Any]:
@@ -49,6 +58,72 @@ def variant_is_truncating_lof(
     return False
 
 
+def _optional_float(value: Any) -> Optional[float]:
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _optional_int(value: Any) -> Optional[int]:
+    if value is None or value == "":
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _mutation_or_flag(mutation: Optional[MutationInput], score: Optional[GeneEssentialityScore], name: str) -> Any:
+    if mutation is not None and hasattr(mutation, name):
+        value = getattr(mutation, name)
+        if value is not None and value != "":
+            return value
+    return _score_flags(score).get(name)
+
+
+def _clinvar_significance_token(value: Any) -> str:
+    token = str(value or "").strip().replace(" ", "_")
+    lowered = token.lower()
+    if lowered == "benign":
+        return "Benign"
+    if lowered == "likely_benign":
+        return "Likely_benign"
+    return token
+
+
+def _has_splice_donor_or_acceptor(consequence: str) -> bool:
+    return any(tok in consequence for tok in ("splice_donor", "splice_acceptor", "canonical_splice", "splice_site"))
+
+
+def variant_benign_prefilter_reason(
+    mutation: Optional[MutationInput],
+    score: Optional[GeneEssentialityScore] = None,
+) -> Optional[str]:
+    """Fail-closed benign/common/synonymous suppressors. Missing AF/ClinVar fails open.
+
+    Truncating LOF is handled by the caller before this pre-filter so frameshift,
+    nonsense, and canonical splice alleles still rescue.
+    """
+    af = _optional_float(_mutation_or_flag(mutation, score, "gnomad_af"))
+    if af is not None and af >= ACMG_BA1_AF:
+        return ANCHOR_GATE_BA1_SUPPRESSED
+
+    significance = _clinvar_significance_token(
+        _mutation_or_flag(mutation, score, "clinvar_significance")
+    )
+    stars = _optional_int(_mutation_or_flag(mutation, score, "clinvar_review_stars"))
+    if significance in {"Benign", "Likely_benign"} and stars is not None and stars >= 2:
+        return ANCHOR_GATE_CLINVAR_SUPPRESSED
+
+    consequence = str(getattr(mutation, "consequence", None) or "").lower()
+    if "synonymous" in consequence and not _has_splice_donor_or_acceptor(consequence):
+        return ANCHOR_GATE_SYNONYMOUS_SUPPRESSED
+    return None
+
+
 def variant_passes_anchor_gate(
     mutation: Optional[MutationInput],
     score: Optional[GeneEssentialityScore],
@@ -58,6 +133,8 @@ def variant_passes_anchor_gate(
     """Gate 1: allele may act as an SL anchor only with sequence disruption or LOF."""
     if variant_is_truncating_lof(mutation, score):
         return True
+    if variant_benign_prefilter_reason(mutation, score):
+        return False
     if evo2_disabled or score is None:
         return False
     flags = _score_flags(score)
@@ -96,15 +173,24 @@ def evaluate_anchor_gate(
             continue
         key = gene.upper()
         gene_scores = scores_by_gene.get(key) or [None]
+        lof = any(variant_is_truncating_lof(m, sc) for sc in gene_scores)
+        prefilter_reasons = [
+            None if variant_is_truncating_lof(m, sc) else variant_benign_prefilter_reason(m, sc)
+            for sc in gene_scores
+        ]
         passed = any(
             variant_passes_anchor_gate(m, sc, evo2_disabled=evo2_disabled)
             for sc in gene_scores
         )
+        suppress_reason = None
+        if not passed:
+            suppress_reason = next((r for r in prefilter_reasons if r), ANCHOR_GATE_SUPPRESSED)
         details.append(
             {
                 "gene": gene,
                 "passed": passed,
-                "lof": any(variant_is_truncating_lof(m, sc) for sc in gene_scores),
+                "lof": lof,
+                "suppress_reason": suppress_reason,
                 "bands": [
                     (_score_flags(sc).get("evo2_disruption_band") if sc is not None else None)
                     for sc in gene_scores
@@ -123,7 +209,18 @@ def evaluate_anchor_gate(
         else:
             suppressed.append(gene)
 
-    gate = ANCHOR_GATE_PASS if passing else ANCHOR_GATE_SUPPRESSED
+    if passing:
+        gate = ANCHOR_GATE_PASS
+    else:
+        failed_reasons = [d.get("suppress_reason") for d in details if not d.get("passed")]
+        if (
+            failed_reasons
+            and all(r == failed_reasons[0] for r in failed_reasons)
+            and failed_reasons[0] in _PREFILTER_REASONS
+        ):
+            gate = str(failed_reasons[0])
+        else:
+            gate = ANCHOR_GATE_SUPPRESSED
     return {
         "anchor_gate": gate,
         "passing_genes": passing,
