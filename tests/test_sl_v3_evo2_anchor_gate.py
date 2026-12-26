@@ -270,3 +270,128 @@ async def test_agent_c4_ak_keeps_parp_negative_and_cytidine():
     parp = [r for r in (em.get("rows") or []) if "parp" in str(r.get("axis") or r.get("axis_key") or "").lower()]
     assert parp
     assert parp[0].get("recommendation_tier") == "Not supported / negative"
+
+
+@pytest.fixture
+def _cold_empty_depmap_dir(tmp_path, monkeypatch):
+    """Redirect DepMap cache to an empty dir and drop any in-memory DataStore load."""
+    from api.services.synthetic_lethality.v3.core import config as sl_config
+    from api.services.synthetic_lethality.v3.core.orchestrator import DataStore
+
+    empty = tmp_path / "empty_depmap"
+    empty.mkdir()
+    monkeypatch.setenv("DEPMAP_ALLOW_RUNTIME_DOWNLOAD", "false")
+    monkeypatch.setenv("DEPMAP_CACHE_DIR", str(empty))
+    sl_config.get_settings.cache_clear()
+    DataStore._reset_memory()
+    httpx_calls = {"n": 0}
+
+    def _no_httpx(*_a, **_k):
+        httpx_calls["n"] += 1
+        raise AssertionError("httpx.get must not run on cold empty DepMap cache")
+
+    monkeypatch.setattr("httpx.get", _no_httpx)
+    monkeypatch.setattr(
+        "api.services.synthetic_lethality.v3.data.depmap_loader.httpx.get",
+        _no_httpx,
+    )
+    yield httpx_calls
+    DataStore._reset_memory()
+    sl_config.get_settings.cache_clear()
+
+
+def _assert_evo2_7b_scores(result, genes):
+    scores = list(result.essentiality_scores or [])
+    assert scores, "expected evo2_7b patient scores on the wire"
+    by_gene = {str(s.gene).upper(): s for s in scores}
+    for gene in genes:
+        s = by_gene.get(gene.upper())
+        assert s is not None, f"missing evo2 score for {gene}"
+        flags = s.flags or {}
+        assert flags.get("evo2_called") is True
+        assert flags.get("evo2_delta_nats") is not None
+
+
+@pytest.mark.asyncio
+async def test_cold_empty_depmap_ak_keeps_evo2_and_cytidine(_cold_empty_depmap_dir):
+    agent = SyntheticLethalityAgent()
+    muts = [
+        MutationInput(gene="MBD4", hgvs_c="c.1293delA", consequence="frameshift_variant", chrom="3", pos=129433949, ref="AT", alt="A"),
+        MutationInput(gene="TP53", hgvs_p="p.R175H", consequence="missense_variant", chrom="17", pos=7675088, ref="C", alt="T"),
+        MutationInput(gene="PDGFRA", hgvs_p="p.S755P", consequence="missense_variant", chrom="4", pos=54280422, ref="T", alt="C"),
+    ]
+    scores = {
+        "MBD4": _score("MBD4", nats=62.709, band="HIGH_CONFIDENCE", evo2_called=True, frameshift=True, truncation=True, essentiality=0.988),
+        "TP53": _score("TP53", nats=12.193, band="HIGH_CONFIDENCE", evo2_called=True, essentiality=0.806),
+        "PDGFRA": _score("PDGFRA", nats=8.342, band="MODERATE_PROVISIONAL", evo2_called=True, essentiality=0.686),
+    }
+
+    async def _fake_score(self, mutation, disease, model_id=None):
+        s = scores[mutation.gene]
+        s.flags["evo2_receipt"] = {"ok": True, "response": {"min_delta": -0.01}}
+        s.flags["model_id"] = "evo2_7b"
+        return s
+
+    with patch(
+        "api.services.synthetic_lethality.essentiality_scorer.EssentialityScorer.score",
+        new=_fake_score,
+    ):
+        result = await agent.analyze(_req(muts))
+    assert _cold_empty_depmap_dir["n"] == 0
+    assert result.synthetic_lethality_detected is True
+    _assert_evo2_7b_scores(result, ["MBD4", "TP53", "PDGFRA"])
+    names = [d.drug_name for d in (result.recommended_drugs or [])]
+    assert any("cytidine" in n.lower() or "gemcitabine" in n.lower() for n in names)
+    assert not any("parp" in n.lower() or "olaparib" in n.lower() for n in names)
+    em = ((result.provenance or {}).get("evidence_matrix") or {})
+    parp = [r for r in (em.get("rows") or []) if "parp" in str(r.get("axis") or r.get("axis_key") or "").lower()]
+    assert parp
+    assert parp[0].get("recommendation_tier") == "Not supported / negative"
+    assert (result.provenance or {}).get("depmap_status") == (
+        "cache_missing_evo2_and_curated_receipts_active"
+    )
+
+
+@pytest.mark.asyncio
+async def test_cold_empty_depmap_benign_brca1_and_mbd4_still_suppressed(_cold_empty_depmap_dir):
+    agent = SyntheticLethalityAgent()
+    cases = [
+        (
+            MutationInput(
+                gene="BRCA1",
+                hgvs_p="p.E1038G",
+                consequence="missense_variant",
+                chrom="17",
+                pos=43092418,
+                ref="T",
+                alt="C",
+            ),
+            _score("BRCA1", nats=0.6055, band="LOW_OR_BENIGN_RANGE", evo2_called=True, essentiality=0.375),
+        ),
+        (
+            MutationInput(
+                gene="MBD4",
+                hgvs_p="p.E346K",
+                consequence="missense_variant",
+                chrom="3",
+                pos=129436608,
+                ref="C",
+                alt="T",
+            ),
+            _score("MBD4", nats=0.0, band="LOW_OR_BENIGN_RANGE", evo2_called=True, essentiality=0.35),
+        ),
+    ]
+
+    for mut, fake in cases:
+        async def _fake_score(self, mutation, disease, model_id=None, _fake=fake):
+            return _fake
+
+        with patch(
+            "api.services.synthetic_lethality.essentiality_scorer.EssentialityScorer.score",
+            new=_fake_score,
+        ):
+            result = await agent.analyze(_req([mut]))
+        assert result.synthetic_lethality_detected is False
+        assert result.recommended_drugs == []
+        assert (result.provenance or {}).get("anchor_gate") == ANCHOR_GATE_SUPPRESSED
+    assert _cold_empty_depmap_dir["n"] == 0
