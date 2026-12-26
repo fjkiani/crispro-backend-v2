@@ -41,10 +41,26 @@ EXCLUDE_INTERVENTION_NAMES = frozenset(
 
 INSTITUTION_RULES: List[tuple[str, re.Pattern[str]]] = [
     ("COLUMBIA", re.compile(r"columbia", re.I)),
-    ("MSKCC", re.compile(r"memorial sloan|sloan kettering|\bmsk\b", re.I)),
+    (
+        "MSKCC",
+        re.compile(
+            r"memorial sloan[\s-]*kettering|sloan[\s-]*kettering|\bmsk\b|mskcc",
+            re.I,
+        ),
+    ),
     ("WEILL_CORNELL", re.compile(r"weill cornell|new york.?presbyterian.*cornell|cornell medical", re.I)),
-    ("MOUNT_SINAI", re.compile(r"mount sinai|icahn school of medicine", re.I)),
-    ("NYU_LANGONE", re.compile(r"nyu langone|perlmutter cancer center|perlmutter", re.I)),
+    (
+        "MOUNT_SINAI",
+        re.compile(r"mount sinai|icahn school of medicine|ichan school of medicine", re.I),
+    ),
+    (
+        "NYU_LANGONE",
+        re.compile(
+            r"nyu langone|new york university(?:\s+langone)?|langone health|"
+            r"perlmutter cancer center|perlmutter|\bnyu\b",
+            re.I,
+        ),
+    ),
 ]
 
 NYC_METRO_STATES = frozenset({"NEW YORK", "NY", "NEW JERSEY", "NJ", "CONNECTICUT", "CT"})

@@ -35,10 +35,12 @@ def _client() -> TestClient:
 
 def test_mans_preparedness_200_and_counts() -> None:
     r = _client().get("/api/v1/patients/ak-test/mans-preparedness")
-    assert r.status_code == 200, r.text
+    assert r.status_code == 200
     body = r.json()
+    assert "manifest_sha256" in body and body["manifest_sha256"]
     trials = body["nyc_adult_trials"]["trials"]
     assert len(trials) == 49
+    assert body["nyc_adult_trials"]["adult_trial_count"] == 49
     counts = body["nyc_adult_trials"]["counts"]
     for facet in ("fork_bucket", "disease_line", "prior_malignancy_tier", "t_mn_status"):
         assert sum(counts[facet].values()) == 49
