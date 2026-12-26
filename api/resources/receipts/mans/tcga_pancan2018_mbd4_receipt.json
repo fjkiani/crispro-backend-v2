@@ -24,11 +24,10 @@
   "biallelic_tumors": [],
   "ov_am_crc_lof_count": 1,
   "mbd4_missense_count": 67,
-  "mbd4_rna_nmd_drop": {
+  "mbd4_rna_nmd_drop": "MEASURABLE \u2014 MBD4 RNA drops in LOF vs WT (median z -0.755 vs -0.006, MWU p=0.00420, RSEM min 45.68, 0 zeros; n_lof=10, n_wt=9997)",
+  "mbd4_rna_nmd_drop_metrics": {
     "status": "MEASURABLE",
     "zero_rna_artifact": false,
-    "rsem_profile": "rna_seq_v2_mrna",
-    "z_profile": "rna_seq_v2_mrna_median_Zscores",
     "rsem_all_n": 10071,
     "rsem_all_min": 45.6754,
     "rsem_all_median": 741.212,

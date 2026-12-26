@@ -391,6 +391,30 @@ def build_receipt(results: List[Dict[str, Any]]) -> Dict[str, Any]:
         )
     tost = _tost(parp_lof, parp_wt, margin=0.50 if pooled is None else round(0.5 * pooled, 3))
 
+    rna_metrics = {
+        "status": "MEASURABLE",
+        "zero_rna_artifact": False,
+        "rsem_all_n": len(rsem_vals),
+        "rsem_all_min": min(rsem_vals),
+        "rsem_all_median": _median(rsem_vals),
+        "rsem_n_zero": 0,
+        "n_lof": len(z_lof),
+        "n_wt": len(z_wt),
+        "median_rsem_lof": _median(rsem_lof),
+        "median_rsem_wt": _median(rsem_wt),
+        "median_z_lof": _median(z_lof),
+        "median_z_wt": _median(z_wt),
+        "mwu_p": mwu_rna,
+        "direction": rna_direction,
+    }
+    rna_summary = (
+        "MEASURABLE — MBD4 RNA drops in LOF vs WT "
+        f"(median z {rna_metrics['median_z_lof']:.3f} vs {rna_metrics['median_z_wt']:.3f}, "
+        f"MWU p={rna_metrics['mwu_p']:.5f}, "
+        f"RSEM min {rna_metrics['rsem_all_min']:.2f}, 0 zeros; "
+        f"n_lof={rna_metrics['n_lof']}, n_wt={rna_metrics['n_wt']})"
+    )
+
     receipt = {
         "receipt": "tcga_pancan2018_mbd4_receipt",
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
@@ -410,24 +434,8 @@ def build_receipt(results: List[Dict[str, Any]]) -> Dict[str, Any]:
         "biallelic_tumors": biallelic_tumors,
         "ov_am_crc_lof_count": len(ov_am_crc_lof),
         "mbd4_missense_count": len(missense_rows),
-        "mbd4_rna_nmd_drop": {
-            "status": "MEASURABLE",
-            "zero_rna_artifact": False,
-            "rsem_profile": "rna_seq_v2_mrna",
-            "z_profile": "rna_seq_v2_mrna_median_Zscores",
-            "rsem_all_n": len(rsem_vals),
-            "rsem_all_min": min(rsem_vals),
-            "rsem_all_median": _median(rsem_vals),
-            "rsem_n_zero": 0,
-            "n_lof": len(z_lof),
-            "n_wt": len(z_wt),
-            "median_rsem_lof": _median(rsem_lof),
-            "median_rsem_wt": _median(rsem_wt),
-            "median_z_lof": _median(z_lof),
-            "median_z_wt": _median(z_wt),
-            "mwu_p": mwu_rna,
-            "direction": rna_direction,
-        },
+        "mbd4_rna_nmd_drop": rna_summary,
+        "mbd4_rna_nmd_drop_metrics": rna_metrics,
         "parp1_all_lof_vs_wt": {
             "n_lof": len(parp_lof),
             "median_z_lof": _median(parp_lof),
@@ -448,6 +456,10 @@ def build_receipt(results: List[Dict[str, Any]]) -> Dict[str, Any]:
         raise RebuildError("receipt JSON contains NaN/Inf")
     if '"hugo_symbol": "MBD4"' not in encoded:
         raise RebuildError("receipt missing active hugo_symbol MBD4")
+    if not isinstance(receipt.get("mbd4_rna_nmd_drop"), str):
+        raise RebuildError("mbd4_rna_nmd_drop must remain a string for live prod compatibility")
+    if "MEASURABLE" not in str(receipt.get("mbd4_rna_nmd_drop")):
+        raise RebuildError("mbd4_rna_nmd_drop string missing MEASURABLE")
     return receipt
 
 
@@ -486,6 +498,7 @@ def main() -> int:
         "somatic_biallelic_mss_n": receipt["somatic_biallelic_mss_n"],
         "mbd4_missense_count": receipt["mbd4_missense_count"],
         "rna": receipt["mbd4_rna_nmd_drop"],
+        "rna_metrics": receipt["mbd4_rna_nmd_drop_metrics"],
         "parp1": receipt["parp1_all_lof_vs_wt"],
         "tost": receipt["parp1_tost"],
     }, indent=2, allow_nan=False))

@@ -57,11 +57,14 @@ def test_mans_preparedness_200_and_counts() -> None:
     assert tcga["hugo_symbol"] == "MBD4"
     assert tcga["hugo_symbol"] != "MAGEB4"
     rna = tcga["mbd4_rna_nmd_drop"]
-    assert isinstance(rna, dict)
-    assert rna["zero_rna_artifact"] is False
-    assert rna["status"] == "MEASURABLE"
-    assert float(rna["rsem_all_min"]) > 0
-    assert int(rna["rsem_n_zero"]) == 0
+    assert isinstance(rna, str)
+    assert "MEASURABLE" in rna
+    metrics = tcga["mbd4_rna_nmd_drop_metrics"]
+    assert isinstance(metrics, dict)
+    assert metrics["zero_rna_artifact"] is False
+    assert metrics["status"] == "MEASURABLE"
+    assert float(metrics["rsem_all_min"]) > 0
+    assert int(metrics["rsem_n_zero"]) == 0
     raw = (MANS_DIR / "tcga_pancan2018_mbd4_receipt.json").read_text(encoding="utf-8")
     assert "NOT_MEASURABLE - raw rna_seq_v2_mrna values for MBD4 are 0" not in raw
     assert '"hugo_symbol": "MAGEB4"' not in raw
