@@ -1,0 +1,195 @@
+dbgap_subject_id,dbgap_dnaseq_sample,dbgap_rnaseq_sample,inhibitor,auc,type,paper_inclusion,converged,status
+2429,BA2025D,BA2025R,BEZ235,0.181800967269785,single-agent,True,True,train/test
+2490,BA2928D,BA2928R,INK-128,0.815757823326651,single-agent,True,True,train/test
+2523,BA3145D,BA3145R,Venetoclax,0.919183176758087,single-agent,True,True,combined
+2178,BA2843D,BA2843R,BEZ235,8.085970321540621e-09,single-agent,True,True,train/test
+2178,BA2843D,BA2843R,Dovitinib (CHIR-258),8.085970321540621e-09,single-agent,True,True,train/test
+2178,BA2843D,BA2843R,MGCD-265,8.085970321540621e-09,single-agent,True,True,train/test
+2178,BA2843D,BA2843R,Midostaurin,8.085970321540621e-09,single-agent,True,True,train/test
+2178,BA2843D,BA2843R,PI-103,8.085970321540621e-09,single-agent,True,True,train/test
+2178,BA2843D,BA2843R,Tivozanib (AV-951),8.085970321540621e-09,single-agent,True,True,train/test
+2119,BA2718D,BA2718R,Elesclomol,0.396926616158704,single-agent,True,True,train/test
+2119,BA2718D,BA2718R,Motesanib (AMG-706),8.085970321540621e-09,single-agent,True,True,train/test
+2119,BA2718D,BA2718R,Pelitinib (EKB-569),8.085970321540621e-09,single-agent,True,True,train/test
+2119,BA2718D,BA2718R,Vatalanib (PTK787),8.085970321540621e-09,single-agent,True,True,train/test
+2486,BA2629D,BA2629R,Bosutinib (SKI-606),8.085970321540621e-09,single-agent,True,True,train/test
+2244,BA2722D,BA2722R,Elesclomol,0.442183674594678,single-agent,True,True,train/test
+2069,BA2932D,BA2932R,INK-128,8.0841811773674e-09,single-agent,True,True,train/test
+2069,BA2932D,BA2932R,JNJ-28312141,8.085970321540621e-09,single-agent,True,True,combined
+2242,BA2836D,BA2836R,Bosutinib (SKI-606),0.544686067620947,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,DBZ,8.085970321540621e-09,single-agent,True,True,combined
+2242,BA2836D,BA2836R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,Ibrutinib (PCI-32765),8.085970321540621e-09,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,KI20227,8.085970321540621e-09,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,KW-2449,8.085970321540621e-09,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,MLN120B,8.0841811773674e-09,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,SGX-523,0.844435109620116,single-agent,True,True,train/test
+2242,BA2836D,BA2836R,Selumetinib (AZD6244),8.085970321540621e-09,single-agent,True,True,train/test
+2577,BA2944D,BA2944R,Erlotinib,8.085970321540621e-09,single-agent,True,True,train/test
+2478,BA3010D,BA3010R,Elesclomol,0.819659791162084,single-agent,True,True,train/test
+2177,BA2339D,BA2339R,Elesclomol,0.527047052797598,single-agent,True,True,train/test
+2177,BA2786D,BA2786R,Canertinib (CI-1033),8.085970321540621e-09,single-agent,True,True,train/test
+2177,BA2786D,BA2786R,Motesanib (AMG-706),8.085970321540621e-09,single-agent,True,True,train/test
+2177,BA2786D,BA2786R,Pelitinib (EKB-569),8.085970321540621e-09,single-agent,True,True,train/test
+2177,BA2786D,BA2786R,Vandetanib (ZD6474),8.085970321540621e-09,single-agent,True,True,train/test
+2177,BA2786D,BA2786R,Vatalanib (PTK787),8.085970321540621e-09,single-agent,True,True,train/test
+2172,BA2483D,BA2483R,Elesclomol,8.085970321540621e-09,single-agent,True,True,train/test
+2172,BA2483D,BA2483R,Venetoclax,8.085970321540621e-09,single-agent,True,True,combined
+2196,BA2399D,BA2399R,A-674563,0.0821158273285137,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Afatinib (BIBW-2992),8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Axitinib (AG-013736),0.528400193169503,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Doramapimod (BIRB 796),8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,GDC-0879,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,GSK-1838705A,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,GSK690693,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,INK-128,0.652615711722273,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Imatinib,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,KI20227,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,KU-55933,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,KW-2449,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Masitinib (AB-1010),0.120887361646068,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,NVP-TAE684,0.250419399595345,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Neratinib (HKI-272),8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,PI-103,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,PP242,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Ponatinib (AP24534),0.939268247997541,single-agent,True,True,combined
+2196,BA2399D,BA2399R,SB-431542,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,SGX-523,8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Sorafenib,0.0388933723008898,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Tivozanib (AV-951),8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Tofacitinib (CP-690550),8.085970321540621e-09,single-agent,True,True,train/test
+2196,BA2399D,BA2399R,Trametinib (GSK1120212),8.085970321540621e-09,single-agent,True,True,train/test
+2341,BA2174D,BA2174R,Elesclomol,0.54363402226638,single-agent,True,True,train/test
+2031,BA2501D,BA2501R,Bosutinib (SKI-606),0.261287715955658,single-agent,True,True,train/test
+2031,BA2501D,BA2501R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2031,BA2501D,BA2501R,JQ1,0.709231739922988,single-agent,True,True,combined
+2031,BA2501D,BA2501R,KW-2449,8.085970321540621e-09,single-agent,True,True,train/test
+2031,BA2501D,BA2501R,Masitinib (AB-1010),8.085970321540621e-09,single-agent,True,True,train/test
+2031,BA2501D,BA2501R,NVP-TAE684,8.085970321540621e-09,single-agent,True,True,train/test
+2031,BA2501D,BA2501R,Venetoclax,8.085970321540621e-09,single-agent,True,True,combined
+2591,BA3067D,BA3067R,Panobinostat,8.085970321540621e-09,single-agent,True,True,combined
+2181,BA2240D,BA2240R,Cabozantinib,0.32552086567952,single-agent,True,True,train/test
+2181,BA2240D,BA2240R,Dovitinib (CHIR-258),8.085970321540621e-09,single-agent,True,True,train/test
+2085,BA2842D,BA2842R,Elesclomol,8.085970321540621e-09,single-agent,True,True,train/test
+2440,BA2180D,,Elesclomol,8.085970321540621e-09,single-agent,True,True,train/test
+2422,BA2584D,BA2584R,S31-201,0.186337419593941,single-agent,True,True,train/test
+2599,BA3132D,,Afatinib (BIBW-2992),8.085970321540621e-09,single-agent,True,True,train/test
+2599,BA3132D,,CI-1040 (PD184352),0.700419055931789,single-agent,True,True,train/test
+2599,BA3132D,,H-89,0.0234248968856162,single-agent,True,True,train/test
+2599,BA3132D,,S31-201,0.588296262267327,single-agent,True,True,train/test
+2599,BA3132D,,Vargetef,0.145855843226438,single-agent,True,True,train/test
+2224,BA3099D,BA3099R,Gilteritinib,8.085970321540621e-09,single-agent,True,True,combined
+2475,BA2924D,BA2924R,Bortezomib (Velcade),0.994285860185122,single-agent,True,True,train/test
+2475,BA2924D,BA2924R,Flavopiridol,8.085970321540621e-09,single-agent,True,True,train/test
+2475,BA2924D,BA2924R,MK-2206,8.085970321540621e-09,single-agent,True,True,train/test
+2709,BA3118D,BA3118R,AZD1480,8.085970321540621e-09,single-agent,True,True,train/test
+2733,BA3135D,BA3135R,Artemisinin,8.085970321540621e-09,single-agent,True,True,combined
+2733,BA3135D,BA3135R,MLN8054,8.085970321540621e-09,single-agent,True,True,train/test
+2733,BA3135D,BA3135R,Tozasertib (VX-680),0.477335289945877,single-agent,True,True,train/test
+2733,BA3135D,BA3135R,Vargetef,0.0539267700718285,single-agent,True,True,train/test
+2766,BA3380D,BA3380R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2631,BA3114D,BA3114R,Elesclomol,8.085970321540621e-09,single-agent,True,True,train/test
+2605,BA3423D,BA3423R,Venetoclax,8.085970321540621e-09,single-agent,True,True,combined
+2681,BA3433D,BA3433R,Indisulam,8.085970321540621e-09,single-agent,True,True,combined
+2768,BA3154D,BA3154R,H-89,8.085970321540621e-09,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,AGI-5198,8.085970321540621e-09,single-agent,True,True,combined
+2738,BA3197D,BA3197R,AGI-6780,8.085970321540621e-09,single-agent,True,True,combined
+2738,BA3197D,BA3197R,Crenolanib,2.94236785140912e-09,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,Dovitinib (CHIR-258),8.085970321540621e-09,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,Flavopiridol,0.803436917775761,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,Linifanib (ABT-869),0.213053804285738,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,Midostaurin,8.085970321540621e-09,single-agent,True,True,train/test
+2738,BA3197D,BA3197R,Panobinostat,8.085970321540621e-09,single-agent,True,True,combined
+2796,BA3406D,BA3406R,BEZ235,0.464016156858739,single-agent,True,True,train/test
+2796,BA3406D,BA3406R,Entospletinib (GS-9973),0.563454043093792,single-agent,True,True,combined
+2796,BA3406D,BA3406R,Gilteritinib,8.085970321540621e-09,single-agent,True,True,combined
+2796,BA3406D,BA3406R,Midostaurin,8.085970321540621e-09,single-agent,True,True,train/test
+2593,BA3318D,BA3318R,BEZ235,0.490303742570874,single-agent,True,True,train/test
+2593,BA3318D,BA3318R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2820,BA3214D,BA3214R,Birinapant,8.085970321540621e-09,single-agent,True,True,exploratory
+2641,BA3207D,BA3207R,BEZ235,8.085970321540621e-09,single-agent,True,True,train/test
+2641,BA3207D,BA3207R,Bortezomib (Velcade),8.085970321540621e-09,single-agent,True,True,train/test
+2641,BA3207D,BA3207R,Flavopiridol,8.085970321540621e-09,single-agent,True,True,train/test
+2641,BA3207D,BA3207R,H-89,8.085970321540621e-09,single-agent,True,True,train/test
+2641,BA3207D,BA3207R,MK-2206,8.085970321540621e-09,single-agent,True,True,train/test
+2720,BA3311D,BA3311R,BEZ235,0.836184118044233,single-agent,True,True,train/test
+2720,BA3311D,BA3311R,Elesclomol,8.085970321540621e-09,single-agent,True,True,train/test
+2720,BA3311D,BA3311R,Panobinostat,8.085970321540621e-09,single-agent,True,True,combined
+2720,BA3311D,BA3311R,Trametinib (GSK1120212),8.085970321540621e-09,single-agent,True,True,train/test
+2650,BA3227D,BA3227R,Venetoclax,8.085970321540621e-09,single-agent,True,True,combined
+2812,BA3315D,BA3315R,Venetoclax,0.524987878200206,single-agent,True,True,combined
+2786,BA3445D,BA3445R,Flavopiridol,0.38500950914387,single-agent,True,True,train/test
+2723,BA3283D,BA3283R,Elesclomol,0.211906849758751,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,AZD1152-HQPA (AZD2811),0.234445932760645,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,Cabozantinib,0.318540828586837,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,Cytarabine,8.085970321540621e-09,single-agent,True,True,combined
+2679,BA3454D,BA3454R,Dovitinib (CHIR-258),8.085970321540621e-09,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,Flavopiridol,8.085970321540621e-09,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,Foretinib (XL880),8.085970321540621e-09,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,GW-2580,0.220873249147689,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,Gilteritinib,8.085970321540621e-09,single-agent,True,True,combined
+2679,BA3454D,BA3454R,JQ1,8.085970321540621e-09,single-agent,True,True,combined
+2679,BA3454D,BA3454R,Linifanib (ABT-869),8.085970321540621e-09,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,RAF265 (CHIR-265),8.085970321540621e-09,single-agent,True,True,train/test
+2679,BA3454D,BA3454R,Ranolazine,8.085970321540621e-09,single-agent,True,True,exploratory
+2679,BA3454D,BA3454R,SNS-032 (BMS-387032),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,17-AAG (Tanespimycin),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,AZD1152-HQPA (AZD2811),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Azacytidine,8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,BEZ235,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Birinapant,8.085970321540621e-09,single-agent,True,True,exploratory
+2629,BA3117D,BA3117R,Crenolanib,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Crizotinib (PF-2341066),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Cytarabine,8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,Dovitinib (CHIR-258),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Entospletinib (GS-9973),8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,GW-2580,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Gilteritinib,8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,Ibrutinib (PCI-32765),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,JNJ-38877605,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,JQ1,8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,Midostaurin,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,NF-kB Activation Inhibitor,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Nutlin 3a,8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,PH-797804,8.085970321540621e-09,single-agent,True,True,exploratory
+2629,BA3117D,BA3117R,PI-103,8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Palbociclib,8.085970321540621e-09,single-agent,True,True,combined
+2629,BA3117D,BA3117R,Perhexiline maleate,8.085970321540621e-09,single-agent,True,True,exploratory
+2629,BA3117D,BA3117R,RAF265 (CHIR-265),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Ralimetinib (LY2228820),8.085970321540621e-09,single-agent,True,True,exploratory
+2629,BA3117D,BA3117R,Ranolazine,8.085970321540621e-09,single-agent,True,True,exploratory
+2629,BA3117D,BA3117R,SNS-032 (BMS-387032),8.085970321540621e-09,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,VX-745,0.371378500143596,single-agent,True,True,train/test
+2629,BA3117D,BA3117R,Vemurafenib (PLX-4032),8.085970321540621e-09,single-agent,True,True,combined
+2696,BA3353D,BA3353R,NF-kB Activation Inhibitor,0.190116942206482,single-agent,True,True,train/test
+2716,BA3310D,BA3310R,OTX-015,0.429651607188807,single-agent,True,True,combined
+2610,BA3130D,BA3130R,Elesclomol,0.894112573537956,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,A-674563,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,Afatinib (BIBW-2992),8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,BEZ235,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,CHIR-99021,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,Crenolanib,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,Dovitinib (CHIR-258),8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,Gilteritinib,8.085970321540621e-09,single-agent,True,True,combined
+2607,BA3416D,BA3416R,MGCD-265,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,NVP-ADW742,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,PP242,8.085970321540621e-09,single-agent,True,True,train/test
+2607,BA3416D,BA3416R,Venetoclax,8.085970321540621e-09,single-agent,True,True,combined
+2712,BA3088D,,BEZ235,0.628089976362036,single-agent,True,True,train/test
+2712,BA3088D,,Gilteritinib,0.867650964562493,single-agent,True,True,combined
+2800,BA3284D,,BEZ235,8.085970321540621e-09,single-agent,True,True,train/test
+2800,BA3284D,,NF-kB Activation Inhibitor,8.085970321540621e-09,single-agent,True,True,train/test
+2722,BA3111D,,BEZ235,8.085970321540621e-09,single-agent,True,True,train/test
+2722,BA3111D,,GW-2580,0.322012612672558,single-agent,True,True,train/test
+2722,BA3111D,,JAK Inhibitor I,8.085970321540621e-09,single-agent,True,True,train/test
+2722,BA3111D,,NF-kB Activation Inhibitor,8.085970321540621e-09,single-agent,True,True,train/test
+2750,BA3100D,,17-AAG (Tanespimycin),8.085970321540621e-09,single-agent,True,True,train/test
+2750,BA3100D,,Cabozantinib,8.085970321540621e-09,single-agent,True,True,train/test
+2750,BA3100D,,Canertinib (CI-1033),0.225833378939884,single-agent,True,True,train/test
+2750,BA3100D,,Entospletinib (GS-9973),8.085970321540621e-09,single-agent,True,True,combined
+2750,BA3100D,,Lapatinib,8.085970321540621e-09,single-agent,True,True,train/test
+2750,BA3100D,,PI-103,8.085970321540621e-09,single-agent,True,True,train/test
+2750,BA3100D,,Regorafenib (BAY 73-4506),8.085970321540621e-09,single-agent,True,True,train/test
+2750,BA3100D,,Saracatinib (AZD0530),8.085970321540621e-09,single-agent,True,True,train/test

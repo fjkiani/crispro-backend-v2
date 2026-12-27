@@ -100,6 +100,10 @@ def build_preparedness_payload() -> Dict[str, Any]:
     normalized = _load_json("nyc_adult_heme_trials_normalized.json")
     dossier = _load_json("mans_mbd4_world_dossier.json")
     beataml = _load_json("beataml_myeloid_priming_receipt.json")
+    beataml_v2 = _load_json("beataml_v2_subgroup_and_hsct_receipt.json")
+    # Live TCGA receipt stays the c271a3ea entrez-8930 / MBD4 file
+    # (SHA f60bf316...). beataml_v2 still carries a historical 0d395f48
+    # MAGEB4 quarantine note; do not act on it and do not replace this file.
     tcga = _load_json("tcga_pancan2018_mbd4_receipt.json")
     cooper = _load_csv_rows("cooper2026_mbd4_aml_drivers_for_evo2.csv")
 
@@ -122,6 +126,7 @@ def build_preparedness_payload() -> Dict[str, Any]:
         "snapshot_utc": normalized.get("snapshot_utc"),
         "manifest_sha256": manifest_sha,
         "beataml_priming": _beataml_priming_view(beataml),
+        "beataml_v2": beataml_v2,
         "tcga_mbd4": tcga,
         "world_mbd4_aml_dossier": {
             **dossier,

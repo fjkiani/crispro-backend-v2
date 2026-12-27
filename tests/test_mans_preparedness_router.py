@@ -69,6 +69,41 @@ def test_mans_preparedness_200_and_counts() -> None:
     assert "NOT_MEASURABLE - raw rna_seq_v2_mrna values for MBD4 are 0" not in raw
     assert '"hugo_symbol": "MAGEB4"' not in raw
     assert '"entrez_gene_id": 4115' not in raw
+    # Existing live keys stay present and typed; beataml_v2 is additive only.
+    assert isinstance(body["beataml_priming"], dict)
+    assert isinstance(body["tcga_mbd4"], dict)
+    assert isinstance(body["world_mbd4_aml_dossier"], dict)
+    assert isinstance(body["cooper2026_variants"], list)
+    assert isinstance(body["nyc_adult_trials"], dict)
+    beataml_v2 = body["beataml_v2"]
+    assert isinstance(beataml_v2, dict)
+    assert beataml_v2["lane1c_closeout"]["clinical_hma_ven_os_validated"] is False
+    tmn = beataml_v2["task2"]["tmn_partition"]
+    assert tmn["n_all"] == 108
+    assert tmn["n_tp53wt"] + tmn["n_tp53mut"] == 108
+    assert len(beataml_v2["task2"]["screen_B_low_vs_high_priming"]["tp53_conflicts"]) == 9
+
+
+def test_lane1c_blocklist_and_live_tcga_receipt_untouched() -> None:
+    assert not (MANS_DIR / "priming_subgroup_ven.csv").exists()
+    assert not (MANS_DIR / "hsct_sensitivity_landmark_bounds.csv").exists()
+    assert not (MANS_DIR / "beataml_tp53_dnmt3a_variants_for_evo2.csv").exists()
+    assert not (MANS_DIR / "beataml_tp53_dnmt3a_grch38_verified (1).csv").exists()
+    tcga_path = MANS_DIR / "tcga_pancan2018_mbd4_receipt.json"
+    got = hashlib.sha256(tcga_path.read_bytes()).hexdigest()
+    assert got == "f60bf316815d761a5071da58c319a81964ad732a76c2735c22ffde5f635a51ef"
+    body = _client().get("/api/v1/patients/ak-test/mans-preparedness").json()
+    tcga = body["tcga_mbd4"]
+    assert tcga["entrez_gene_id"] == 8930
+    assert tcga["hugo_symbol"] == "MBD4"
+    assert isinstance(tcga["mbd4_rna_nmd_drop"], str)
+    # Historical beataml_v2 note cites 0d395f48 / MAGEB4; live receipt is newer
+    # and must stay served rather than quarantined.
+    historical = body["beataml_v2"]["task3"]["v1_tcga_contamination_audit"]
+    assert historical["live_receipt_contaminated_WITH_MAGEB4"] is True
+    assert "0d395f48" in historical["live_receipt"]
+    assert body["tcga_mbd4"]["entrez_gene_id"] == 8930
+    assert got == "f60bf316815d761a5071da58c319a81964ad732a76c2735c22ffde5f635a51ef"
 
 
 def test_mans_preparedness_503_on_tamper(monkeypatch, tmp_path: Path) -> None:
