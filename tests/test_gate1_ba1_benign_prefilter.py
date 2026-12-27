@@ -15,6 +15,7 @@ from api.services.synthetic_lethality.models import (
 )
 from api.services.synthetic_lethality.v3_contract.merge import (
     ANCHOR_GATE_BA1_SUPPRESSED,
+    ANCHOR_GATE_CLINVAR_SUPPRESSED,
     ANCHOR_GATE_PASS,
     ANCHOR_GATE_SUPPRESSED,
     ANCHOR_GATE_SYNONYMOUS_SUPPRESSED,
@@ -159,6 +160,41 @@ def test_brca1_e1038g_no_af_still_evo2_subthreshold_suppressed():
     assert gate["details"][0]["suppress_reason"] == ANCHOR_GATE_SUPPRESSED
 
 
+def test_clinvar_two_star_benign_suppressed_one_star_not():
+    score = _score("BRCA1", nats=18.0, band="HIGH_CONFIDENCE")
+    two_star_benign = MutationInput(
+        gene="BRCA1",
+        hgvs_p="p.E1038G",
+        consequence="missense_variant",
+        clinvar_significance="Benign",
+        clinvar_review_stars=2,
+    )
+    two_star_likely = MutationInput(
+        gene="BRCA1",
+        hgvs_p="p.E1038G",
+        consequence="missense_variant",
+        clinvar_significance="Likely_benign",
+        clinvar_review_stars=2,
+    )
+    one_star_benign = MutationInput(
+        gene="BRCA1",
+        hgvs_p="p.E1038G",
+        consequence="missense_variant",
+        clinvar_significance="Benign",
+        clinvar_review_stars=1,
+    )
+    assert variant_passes_anchor_gate(two_star_benign, score, evo2_disabled=False) is False
+    assert variant_passes_anchor_gate(two_star_likely, score, evo2_disabled=False) is False
+    gate = evaluate_anchor_gate(
+        SyntheticLethalityRequest(mutations=[two_star_benign], disease="ovarian"),
+        [score],
+        evo2_disabled=False,
+    )
+    assert gate["anchor_gate"] == ANCHOR_GATE_CLINVAR_SUPPRESSED
+    assert gate["details"][0]["suppress_reason"] == ANCHOR_GATE_CLINVAR_SUPPRESSED
+    assert variant_passes_anchor_gate(one_star_benign, score, evo2_disabled=False) is True
+
+
 def test_missing_af_and_clinvar_fail_open_to_existing_evo2_gate():
     mutation = MutationInput(
         gene="TP53",
@@ -166,5 +202,7 @@ def test_missing_af_and_clinvar_fail_open_to_existing_evo2_gate():
         consequence="missense_variant",
     )
     score = _score("TP53", nats=12.19, band="HIGH_CONFIDENCE")
-    assert not hasattr(mutation, "gnomad_af")
+    assert mutation.gnomad_af is None
+    assert mutation.clinvar_significance is None
+    assert mutation.clinvar_review_stars is None
     assert variant_passes_anchor_gate(mutation, score, evo2_disabled=False) is True

@@ -431,7 +431,10 @@ async def guidance_synthetic_lethality(request: Dict[str, Any]):
                 chrom=str(m.get("chrom", "")) if m.get("chrom") else None,
                 pos=int(m.get("pos", 0)) if m.get("pos") else None,
                 ref=m.get("ref"),
-                alt=m.get("alt")
+                alt=m.get("alt"),
+                gnomad_af=m.get("gnomad_af"),
+                clinvar_significance=m.get("clinvar_significance"),
+                clinvar_review_stars=m.get("clinvar_review_stars"),
             )
             for m in mutations_data
             if m.get("gene")  # Filter empty genes

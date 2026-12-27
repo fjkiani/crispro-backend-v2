@@ -619,7 +619,10 @@ async def synthetic_lethality_agent(
                 chrom=m.get("chrom"),
                 pos=m.get("pos"),
                 ref=m.get("ref"),
-                alt=m.get("alt")
+                alt=m.get("alt"),
+                gnomad_af=m.get("gnomad_af"),
+                clinvar_significance=m.get("clinvar_significance"),
+                clinvar_review_stars=m.get("clinvar_review_stars"),
             )
             for m in mutations_raw
         ]

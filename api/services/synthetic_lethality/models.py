@@ -34,6 +34,9 @@ class MutationInput:
     pos: Optional[int] = None
     ref: Optional[str] = None
     alt: Optional[str] = None
+    gnomad_af: Optional[float] = None
+    clinvar_significance: Optional[str] = None
+    clinvar_review_stars: Optional[int] = None
 
 
 @dataclass
