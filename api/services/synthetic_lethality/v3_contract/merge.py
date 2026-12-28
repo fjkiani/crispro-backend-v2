@@ -17,6 +17,7 @@ from ..models import (
 logger = logging.getLogger(__name__)
 
 ANCHOR_GATE_SUPPRESSED = "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED"
+ANCHOR_GATE_NOT_ASSESSABLE = "EVO2_NOT_ASSESSABLE"
 ANCHOR_GATE_PASS = "EVO2_ANCHOR_GATE_PASS"
 ANCHOR_GATE_BA1_SUPPRESSED = "ACMG_BA1_COMMON_BENIGN_SUPPRESSED"
 ANCHOR_GATE_CLINVAR_SUPPRESSED = "CLINVAR_BENIGN_REVIEWED_SUPPRESSED"
@@ -33,6 +34,15 @@ _PREFILTER_REASONS = {
     ANCHOR_GATE_BA1_SUPPRESSED,
     ANCHOR_GATE_CLINVAR_SUPPRESSED,
     ANCHOR_GATE_SYNONYMOUS_SUPPRESSED,
+}
+_FAIL_CLOSED_GATE_REASONS = _PREFILTER_REASONS | {
+    ANCHOR_GATE_SUPPRESSED,
+    ANCHOR_GATE_NOT_ASSESSABLE,
+}
+_UNSCORABLE_FALLBACKS = {
+    "no_signal",
+    "indel_unscorable",
+    "http_status_error",
 }
 
 
@@ -124,6 +134,67 @@ def variant_benign_prefilter_reason(
     return None
 
 
+def variant_evo2_not_assessable(
+    score: Optional[GeneEssentialityScore],
+    *,
+    evo2_disabled: bool,
+) -> bool:
+    """True when Evo2 produced no usable numeric score for this allele.
+
+    Missing/null min_delta, DISABLE_EVO2, no_signal, and indel_unscorable are
+    unassessable. A real numeric score below 7.0 nats is assessable-and-benign.
+    """
+    if evo2_disabled or score is None:
+        return True
+    flags = _score_flags(score)
+    if flags.get("evo2_disabled"):
+        return True
+    if not flags.get("evo2_called"):
+        return True
+    nats = flags.get("evo2_delta_nats")
+    if nats is None:
+        return True
+    try:
+        float(nats)
+    except (TypeError, ValueError):
+        return True
+    receipt = flags.get("evo2_receipt")
+    if isinstance(receipt, dict):
+        resp = receipt.get("response") if isinstance(receipt.get("response"), dict) else receipt
+        if isinstance(resp, dict):
+            if "min_delta" in resp and resp.get("min_delta") is None:
+                return True
+            prov = resp.get("provenance") if isinstance(resp.get("provenance"), dict) else {}
+            fallback = str(prov.get("fallback") or resp.get("fallback") or "")
+            if fallback in _UNSCORABLE_FALLBACKS:
+                return True
+    return False
+
+
+def _suppress_reason_for_failed_variant(
+    mutation: Optional[MutationInput],
+    gene_scores: List[Optional[GeneEssentialityScore]],
+    prefilter_reasons: List[Optional[str]],
+    *,
+    evo2_disabled: bool,
+) -> str:
+    pre = next((r for r in prefilter_reasons if r), None)
+    if pre:
+        return pre
+    assessed_numeric = False
+    any_unassessable = False
+    for sc in gene_scores:
+        if variant_evo2_not_assessable(sc, evo2_disabled=evo2_disabled):
+            any_unassessable = True
+        else:
+            assessed_numeric = True
+    if assessed_numeric:
+        return ANCHOR_GATE_SUPPRESSED
+    if any_unassessable:
+        return ANCHOR_GATE_NOT_ASSESSABLE
+    return ANCHOR_GATE_SUPPRESSED
+
+
 def variant_passes_anchor_gate(
     mutation: Optional[MutationInput],
     score: Optional[GeneEssentialityScore],
@@ -184,7 +255,12 @@ def evaluate_anchor_gate(
         )
         suppress_reason = None
         if not passed:
-            suppress_reason = next((r for r in prefilter_reasons if r), ANCHOR_GATE_SUPPRESSED)
+            suppress_reason = _suppress_reason_for_failed_variant(
+                m,
+                gene_scores,
+                prefilter_reasons,
+                evo2_disabled=evo2_disabled,
+            )
         details.append(
             {
                 "gene": gene,
@@ -216,9 +292,13 @@ def evaluate_anchor_gate(
         if (
             failed_reasons
             and all(r == failed_reasons[0] for r in failed_reasons)
-            and failed_reasons[0] in _PREFILTER_REASONS
+            and failed_reasons[0] in _FAIL_CLOSED_GATE_REASONS
         ):
             gate = str(failed_reasons[0])
+        elif any(r == ANCHOR_GATE_NOT_ASSESSABLE for r in failed_reasons):
+            # Mixed failures that include an unassessable allele must not be
+            # flattened into a benign-passenger label.
+            gate = ANCHOR_GATE_NOT_ASSESSABLE
         else:
             gate = ANCHOR_GATE_SUPPRESSED
     return {

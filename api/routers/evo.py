@@ -77,23 +77,77 @@ def _get_cache_key(
     )
     return hashlib.sha256(json.dumps(key_tuple, separators=(",", ":")).encode("utf-8")).hexdigest()
 
+def _provenance_dict(result: Any) -> Dict[str, Any]:
+    if not isinstance(result, dict):
+        return {}
+    prov = result.get("provenance")
+    return prov if isinstance(prov, dict) else {}
+
+
+def _is_poisoned_evo_cache_value(result: Any) -> bool:
+    """True when a stored lookup is a failure, not a numeric score.
+
+    Outage-era writes stored `min_delta: null` plus `provenance.fallback`
+    (`no_signal`, `indel_unscorable`, `http_status_error`). Those must never
+    be served as cache hits.
+    """
+    if not isinstance(result, dict):
+        return False
+    if _provenance_dict(result).get("fallback"):
+        return True
+    if "min_delta" in result and result.get("min_delta") is None:
+        return True
+    return False
+
+
+def _is_successful_numeric_evo_result(result: Any) -> bool:
+    """Only successful numeric scores may be written to memory or disk cache."""
+    if not isinstance(result, dict):
+        return False
+    if _is_poisoned_evo_cache_value(result):
+        return False
+    for key in ("min_delta", "exon_delta", "delta", "delta_score"):
+        if result.get(key) is None:
+            continue
+        try:
+            float(result[key])
+            return True
+        except (TypeError, ValueError):
+            continue
+    return False
+
+
+def _disk_cache_path(cache_key: str) -> Path:
+    return _cache_dir / f"{cache_key}.json"
+
+
+def _delete_disk_cache_entry(cache_key: str) -> None:
+    try:
+        p = _disk_cache_path(cache_key)
+        if p.exists():
+            p.unlink()
+    except Exception:
+        pass
+
+
 def _get_cached_result(cache_key: str) -> Any:
-    """Get cached result if still valid."""
+    """Get cached result if still valid. Poisoned failure entries are misses."""
     if cache_key in _evo_cache:
         result, timestamp = _evo_cache[cache_key]
         if time.time() - timestamp < _cache_ttl:
+            if _is_poisoned_evo_cache_value(result):
+                del _evo_cache[cache_key]
+                return None
             return result
         else:
             del _evo_cache[cache_key]
     return None
 
 def _cache_result(cache_key: str, result: Any) -> None:
-    """Cache a result with timestamp."""
+    """Cache a successful numeric result with timestamp. Failures are never stored."""
+    if not _is_successful_numeric_evo_result(result):
+        return
     _evo_cache[cache_key] = (result, time.time())
-
-
-def _disk_cache_path(cache_key: str) -> Path:
-    return _cache_dir / f"{cache_key}.json"
 
 
 def _get_cached_result_persist(cache_key: str) -> Any:
@@ -107,13 +161,19 @@ def _get_cached_result_persist(cache_key: str) -> Any:
         ts = float(data.get("ts", 0.0))
         if (time.time() - ts) > float(_cache_ttl_persist):
             return None
-        return data.get("value")
+        value = data.get("value")
+        if _is_poisoned_evo_cache_value(value):
+            _delete_disk_cache_entry(cache_key)
+            return None
+        return value
     except Exception:
         return None
 
 
 def _cache_result_persist(cache_key: str, result: Any) -> None:
     if _cache_disable or (not _cache_persist):
+        return
+    if not _is_successful_numeric_evo_result(result):
         return
     try:
         _ensure_cache_dir()
@@ -128,6 +188,57 @@ def _cache_result_persist(cache_key: str, result: Any) -> None:
         _disk_cache_path(cache_key).write_text(json.dumps({"ts": time.time(), "value": result}))
     except Exception:
         return
+
+
+def purge_poisoned_evo_cache() -> Dict[str, Any]:
+    """Selectively delete failure cache entries. Safe and idempotent.
+
+    Keeps every successful numeric score. Removes memory/disk values whose
+    stored payload has `min_delta: null` or a `provenance.fallback` key.
+    """
+    removed_memory = 0
+    for key, packed in list(_evo_cache.items()):
+        try:
+            value = packed[0] if isinstance(packed, tuple) else packed
+        except Exception:
+            value = packed
+        if _is_poisoned_evo_cache_value(value):
+            _evo_cache.pop(key, None)
+            removed_memory += 1
+
+    removed_disk = 0
+    kept_disk = 0
+    errors = 0
+    try:
+        if _cache_dir.exists():
+            for path in _cache_dir.glob("*.json"):
+                try:
+                    data = json.loads(path.read_text())
+                    value = data.get("value") if isinstance(data, dict) and "value" in data else data
+                    if _is_poisoned_evo_cache_value(value):
+                        path.unlink()
+                        removed_disk += 1
+                    else:
+                        kept_disk += 1
+                except Exception:
+                    errors += 1
+    except Exception:
+        errors += 1
+    return {
+        "cache_dir": str(_cache_dir),
+        "removed_memory": removed_memory,
+        "removed_disk": removed_disk,
+        "kept_disk": kept_disk,
+        "errors": errors,
+    }
+
+
+try:
+    # Process start (including Render deploy/restart) selectively drops poisoned
+    # disk/memory entries. Successful numeric scores are kept.
+    purge_poisoned_evo_cache()
+except Exception:
+    pass
 
 
 def _stamp_cache_provenance(result: Any, *, layer: str) -> Any:
@@ -833,83 +944,84 @@ async def generate_sequence(request: Dict[str, Any]):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Evo generate failed: {str(e)}")
 
+# 7B OpenAPI exposes /score_delta, /score_variant, /score_variant_multi,
+# /score_variant_exon — and no /health route. Probe GET {base}/openapi.json:
+# it is cheap, does not enqueue a GPU scoring job, and 200 + a paths object
+# proves the process that serves scoring is reachable.
+_EVO_HEALTH_PROBE_PATH = "/openapi.json"
+_EVO_HEALTH_TIMEOUT_S = 8.0
+_EVO_SCORE_ROUTES = ("/score_variant_multi", "/score_variant", "/score_delta", "/score_variant_exon")
+
+
+def _aggregate_evo_health_status(models: Dict[str, Any]) -> str:
+    """Top-level health: operational / degraded / unavailable.
+
+    operational  — every configured model is healthy
+    degraded     — at least one configured model is healthy, at least one is not
+    unavailable  — no configured model is healthy
+    """
+    configured = [
+        str((row or {}).get("status") or "")
+        for row in (models or {}).values()
+        if str((row or {}).get("status") or "") != "not_configured"
+    ]
+    if not configured:
+        return "unavailable"
+    healthy_n = sum(1 for status in configured if status == "healthy")
+    if healthy_n == 0:
+        return "unavailable"
+    if healthy_n < len(configured):
+        return "degraded"
+    return "operational"
+
+
+async def _probe_evo_model_openapi(client: httpx.AsyncClient, base_url: str) -> Dict[str, Any]:
+    probe_url = f"{str(base_url).rstrip('/')}{_EVO_HEALTH_PROBE_PATH}"
+    response = await client.get(probe_url)
+    payload: Any
+    try:
+        payload = response.json()
+    except Exception:
+        payload = response.text
+    paths = payload.get("paths") if isinstance(payload, dict) else None
+    has_score_route = isinstance(paths, dict) and any(route in paths for route in _EVO_SCORE_ROUTES)
+    healthy = response.status_code == 200 and has_score_route
+    return {
+        "status": "healthy" if healthy else "unhealthy",
+        "url": base_url,
+        "probe": probe_url,
+        "http_status": response.status_code,
+        "response": payload if healthy else (payload if not isinstance(payload, dict) else {"paths": list(paths.keys()) if isinstance(paths, dict) else None}),
+    }
+
+
+async def _check_one_evo_model(client: httpx.AsyncClient, url: Optional[str]) -> Dict[str, Any]:
+    if not url:
+        return {"status": "not_configured", "url": None}
+    try:
+        return await _probe_evo_model_openapi(client, url)
+    except Exception as e:
+        return {"status": "error", "url": url, "error": str(e)}
+
+
 @router.get("/health")
 async def evo_health():
-    """Check health of Evo2 services."""
+    """Check health of Evo2 services via OpenAPI, not a nonexistent /health route."""
     try:
         results = {}
-        
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            # Check 1B model
-            if EVO_URL_1B:
-                try:
-                    response = await client.get(f"{EVO_URL_1B}/health")
-                    results["evo2_1b"] = {
-                        "status": "healthy" if response.status_code == 200 else "unhealthy",
-                        "url": EVO_URL_1B,
-                        "response": response.json() if response.status_code == 200 else response.text
-                    }
-                except Exception as e:
-                    results["evo2_1b"] = {
-                        "status": "error",
-                        "url": EVO_URL_1B,
-                        "error": str(e)
-                    }
-            else:
-                results["evo2_1b"] = {
-                    "status": "not_configured",
-                    "url": None
-                }
-            
-            # Check 7B model
-            if EVO_URL_7B:
-                try:
-                    response = await client.get(f"{EVO_URL_7B}/health")
-                    results["evo2_7b"] = {
-                        "status": "healthy" if response.status_code == 200 else "unhealthy",
-                        "url": EVO_URL_7B,
-                        "response": response.json() if response.status_code == 200 else response.text
-                    }
-                except Exception as e:
-                    results["evo2_7b"] = {
-                        "status": "error",
-                        "url": EVO_URL_7B,
-                        "error": str(e)
-                    }
-            else:
-                results["evo2_7b"] = {
-                    "status": "not_configured",
-                    "url": None
-                }
-            
-            # Check 40B model
-            if EVO_URL_40B:
-                try:
-                    response = await client.get(f"{EVO_URL_40B}/health")
-                    results["evo2_40b"] = {
-                        "status": "healthy" if response.status_code == 200 else "unhealthy",
-                        "url": EVO_URL_40B,
-                        "response": response.json() if response.status_code == 200 else response.text
-                    }
-                except Exception as e:
-                    results["evo2_40b"] = {
-                        "status": "error",
-                        "url": EVO_URL_40B,
-                        "error": str(e)
-                    }
-            else:
-                results["evo2_40b"] = {
-                    "status": "not_configured",
-                    "url": None
-                }
-        
+        async with httpx.AsyncClient(timeout=_EVO_HEALTH_TIMEOUT_S) as client:
+            results["evo2_1b"] = await _check_one_evo_model(client, EVO_URL_1B)
+            results["evo2_7b"] = await _check_one_evo_model(client, EVO_URL_7B)
+            results["evo2_40b"] = await _check_one_evo_model(client, EVO_URL_40B)
+
         return {
             "service": "evo_proxy",
-            "status": "operational",
+            "status": _aggregate_evo_health_status(results),
             "models": results,
+            "probe": _EVO_HEALTH_PROBE_PATH,
             "fallback_info": "1B and 7B models will fallback to 40B if unavailable"
         }
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Evo health check failed: {str(e)}") 
 
@@ -1601,8 +1713,8 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
             mc,
             base_url=base,
         )
-        _cache_result(cache_key, fail)
-        _cache_result_persist(cache_key, fail)
+        # Failures must not be cached: a later healthy GPU lookup would keep
+        # serving min_delta=null from disk/memory after the outage ends.
         return fail
     except httpx.HTTPStatusError as e:
         fail = _stamp_model_provenance(
@@ -1616,8 +1728,6 @@ async def _score_variant_multi_core(request: Dict[str, Any]):
             mc,
             base_url=base,
         )
-        _cache_result(cache_key, fail)
-        _cache_result_persist(cache_key, fail)
         return fail
     except HTTPException:
         raise
@@ -1763,8 +1873,6 @@ async def score_variant_exon(request: Dict[str, Any]):
             mc,
             base_url=base,
         )
-        _cache_result(cache_key, result)
-        _cache_result_persist(cache_key, result)
         return result
     except HTTPException:
         raise
@@ -1774,8 +1882,6 @@ async def score_variant_exon(request: Dict[str, Any]):
             mc,
             base_url=base,
         )
-        _cache_result(cache_key, result)
-        _cache_result_persist(cache_key, result)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"score_variant_exon failed: {e}")

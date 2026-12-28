@@ -135,7 +135,7 @@ class SyntheticLethalityAgent:
                         "engine": BRIDGE_ENGINE_ID,
                         "status": "success",
                         "ruo": True,
-                        "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                        "anchor_gate": gate.get("anchor_gate") or ANCHOR_GATE_SUPPRESSED,
                         "suppressed_genes": list(gate.get("suppressed_genes") or []),
                         "passing_genes": [],
                         "anchor_gate_details": gate.get("details") or [],
@@ -143,7 +143,7 @@ class SyntheticLethalityAgent:
                     gating={
                         "primary_sl_gene": None,
                         "request_genes": [m.gene for m in (request.mutations or []) if m.gene],
-                        "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                        "anchor_gate": gate.get("anchor_gate") or ANCHOR_GATE_SUPPRESSED,
                         "suppressed_genes": list(gate.get("suppressed_genes") or []),
                     },
                 )
@@ -261,7 +261,7 @@ class SyntheticLethalityAgent:
                             "engine": BRIDGE_ENGINE_ID,
                             "status": "success",
                             "ruo": True,
-                            "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                            "anchor_gate": (gate or {}).get("anchor_gate") or ANCHOR_GATE_SUPPRESSED,
                             "suppressed_genes": list((gate or {}).get("suppressed_genes") or []),
                             "passing_genes": [],
                             "anchor_gate_details": (gate or {}).get("details") or [],
@@ -270,7 +270,7 @@ class SyntheticLethalityAgent:
                         gating={
                             "primary_sl_gene": None,
                             "request_genes": req_genes,
-                            "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                            "anchor_gate": (gate or {}).get("anchor_gate") or ANCHOR_GATE_SUPPRESSED,
                             "suppressed_genes": list((gate or {}).get("suppressed_genes") or []),
                         },
                     )
