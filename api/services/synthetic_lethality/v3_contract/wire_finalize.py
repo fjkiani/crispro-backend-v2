@@ -23,6 +23,13 @@ from .matrix import (
 
 logger = logging.getLogger(__name__)
 
+# Fail-closed Gate-1 labels: both a real sub-threshold score and an unscored
+# allele must drop recommended drugs. The labels stay distinct for consumers.
+_FAIL_CLOSED_ANCHOR_GATES = {
+    "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED",
+    "EVO2_NOT_ASSESSABLE",
+}
+
 
 def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
     """
@@ -36,7 +43,7 @@ def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
     em = prov.get("evidence_matrix")
     em_dict = em if isinstance(em, dict) else {}
 
-    if str(prov.get("anchor_gate") or "") == "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED":
+    if str(prov.get("anchor_gate") or "") in _FAIL_CLOSED_ANCHOR_GATES:
         result.recommended_drugs = []
         result.suggested_therapy = None
         result.synthetic_lethality_detected = False
@@ -102,7 +109,7 @@ def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
         if em_dict.get("rows")
         else False
     )
-    if str((result.provenance or {}).get("anchor_gate") or "") == "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED":
+    if str((result.provenance or {}).get("anchor_gate") or "") in _FAIL_CLOSED_ANCHOR_GATES:
         result.recommended_drugs = []
         result.synthetic_lethality_detected = False
         result.suggested_therapy = None
