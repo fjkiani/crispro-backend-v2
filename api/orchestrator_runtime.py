@@ -6,6 +6,7 @@ Goal: centralize timeouts + base URLs (env overrides) so orchestrators aren't fu
 from __future__ import annotations
 
 import os
+from typing import Optional
 
 
 def get_orchestrator_api_base_url() -> str:
@@ -50,6 +51,26 @@ def get_self_service_api_base() -> str:
     if render:
         return render.rstrip("/")
     return loopback
+
+
+def resolve_sl_api_base(explicit: Optional[str] = None) -> str:
+    """Base URL for SL EssentialityScorer → Evo from inside this FastAPI process.
+
+    Client payloads often carry ``api_base=http://127.0.0.1:8000`` or a stale public
+    Render hostname. On Render the app listens on ``$PORT`` (not 8000); loopback HTTP to
+    :8000 produced ``evo_proxy`` ConnectError receipts and ``evo2_used: false`` while the
+    v3 matrix still looked "positive". Unset/loopback bases normalize to
+    ``get_self_service_api_base()`` so EssentialityScorer takes the in-process Evo path.
+    """
+    if explicit:
+        from api.services.synthetic_lethality.essentiality_scorer import (
+            _is_in_process_api_base,
+        )
+
+        raw = str(explicit).strip()
+        if raw and not _is_in_process_api_base(raw):
+            return raw.rstrip("/")
+    return get_self_service_api_base()
 
 
 def get_internal_http_timeout_seconds() -> float:

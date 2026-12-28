@@ -16,6 +16,7 @@ from .calibration_snapshot import compute_calibration_snapshot
 from .config import MIN_CONFIDENCE_THRESHOLD
 from ..confidence import create_confidence_config
 from api.config import get_feature_flags
+from api.orchestrator_runtime import resolve_sl_api_base
 
 # Import helper modules
 from .helpers import (
@@ -664,7 +665,7 @@ class EfficacyOrchestrator:
             )
             
             # Run SL agent
-            agent = SyntheticLethalityAgent(api_base=request.api_base)
+            agent = SyntheticLethalityAgent(api_base=resolve_sl_api_base(request.api_base))
             sl_result = await agent.analyze(sl_request)
             
             # Convert to dict for passing to drug scorer

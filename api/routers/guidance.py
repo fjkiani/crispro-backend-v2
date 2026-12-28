@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 import os
 from typing import Dict, Any, List
 
-from api.orchestrator_runtime import get_self_service_api_base
+from api.orchestrator_runtime import get_self_service_api_base, resolve_sl_api_base
 from api.services.synthetic_lethality.models import (
     SyntheticLethalityRequest,
     MutationInput,
@@ -411,7 +411,7 @@ async def guidance_synthetic_lethality(request: Dict[str, Any]):
     try:
         disease = ((request or {}).get("disease") or "").strip()
         mutations_data = (request or {}).get("mutations") or []
-        api_base = (request or {}).get("api_base") or get_self_service_api_base()
+        api_base = resolve_sl_api_base((request or {}).get("api_base"))
         options_data = (request or {}).get("options") or {}
         patient_id_raw = (request or {}).get("patient_id")
         patient_id = patient_id_raw if isinstance(patient_id_raw, str) else None
