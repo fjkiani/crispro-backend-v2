@@ -655,7 +655,27 @@ async def synthetic_lethality_agent(
         # Loopback must use Render PORT / RENDER_EXTERNAL_URL when API_BASE_URL unset.
         _sl_api_base = get_self_service_api_base()
         agent = SyntheticLethalityAgent(api_base=_sl_api_base)
-        result = await agent.analyze(sl_request)
+        try:
+            bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "120"))
+        except Exception:
+            bundle_sl_timeout = 120.0
+        try:
+            result = await asyncio.wait_for(
+                agent.analyze(sl_request),
+                timeout=bundle_sl_timeout,
+            )
+        except asyncio.TimeoutError:
+            logger.warning(
+                "Synthetic lethality agent timeout after %.1fs (AYESHA_BUNDLE_SL_TIMEOUT_SECONDS)",
+                bundle_sl_timeout,
+            )
+            raise HTTPException(
+                status_code=504,
+                detail={
+                    "error": f"synthetic_lethality_timeout_after_{int(bundle_sl_timeout)}s",
+                    "provenance": {"status": "timeout"},
+                },
+            )
         
         if user:
             asyncio.create_task(_write_sl_audit(user, request, result))

@@ -530,9 +530,9 @@ async def build_therapy_fit_bundle_response(
     except Exception:
         bundle_tf_timeout = 22.0
     try:
-        bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "45"))
+        bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "120"))
     except Exception:
-        bundle_sl_timeout = 45.0
+        bundle_sl_timeout = 120.0
 
     for lk in levels:
         try:
