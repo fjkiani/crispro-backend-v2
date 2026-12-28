@@ -81,7 +81,38 @@ async def test_api_health_check(asgi_client):
 
 
 @pytest.mark.asyncio
-async def test_api_error_handling(asgi_client):
+async def test_api_sl_agent_timeout_fail_closed(monkeypatch, asgi_client):
+    """Direct SL endpoint must not hang unbounded; timeout returns explicit 504."""
+    import asyncio
+    import api.routers.agents as agents_router
+
+    class _SlowAgent:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        async def analyze(self, _request):
+            await asyncio.sleep(60)
+
+    monkeypatch.setenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "0.05")
+    monkeypatch.setattr(agents_router, "SyntheticLethalityAgent", _SlowAgent)
+
+    response = await asgi_client.post(
+        "/api/agents/synthetic_lethality",
+        json={"mutations": [{"gene": "BRCA1", "hgvs_p": "p.C61G"}]},
+    )
+    assert response.status_code == 504, response.text
+    detail = response.json().get("detail")
+    if isinstance(detail, dict):
+        assert "synthetic_lethality_timeout" in detail.get("error", "")
+        assert (detail.get("provenance") or {}).get("status") == "timeout"
+    else:
+        assert "timeout" in str(detail).lower()
+
+
+@pytest.mark.asyncio
+async def test_api_error_handling(monkeypatch, asgi_client):
+    # Cold DepMap/offline CI can exceed the production 120s budget; widen only in this test.
+    monkeypatch.setenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "600")
     # Missing mutations → 400
     r = await asgi_client.post(
         "/api/agents/synthetic_lethality",

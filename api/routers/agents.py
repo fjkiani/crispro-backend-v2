@@ -656,9 +656,9 @@ async def synthetic_lethality_agent(
         _sl_api_base = get_self_service_api_base()
         agent = SyntheticLethalityAgent(api_base=_sl_api_base)
         try:
-            bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "120"))
+            bundle_sl_timeout = float(os.getenv("AYESHA_BUNDLE_SL_TIMEOUT_SECONDS", "45"))
         except Exception:
-            bundle_sl_timeout = 120.0
+            bundle_sl_timeout = 45.0
         try:
             result = await asyncio.wait_for(
                 agent.analyze(sl_request),
