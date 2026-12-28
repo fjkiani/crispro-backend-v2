@@ -64,8 +64,8 @@ L2_SCENARIOS = {
   # L2-A: HRD-high, TMB-high  -> favors PARP/platinum; may also surface IO
   "L2A_HRDhi_TMBhi": {
     "somaticmutations": [
-      {"gene":"TP53","hgvsp":"p.Arg175His","hgvsc":"c.524G>A","chrom":"17","pos":7577120,"ref":"G","alt":"A",
-       "consequence":"missense_variant","source":"NGS","note":"Hotspot R175H example"}
+      {"gene":"TP53","hgvsp":"p.Arg175His","hgvsc":"c.524G>A","chrom":"17","pos":7675088,"ref":"C","alt":"T",
+       "build":"GRCh38","consequence":"missense_variant","source":"NGS","note":"Hotspot R175H example (GRCh38 minus-strand forward ref C>T)"}
     ],
     "tumorcontextadditions": {"hrdscore":52.0,"hrdstatus":"HIGH","tmb":25.0,"tmbstatus":"HIGH"},
     "completenessscore":0.75
@@ -74,8 +74,8 @@ L2_SCENARIOS = {
   # L2-B: HRD-low, TMB-low -> suppresses PARP rationale; shifts toward non-HRD strategies
   "L2B_HRDlo_TMBlo": {
     "somaticmutations": [
-      {"gene":"TP53","hgvsp":"p.Arg175His","hgvsc":"c.524G>A","chrom":"17","pos":7577120,"ref":"G","alt":"A",
-       "consequence":"missense_variant","source":"NGS"}
+      {"gene":"TP53","hgvsp":"p.Arg175His","hgvsc":"c.524G>A","chrom":"17","pos":7675088,"ref":"C","alt":"T",
+       "build":"GRCh38","consequence":"missense_variant","source":"NGS"}
     ],
     "tumorcontextadditions": {"hrdscore":18.0,"hrdstatus":"LOW","tmb":4.0,"tmbstatus":"LOW"},
     "completenessscore":0.75
@@ -84,8 +84,8 @@ L2_SCENARIOS = {
   # L2-C: HRD-high, TMB-low -> isolates “pure HRD” effect
   "L2C_HRDhi_TMBlo": {
     "somaticmutations": [
-      {"gene":"TP53","hgvsp":"p.Arg175His","hgvsc":"c.524G>A","chrom":"17","pos":7577120,"ref":"G","alt":"A",
-       "consequence":"missense_variant","source":"NGS"}
+      {"gene":"TP53","hgvsp":"p.Arg175His","hgvsc":"c.524G>A","chrom":"17","pos":7675088,"ref":"C","alt":"T",
+       "build":"GRCh38","consequence":"missense_variant","source":"NGS"}
     ],
     "tumorcontextadditions": {"hrdscore":55.0,"hrdstatus":"HIGH","tmb":6.0,"tmbstatus":"LOW"},
     "completenessscore":0.75
