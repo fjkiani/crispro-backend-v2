@@ -46,6 +46,23 @@ def _ensure_enabled():
         raise HTTPException(status_code=403, detail="Insights API disabled by configuration")
 
 
+def _essentiality_should_store(result: Any) -> bool:
+    """Only persist essentiality results that were actually backed by Evo2.
+
+    When Evo2 is unavailable the compute path still returns a plausible-looking
+    score (truncation/consequence heuristics). Caching that under the request key
+    would shadow a genuine Evo2 score for the full TTL once the service recovers,
+    so degraded results (``engine_receipts.evo2_called`` falsey) are never stored.
+    """
+    if not isinstance(result, dict):
+        return False
+    prov = result.get("provenance")
+    receipts = prov.get("engine_receipts") if isinstance(prov, dict) else None
+    if not isinstance(receipts, dict):
+        return False
+    return bool(receipts.get("evo2_called"))
+
+
 @router.post("/predict_gene_essentiality")
 async def predict_gene_essentiality(
     request: Dict[str, Any],
@@ -232,7 +249,12 @@ async def predict_gene_essentiality(
             return result
 
         if sf_key:
-            return await with_singleflight(sf_key, ttl_lock=15, fn=_compute)
+            return await with_singleflight(
+                sf_key,
+                ttl_lock=15,
+                fn=_compute,
+                should_store=_essentiality_should_store,
+            )
         return await _compute()
     except HTTPException:
         raise

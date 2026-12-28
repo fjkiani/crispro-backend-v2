@@ -245,7 +245,7 @@ class Evo2Scorer:
                                 exon_delta=-0.028,
                                 calibrated_seq_percentile=0.85,
                                 impact_level="high",
-                                scoring_mode="evo2_mm_driver_prior",
+                                scoring_mode="curated_mm_driver_prior",
                                 scoring_strategy={"reason": "mm_canonical_driver", "gene": gene_sym, "hgvs_p": hgvs_p},
                             )
 
@@ -286,11 +286,10 @@ class Evo2Scorer:
                 if not allele_ok:
                     fallback = _curated_disruption_prior(m)
                     if fallback is not None:
-                        try:
-                            cache_key = self._get_cache_key(m, model_id, window_flanks, ensemble)
-                            await set_cache(cache_key, fallback.__dict__)
-                        except Exception:
-                            pass
+                        # Curated priors are a deterministic RUO fallback, NOT a genuine
+                        # Evo2 score. Never write them under the primary cache key (that
+                        # key is reserved for real scores) so a recovered service is not
+                        # shadowed by a placeholder.
                         seq_scores.append(fallback)
                         continue
 
@@ -298,11 +297,8 @@ class Evo2Scorer:
                 if os.getenv("EVO_OFFLINE_CACHE_ONLY", "0") == "1":
                     fast_prior = _curated_disruption_prior(m)
                     if fast_prior is not None:
-                        try:
-                            cache_key = self._get_cache_key(m, model_id, window_flanks, ensemble)
-                            await set_cache(cache_key, fast_prior.__dict__, ttl=3600)
-                        except Exception:
-                            pass
+                        # Deterministic prior; cheap to recompute. Do not persist it under
+                        # the genuine-result key.
                         seq_scores.append(fast_prior)
                         continue
 
@@ -411,18 +407,28 @@ class Evo2Scorer:
                     )
                     seq_scores.append(seq_score)
                     
-                    # Cache the result
+                    # Cache ONLY genuine numeric Evo2 results under the primary key.
                     cache_key = self._get_cache_key(m, model_id, window_flanks, ensemble)
                     await set_cache(cache_key, seq_score.__dict__, ttl=3600)
                 else:
-                    fallback = _curated_disruption_prior(m)
-                    if fallback is not None:
-                        try:
-                            cache_key = self._get_cache_key(m, model_id, window_flanks, ensemble)
-                            await set_cache(cache_key, fallback.__dict__, ttl=3600)
-                        except Exception:
-                            pass
-                        seq_scores.append(fallback)
+                    # Evo2 was reachable for this variant but returned no usable delta
+                    # (service degraded/unavailable). Fail honestly: surface an explicit
+                    # not-assessable status instead of a plausible-looking placeholder,
+                    # and NEVER write it to the cache (otherwise a recovered service is
+                    # shadowed by the placeholder for the full TTL).
+                    seq_scores.append(SeqScore(
+                        variant=m,
+                        sequence_disruption=0.0,
+                        min_delta=None,
+                        exon_delta=None,
+                        calibrated_seq_percentile=None,
+                        impact_level="not_assessable",
+                        scoring_mode="evo2_unavailable",
+                        scoring_strategy={
+                            "reason": "evo2_service_unavailable",
+                            "cacheable": False,
+                        },
+                    ))
         
         # Combine cached and newly computed results
         return cached_results + seq_scores

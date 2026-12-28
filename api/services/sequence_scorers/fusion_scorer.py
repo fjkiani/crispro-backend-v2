@@ -166,24 +166,31 @@ class FusionAMScorer:
             except Exception:
                 pass
         
-        # Fallback: if fusion failed and seq_scores is empty, create minimal placeholder
+        # Fallback: if fusion failed and seq_scores is empty, emit an explicit
+        # not-assessable status (NOT a plausible 0.0 "no_impact" score). This path is
+        # a placeholder and must never be written to the cache, otherwise a recovered
+        # Fusion service is shadowed by the placeholder for the full TTL.
+        is_placeholder = False
         if not seq_scores and mutations:
+            is_placeholder = True
             for m in mutations:
                 seq_scores.append(SeqScore(
                     variant=m,
                     sequence_disruption=0.0,
-                    calibrated_seq_percentile=0.0,
-                    impact_level="no_impact",
-                    scoring_mode="fusion_fallback",
-                    best_model="fusion_am",
+                    calibrated_seq_percentile=None,
+                    impact_level="not_assessable",
+                    scoring_mode="fusion_unavailable",
+                    best_model=None,
                     scoring_strategy={
-                        "approach": "fusion_failed_fallback",
-                        "source": "placeholder"
+                        "approach": "fusion_unavailable",
+                        "source": "placeholder",
+                        "cacheable": False,
                     }
                 ))
         
-        # Cache the results
-        if seq_scores:
+        # Cache ONLY genuine fusion/AlphaMissense scores. Degraded placeholders are
+        # recomputed cheaply and never persisted under the primary key.
+        if seq_scores and not is_placeholder:
             cache_key = self._get_cache_key(mutations)
             await set_cache(cache_key, [score.__dict__ for score in seq_scores], ttl=3600)
         
