@@ -17,6 +17,7 @@ from ..models import (
 logger = logging.getLogger(__name__)
 
 ANCHOR_GATE_SUPPRESSED = "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED"
+ANCHOR_GATE_UNAVAILABLE = "EVO2_UNAVAILABLE_NOT_ASSESSABLE"
 ANCHOR_GATE_PASS = "EVO2_ANCHOR_GATE_PASS"
 ANCHOR_GATE_BA1_SUPPRESSED = "ACMG_BA1_COMMON_BENIGN_SUPPRESSED"
 ANCHOR_GATE_CLINVAR_SUPPRESSED = "CLINVAR_BENIGN_REVIEWED_SUPPRESSED"
@@ -153,6 +154,22 @@ def variant_passes_anchor_gate(
     return False
 
 
+def variant_evo2_scorer_unavailable(
+    mutation: Optional[MutationInput],
+    gene_scores: List[Optional[GeneEssentialityScore]],
+    *,
+    evo2_disabled: bool,
+) -> bool:
+    """Missense/non-LOF failed Gate 1 because Evo2 did not return a usable delta (not subthreshold)."""
+    if any(variant_is_truncating_lof(mutation, sc) for sc in gene_scores):
+        return False
+    if evo2_disabled:
+        return True
+    return not any(
+        _score_flags(sc).get("evo2_called") for sc in gene_scores if sc is not None
+    )
+
+
 def evaluate_anchor_gate(
     request: SyntheticLethalityRequest,
     patient_scores: List[GeneEssentialityScore],
@@ -165,6 +182,7 @@ def evaluate_anchor_gate(
 
     passing: List[str] = []
     suppressed: List[str] = []
+    not_assessable: List[str] = []
     details: List[Dict[str, Any]] = []
     seen: Set[str] = set()
     for m in request.mutations or []:
@@ -184,7 +202,13 @@ def evaluate_anchor_gate(
         )
         suppress_reason = None
         if not passed:
-            suppress_reason = next((r for r in prefilter_reasons if r), ANCHOR_GATE_SUPPRESSED)
+            prefilter_hit = next((r for r in prefilter_reasons if r), None)
+            if prefilter_hit:
+                suppress_reason = prefilter_hit
+            elif variant_evo2_scorer_unavailable(m, gene_scores, evo2_disabled=evo2_disabled):
+                suppress_reason = ANCHOR_GATE_UNAVAILABLE
+            else:
+                suppress_reason = ANCHOR_GATE_SUPPRESSED
         details.append(
             {
                 "gene": gene,
@@ -206,6 +230,8 @@ def evaluate_anchor_gate(
         seen.add(key)
         if passed:
             passing.append(gene)
+        elif suppress_reason == ANCHOR_GATE_UNAVAILABLE:
+            not_assessable.append(gene)
         else:
             suppressed.append(gene)
 
@@ -213,18 +239,25 @@ def evaluate_anchor_gate(
         gate = ANCHOR_GATE_PASS
     else:
         failed_reasons = [d.get("suppress_reason") for d in details if not d.get("passed")]
-        if (
+        if failed_reasons and all(r == ANCHOR_GATE_UNAVAILABLE for r in failed_reasons):
+            gate = ANCHOR_GATE_UNAVAILABLE
+        elif (
             failed_reasons
             and all(r == failed_reasons[0] for r in failed_reasons)
             and failed_reasons[0] in _PREFILTER_REASONS
         ):
             gate = str(failed_reasons[0])
-        else:
+        elif failed_reasons and all(r == ANCHOR_GATE_SUPPRESSED for r in failed_reasons):
             gate = ANCHOR_GATE_SUPPRESSED
+        elif not_assessable and not suppressed:
+            gate = ANCHOR_GATE_UNAVAILABLE
+        else:
+            gate = ANCHOR_GATE_UNAVAILABLE if not_assessable else ANCHOR_GATE_SUPPRESSED
     return {
         "anchor_gate": gate,
         "passing_genes": passing,
         "suppressed_genes": suppressed,
+        "not_assessable_genes": not_assessable,
         "details": details,
         "evo2_disabled": bool(evo2_disabled),
     }

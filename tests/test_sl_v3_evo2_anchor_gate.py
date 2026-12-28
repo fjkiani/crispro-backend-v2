@@ -23,6 +23,7 @@ from api.services.synthetic_lethality import (
 from api.services.synthetic_lethality.models import EssentialityLevel, GeneEssentialityScore
 from api.services.synthetic_lethality.v3_contract.merge import (
     ANCHOR_GATE_SUPPRESSED,
+    ANCHOR_GATE_UNAVAILABLE,
     evaluate_anchor_gate,
     variant_passes_anchor_gate,
 )
@@ -85,6 +86,82 @@ def test_gate1_c4_lof_passes_c5_benign_fails():
     gate = evaluate_anchor_gate(req, [s5], evo2_disabled=False)
     assert gate["anchor_gate"] == ANCHOR_GATE_SUPPRESSED
     assert "MBD4" in gate["suppressed_genes"]
+
+
+def test_gate1_evo2_receipt_not_ok_not_in_suppressed_genes():
+    mut = MutationInput(gene="TP53", hgvs_p="p.R273H", consequence="missense_variant")
+    s = GeneEssentialityScore(
+        gene="TP53",
+        essentiality_score=0.35,
+        essentiality_level=EssentialityLevel.LOW,
+        sequence_disruption=0.0,
+        pathway_impact="",
+        functional_consequence="",
+        flags={
+            "evo2_called": False,
+            "evo2_receipt": {"ok": False, "engine": "evo_in_process"},
+        },
+        evo2_raw_delta=0.0,
+        evo2_window_used=0,
+        confidence=0.5,
+    )
+    req = SyntheticLethalityRequest(mutations=[mut], disease="ovarian")
+    gate = evaluate_anchor_gate(req, [s], evo2_disabled=False)
+    suppressed = list(gate.get("suppressed_genes") or [])
+    not_assessable = list(gate.get("not_assessable_genes") or [])
+    assert len(not_assessable) >= 1
+    assert "TP53" in not_assessable
+    assert "TP53" not in suppressed
+    assert gate["anchor_gate"] == ANCHOR_GATE_UNAVAILABLE
+    assert gate["anchor_gate"] != ANCHOR_GATE_SUPPRESSED
+
+
+@pytest.mark.asyncio
+async def test_agent_evo2_unreachable_not_benign_suppressed_label():
+    agent = SyntheticLethalityAgent()
+    mut = MutationInput(
+        gene="TP53",
+        hgvs_p="p.R273H",
+        consequence="missense_variant",
+        chrom="17",
+        pos=7675088,
+        ref="C",
+        alt="T",
+    )
+    fake = GeneEssentialityScore(
+        gene="TP53",
+        essentiality_score=0.35,
+        essentiality_level=EssentialityLevel.LOW,
+        sequence_disruption=0.0,
+        pathway_impact="",
+        functional_consequence="",
+        flags={
+            "evo2_called": False,
+            "evo2_receipt": {"ok": False, "engine": "evo_in_process"},
+        },
+        evo2_raw_delta=0.0,
+        evo2_window_used=0,
+        confidence=0.5,
+    )
+
+    async def _fake_score(self, mutation, disease, model_id=None):
+        return fake
+
+    with patch(
+        "api.services.synthetic_lethality.essentiality_scorer.EssentialityScorer.score",
+        new=_fake_score,
+    ):
+        result = await agent.analyze(_req([mut]))
+    gating = result.gating or {}
+    suppressed = list(gating.get("suppressed_genes") or [])
+    not_assessable = list(gating.get("not_assessable_genes") or [])
+    assert len(not_assessable) >= 1
+    assert "TP53" in not_assessable
+    assert "TP53" not in suppressed
+    assert gating.get("anchor_gate") == ANCHOR_GATE_UNAVAILABLE
+    assert gating.get("anchor_gate") != ANCHOR_GATE_SUPPRESSED
+    assert result.synthetic_lethality_detected is False
+    assert result.evo2_used is False
 
 
 def test_gate1_evo2_off_missense_fails_lof_passes():

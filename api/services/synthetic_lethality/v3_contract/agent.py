@@ -11,7 +11,6 @@ from ..models import SyntheticLethalityRequest, SyntheticLethalityResult, SLOpti
 from .engine_bootstrap import SLQueryInput, V3_AVAILABLE, _V3Orchestrator
 from .constants import BRIDGE_ENGINE_ID
 from .merge import (
-    ANCHOR_GATE_SUPPRESSED,
     apply_scored_patient_essentiality,
     evaluate_anchor_gate,
     merge_patient_variant_essentiality,
@@ -135,16 +134,18 @@ class SyntheticLethalityAgent:
                         "engine": BRIDGE_ENGINE_ID,
                         "status": "success",
                         "ruo": True,
-                        "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                        "anchor_gate": gate.get("anchor_gate"),
                         "suppressed_genes": list(gate.get("suppressed_genes") or []),
+                        "not_assessable_genes": list(gate.get("not_assessable_genes") or []),
                         "passing_genes": [],
                         "anchor_gate_details": gate.get("details") or [],
                     },
                     gating={
                         "primary_sl_gene": None,
                         "request_genes": [m.gene for m in (request.mutations or []) if m.gene],
-                        "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                        "anchor_gate": gate.get("anchor_gate"),
                         "suppressed_genes": list(gate.get("suppressed_genes") or []),
+                        "not_assessable_genes": list(gate.get("not_assessable_genes") or []),
                     },
                 )
                 apply_scored_patient_essentiality(result, request, scored)
@@ -176,11 +177,15 @@ class SyntheticLethalityAgent:
             result.provenance["anchor_gate"] = gate.get("anchor_gate")
             result.provenance["passing_genes"] = list(gate.get("passing_genes") or [])
             result.provenance["suppressed_genes"] = list(gate.get("suppressed_genes") or [])
+            result.provenance["not_assessable_genes"] = list(
+                gate.get("not_assessable_genes") or []
+            )
             result.provenance["anchor_gate_details"] = gate.get("details") or []
             result.gating = result.gating or {}
             result.gating["anchor_gate"] = gate.get("anchor_gate")
             result.gating["passing_genes"] = list(gate.get("passing_genes") or [])
             result.gating["suppressed_genes"] = list(gate.get("suppressed_genes") or [])
+            result.gating["not_assessable_genes"] = list(gate.get("not_assessable_genes") or [])
             finalize_synthetic_lethality_wire(result)
             if os.getenv("SL_DEBUG_WIRE", "").strip().lower() in ("1", "true", "yes"):
                 evo = (result.provenance or {}).get("evo2") or {}
@@ -261,8 +266,11 @@ class SyntheticLethalityAgent:
                             "engine": BRIDGE_ENGINE_ID,
                             "status": "success",
                             "ruo": True,
-                            "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                            "anchor_gate": (gate or {}).get("anchor_gate"),
                             "suppressed_genes": list((gate or {}).get("suppressed_genes") or []),
+                            "not_assessable_genes": list(
+                                (gate or {}).get("not_assessable_genes") or []
+                            ),
                             "passing_genes": [],
                             "anchor_gate_details": (gate or {}).get("details") or [],
                             "depmap_status": DEPMAP_CURATED_FALLBACK_STATUS,
@@ -270,8 +278,11 @@ class SyntheticLethalityAgent:
                         gating={
                             "primary_sl_gene": None,
                             "request_genes": req_genes,
-                            "anchor_gate": ANCHOR_GATE_SUPPRESSED,
+                            "anchor_gate": (gate or {}).get("anchor_gate"),
                             "suppressed_genes": list((gate or {}).get("suppressed_genes") or []),
+                            "not_assessable_genes": list(
+                                (gate or {}).get("not_assessable_genes") or []
+                            ),
                         },
                     )
                     apply_scored_patient_essentiality(result, request, scored or {})
@@ -303,12 +314,18 @@ class SyntheticLethalityAgent:
                 result.provenance["suppressed_genes"] = list(
                     (gate or {}).get("suppressed_genes") or []
                 )
+                result.provenance["not_assessable_genes"] = list(
+                    (gate or {}).get("not_assessable_genes") or []
+                )
                 result.provenance["anchor_gate_details"] = (gate or {}).get("details") or []
                 result.gating = result.gating or {}
                 result.gating["anchor_gate"] = (gate or {}).get("anchor_gate")
                 result.gating["passing_genes"] = list((gate or {}).get("passing_genes") or [])
                 result.gating["suppressed_genes"] = list(
                     (gate or {}).get("suppressed_genes") or []
+                )
+                result.gating["not_assessable_genes"] = list(
+                    (gate or {}).get("not_assessable_genes") or []
                 )
                 finalize_synthetic_lethality_wire(result)
                 result.provenance = result.provenance or {}

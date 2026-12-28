@@ -36,7 +36,11 @@ def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
     em = prov.get("evidence_matrix")
     em_dict = em if isinstance(em, dict) else {}
 
-    if str(prov.get("anchor_gate") or "") == "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED":
+    _anchor = str(prov.get("anchor_gate") or "")
+    if _anchor in (
+        "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED",
+        "EVO2_UNAVAILABLE_NOT_ASSESSABLE",
+    ):
         result.recommended_drugs = []
         result.suggested_therapy = None
         result.synthetic_lethality_detected = False
@@ -102,7 +106,11 @@ def finalize_synthetic_lethality_wire(result: SyntheticLethalityResult) -> None:
         if em_dict.get("rows")
         else False
     )
-    if str((result.provenance or {}).get("anchor_gate") or "") == "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED":
+    _anchor_late = str((result.provenance or {}).get("anchor_gate") or "")
+    if _anchor_late in (
+        "EVO2_SUBTHRESHOLD_BENIGN_SUPPRESSED",
+        "EVO2_UNAVAILABLE_NOT_ASSESSABLE",
+    ):
         result.recommended_drugs = []
         result.synthetic_lethality_detected = False
         result.suggested_therapy = None
